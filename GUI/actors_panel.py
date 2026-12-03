@@ -347,6 +347,17 @@ class ActorsPanel(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("actors_panel")
+        # Leggibilità controlli: il font di default del sistema (9pt) è
+        # troppo piccolo per combo e pulsanti di questo pannello.
+        self.setStyleSheet(
+            "QPushButton { font-size:14px; min-height:30px; }"
+            "QComboBox { font-size:14px; min-height:30px; }"
+            "QComboBox QAbstractItemView { font-size:14px; }"
+            "QSpinBox, QDoubleSpinBox { font-size:14px; min-height:28px; }"
+            "QLineEdit { font-size:14px; }"
+            "QGroupBox { font-size:13px; }"
+            "QTabBar::tab { font-size:13px; padding:6px 12px; }"
+        )
         # 🆕 Righe "Consigliati (conoscenza)" per attore + worker download
         self._knowledge: dict = {}
         self._pull_worker: ModelPullWorker | None = None
@@ -389,6 +400,7 @@ class ActorsPanel(QWidget):
         # Tab widget per navigare le sezioni senza scroll infinito
         from PyQt6.QtWidgets import QTabWidget
         tabs = QTabWidget()
+        self._tabs = tabs
         tabs.addTab(self._build_llm_section(), "🤖 LLM")
         tabs.addTab(self._build_decision_section(), "🧠 Decision")
         tabs.addTab(self._build_timestral_section(), "🌡️ Timestral")
@@ -434,6 +446,11 @@ class ActorsPanel(QWidget):
         form.addRow("Peso:", self.llm_weight)
 
         self.llm_model = QComboBox()
+        self.llm_model.setMinimumWidth(420)
+        self.llm_model.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.llm_model.setMinimumContentsLength(42)
+        self.llm_model.currentTextChanged.connect(self.llm_model.setToolTip)
         # T2.4: prima i modelli installati (ollama list), fallback a lista
         # statica. Ordinati alfabeticamente (+ grandezza) con nota d'uso.
         installed = ollama_list_models() or OLLAMA_MODELS
@@ -493,7 +510,13 @@ class ActorsPanel(QWidget):
             "Reimposta temperature, num_ctx e num_predict della sezione "
             "Worker ai valori predefiniti del sistema.")
         reset_llm.clicked.connect(self._reset_llm_params)
-        form.addRow("", reset_llm)
+        reset_llm.setMinimumWidth(260)
+        reset_row = QHBoxLayout()
+        reset_row.addWidget(reset_llm)
+        reset_row.addStretch()
+        reset_wrap = QWidget()
+        reset_wrap.setLayout(reset_row)
+        form.addRow("", reset_wrap)
 
         return box
 
@@ -579,9 +602,14 @@ class ActorsPanel(QWidget):
                         f"{entry.get('categoria', '')} · "
                         f"{entry.get('utilizzo', '')}{tail}",
                         entry.get("nome", ""))
+                # MAI mostrare/nascondere la pagina del QTabWidget: farlo
+                # la sovrappone alle altre schede. Si nasconde solo la TAB.
+                tabs = getattr(self, "_tabs", None)
                 box = getattr(self, "_missing_box", None)
-                if box is not None:
-                    box.setVisible(combo.count() > 0)
+                if tabs is not None and box is not None:
+                    idx = tabs.indexOf(box)
+                    if idx >= 0:
+                        tabs.setTabVisible(idx, combo.count() > 0)
             else:
                 for entry in _mk.suggest_for_actor(actor_key, installed):
                     combo.addItem(_mk.suggestion_label(entry, installed),
@@ -718,6 +746,11 @@ class ActorsPanel(QWidget):
         form.addRow("Peso:", self.dec_weight)
 
         self.dec_model = QComboBox()
+        self.dec_model.setMinimumWidth(420)
+        self.dec_model.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.dec_model.setMinimumContentsLength(42)
+        self.dec_model.currentTextChanged.connect(self.dec_model.setToolTip)
         fill_model_combo(self.dec_model, ollama_list_models() or OLLAMA_MODELS)
         form.addRow("Modello:", self.dec_model)
 
@@ -757,7 +790,13 @@ class ActorsPanel(QWidget):
             "Reimposta temperature, num_ctx e num_predict della sezione "
             "Decision Model ai valori predefiniti del sistema.")
         reset_dec.clicked.connect(self._reset_dec_params)
-        form.addRow("", reset_dec)
+        reset_dec.setMinimumWidth(260)
+        reset_row = QHBoxLayout()
+        reset_row.addWidget(reset_dec)
+        reset_row.addStretch()
+        reset_wrap = QWidget()
+        reset_wrap.setLayout(reset_row)
+        form.addRow("", reset_wrap)
 
         hint = QLabel(
             "Il Decision Model riceve lo stato del sistema dal Timestral e "
@@ -904,13 +943,14 @@ class ActorsPanel(QWidget):
         # Stato Ollama
         self._ollama_status_label = QLabel()
         self._ollama_status_label.setStyleSheet(
-            "font-size:11px; font-weight:bold; padding:6px 12px; border-radius:6px;"
+            "font-size:12px; font-weight:bold; padding:6px 12px; border-radius:6px;"
         )
         head.addWidget(self._ollama_status_label)
         head.addStretch()
 
         # Pulsante refresh (primario dal tema)
-        refresh_btn = QPushButton("🔄 Aggiorna")
+        refresh_btn = QPushButton("🔄 Aggiorna Ollama")
+        refresh_btn.setMinimumWidth(170)
         _theme_prop(refresh_btn, "role", "primary")
         refresh_btn.clicked.connect(self._refresh_ollama_status)
         head.addWidget(refresh_btn)
@@ -923,7 +963,7 @@ class ActorsPanel(QWidget):
 
         # Dettagli (versione + numero modelli + primo modello) — colore tema
         self._ollama_details = QLabel()
-        self._ollama_details.setStyleSheet("font-size:11px; padding:4px 8px;")
+        self._ollama_details.setStyleSheet("font-size:12px; padding:4px 8px;")
         _theme_prop(self._ollama_details, "role", "muted")
         self._ollama_details.setWordWrap(True)
         outer.addWidget(self._ollama_details)
@@ -942,7 +982,7 @@ class ActorsPanel(QWidget):
             self._ollama_status_label.setText("❌ Ollama NON installato")
             _theme_banner(self._ollama_status_label, "error")
             self._ollama_status_label.setStyleSheet(
-                "font-size:11px; font-weight:bold; padding:6px 12px;"
+                "font-size:12px; font-weight:bold; padding:6px 12px;"
             )
             self._ollama_details.setText(
                 "Installa Ollama da https://ollama.com/download per usare i "
@@ -977,7 +1017,7 @@ class ActorsPanel(QWidget):
         self._ollama_status_label.setText(f"✅ Ollama installato (v{version})")
         _theme_banner(self._ollama_status_label, "ok")
         self._ollama_status_label.setStyleSheet(
-            "font-size:11px; font-weight:bold; padding:6px 12px;"
+            "font-size:12px; font-weight:bold; padding:6px 12px;"
         )
         if models:
             self._ollama_details.setText(

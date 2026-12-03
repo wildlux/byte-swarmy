@@ -14,6 +14,7 @@
       "deepseek-r1:1.5b"
     ],
     "Chat Generale": [
+      "qwen2.5:1.5b",
       "qwen3:4b",
       "llama3.2:3b"
     ]
@@ -167,6 +168,12 @@
       "nome": "nomic-embed-text",
       "categoria": "Embeddings",
       "utilizzo": "RAG / Vettori",
+      "vram_ok": true
+    },
+    {
+      "nome": "qwen2.5:1.5b",
+      "categoria": "Chat Generale",
+      "utilizzo": "Generale / Decision (leggero)",
       "vram_ok": true
     },
     {

@@ -67,6 +67,23 @@ class TestPanel(unittest.TestCase):
     def test_combo_dec_model_populated(self):
         self.assertTrue(self.panel.dec_model.count() >= 1)
 
+    def test_only_current_tab_page_is_visible(self):
+        """Regressione 2026-12-03: la pagina "Modelli mancanti" veniva
+        mostrata con setVisible(True) e si sovrapponeva alle altre schede.
+
+        Ogni pagina non corrente deve essere ESPLICITAMENTE nascosta
+        (isHidden), indipendentemente dal fatto che il pannello sia
+        mostrato a schermo o meno.
+        """
+        tabs = self.panel._tabs
+        for idx in range(tabs.count()):
+            tabs.setCurrentIndex(idx)
+            hidden = [j for j in range(tabs.count())
+                      if tabs.widget(j).isHidden()]
+            self.assertEqual(
+                len(hidden), tabs.count() - 1,
+                f"scheda {idx}: pagine non nascoste {sorted(set(range(tabs.count())) - set(hidden))}")
+
     def test_timestral_spin_ranges(self):
         # soglie termiche sensate: mai sotto 40 °C, mai sopra 120 °C
         self.assertGreaterEqual(self.panel.ts_cpu_threshold.minimum(), 40)
