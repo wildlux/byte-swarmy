@@ -14,10 +14,11 @@ import os
 
 from PyQt6.QtWidgets import (
     QWidget, QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QPlainTextEdit,
-    QGroupBox, QScrollArea, QComboBox,
+    QGroupBox, QScrollArea,
 )
 
 from GUI.search_bar import SearchBar
+from GUI.panel_kit import panel_header
 from GUI.theme.theme import set_banner as _set_banner
 
 
@@ -40,19 +41,8 @@ class CICDPipelinePanel(QWidget):
         outer.setContentsMargins(20, 16, 20, 16)
         outer.setSpacing(14)
 
-        # Header
-        head = QHBoxLayout()
-        head.setSpacing(10)
-        back = QPushButton("← Indietro alla Plancia (Backspace)")
-        back.setObjectName("back_btn")
-        # Stile dal tema app-level — segue il tema live.
-        back.clicked.connect(self._back_to_main)
-        head.addWidget(back)
-        head.addStretch()
-        title = QLabel("<b style='font-size:18px;'>🔄 CI/CD Pipeline</b>")
-        head.addWidget(title)
-        head.addStretch()
-        outer.addLayout(head)
+        # Header: pulsante Indietro + titolo
+        outer.addLayout(panel_header("🔄 CI/CD Pipeline", self._back_to_main))
 
         # Scroll area
         scroll = QScrollArea()

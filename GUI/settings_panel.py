@@ -26,6 +26,7 @@ from PyQt6.QtGui import QDesktopServices
 from GUI import settings_store
 from GUI.theme.theme import set_prop as _theme_prop
 from GUI.theme.theme import set_banner as _theme_banner
+from GUI.panel_kit import clear_button, panel_header
 from GUI.audit_worker import AuditWorker
 from GUI.hf_weights_worker import WeightsDownloadWorker, WeightspaceProveWorker
 from GUI.settings_sections import (
@@ -57,17 +58,8 @@ class SettingsPanel(QWidget):
         outer.setSpacing(14)
 
         # Header con pulsante Indietro + titolo
-        head = QHBoxLayout()
-        head.setSpacing(10)
-        back = QPushButton("← Indietro alla Plancia (Backspace)")
-        back.setObjectName("back_btn")
-        back.clicked.connect(self._back_to_main)
-        head.addWidget(back)
-        head.addStretch()
-        title = QLabel("<b style='font-size:18px;'>⚙️ Impostazioni</b>")
-        head.addWidget(title)
-        head.addStretch()
-        outer.addLayout(head)
+        outer.addLayout(
+            panel_header("⚙️ Impostazioni", self._back_to_main))
 
         # ── Barra di ricerca impostazioni ─────────────────────────────
         # Filtra le sezioni in tempo reale mentre l'utente digita.
@@ -87,10 +79,8 @@ class SettingsPanel(QWidget):
         self.search_input.textChanged.connect(self._on_search)
         search_row.addWidget(self.search_input, stretch=1)
 
-        self.search_clear_btn = QPushButton("✕")
-        self.search_clear_btn.setFixedSize(36, 36)
-        self.search_clear_btn.setToolTip("Cancella ricerca")
-        self.search_clear_btn.clicked.connect(self._clear_search)
+        self.search_clear_btn = clear_button(
+            self._clear_search, tooltip="Cancella ricerca", size=36)
         search_row.addWidget(self.search_clear_btn)
         outer.addLayout(search_row)
 

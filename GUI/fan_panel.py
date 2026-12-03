@@ -6,9 +6,10 @@ VENTOLA/ventola.py senza duplicare logica. Le azioni passano da pkexec
 → dialog password di KDE.
 """
 
-from PyQt6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
 from VENTOLA.ventola import FanControl
+from GUI.panel_kit import panel_header
 
 
 class FanPanel(QWidget):
@@ -21,13 +22,7 @@ class FanPanel(QWidget):
 
         # 🆕 Cycle 85: regola di parità GUI — back_btn per tornare alla
         # Plancia (stesso pattern di hardware_panel/test_suite_panel).
-        head = QHBoxLayout()
-        head.addStretch()
-        back = QPushButton("← Indietro alla Plancia (Backspace)")
-        back.setObjectName("back_btn")
-        back.clicked.connect(self._back_to_main)
-        head.addWidget(back)
-        lay.addLayout(head)
+        lay.addLayout(panel_header(None, self._back_to_main))
 
         self.fan = FanControl()
         lay.addWidget(self.fan)

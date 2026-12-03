@@ -26,6 +26,7 @@ from PyQt6.QtCore import Qt, QThread, pyqtSignal
 
 from GUI.theme.theme import set_prop as _theme_prop
 from GUI.theme.theme import set_banner as _theme_banner
+from GUI.panel_kit import icon_button, panel_header
 from PyQt6.QtGui import QDesktopServices, QColor
 
 # pyqtSignal è anche esportato come Signal per compatibilità
@@ -89,17 +90,8 @@ class AuditProjectPanel(QWidget):
         outer.setSpacing(14)
 
         # Header: pulsante Indietro + titolo
-        head = QHBoxLayout()
-        head.setSpacing(10)
-        back = QPushButton("← Indietro alla Plancia (Backspace)")
-        back.setObjectName("back_btn")
-        back.clicked.connect(self._back_to_main)
-        head.addWidget(back)
-        head.addStretch()
-        title = QLabel("<b style='font-size:18px;'>🔍 Audit Progetto</b>")
-        head.addWidget(title)
-        head.addStretch()
-        outer.addLayout(head)
+        outer.addLayout(
+            panel_header("🔍 Audit Progetto", self._back_to_main))
 
         # Spiegazione
         expl = QLabel(
@@ -128,10 +120,8 @@ class AuditProjectPanel(QWidget):
         self.project_combo.currentIndexChanged.connect(self._on_project_changed)
         proj_row.addWidget(self.project_combo, stretch=1)
 
-        self.refresh_btn = QPushButton("🔄")
-        self.refresh_btn.setFixedSize(32, 32)
-        self.refresh_btn.setToolTip("Aggiorna lista progetti")
-        self.refresh_btn.clicked.connect(self._refresh_projects)
+        self.refresh_btn = icon_button(
+            "🔄", "Aggiorna lista progetti", self._refresh_projects, size=32)
         proj_row.addWidget(self.refresh_btn)
         exec_lay.addLayout(proj_row)
 

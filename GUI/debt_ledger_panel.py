@@ -30,6 +30,7 @@ from PyQt6.QtWidgets import (
 )
 
 from CORE import debt_ledger as dl
+from GUI.panel_kit import panel_header
 
 _STATUS_COLORS = {
     "open": "#2563eb",
@@ -114,13 +115,7 @@ class DebtLedgerPanel(QWidget):
 
         # 🆕 Cycle 85: regola di parità GUI — back_btn per tornare alla
         # Plancia (stesso pattern di hardware_panel/test_suite_panel).
-        head = QHBoxLayout()
-        head.addStretch()
-        back = QPushButton("← Indietro alla Plancia (Backspace)")
-        back.setObjectName("back_btn")
-        back.clicked.connect(self._back_to_main)
-        head.addWidget(back)
-        layout.addLayout(head)
+        layout.addLayout(panel_header(None, self._back_to_main))
 
         # Riga stats + azioni
         top = QHBoxLayout()

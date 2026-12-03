@@ -171,6 +171,7 @@ def save_actors(actors: Dict) -> bool:
 
 from GUI.theme.theme import set_prop as _theme_prop
 from GUI.theme.theme import set_banner as _theme_banner
+from GUI.panel_kit import make_button, panel_header
 
 
 def model_use_hint(name: str) -> str:
@@ -374,17 +375,8 @@ class ActorsPanel(QWidget):
         outer.setSpacing(14)
 
         # Header con pulsante Indietro + titolo (stile dal tema)
-        head = QHBoxLayout()
-        head.setSpacing(10)
-        back = QPushButton("← Indietro alla Plancia (Backspace)")
-        back.setObjectName("back_btn")
-        back.clicked.connect(self._back_to_main)
-        head.addWidget(back)
-        head.addStretch()
-        title = QLabel("<b style='font-size:18px;'>🤖 Attori LLM</b>")
-        head.addWidget(title)
-        head.addStretch()
-        outer.addLayout(head)
+        outer.addLayout(
+            panel_header("🤖 Attori LLM", self._back_to_main))
 
         # Spiegazione iniziale (banner "info" dal tema)
         expl = QLabel(
@@ -522,12 +514,13 @@ class ActorsPanel(QWidget):
         # 🆕 Conoscenza modelli: consigli per questo attore + download ⬇
         self._add_knowledge_row(form, self.llm_model, "llm")
 
-        reset_llm = QPushButton("↺ Ripristina valori predefiniti")
-        reset_llm.setToolTip(
-            "Reimposta temperature, num_ctx e num_predict della sezione "
-            "Worker ai valori predefiniti del sistema.")
-        reset_llm.clicked.connect(self._reset_llm_params)
-        reset_llm.setMinimumWidth(260)
+        reset_llm = make_button(
+            "↺ Ripristina valori predefiniti",
+            tooltip=(
+                "Reimposta temperature, num_ctx e num_predict della sezione "
+                "Worker ai valori predefiniti del sistema."),
+            callback=self._reset_llm_params,
+            min_width=260)
         reset_row = QHBoxLayout()
         reset_row.addWidget(reset_llm)
         reset_row.addStretch()
@@ -806,12 +799,13 @@ class ActorsPanel(QWidget):
         # 🆕 Conoscenza modelli: consigli per questo attore + download ⬇
         self._add_knowledge_row(form, self.dec_model, "decision_model")
 
-        reset_dec = QPushButton("↺ Ripristina valori predefiniti")
-        reset_dec.setToolTip(
-            "Reimposta temperature, num_ctx e num_predict della sezione "
-            "Decision Model ai valori predefiniti del sistema.")
-        reset_dec.clicked.connect(self._reset_dec_params)
-        reset_dec.setMinimumWidth(260)
+        reset_dec = make_button(
+            "↺ Ripristina valori predefiniti",
+            tooltip=(
+                "Reimposta temperature, num_ctx e num_predict della sezione "
+                "Decision Model ai valori predefiniti del sistema."),
+            callback=self._reset_dec_params,
+            min_width=260)
         reset_row = QHBoxLayout()
         reset_row.addWidget(reset_dec)
         reset_row.addStretch()
@@ -970,10 +964,12 @@ class ActorsPanel(QWidget):
         head.addStretch()
 
         # Pulsante refresh (primario dal tema)
-        refresh_btn = QPushButton("🔄 Aggiorna Ollama")
-        refresh_btn.setMinimumWidth(170)
-        _theme_prop(refresh_btn, "role", "primary")
-        refresh_btn.clicked.connect(self._refresh_ollama_status)
+        refresh_btn = make_button(
+            "🔄 Aggiorna Ollama",
+            role="primary",
+            min_width=170,
+            callback=self._refresh_ollama_status,
+        )
         head.addWidget(refresh_btn)
 
         # Pulsante apri cartella Ollama (solo se trovato) — stile default

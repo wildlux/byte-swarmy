@@ -12,8 +12,10 @@ from pathlib import Path
 from PyQt6.QtCore import Qt
 from PyQt6.QtSvgWidgets import QSvgWidget
 from PyQt6.QtWidgets import (
-    QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QLabel, QScrollArea, QVBoxLayout, QWidget,
 )
+
+from GUI.panel_kit import make_button, panel_header
 
 
 class ImprovementsPanel(QWidget):
@@ -38,22 +40,15 @@ class ImprovementsPanel(QWidget):
         layout.setContentsMargins(12, 12, 12, 12)
 
         # Header: back (parità GUI) + rigenera (deterministico, zero LLM)
-        head = QHBoxLayout()
-        back = QPushButton("← Indietro alla Plancia (Backspace)")
-        back.setObjectName("back_btn")
-        back.clicked.connect(self._back_to_main)
-        head.addWidget(back)
-        head.addStretch()
         self._status = QLabel("")
         self._status.setStyleSheet("color: #64748b; font-size: 11px;")
-        head.addWidget(self._status)
-        self.btn_regen = QPushButton("🔄 Rigenera")
-        self.btn_regen.setToolTip(
-            "Rigenera l'SVG con tools/gen_grafici.py "
-            "(deterministico, zero LLM)")
-        self.btn_regen.clicked.connect(self._regenerate)
-        head.addWidget(self.btn_regen)
-        layout.addLayout(head)
+        self.btn_regen = make_button(
+            "🔄 Rigenera",
+            tooltip="Rigenera l'SVG con tools/gen_grafici.py (deterministico, zero LLM)",
+            callback=self._regenerate,
+        )
+        layout.addLayout(
+            panel_header(None, self._back_to_main, right=[self._status, self.btn_regen]))
 
         # ScrollArea con SVG a dimensione naturale
         self._scroll = QScrollArea()

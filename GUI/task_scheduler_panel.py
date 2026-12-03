@@ -21,6 +21,7 @@ from PyQt6.QtCore import Qt, QDateTime
 
 from GUI.theme.theme import set_prop as _theme_prop
 from GUI.theme.theme import set_banner as _theme_banner
+from GUI.panel_kit import panel_header
 
 from GUI.task_queue import approve_task, reject_task, suspend_task  # noqa: E402
 
@@ -105,18 +106,9 @@ class TaskSchedulerPanel(QWidget):
         outer.setContentsMargins(20, 16, 20, 16)
         outer.setSpacing(14)
 
-        # Header
-        head = QHBoxLayout()
-        head.setSpacing(10)
-        back = QPushButton("← Indietro alla Plancia (Backspace)")
-        back.setObjectName("back_btn")   # stile dal tema app-level
-        back.clicked.connect(self._back_to_main)
-        head.addWidget(back)
-        head.addStretch()
-        title = QLabel("<b style='font-size:18px;'>⏰ Code Task Scheduler</b>")
-        head.addWidget(title)
-        head.addStretch()
-        outer.addLayout(head)
+        # Header: pulsante Indietro + titolo
+        outer.addLayout(
+            panel_header("⏰ Code Task Scheduler", self._back_to_main))
 
         # Scroll area
         scroll = QScrollArea()

@@ -27,6 +27,7 @@ from CORE import auto_tool
 from CORE import chat_context as chat_ctx
 from CORE import cloud_client as cc
 from GUI.collapsible_section import CollapsibleSection
+from GUI.panel_kit import make_button
 
 SOURCE_OLLAMA = "ollama"
 
@@ -209,9 +210,8 @@ class ChatPanel(QWidget):
         self.key_btn = QPushButton("🔑 Incolla chiave API")
         self.key_btn.clicked.connect(self._set_key)
         row.addWidget(self.key_btn)
-        self.refresh_btn = QPushButton("🔄")
-        self.refresh_btn.setToolTip("Ricarica l'elenco modelli")
-        self.refresh_btn.clicked.connect(self._reload_models)
+        self.refresh_btn = make_button(
+            "🔄", tooltip="Ricarica l'elenco modelli", callback=self._reload_models)
         row.addWidget(self.refresh_btn)
         outer.addLayout(row)
 

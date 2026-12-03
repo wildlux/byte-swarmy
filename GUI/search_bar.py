@@ -14,13 +14,15 @@ from __future__ import annotations
 
 
 from PyQt6.QtWidgets import (
-    QWidget, QHBoxLayout, QLineEdit, QPushButton, QLabel,
+    QWidget, QHBoxLayout, QLineEdit, QLabel,
     QTextEdit,  # serve per QTextEdit.ExtraSelection (classe annidata)
 )
 from PyQt6.QtGui import (
     QTextCharFormat, QColor, QTextCursor, QTextDocument,
 )
 from PyQt6.QtCore import Qt
+
+from GUI.panel_kit import clear_button
 
 
 class SearchBar(QWidget):
@@ -62,11 +64,7 @@ class SearchBar(QWidget):
         self.input.returnPressed.connect(self._on_enter)
         lay.addWidget(self.input, stretch=1)
 
-        self.clear_btn = QPushButton("✕")
-        self.clear_btn.setFixedSize(30, 30)
-        self.clear_btn.setToolTip("Cancella ricerca")
-        # stile default dal tema (QPushButton)
-        self.clear_btn.clicked.connect(self.clear)
+        self.clear_btn = clear_button(self.clear)
         lay.addWidget(self.clear_btn)
 
         self.count_lbl = QLabel("")

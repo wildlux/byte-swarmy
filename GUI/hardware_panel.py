@@ -16,13 +16,14 @@ from pathlib import Path
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame,
-    QGroupBox, QPlainTextEdit, QScrollArea, QComboBox,
+    QGroupBox, QPlainTextEdit, QScrollArea,
 )
 from PyQt6.QtCore import Qt
 
 from GUI.theme.theme import set_prop as _theme_prop
 from GUI.theme.theme import set_banner as _theme_banner
 from GUI.theme.theme import token_color as _token_color
+from GUI.panel_kit import panel_header
 
 _BASE = Path(__file__).resolve().parent.parent
 
@@ -73,17 +74,8 @@ class HardwarePanel(QWidget):
         outer.setSpacing(14)
 
         # Header: pulsante Indietro + titolo (stile dal tema app-level QSS)
-        head = QHBoxLayout()
-        head.setSpacing(10)
-        back = QPushButton("← Indietro alla Plancia (Backspace)")
-        back.setObjectName("back_btn")
-        back.clicked.connect(self._back_to_main)
-        head.addWidget(back)
-        head.addStretch()
-        title = QLabel("<b style='font-size:18px;'>🖥️ Hardware & Modelli</b>")
-        head.addWidget(title)
-        head.addStretch()
-        outer.addLayout(head)
+        outer.addLayout(
+            panel_header("🖥️ Hardware & Modelli", self._back_to_main))
 
         # Spiegazione
         expl = QLabel(

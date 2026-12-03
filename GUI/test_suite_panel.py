@@ -31,6 +31,7 @@ from PyQt6.QtWidgets import (
 
 from GUI.theme.theme import set_prop as _theme_prop
 from GUI.theme.theme import token_color as _token_color
+from GUI.panel_kit import panel_header
 
 from CORE.test_runner import TEST_CATEGORIES, list_categorie  # noqa: E402
 
@@ -185,17 +186,8 @@ class TestSuitePanel(QWidget):
         outer.setSpacing(14)
 
         # Header: Indietro + titolo (stile identico agli altri pannelli)
-        head = QHBoxLayout()
-        head.setSpacing(10)
-        back = QPushButton("← Indietro alla Plancia (Backspace)")
-        back.setObjectName("back_btn")
-        back.clicked.connect(self._back_to_main)
-        head.addWidget(back)
-        head.addStretch()
-        title = QLabel("<b style='font-size:18px;'>🧪 Test Suite</b>")
-        head.addWidget(title)
-        head.addStretch()
-        outer.addLayout(head)
+        outer.addLayout(
+            panel_header("🧪 Test Suite", self._back_to_main))
 
         expl = QLabel(
             "Esegue la suite di test un file alla volta (processo dedicato "

@@ -47,11 +47,7 @@ from PyQt6.QtCore import (
 
 BASE_DIR = Path(__file__).parent.parent.resolve()
 
-from CORE.constants import (
-    BTN_TRANSPARENT_STYLE,
-    BTN_TRANSPARENT_DANGER_STYLE,
-    BTN_TRANSPARENT_MEDIUM_STYLE,
-)
+from GUI.panel_kit import icon_button
 from GUI.file_manager import FileSystemModel, CheckableTreeView
 from GUI.task_item_delegate import TaskItemDelegate
 from GUI.task_list_widget import TaskListWidget
@@ -161,46 +157,36 @@ class FileTreeDrawer(QFrame):
         header_btn_row.setSpacing(4)
 
         # ➕ Crea nuovo file di testo
-        self.add_file_btn = QPushButton("➕")
-        self.add_file_btn.setFixedSize(28, 28)
-        self.add_file_btn.setToolTip("Crea un nuovo file di testo nella cartella corrente")
-        self.add_file_btn.setStyleSheet(BTN_TRANSPARENT_STYLE)
-        self.add_file_btn.clicked.connect(self._add_text_file)
+        self.add_file_btn = icon_button(
+            "➕", "Crea un nuovo file di testo nella cartella corrente",
+            self._add_text_file)
         header_btn_row.addWidget(self.add_file_btn)
 
         # 📁 Crea nuova cartella
-        self.add_folder_btn = QPushButton("📁")
-        self.add_folder_btn.setFixedSize(28, 28)
-        self.add_folder_btn.setToolTip("Crea una nuova cartella nella cartella corrente")
-        self.add_folder_btn.setStyleSheet(BTN_TRANSPARENT_STYLE)
-        self.add_folder_btn.clicked.connect(self._add_folder)
+        self.add_folder_btn = icon_button(
+            "📁", "Crea una nuova cartella nella cartella corrente",
+            self._add_folder)
         header_btn_row.addWidget(self.add_folder_btn)
 
         # 🔄 Refresh file tree
-        self.refresh_btn = QPushButton("🔄")
-        self.refresh_btn.setFixedSize(28, 28)
-        self.refresh_btn.setToolTip("Aggiorna file tree (cartelle e file della cartella corrente)")
-        self.refresh_btn.setStyleSheet(BTN_TRANSPARENT_STYLE)
-        self.refresh_btn.clicked.connect(self._refresh_file_tree)
+        self.refresh_btn = icon_button(
+            "🔄", "Aggiorna file tree (cartelle e file della cartella corrente)",
+            self._refresh_file_tree)
         header_btn_row.addWidget(self.refresh_btn)
 
         # 🗑️ Elimina selezionati (colonna ✓)
-        self.del_btn = QPushButton("🗑️")
-        self.del_btn.setFixedSize(28, 28)
-        self.del_btn.setToolTip("Elimina file/cartelle selezionate con la colonna ✓")
-        self.del_btn.setStyleSheet(BTN_TRANSPARENT_DANGER_STYLE)
-        self.del_btn.clicked.connect(self._delete_selected_items)
+        self.del_btn = icon_button(
+            "🗑️", "Elimina file/cartelle selezionate con la colonna ✓",
+            self._delete_selected_items, danger=True)
         header_btn_row.addWidget(self.del_btn)
 
         header_btn_row.addStretch()
         lay.addLayout(header_btn_row)
 
         # Pulsante ordina (mantenuto per compatibilita', nascosto)
-        self.sort_btn = QPushButton("📁📄")
-        self.sort_btn.setFixedSize(28, 28)
-        self.sort_btn.setToolTip("Ordina elementi: cartelle prima / file prima")
-        self.sort_btn.setStyleSheet(BTN_TRANSPARENT_MEDIUM_STYLE)
-        self.sort_btn.clicked.connect(self._toggle_sort_order)
+        self.sort_btn = icon_button(
+            "📁📄", "Ordina elementi: cartelle prima / file prima",
+            self._toggle_sort_order, icon_style="medium")
         self.sort_btn.hide()
 
         # path_label rimosso per semplificare l'header (nome progetto non necessario)

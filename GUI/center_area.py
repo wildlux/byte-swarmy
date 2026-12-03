@@ -9,12 +9,12 @@ from pathlib import Path
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QStackedWidget, QScrollArea,
-    QPushButton, QLabel, QSizePolicy, QGridLayout,
-    QTextEdit,
+    QSizePolicy, QTextEdit,
 )
 from PyQt6.QtCore import Qt, QEvent
 
 from GUI.collapsible_section import CollapsibleSection
+from GUI.panel_kit import panel_header
 from GUI.categorized_log_viewer import CategorizedLogViewer
 from GUI.code_explorer import CodeExplorer
 from GUI.backup_code_logs import BackupCodeLogs
@@ -441,16 +441,8 @@ class CenterArea(QWidget):
         lay.setContentsMargins(20, 20, 20, 20)
         lay.setSpacing(14)
 
-        head = QHBoxLayout()
-        back = QPushButton("← Indietro alla Plancia (Backspace)")
-        back.setObjectName("back_btn")
-        # Stile dal tema app-level — segue il tema live.
-        back.clicked.connect(self.back_to_main)
-        head.addWidget(back)
-        head.addStretch()
-        head.addWidget(QLabel(f"<b style='font-size:18px;'>{title}</b>"))
-        head.addStretch()
-        lay.addLayout(head)
+        # Header: pulsante Indietro + titolo
+        lay.addLayout(panel_header(title, self.back_to_main))
 
         body = QTextEdit()
         body.setReadOnly(True)

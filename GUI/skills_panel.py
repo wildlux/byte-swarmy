@@ -12,11 +12,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from PyQt6.QtWidgets import (
-    QCheckBox, QLabel, QScrollArea, QPushButton, QVBoxLayout, QWidget,
+    QCheckBox, QLabel, QScrollArea, QVBoxLayout, QWidget,
     QHBoxLayout,
 )
 
 from GUI.skill_completion import set_skill_enabled
+from GUI.panel_kit import panel_header
 from GUI.theme.theme import set_prop as _theme_prop
 
 
@@ -57,17 +58,8 @@ class SkillsPanel(QWidget):
         outer.setContentsMargins(20, 16, 20, 16)
         outer.setSpacing(14)
 
-        head = QHBoxLayout()
-        head.setSpacing(10)
-        back = QPushButton("← Indietro alla Plancia (Backspace)")
-        back.setObjectName("back_btn")
-        back.clicked.connect(self._back_to_main)
-        head.addWidget(back)
-        head.addStretch()
-        title = QLabel("<b style='font-size:18px;'>🎓 Skill Operative</b>")
-        head.addWidget(title)
-        head.addStretch()
-        outer.addLayout(head)
+        outer.addLayout(
+            panel_header("🎓 Skill Operative", self._back_to_main))
 
         expl = QLabel(
             "Abilita/disabilita le skill con il checkbox. Le skill disabilitate "

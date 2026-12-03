@@ -22,10 +22,7 @@ from PyQt6.QtWidgets import (
     QListWidget, QListWidgetItem,
 )
 
-from CORE.constants import (
-    BTN_TRANSPARENT_STYLE,
-    BTN_TRANSPARENT_DANGER_STYLE,
-)
+from GUI.panel_kit import icon_button
 
 
 class TaskListWidget(QFrame):
@@ -73,35 +70,24 @@ class TaskListWidget(QFrame):
         btn_row.setSpacing(4)
 
         # ☑ Toggle select all
-        self.btn_select_all = QPushButton("☐")
-        self.btn_select_all.setFixedSize(28, 28)
-        self.btn_select_all.setToolTip("Seleziona/deseleziona tutti i task")
-        self.btn_select_all.setStyleSheet(BTN_TRANSPARENT_STYLE)
-        self.btn_select_all.clicked.connect(self._on_select_all_clicked)
+        self.btn_select_all = icon_button(
+            "☐", "Seleziona/deseleziona tutti i task", self._on_select_all_clicked)
         btn_row.addWidget(self.btn_select_all)
 
         # 🔄 Refresh
-        self.btn_refresh = QPushButton("🔄")
-        self.btn_refresh.setFixedSize(28, 28)
-        self.btn_refresh.setToolTip("Aggiorna lista task")
-        self.btn_refresh.setStyleSheet(BTN_TRANSPARENT_STYLE)
-        self.btn_refresh.clicked.connect(self._on_refresh_clicked)
+        self.btn_refresh = icon_button(
+            "🔄", "Aggiorna lista task", self._on_refresh_clicked)
         btn_row.addWidget(self.btn_refresh)
 
         # ➕ Aggiungi
-        self.btn_add = QPushButton("➕")
-        self.btn_add.setFixedSize(28, 28)
-        self.btn_add.setToolTip("Aggiungi un nuovo task")
-        self.btn_add.setStyleSheet(BTN_TRANSPARENT_STYLE)
-        self.btn_add.clicked.connect(self._on_add_clicked)
+        self.btn_add = icon_button(
+            "➕", "Aggiungi un nuovo task", self._on_add_clicked)
         btn_row.addWidget(self.btn_add)
 
-        # 🗑 Elimina selezionati (rosso al hover, come il 🗑️ di Archivio)
-        self.btn_delete = QPushButton("🗑️")
-        self.btn_delete.setFixedSize(28, 28)
-        self.btn_delete.setToolTip("Elimina task selezionati con la colonna ✓")
-        self.btn_delete.setStyleSheet(BTN_TRANSPARENT_DANGER_STYLE)
-        self.btn_delete.clicked.connect(self._on_delete_checked_clicked)
+        # 🗑️ Elimina selezionati (rosso al hover, come il 🗑️ di Archivio)
+        self.btn_delete = icon_button(
+            "🗑️", "Elimina task selezionati con la colonna ✓",
+            self._on_delete_checked_clicked, danger=True)
         btn_row.addWidget(self.btn_delete)
 
         # 🧹 Svuota coda

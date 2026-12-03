@@ -8,9 +8,11 @@ codice più modulare e manutenibile (obiettivo CU6: spezzare control_center.py).
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (
-    QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
+    QGridLayout, QLabel, QVBoxLayout, QWidget,
     QSizePolicy,
 )
+
+from GUI.panel_kit import panel_header
 
 
 def wrap_in_panel_page(
@@ -38,17 +40,7 @@ def wrap_in_panel_page(
     lay.setSpacing(14)
 
     # Header: pulsante Indietro + titolo
-    head = QHBoxLayout()
-    head.setSpacing(10)
-    back = QPushButton("← Indietro alla Plancia (Backspace)")
-    back.setObjectName("back_btn")
-    back.clicked.connect(back_callback)
-    head.addWidget(back)
-    head.addStretch()
-    title_lbl = QLabel(f"<b style='font-size:18px;'>{title}</b>")
-    head.addWidget(title_lbl)
-    head.addStretch()
-    lay.addLayout(head)
+    lay.addLayout(panel_header(title, back_callback))
 
     # Content: il widget vero e proprio.
     widget.setMaximumHeight(16777215)  # QWIDGETSIZE_MAX
