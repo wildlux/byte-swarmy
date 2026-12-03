@@ -23,12 +23,26 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import pytest
-from PyQt6.QtCore import QElapsedTimer
-from PyQt6.QtWidgets import QApplication, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtCore import QElapsedTimer, pyqtSignal
+from PyQt6.QtWidgets import (
+    QApplication, QFrame, QLabel, QPushButton, QTabWidget,
+    QVBoxLayout, QWidget,
+)
 
 from GUI.remote_bridge import ButtonBridge, _slug  # noqa: E402
 
 _app = QApplication.instance() or QApplication(sys.argv)
+
+
+class _Card(QFrame):
+    """Card minimale con lo stesso contratto di PlanciaCard."""
+
+    clicked = pyqtSignal()
+
+    def __init__(self, title: str, parent=None):
+        super().__init__(parent)
+        self.setObjectName("card")
+        QLabel(title, self)
 
 
 class _Client:
@@ -73,9 +87,16 @@ def bridge_and_window(tmp_path):
     b3 = QPushButton("Fermo")
     b3.setEnabled(False)
     b3.clicked.connect(lambda: clicks.append("b3"))
+    card = _Card("Modelli → Attori")
+    card.clicked.connect(lambda: clicks.append("card"))
+    tabs = QTabWidget()
+    tabs.addTab(QLabel("uno"), "🤖 LLM")
+    tabs.addTab(QLabel("due"), "🩺 Ollama")
     lay = QVBoxLayout(w)
     for b in (b1, b2, b3):
         lay.addWidget(b)
+    lay.addWidget(card)
+    lay.addWidget(tabs)
     w.show()
     _app.processEvents()
 
@@ -127,6 +148,47 @@ def test_click_by_text_and_screenshot(bridge_and_window, tmp_path):
     out = str(tmp_path / "grab.png")
     r = c.ask({"op": "screenshot", "path": out})
     assert r["ok"] and Path(out).exists() and Path(out).stat().st_size > 0
+
+
+def test_cards_list_and_click(bridge_and_window):
+    """La Plancia usa QFrame#card, non QPushButton: il bridge deve
+    esporle e poterle attivare per rendere testabile la navigazione."""
+    w, br, clicks, _tp = bridge_and_window
+    c = _Client(br.name)
+    r = c.ask({"op": "list"})
+    cards = r.get("cards", [])
+    assert len(cards) == 1
+    assert "Attori" in cards[0]["title"]
+    assert clicks == []
+    # click per titolo (match parziale, case-insensitive)
+    assert c.ask({"op": "click_card", "text": "attori"})["ok"]
+    assert clicks == ["card"]
+    # click per indice
+    assert c.ask({"op": "click_card", "index": 0})["ok"]
+    assert clicks == ["card", "card"]
+    # card inesistente
+    miss = c.ask({"op": "click_card", "text": "inesistente"})
+    assert miss["ok"] is False and "non trovata" in miss["error"]
+
+
+def test_tabs_list_and_click(bridge_and_window):
+    """Le schede dei pannelli (QTabWidget) devono essere attivabili da
+    remoto: senza, non si può verificare la scheda LLM/Ollama a GUI viva."""
+    w, br, _clicks, _tp = bridge_and_window
+    c = _Client(br.name)
+    r = c.ask({"op": "list"})
+    tabs = r.get("tabs", [])
+    titles = [t["text"] for t in tabs]
+    assert any("LLM" in t for t in titles)
+    assert any("Ollama" in t for t in titles)
+    tw = w.findChild(QTabWidget)
+    assert tw.currentIndex() == 0
+    assert c.ask({"op": "click_tab", "text": "ollama"})["ok"]
+    assert tw.currentIndex() == 1
+    assert c.ask({"op": "click_tab", "index": 0, "widget": 0})["ok"]
+    assert tw.currentIndex() == 0
+    miss = c.ask({"op": "click_tab", "text": "inesistente"})
+    assert miss["ok"] is False and "non trovata" in miss["error"]
 
 
 def test_bad_ops(bridge_and_window):

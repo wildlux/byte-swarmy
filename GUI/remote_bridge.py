@@ -34,7 +34,7 @@ from typing import Any, Dict, List, Optional
 from PyQt6.QtCore import QObject, QByteArray
 from PyQt6.QtNetwork import QLocalServer
 from PyQt6.QtWidgets import (
-    QPushButton, QToolButton, QWidget,
+    QFrame, QLabel, QPushButton, QTabWidget, QToolButton, QWidget,
 )
 
 SOCKET_BASENAME = "byte-swarmy-remote"
@@ -169,11 +169,106 @@ class ButtonBridge(QObject):
             })
         return inv
 
+    # ── Card cliccabili (Plancia) ───────────────────────────────────
+    def _cards(self) -> List[QWidget]:
+        """QFrame#card con segnale ``clicked`` (PlanciaCard).
+
+        La Plancia non usa QPushButton: senza questo elenco le card non
+        sono raggiungibili dal bridge e la navigazione non è testabile
+        da remoto.
+        """
+        out: List[QWidget] = []
+        for card in self._window.findChildren(QFrame):
+            if card.objectName() != "card":
+                continue
+            sig = getattr(card, "clicked", None)
+            if sig is None or not hasattr(sig, "emit"):
+                continue
+            out.append(card)
+        return out
+
+    @staticmethod
+    def _card_title(card: QWidget) -> str:
+        for lbl in card.findChildren(QLabel):
+            text = (lbl.text() or "").strip()
+            if text:
+                return text.replace("\n", " ")
+        return card.objectName() or "card"
+
+    def _card_inventory(self) -> List[Dict[str, Any]]:
+        inv: List[Dict[str, Any]] = []
+        for i, card in enumerate(self._cards()):
+            inv.append({
+                "index": i,
+                "title": self._card_title(card),
+                "enabled": card.isEnabled(),
+                "visible": card.isVisible(),
+            })
+        return inv
+
+    def _find_card(self, cmd: Dict[str, Any]) -> Optional[QWidget]:
+        cards = self._cards()
+        index = cmd.get("index")
+        if isinstance(index, int) and 0 <= index < len(cards):
+            return cards[index]
+        text = cmd.get("text") or cmd.get("title")
+        if text is not None:
+            needle = str(text).lower()
+            for card in cards:
+                if needle in self._card_title(card).lower():
+                    return card
+        return None
+
+    # ── Schede (QTabWidget) ─────────────────────────────────────────
+    def _tab_widgets(self) -> List[QTabWidget]:
+        return [t for t in self._window.findChildren(QTabWidget)
+                if t.isVisible()]
+
+    def _tab_inventory(self) -> List[Dict[str, Any]]:
+        inv: List[Dict[str, Any]] = []
+        for wi, tw in enumerate(self._tab_widgets()):
+            for i in range(tw.count()):
+                if not tw.isTabVisible(i):
+                    continue
+                inv.append({
+                    "widget": wi,
+                    "index": i,
+                    "text": (tw.tabText(i) or "").replace("&", ""),
+                    "current": tw.currentIndex() == i,
+                })
+        return inv
+
+    def _find_tab(self, cmd: Dict[str, Any]) -> Optional[tuple]:
+        widgets = self._tab_widgets()
+        only = cmd.get("widget")
+        text = cmd.get("text")
+        idx = cmd.get("index")
+        if text is not None:
+            needle = str(text).lower()
+            for wi, tw in enumerate(widgets):
+                if isinstance(only, int) and wi != only:
+                    continue
+                for i in range(tw.count()):
+                    if not tw.isTabVisible(i):
+                        continue
+                    if needle in (tw.tabText(i) or "").lower():
+                        return tw, i
+            return None
+        if isinstance(idx, int):
+            wi = only if isinstance(only, int) else 0
+            if 0 <= wi < len(widgets):
+                tw = widgets[wi]
+                if 0 <= idx < tw.count() and tw.isTabVisible(idx):
+                    return tw, idx
+        return None
+
     # ── Dispatch comandi ────────────────────────────────────────────
     def _handle(self, cmd: Dict[str, Any]) -> Dict[str, Any]:
         op = str(cmd.get("op", ""))
         if op == "list":
-            return {"ok": True, "buttons": self._inventory()}
+            return {"ok": True, "buttons": self._inventory(),
+                    "cards": self._card_inventory(),
+                    "tabs": self._tab_inventory()}
         if op == "click":
             b = self._find_target(cmd)
             if b is None:
@@ -185,6 +280,21 @@ class ButtonBridge(QObject):
                         "error": f"'{label}' è disabilitato"}
             b.click()
             return {"ok": True, "clicked": (b.text() or b.objectName())}
+        if op == "click_card":
+            card = self._find_card(cmd)
+            if card is None:
+                return {"ok": False, "error": "card non trovata"}
+            if not card.isEnabled():
+                return {"ok": False, "error": "card disabilitata"}
+            card.clicked.emit()
+            return {"ok": True, "clicked": self._card_title(card)}
+        if op == "click_tab":
+            found = self._find_tab(cmd)
+            if found is None:
+                return {"ok": False, "error": "scheda non trovata"}
+            tw, idx = found
+            tw.setCurrentIndex(idx)
+            return {"ok": True, "clicked": (tw.tabText(idx) or "").strip()}
         if op == "screenshot":
             path = str(cmd.get("path", ""))
             if not path:

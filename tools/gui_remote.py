@@ -6,6 +6,8 @@ Uso:
     .venv/bin/python tools/gui_remote.py click avvia              # click per id
     .venv/bin/python tools/gui_remote.py click --text "Avvia"     # per testo
     .venv/bin/python tools/gui_remote.py click --index 5          # per posizione
+    .venv/bin/python tools/gui_remote.py click-card --text "Attori"  # card Plancia
+    .venv/bin/python tools/gui_remote.py click-tab --text "LLM"   # scheda
     .venv/bin/python tools/gui_remote.py screenshot /tmp/g.png    # grab finestra
     .venv/bin/python tools/gui_remote.py <cmd> --raw              # solo JSON
 
@@ -73,6 +75,20 @@ def _roundtrip(cmd: Dict[str, Any], raw: bool = False) -> int:
             print(f"  [{flag}][{mark}] {b['id']:<40} «{b['text'][:46]}»{extra}")
         n = len(resp.get("buttons", []))
         print(f"  ({n} pulsanti — simula con: click <id>)")
+        cards = resp.get("cards", [])
+        if cards:
+            print("  — card cliccabili (Plancia) —")
+            for c in cards:
+                flag = "✓" if c["enabled"] else "✗"
+                print(f"  [{flag}] card#{c['index']:<3} «{c['title'][:50]}»")
+            print("  (simula con: click-card --text \"<titolo>\")")
+        tabs = resp.get("tabs", [])
+        if tabs:
+            print("  — schede visibili (QTabWidget) —")
+            for t in tabs:
+                mark = "●" if t["current"] else " "
+                print(f"  [{mark}] tab#{t['widget']}:{t['index']:<2} «{t['text'][:40]}»")
+            print("  (simula con: click-tab --text \"<titolo>\")")
         return 0
 
     if resp.get("ok"):
@@ -101,6 +117,17 @@ def main(argv: Optional[list] = None) -> int:
     g.add_argument("--text", help="match sul testo del pulsante")
     g.add_argument("--index", type=int, help="posizione nell'inventario")
 
+    cc = sub.add_parser("click-card", help="click su una card della Plancia")
+    gcc = cc.add_mutually_exclusive_group(required=True)
+    gcc.add_argument("--text", help="match sul titolo della card")
+    gcc.add_argument("--index", type=int, help="posizione nell'inventario card")
+
+    ct = sub.add_parser("click-tab", help="attiva una scheda QTabWidget")
+    gct = ct.add_mutually_exclusive_group(required=True)
+    gct.add_argument("--text", help="match sul titolo della scheda")
+    gct.add_argument("--index", type=int, help="indice della scheda")
+    ct.add_argument("--widget", type=int, help="indice del QTabWidget visibile")
+
     s = sub.add_parser("screenshot", help="grab della finestra")
     s.add_argument("path", help="file PNG di destinazione")
 
@@ -115,6 +142,22 @@ def main(argv: Optional[list] = None) -> int:
             body["text"] = a.text
         else:
             body["index"] = a.index
+        return _roundtrip(body, a.raw)
+    if a.cmd == "click-card":
+        body = {"op": "click_card"}
+        if a.text is not None:
+            body["text"] = a.text
+        else:
+            body["index"] = a.index
+        return _roundtrip(body, a.raw)
+    if a.cmd == "click-tab":
+        body = {"op": "click_tab"}
+        if a.text is not None:
+            body["text"] = a.text
+        else:
+            body["index"] = a.index
+            if a.widget is not None:
+                body["widget"] = a.widget
         return _roundtrip(body, a.raw)
     if a.cmd == "screenshot":
         return _roundtrip({"op": "screenshot", "path": a.path})
