@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QComboBox, QSpinBox, QDoubleSpinBox, QGroupBox,
     QFormLayout, QCheckBox, QMessageBox,
-    QPlainTextEdit,
+    QPlainTextEdit, QScrollArea, QFrame,
 )
 
 # Path del file configurazione attori
@@ -401,12 +401,27 @@ class ActorsPanel(QWidget):
         from PyQt6.QtWidgets import QTabWidget
         tabs = QTabWidget()
         self._tabs = tabs
-        tabs.addTab(self._build_llm_section(), "🤖 LLM")
-        tabs.addTab(self._build_decision_section(), "🧠 Decision")
-        tabs.addTab(self._build_timestral_section(), "🌡️ Timestral")
-        tabs.addTab(self._build_models_direct_section(), "📦 Modelli diretti")
-        tabs.addTab(self._build_ollama_status_section(), "🩺 Ollama")
-        tabs.addTab(self._build_missing_models_section(), "⬇ Modelli mancanti")
+
+        def _add_scroll_tab(page: QWidget, label: str) -> QScrollArea:
+            """Ogni scheda ha il suo scroll: con font leggibili il
+            contenuto può superare l'altezza disponibile e Qt, senza
+            scroll, comprime le righe fino a sovrapporle."""
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QFrame.Shape.NoFrame)
+            scroll.setStyleSheet(
+                "QScrollArea { background: transparent; border: none; }")
+            scroll.setWidget(page)
+            tabs.addTab(scroll, label)
+            return scroll
+
+        _add_scroll_tab(self._build_llm_section(), "🤖 LLM")
+        _add_scroll_tab(self._build_decision_section(), "🧠 Decision")
+        _add_scroll_tab(self._build_timestral_section(), "🌡️ Timestral")
+        _add_scroll_tab(self._build_models_direct_section(), "📦 Modelli diretti")
+        _add_scroll_tab(self._build_ollama_status_section(), "🩺 Ollama")
+        self._missing_tab = _add_scroll_tab(
+            self._build_missing_models_section(), "⬇ Modelli mancanti")
 
         outer.addWidget(tabs, stretch=1)
 
@@ -426,7 +441,9 @@ class ActorsPanel(QWidget):
         self.actors_log.setPlaceholderText(
             "Log delle operazioni (salvataggio, refresh Ollama, …)…"
         )
-        outer.addWidget(self.actors_log, stretch=1)
+        self.actors_log.setMinimumHeight(60)
+        self.actors_log.setMaximumHeight(110)
+        outer.addWidget(self.actors_log, stretch=0)
 
     def _build_llm_section(self) -> QGroupBox:
         box = QGroupBox("🤖 LLM — modello principale")
@@ -608,9 +625,9 @@ class ActorsPanel(QWidget):
                 # MAI mostrare/nascondere la pagina del QTabWidget: farlo
                 # la sovrappone alle altre schede. Si nasconde solo la TAB.
                 tabs = getattr(self, "_tabs", None)
-                box = getattr(self, "_missing_box", None)
-                if tabs is not None and box is not None:
-                    idx = tabs.indexOf(box)
+                tab = getattr(self, "_missing_tab", None)
+                if tabs is not None and tab is not None:
+                    idx = tabs.indexOf(tab)
                     if idx >= 0:
                         tabs.setTabVisible(idx, combo.count() > 0)
             else:

@@ -67,6 +67,16 @@ class TestPanel(unittest.TestCase):
     def test_combo_dec_model_populated(self):
         self.assertTrue(self.panel.dec_model.count() >= 1)
 
+    def test_tabs_are_scrollable(self):
+        """Ogni scheda deve vivere in un QScrollArea: senza scroll, a
+        finestre basse il QFormLayout comprime le righe e le sovrappone."""
+        from PyQt6.QtWidgets import QScrollArea
+        tabs = self.panel._tabs
+        for i in range(tabs.count()):
+            self.assertIsInstance(
+                tabs.widget(i), QScrollArea,
+                f"scheda {i} non è scrollabile")
+
     def test_only_current_tab_page_is_visible(self):
         """Regressione 2026-12-03: la pagina "Modelli mancanti" veniva
         mostrata con setVisible(True) e si sovrapponeva alle altre schede.
