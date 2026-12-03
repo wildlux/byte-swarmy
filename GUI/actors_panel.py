@@ -593,7 +593,10 @@ class ActorsPanel(QWidget):
             if actor_key == "_all":
                 # Pseudo-attore: TUTTI i modelli conosciti non installati —
                 # scaricabili (⬇) e cloud (🌍: si usano via API, non pull).
-                for entry in _mk.absent_entries(installed)[:12]:
+                # Mostra tutti i modelli mancanti (non solo i primi 12):
+                # così anche i default degli attori (es. qwen2.5:1.5b)
+                # sono scaricabili da questa scheda.
+                for entry in _mk.absent_entries(installed)[:30]:
                     icon = _mk.place_icon(entry, installed)
                     tag = _mk.tag_for(entry)
                     tail = f" · {tag}" if tag else ""
@@ -629,6 +632,7 @@ class ActorsPanel(QWidget):
         form.setSpacing(10)
         form.setContentsMargins(14, 14, 14, 14)
         combo = QComboBox()
+        combo.setMaxVisibleItems(15)
         combo.setToolTip(
             "Modelli presenti nella conoscenza (CONFIG/model_knowledge.json)\n"
             "non ancora installati: ⬇ scaricabili con ollama pull,\n"
