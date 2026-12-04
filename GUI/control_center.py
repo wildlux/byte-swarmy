@@ -145,6 +145,12 @@ class ControlCenter(
         self.app_event_filter = _ZoomEventFilter(self)
         QApplication.instance().installEventFilter(self.app_event_filter)
 
+        # Anti-scroll accidentale (KDE): la rotellina non cambia i controlli
+        # (combo, spin, slider) se non hanno focus. Evita modifiche involontarie
+        # scorrendo la pagina, es. il modello LLM in basso.
+        from GUI.wheel_guard import install_wheel_guard
+        self.wheel_guard = install_wheel_guard(QApplication.instance())
+
         # ── Live Activity (in alto): stato del task in corso + token stream ──
         self.live_activity_bar = QFrame()
         self.live_activity_bar.setObjectName("live_activity_bar")
