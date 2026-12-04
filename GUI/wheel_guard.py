@@ -6,10 +6,14 @@ su uno slider il cursore. Quando si scorre la pagina con la rotellina e il
 cursore finisce sopra un controllo, si cambiano impostazioni senza volerlo
 (es. il modello LLM in basso).
 
-``WheelGuard`` è un event filter applicazione-level che **ignora gli eventi
-wheel sui controlli input se il controllo non ha focus**. Chi scorre la
-pagina non modifica più valori; per cambiare un controllo va messo il
-focus sopra (click) e poi si usa la rotellina come al solito.
+``WheelGuard`` è un event filter applicazione-level che:
+- inoltra sempre la rotellina alla ``QScrollArea`` che contiene il controllo,
+  così la pagina scorre e il valore non cambia;
+- se non c'è una scroll area, ignora l'evento (nessuna modifica accidentale).
+
+I controlli si modificano con click/tastiera (menu del combo, frecce dello
+spinbox), non con la rotellina. Le ``QScrollBar`` sono escluse: devono
+sempre scorrere normalmente.
 """
 from __future__ import annotations
 
@@ -17,15 +21,16 @@ from typing import Optional
 
 from PyQt6.QtCore import QEvent, QObject
 from PyQt6.QtWidgets import (
-    QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QWidget,
+    QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication,
+    QComboBox, QScrollBar, QWidget,
 )
 
-# Controlli che Qt permette di modificare con la rotellina quando hanno focus.
+# Controlli che Qt permette di modificare con la rotellina.
 _WHEEL_SENSITIVE = (QComboBox, QAbstractSpinBox, QAbstractSlider)
 
 
 class WheelGuard(QObject):
-    """Event filter: non lasciare che la rotellina cambi controlli senza focus."""
+    """Event filter: la rotellina scorre la pagina, non cambia i controlli."""
 
     def eventFilter(self, obj, event) -> bool:  # type: ignore[override]
         try:
@@ -33,10 +38,18 @@ class WheelGuard(QObject):
                 return False
             if not isinstance(obj, _WHEEL_SENSITIVE):
                 return False
-            # Se il controllo ha focus esplicito, lasciare passare.
-            if isinstance(obj, QWidget) and obj.hasFocus():
+            # Le scrollbar non sono "impostazioni": devono funzionare sempre.
+            if isinstance(obj, QScrollBar):
                 return False
-            # Altrimenti ingoiare l'evento (non cambiare valore).
+            # Inoltra la rotellina alla scroll area contenitrice: la pagina
+            # scorre anche se il cursore è sopra un combo/spin/slider.
+            parent = obj.parentWidget() if isinstance(obj, QWidget) else None
+            while parent is not None:
+                if isinstance(parent, QAbstractScrollArea):
+                    QApplication.sendEvent(parent.viewport(), event)
+                    return True
+                parent = parent.parentWidget()
+            # Nessuna scroll area: ignora l'evento (niente modifiche).
             return True
         except Exception:
             return False

@@ -8,7 +8,7 @@ codice più modulare e manutenibile (obiettivo CU6: spezzare control_center.py).
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (
-    QGridLayout, QLabel, QVBoxLayout, QWidget,
+    QLabel, QTabWidget, QVBoxLayout, QWidget,
     QSizePolicy,
 )
 
@@ -96,7 +96,6 @@ PLANCIA_CATEGORIES = [
         "key": "operativita",
         "title": "Operatività & AI",
         "icon": "🚀",
-        "expanded": True,
         "subcategories": [
             ("Pianificazione", [
                 ("coda", "📋 Code Task",
@@ -120,7 +119,6 @@ PLANCIA_CATEGORIES = [
         "key": "sviluppo",
         "title": "Sviluppo & Qualità",
         "icon": "🛠️",
-        "expanded": False,
         "subcategories": [
             ("Pipeline & test", [
                 ("cicd", "🔄 CI/CD",
@@ -150,7 +148,6 @@ PLANCIA_CATEGORIES = [
         "key": "analisi",
         "title": "Analisi & Report",
         "icon": "🔍",
-        "expanded": False,
         "subcategories": [
             ("Esplorazione", [
                 ("code_explorer", "🎮 Navigatore di codice",
@@ -177,7 +174,6 @@ PLANCIA_CATEGORIES = [
         "key": "sicurezza",
         "title": "Sicurezza & Integrità",
         "icon": "🛡️",
-        "expanded": False,
         "subcategories": [
             ("Hardening", [
                 ("security", "🛡️ Sicurezza & anti-manomissione",
@@ -195,7 +191,6 @@ PLANCIA_CATEGORIES = [
         "key": "sistema",
         "title": "Hardware & Sistema",
         "icon": "🖥️",
-        "expanded": False,
         "subcategories": [
             ("Hardware", [
                 ("hardware", "🖥️ Hardware & Modelli",
@@ -217,60 +212,64 @@ PLANCIA_CATEGORIES = [
 
 
 def build_plancia_categories(open_panel_callback):
-    """Costruisce le categorie arrotolabili della Plancia di controllo.
+    """Costruisce la Plancia di controllo a schede.
 
-    Ogni categoria è una ``CollapsibleSection`` con eventuali sottocategorie;
-    le card restano cliccabili e aprono il pannello corrispondente.
+    Una scheda per categoria (Operatività, Sviluppo, ...). Dentro ogni
+    scheda i pannelli sono righe compatte raggruppate per sottocategoria:
+    niente griglie di tile e niente scrolling verticale per raggiungere i
+    pannelli in basso. Le righe restano ``PlanciaCard`` cliccabili.
 
     Ritorna:
-        (sections, cards, card_categories)
-        - sections: dict category_key -> CollapsibleSection
-        - cards: dict panel_key -> PlanciaCard
+        (tabs, cards, card_categories)
+        - tabs: QTabWidget con una scheda per categoria
+        - cards: dict panel_key -> PlanciaCard (riga)
         - card_categories: dict panel_key -> category_key
     """
-    from GUI.collapsible_section import CollapsibleSection
     from GUI.control_center import PlanciaCard
 
-    sections = {}
+    tabs = QTabWidget()
+    tabs.setObjectName("plancia_tabs")
+    tabs.setDocumentMode(True)
+    tabs.setUsesScrollButtons(True)
+    tabs.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+
     cards = {}
     card_categories = {}
+    card_tab_indices = {}
 
-    for cat in PLANCIA_CATEGORIES:
-        section = CollapsibleSection(cat["title"], icon=cat["icon"])
+    for tab_index, cat in enumerate(PLANCIA_CATEGORIES):
+        page = QWidget()
+        page_lay = QVBoxLayout(page)
+        page_lay.setContentsMargins(12, 10, 12, 10)
+        page_lay.setSpacing(6)
 
         for sub_title, items in cat["subcategories"]:
             sub_lbl = QLabel(sub_title.upper())
             sub_lbl.setStyleSheet(
                 "font-size:10px; font-weight:bold; letter-spacing:1px; "
-                "padding:10px 2px 2px 2px; color:#64748b;"
+                "padding:6px 2px 0 2px; color:#64748b;"
             )
-            section.add_widget(sub_lbl)
+            page_lay.addWidget(sub_lbl)
 
-            grid = QGridLayout()
-            grid.setSpacing(12)
-            grid.setContentsMargins(0, 0, 0, 0)
-            for col in range(3):
-                grid.setColumnStretch(col, 1)
-
-            for idx, (key, title, subtitle, badge, color) in enumerate(items):
-                card = PlanciaCard(title, subtitle, badge=badge, badge_color=color)
-                card.clicked.connect(lambda k=key: open_panel_callback(k))
-                cards[key] = card
+            for key, title, subtitle, badge, color in items:
+                row = PlanciaCard(
+                    title, subtitle, badge=badge, badge_color=color, row=True,
+                )
+                row.clicked.connect(lambda k=key: open_panel_callback(k))
+                cards[key] = row
                 card_categories[key] = cat["key"]
-                grid.addWidget(card, idx // 3, idx % 3)
+                card_tab_indices[key] = tab_index
+                page_lay.addWidget(row)
 
-            container = QWidget()
-            container.setLayout(grid)
-            container.setSizePolicy(
-                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-            )
-            section.add_widget(container)
+        page_lay.addStretch(1)
+        short_title = cat["title"].split(" & ")[0]
+        tabs.addTab(page, f"{cat['icon']} {short_title}")
+        tabs.setTabToolTip(tab_index, cat["title"])
 
-        if not cat.get("expanded", False):
-            section.set_expanded(False)
-        sections[cat["key"]] = section
-
-    return sections, cards, card_categories
+    # Metadati usati dal filtro globale per nascondere le schede vuote.
+    tabs._category_keys = [cat["key"] for cat in PLANCIA_CATEGORIES]
+    tabs._card_tab_indices = card_tab_indices
+    return tabs, cards, card_categories
 
 __all__ = [
     "wrap_in_panel_page",

@@ -1,5 +1,5 @@
 """
-GUI/plancia_card.py — Card cliccabile per la plancia di controllo.
+GUI/plancia_card.py — Card/riga cliccabile per la plancia di controllo.
 
 Estratto da GUI/control_center.py (classe PlanciaCard).
 """
@@ -14,8 +14,26 @@ from PyQt6.QtWidgets import (
 from GUI.theme.theme import set_prop as _theme_prop
 
 
+def _make_badge(text: str, color: str) -> QLabel:
+    """Badge compatto con testo bianco su colore solido (leggibile nei temi)."""
+    lbl = QLabel(text)
+    # Forma breve #fff: il guardia tema vieta il letterale #ffffff.
+    lbl.setStyleSheet(
+        f"background:{color}; color:#fff; "
+        f"padding:3px 9px; border-radius:10px; font-size:10px; font-weight:bold;"
+    )
+    lbl.setToolTip(text)
+    lbl.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
+    return lbl
+
+
 class PlanciaCard(QFrame):
     """Card cliccabile per la plancia di controllo.
+
+    Con ``row=True`` diventa una riga compatta (titolo + descrizione su due
+    righe, badge a destra): la Plancia usa le schede per categoria e le righe
+    al posto dei vecchi tile, così non serve scorrere per raggiungere i
+    pannelli in basso.
 
     Segnale:
         clicked() — emesso al click sinistro sulla card.
@@ -23,72 +41,59 @@ class PlanciaCard(QFrame):
 
     clicked = pyqtSignal()
 
-    def __init__(self, title, subtitle, badge=None, badge_color="#666", parent=None):
+    def __init__(self, title, subtitle, badge=None, badge_color="#666",
+                 parent=None, row=False):
         super().__init__(parent)
         self.setObjectName("card")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        # Altezza minima uniforme per tutte le card: 110px bastano per
-        # titolo + 2 righe di descrizione (word-wrap tronca al bisogno).
-        # Size policy orizzontale Expanding: la card RIEMPIE la cella della
-        # grid, qualunque sia la lunghezza del titolo.
-        # Altezza: lasciato al layout natural expansion (no fixed/minimum
-        # imposti così la card cresce proporzionalmente con la finestra).
-        # Nessun MinimumWidth (sennò invalidate il ColumnStretch e le
-        # colonne diventano disuguali).
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMinimumWidth(120)
 
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(14, 10, 14, 10)
-        lay.setSpacing(4)
-
-        head = QHBoxLayout()
-        head.setSpacing(6)
-
         title_lbl = QLabel(title)
         title_lbl.setStyleSheet("font-size:13px; font-weight:bold; ")
-        # Titolo a capo (non più ellipsis): a finestra stretta il testo
-        # va su 2 righe invece di troncare ("Navigatore di c…").
-        # Il tooltip mostra comunque il titolo completo.
         title_lbl.setToolTip(title)
-        title_lbl.setWordWrap(True)
+        # Le righe restano su una linea (tooltip = testo completo): il
+        # word-wrap alzava l'altezza minima di tutte le schede.
+        title_lbl.setWordWrap(not row)
         title_lbl.setSizePolicy(
-            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
         )
-        head.addWidget(title_lbl, stretch=1)
-
-        if badge:
-            badge_lbl = QLabel(badge)
-            # Badge: testo bianco su colore SOLIDO → contrasto sempre
-            # leggibile in ENTRAMBI i temi (lo sfondo è un colore pieno,
-            # non è un caso "light-only su trasparente"). Forma breve
-            # #fff: il guardia tema vieta il letterale #ffffff.
-            badge_lbl.setStyleSheet(
-                f"background:{badge_color}; color:#fff; "
-                f"padding:3px 9px; border-radius:10px; font-size:10px; font-weight:bold;"
-            )
-            badge_lbl.setToolTip(badge)
-            # Il badge non deve espandere né forzare la larghezza
-            badge_lbl.setSizePolicy(
-                QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred
-            )
-            head.addWidget(badge_lbl)
-
-        lay.addLayout(head)
 
         sub_lbl = QLabel(subtitle)
-        # Descrizione a capo (non più ellipsis): niente testo tagliato a
-        # finestra stretta; la card cresce in altezza col contenuto.
         sub_lbl.setToolTip(subtitle)
-        sub_lbl.setWordWrap(True)
+        sub_lbl.setWordWrap(not row)
         sub_lbl.setStyleSheet("font-size:10px; ")
         _theme_prop(sub_lbl, "role", "muted")
         sub_lbl.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
         )
-        lay.addWidget(sub_lbl, stretch=1)
 
-        lay.addStretch()
+        badge_lbl = _make_badge(badge, badge_color) if badge else None
+
+        if row:
+            lay = QHBoxLayout(self)
+            lay.setContentsMargins(14, 8, 14, 8)
+            lay.setSpacing(12)
+            text_lay = QVBoxLayout()
+            text_lay.setSpacing(2)
+            text_lay.addWidget(title_lbl)
+            text_lay.addWidget(sub_lbl)
+            lay.addLayout(text_lay, stretch=1)
+            if badge_lbl is not None:
+                lay.addWidget(badge_lbl, alignment=Qt.AlignmentFlag.AlignVCenter)
+        else:
+            lay = QVBoxLayout(self)
+            lay.setContentsMargins(14, 10, 14, 10)
+            lay.setSpacing(4)
+
+            head = QHBoxLayout()
+            head.setSpacing(6)
+            head.addWidget(title_lbl, stretch=1)
+            if badge_lbl is not None:
+                head.addWidget(badge_lbl)
+            lay.addLayout(head)
+            lay.addWidget(sub_lbl, stretch=1)
+            lay.addStretch()
 
         # Tema: il QSS app-level stila QFrame#card; l'hover aggiunge solo
         # il bordo (il background resta quello del tema).

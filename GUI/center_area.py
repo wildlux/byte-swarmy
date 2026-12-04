@@ -21,7 +21,7 @@ from GUI.backup_code_logs import BackupCodeLogs
 from GUI.integrity_tests_panel import IntegrityTestsPanel
 from GUI.software_security_panel import SoftwareSecurityPanel
 from GUI.panels import (
-    wrap_in_panel_page, build_plancia_categories,
+    PLANCIA_CATEGORIES, wrap_in_panel_page, build_plancia_categories,
     build_scheduler_page, build_actors_page, build_config_page,
     build_cicd_page, build_clean_code_page, build_skills_page,
 )
@@ -119,21 +119,21 @@ class CenterArea(QWidget):
         self.security_panel = SoftwareSecurityPanel()
         _force_content_size(self.security_panel)
 
-        # ── Categorie arrotolabili: ogni categoria contiene le sue
-        # sottocategorie e le card dei pannelli corrispondenti. ────────
-        (self.category_sections, self.cards,
+        # ── Plancia a schede: una scheda per categoria, righe compatte
+        # dentro ogni scheda (niente griglie di tile da scorrere). ─────
+        (self.plancia_tabs, self.cards,
          self.card_categories) = build_plancia_categories(self.open_panel)
-        for section in self.category_sections.values():
-            self.plancia_section.add_widget(section)
+        self.plancia_section.add_widget(self.plancia_tabs)
 
         # Compatibilità con test/vecchi riferimenti: le card "strumenti"
         # sono ora distribuite nelle categorie.
         self.tools_cards = {}
 
-        # Popola il filtro categorie con i titoli reali delle sezioni.
+        # Popola il filtro categorie con i titoli reali delle schede.
         self.search_category.blockSignals(True)
-        for ckey, section in self.category_sections.items():
-            self.search_category.addItem(section.title_lbl.text(), ckey)
+        for cat in PLANCIA_CATEGORIES:
+            self.search_category.addItem(
+                f"{cat['icon']} {cat['title']}", cat["key"])
         self.search_category.blockSignals(False)
 
         main_lay.addWidget(self.plancia_section)
@@ -287,12 +287,12 @@ class CenterArea(QWidget):
                 self.panel_pages["coda"].refresh()
 
     def _on_global_search(self, text=None):
-        """Filtra card e categorie in base a testo e categoria selezionata.
+        """Filtra righe e schede in base a testo e categoria selezionata.
 
-        - Testo vuoto + "Tutte le categorie": mostra tutte le sezioni.
-        - Categoria selezionata: mostra solo quella sezione (espansa).
-        - Testo: nasconde le card non corrispondenti e le categorie vuote;
-          espande automaticamente le categorie con almeno un match.
+        - Testo vuoto + "Tutte le categorie": mostra tutte le schede.
+        - Categoria selezionata: mostra solo quella scheda.
+        - Testo: nasconde le righe non corrispondenti e le schede vuote;
+          porta in primo piano la prima scheda con almeno un match.
         """
         if not hasattr(self, "cards"):
             return
@@ -303,7 +303,7 @@ class CenterArea(QWidget):
                    if hasattr(self, "search_category") else None)
 
         from PyQt6.QtWidgets import QLabel as _QLabel
-        matched_categories = set()
+        visible_cards = set()
 
         for key, card in self.cards.items():
             card_cat = self.card_categories.get(key)
@@ -316,8 +316,8 @@ class CenterArea(QWidget):
             matches_query = not query or query in haystack
             visible = in_category and matches_query
             card.setVisible(visible)
-            if visible and card_cat:
-                matched_categories.add(card_cat)
+            if visible:
+                visible_cards.add(key)
             if query and visible:
                 card.setStyleSheet(
                     "QFrame#card { border: 2px solid #2563eb; border-radius: 8px; "
@@ -326,16 +326,24 @@ class CenterArea(QWidget):
             else:
                 card.setStyleSheet(card._search_orig_style or "")
 
-        for ckey, section in self.category_sections.items():
-            if cat_key:
-                visible = ckey == cat_key
-            elif query:
-                visible = ckey in matched_categories
-            else:
-                visible = True
-            section.setVisible(visible)
-            if visible and (cat_key or query):
-                section.set_expanded(True)
+        # Schede della Plancia: mostra solo le categorie con risultati e
+        # porta in primo piano la prima scheda utile.
+        visible_category_keys = set()
+        for key in visible_cards:
+            cat_key_for_card = self.card_categories.get(key)
+            if cat_key_for_card:
+                visible_category_keys.add(cat_key_for_card)
+        first_visible_tab = None
+        for tab_index, cat in enumerate(PLANCIA_CATEGORIES):
+            is_visible = cat["key"] in visible_category_keys
+            self.plancia_tabs.setTabVisible(tab_index, is_visible)
+            if is_visible and first_visible_tab is None:
+                first_visible_tab = tab_index
+        if first_visible_tab is not None and (
+                query or cat_key
+                or not self.plancia_tabs.isTabVisible(
+                    self.plancia_tabs.currentIndex())):
+            self.plancia_tabs.setCurrentIndex(first_visible_tab)
 
         # Forza aggiornamento layout per far sparire le card nascoste
         try:
