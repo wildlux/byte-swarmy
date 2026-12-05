@@ -40,11 +40,8 @@ CATALOG: dict[str, dict] = {
     "granite-code:8b": {"cat": "coding", "desc": "Granite Code medio", "use": "coding enterprise", "ram": 4.5, "tags": ["code", "enterprise"]},
     "granite-code:20b": {"cat": "coding", "desc": "Granite Code grande", "use": "architettura", "ram": 12.0, "tags": ["code", "enterprise"]},
     "granite-code:34b": {"cat": "coding", "desc": "Granite Code top", "use": "produzione", "ram": 20.0, "tags": ["code", "enterprise", "heavy"]},
-    "phi3:mini": {"cat": "coding", "desc": "Phi-3 Mini (Microsoft)", "use": "coding leggero, reasoning", "ram": 2.0, "tags": ["code", "light"]},
     "phi3:medium": {"cat": "coding", "desc": "Phi-3 Medium", "use": "coding + reasoning", "ram": 8.0, "tags": ["code", "reasoning"]},
     "phi3:14b": {"cat": "coding", "desc": "Phi-3 14B", "use": "task complessi", "ram": 8.5, "tags": ["code", "heavy"]},
-    "phi4:14b": {"cat": "coding", "desc": "Phi-4 (Microsoft)", "use": "coding + math + reasoning", "ram": 8.5, "tags": ["code", "reasoning", "math"]},
-    "mistral:7b": {"cat": "coding", "desc": "Mistral base", "use": "coding generico, chat", "ram": 4.0, "tags": ["code", "chat"]},
     "mixtral:8x7b": {"cat": "coding", "desc": "Mixtral (MoE)", "use": "coding + chat avanzato", "ram": 26.0, "tags": ["code", "chat", "moe", "heavy"]},
     "mixtral:8x22b": {"cat": "coding", "desc": "Mixtral grande (MoE)", "use": "produzione", "ram": 80.0, "tags": ["code", "chat", "moe", "heavy"]},
     "wizardcoder:7b": {"cat": "coding", "desc": "WizardCoder", "use": "generazione codice", "ram": 4.0, "tags": ["code"]},
@@ -214,6 +211,107 @@ def open_weight_only() -> list[dict]:
         if is_open_weight(name):
             out.append({"name": name, "license": "open", **info})
     out.sort(key=lambda x: x["ram"])
+    return out
+
+
+# ── H2: tier hardware → modelli consigliati ─────────────────────
+# Solo open-weight e solo NOMI: il download resta manuale (GUI Modelli),
+# mai automatico. `live` è la classe del modello per l'agente live;
+# `teacher` serve alla distillazione offline (Fase E/H4), non al runtime.
+
+LIVE_MODELS_BY_CLASS = {
+    "3b": ["qwen2.5-coder:3b", "qwen2.5:1.5b"],
+    "7b": ["qwen2.5-coder:7b", "qwen2.5:7b", "qwen2.5-coder:3b"],
+    "14b+": ["qwen2.5-coder:14b", "qwen2.5:14b", "qwen2.5-coder:7b"],
+}
+
+MODEL_TIERS = {
+    "small": {
+        "live": ["qwen2.5:1.5b", "qwen2.5-coder:3b"],
+        "teacher": [],
+        "embedding": ["nomic-embed-text:latest"],
+    },
+    "medium": {
+        "live": ["qwen2.5-coder:3b", "qwen2.5:3b"],
+        "teacher": ["qwen2.5-coder:7b", "qwen2.5-coder:14b"],
+        "embedding": ["nomic-embed-text:latest"],
+    },
+    "large": {
+        "live": ["qwen2.5-coder:14b", "qwen2.5:14b"],
+        "teacher": ["qwen2.5-coder:7b", "qwen2.5-coder:14b"],
+        "embedding": ["nomic-embed-text:latest"],
+    },
+}
+
+
+def _profile_field(profile, key: str, default=None):
+    if isinstance(profile, dict):
+        return profile.get(key, default)
+    return getattr(profile, key, default)
+
+
+def recommend_models(profile) -> dict:
+    """Raccomanda modelli live/teacher/embedding per un profilo hardware.
+
+    Accetta un ``HardwareProfile`` o un dict (es. profilo serializzato).
+    Non scarica nulla: ritorna solo metadati del catalogo. I modelli non
+    open-weight sono esclusi anche se presenti in ``MODEL_TIERS``.
+    """
+    ram_gb = float(_profile_field(profile, "ram_total_gb", 0.0) or 0.0)
+    vram_gb = float(_profile_field(profile, "vram_total_gb", 0.0) or 0.0)
+    tier = _profile_field(profile, "tier")
+    live_class = _profile_field(profile, "live_model_class")
+    can_teacher = _profile_field(profile, "can_run_teacher_offline")
+
+    if (tier not in MODEL_TIERS or live_class not in LIVE_MODELS_BY_CLASS
+            or can_teacher is None):
+        # Import lazy: evita il ciclo hardware_detector ↔ model_catalog.
+        from CORE.hardware_detector import classify_tier
+        info = classify_tier(
+            ram_gb, vram_gb,
+            _profile_field(profile, "gpu_type", "none") or "none",
+            bool(_profile_field(profile, "memory_unified", False)))
+        if tier not in MODEL_TIERS:
+            tier = info["tier"]
+        if live_class not in LIVE_MODELS_BY_CLASS:
+            live_class = info["live_model_class"]
+        if can_teacher is None:
+            can_teacher = info["can_run_teacher_offline"]
+
+    can_teacher = bool(can_teacher)
+    pools = {
+        "live": LIVE_MODELS_BY_CLASS.get(
+            live_class, MODEL_TIERS[tier]["live"]),
+        "teacher": MODEL_TIERS[tier]["teacher"] if can_teacher else [],
+        "embedding": MODEL_TIERS[tier]["embedding"],
+    }
+
+    out = {
+        "tier": tier,
+        "live_model_class": live_class,
+        "can_run_teacher_offline": can_teacher,
+        "auto_download": False,
+        "install": "manual",
+    }
+    for role, names in pools.items():
+        entries = []
+        for name in names:
+            info = CATALOG.get(name)
+            if info is None or not is_open_weight(name):
+                continue
+            entries.append({"name": name, "role": role,
+                            "license": "open", **info})
+        out[role] = entries
+
+    if can_teacher:
+        out["note"] = (
+            "Teacher offline disponibile: 7b/14b in batch con "
+            "tools/distill_task.py. Nessun download automatico.")
+    else:
+        out["note"] = (
+            "Teacher offline non disponibile: servono ≥24 GB RAM "
+            "oppure ≥16 GB VRAM. Il live resta sulla classe "
+            f"{live_class}.")
     return out
 
 

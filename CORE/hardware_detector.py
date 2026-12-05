@@ -67,6 +67,12 @@ class HardwareProfile:
     model_size_gb: float = 0.0       # dimensione stimata del modello più grande
     model_fits_vram: bool = False    # True se il modello entra in VRAM disponibile
 
+    # ── Tier hardware (H1/H3) ─────────────────────────────────────
+    tier: str = "small"              # "small" | "medium" | "large"
+    live_model_class: str = "3b"     # "3b" | "7b" | "14b+"
+    can_run_teacher_offline: bool = False  # 7b/14b in batch, non live
+    tier_note: str = ""              # spiegazione umana delle soglie
+
     # ── Capacità calcolata dai modelli REALI (compute_capacity) ──
     capacity_gpu_models: int = 0     # attori che stanno in VRAM
     capacity_cpu_models: int = 0     # attori che stanno in RAM (CPU)
@@ -79,6 +85,22 @@ class HardwareProfile:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+    def apply_tier(self) -> dict:
+        """Calcola e applica tier/live class/teacher offline (H1)."""
+        info = classify_tier(
+            self.ram_total_gb, self.vram_total_gb,
+            self.gpu_type, self.memory_unified)
+        self.tier = info["tier"]
+        self.live_model_class = info["live_model_class"]
+        self.can_run_teacher_offline = info["can_run_teacher_offline"]
+        self.tier_note = info["note"]
+        return info
+
+    @property
+    def budget(self) -> dict:
+        """Budget operativo per tier, limitato dalla strategia reale (H3)."""
+        return budget_for_profile(self)
 
     @property
     def supports_multi_model(self) -> bool:
@@ -98,7 +120,8 @@ class HardwareProfile:
                    if self.memory_unified
                    else f"{self.ram_total_gb:.0f}GB RAM + {self.vram_total_gb:.0f}GB VRAM")
         return (f"{gpu_str} ({mem_str}) → strategy={self.strategy}, "
-                f"workers={self.worker_count}, keep_alive={self.keep_alive_sec}s")
+                f"workers={self.worker_count}, keep_alive={self.keep_alive_sec}s, "
+                f"tier={self.tier}/{self.live_model_class}")
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -160,6 +183,163 @@ STRATEGIES = {
         "models_in_ram": 1,
     },
 }
+
+
+# ═══════════════════════════════════════════════════════════════
+# Tier hardware e budget operativo (H1–H3)
+# ═══════════════════════════════════════════════════════════════
+
+# Soglie ESPLICITE. La RAM da sola non alza il live: il tier è il massimo
+# tra la classe RAM (batch/teacher) e la classe VRAM (inferenza live).
+TIER_ORDER = {"small": 0, "medium": 1, "large": 2}
+TIER_RAM_THRESHOLDS_GB = {"medium": 16.0, "large": 48.0}
+TIER_VRAM_THRESHOLDS_GB = {"medium": 8.0, "large": 20.0}
+LIVE_CLASS_VRAM_THRESHOLDS_GB = {"7b": 10.0, "14b+": 20.0}
+TEACHER_MIN_RAM_GB = 24.0
+TEACHER_MIN_VRAM_GB = 16.0
+
+TIER_BUDGETS = {
+    "small": {
+        "num_ctx": 2048,
+        "max_steps": 12,
+        "tool_limit": 8,
+        "compaction_threshold": 0.65,
+        "worker_count": 1,
+        "keep_alive": 60,
+    },
+    "medium": {
+        "num_ctx": 4096,
+        "max_steps": 20,
+        "tool_limit": 12,
+        "compaction_threshold": 0.75,
+        "worker_count": 2,
+        "keep_alive": 120,
+    },
+    "large": {
+        "num_ctx": 8192,
+        "max_steps": 28,
+        "tool_limit": 16,
+        "compaction_threshold": 0.80,
+        "worker_count": 4,
+        "keep_alive": 300,
+    },
+}
+
+
+def _tier_from_gb(value: float, medium: float, large: float) -> str:
+    if value >= large:
+        return "large"
+    if value >= medium:
+        return "medium"
+    return "small"
+
+
+def classify_tier(ram_gb: float, vram_gb: float,
+                  gpu_type: str = "none",
+                  memory_unified: bool = False) -> dict:
+    """Classifica un profilo hardware con soglie esplicite (H1).
+
+    - RAM: small <16, medium 16–47.9, large ≥48 GB
+    - VRAM: small <8, medium 8–19.9, large ≥20 GB
+    - live_model_class: 3b <10, 7b 10–19.9, 14b+ ≥20 GB VRAM
+    - teacher offline: RAM ≥24 GB oppure VRAM ≥16 GB
+
+    Il tier è il massimo tra RAM e VRAM. Esempio Fase H: 32 GB RAM +
+    4 GB VRAM → tier medium (teacher possibile) ma live_model_class 3b.
+    """
+    ram_gb = max(0.0, float(ram_gb or 0.0))
+    vram_gb = max(0.0, float(vram_gb or 0.0))
+
+    ram_tier = _tier_from_gb(
+        ram_gb, TIER_RAM_THRESHOLDS_GB["medium"],
+        TIER_RAM_THRESHOLDS_GB["large"])
+    vram_tier = _tier_from_gb(
+        vram_gb, TIER_VRAM_THRESHOLDS_GB["medium"],
+        TIER_VRAM_THRESHOLDS_GB["large"])
+    tier = max(
+        (ram_tier, vram_tier),
+        key=lambda t: TIER_ORDER[t])
+
+    if vram_gb >= LIVE_CLASS_VRAM_THRESHOLDS_GB["14b+"]:
+        live_model_class = "14b+"
+    elif vram_gb >= LIVE_CLASS_VRAM_THRESHOLDS_GB["7b"]:
+        live_model_class = "7b"
+    else:
+        live_model_class = "3b"
+
+    can_teacher = (
+        ram_gb >= TEACHER_MIN_RAM_GB or vram_gb >= TEACHER_MIN_VRAM_GB)
+
+    unified = " (unificata)" if memory_unified else ""
+    note = (f"RAM {ram_gb:.0f}GB ({ram_tier}) + "
+            f"VRAM {vram_gb:.0f}GB{unified} ({vram_tier}) → "
+            f"tier {tier}, live {live_model_class}")
+    if can_teacher and live_model_class == "3b":
+        note += "; teacher offline possibile via RAM, live no"
+
+    return {
+        "ram_tier": ram_tier,
+        "vram_tier": vram_tier,
+        "tier": tier,
+        "live_model_class": live_model_class,
+        "can_run_teacher_offline": can_teacher,
+        "note": note,
+    }
+
+
+def budget_for_tier(tier: str) -> dict:
+    """Budget base per tier (copia, così il chiamante non muta la tabella)."""
+    base = dict(TIER_BUDGETS.get(str(tier), TIER_BUDGETS["small"]))
+    base["tier"] = tier if tier in TIER_BUDGETS else "small"
+    return base
+
+
+def _profile_value(profile, key: str, default=None):
+    if isinstance(profile, dict):
+        return profile.get(key, default)
+    return getattr(profile, key, default)
+
+
+def budget_for_profile(profile) -> dict:
+    """Budget effettivo: base del tier, limitata dalla strategia reale.
+
+    `worker_count` e `keep_alive` non possono superare quelli scelti per
+    l'hardware concreto (es. 32 GB RAM + 4 GB VRAM resta a 1 worker).
+    Accetta un HardwareProfile o un dict (es. profilo serializzato in JSON).
+    """
+    tier = _profile_value(profile, "tier")
+    if tier not in TIER_BUDGETS:
+        info = classify_tier(
+            _profile_value(profile, "ram_total_gb", 0.0) or 0.0,
+            _profile_value(profile, "vram_total_gb", 0.0) or 0.0,
+            _profile_value(profile, "gpu_type", "none") or "none",
+            bool(_profile_value(profile, "memory_unified", False)))
+        tier = info["tier"]
+
+    budget = budget_for_tier(tier)
+    budget["live_model_class"] = (
+        _profile_value(profile, "live_model_class")
+        or classify_tier(
+            _profile_value(profile, "ram_total_gb", 0.0) or 0.0,
+            _profile_value(profile, "vram_total_gb", 0.0) or 0.0,
+        )["live_model_class"])
+
+    worker_cap = _profile_value(profile, "worker_count", 1)
+    try:
+        worker_cap = max(1, int(worker_cap or 1))
+    except (TypeError, ValueError):
+        worker_cap = 1
+    budget["worker_count"] = min(budget["worker_count"], worker_cap)
+
+    keep_cap = _profile_value(profile, "keep_alive_sec", None)
+    try:
+        keep_cap = int(keep_cap) if keep_cap is not None else None
+    except (TypeError, ValueError):
+        keep_cap = None
+    if keep_cap is None:
+        keep_cap = budget["keep_alive"]
+    budget["keep_alive"] = max(0, min(budget["keep_alive"], keep_cap))
+    return budget
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -660,6 +840,10 @@ def detect() -> HardwareProfile:
             profile.vram_total_gb > 0 and profile.model_size_gb <= vram_available
         )
 
+        # Tier hardware (H1) e budget (H3): calcolati SEMPRE, anche se la
+        # strategia è conservativa. La RAM da sola non alza il live.
+        profile.apply_tier()
+
         # Capacità REALE: quanti attori stanno residenti e dove (GPU/CPU),
         # calcolata dai modelli in actors.json — non dalla tabella fissa.
         compute_capacity(profile)
@@ -677,6 +861,7 @@ def detect() -> HardwareProfile:
         profile.capacity_gpu_models = 0
         profile.capacity_cpu_models = 1
         profile.capacity_note = "1 su CPU (rilevamento fallito, piano conservativo)"
+        profile.apply_tier()
 
     return profile
 
