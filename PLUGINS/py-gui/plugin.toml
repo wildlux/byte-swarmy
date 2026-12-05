@@ -9,6 +9,7 @@ keywords = ["pyqt6", "qt", "gui", "finestra", "widget", "qthread", "offscreen", 
 tools = [
   "read_file",
   "read_file_slice",
+  "read_document",
   "list_files",
   "list_refs",
   "api_lookup",

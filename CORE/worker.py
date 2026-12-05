@@ -34,6 +34,15 @@ from SAFETY.security import log_security_event
 
 log = logging.getLogger("byte-swarmy.worker")
 
+_PLUGIN_REGISTRY_UNSET = object()
+
+# Tool core esposti dal Worker (codici prompt). La allow-list del plugin
+# filtra questi per permesso, così il prompt e i blocchi reali coincidono.
+_CORE_TOOL_CODES = frozenset({
+    "read", "read_slice", "write", "patch", "delete", "move",
+    "list", "search", "bash", "lint", "test", "list_tools",
+})
+
 # --- A1 (2026-11-22): verità della verifica ---------------------------------
 # Stato esplicito di un `done`: "non testato" NON vale "verificato".
 VERIFICATION_VERIFIED = "verified"
@@ -254,11 +263,12 @@ class Worker:
         )
         plan = getattr(self, "task_plan", None)
         plan_block = f"\n{plan.to_prompt()}\n" if plan is not None else ""
+        plugin_block = self._plugin_prompt_block(task)
         return (
             "You are a coding agent working inside a sandboxed project directory.\n"
             "Reply with ONE JSON object per turn and NOTHING else:\n"
             '{"thought":"short","action":"write","args":["main.py","code..."],"done":false}\n\n'
-            f"{task_block}{tools_block}{rules}{plan_block}"
+            f"{task_block}{tools_block}{rules}{plan_block}{plugin_block}"
         )
 
     # Mappatura codice -> nome tool completo (T9: prefissi naturali)
@@ -330,13 +340,19 @@ class Worker:
 
     def __init__(self, agent_id: str, model_key: str,
                  tools: ToolSet, memory: AgentMemory,
-                 model_client: ModelClient, logger):
+                 model_client: ModelClient, logger, plugins=None):
         self.agent_id = agent_id
         self.model_key = model_key
         self.tools = tools
         self.memory = memory
         self.models = model_client
         self.log = logger
+        # A5: registry iniettabile (test/GUI); se None si carica lazy dai
+        # manifest di PLUGINS/ con lo stato enabled persistente.
+        self.plugins = plugins
+        self._plugin_registry_cache = _PLUGIN_REGISTRY_UNSET
+        self._active_plugin = None
+        self._plugin_allowlist = None
         # P0 1.4: il parent può fermare un figlio andato in timeout.
         self.cancel_event = threading.Event()
         if hasattr(self.tools, "set_subagents"):
@@ -352,6 +368,116 @@ class Worker:
             self.tools.project_root, self.models, self.log
         )
 
+    def _plugin_registry(self):
+        """A5: registry lazy dai manifest; fail-open (plugin mai bloccanti)."""
+        injected = getattr(self, "plugins", None)
+        if injected is not None:
+            return injected
+        cached = getattr(self, "_plugin_registry_cache",
+                         _PLUGIN_REGISTRY_UNSET)
+        if cached is not _PLUGIN_REGISTRY_UNSET:
+            return cached
+        registry = None
+        try:
+            from CORE.plugins import PluginRegistry
+            registry = PluginRegistry()
+            registry.scan()
+        except Exception as exc:
+            self.log.debug("[plugin] registry non disponibile: %s", exc)
+            registry = None
+        self._plugin_registry_cache = registry
+        return registry
+
+    def _match_plugin(self, task: dict):
+        """Plugin enabled il cui keyword compare nel task (match lessicale)."""
+        if not isinstance(task, dict):
+            return None
+        registry = self._plugin_registry()
+        if registry is None:
+            return None
+        text = (str(task.get("title") or "") + " "
+                + str(task.get("description") or "")).lower()
+        if not text.strip():
+            return None
+        best = None
+        best_score = 0
+        for plugin in registry.enabled_plugins():
+            keys = list(plugin.get("keywords") or [])
+            keys += [plugin.get("id") or "", plugin.get("name") or ""]
+            hits = 0
+            for raw_key in keys:
+                key = str(raw_key or "").strip().lower()
+                if not key:
+                    continue
+                pattern = r"(?<!\w)" + re.escape(key) + r"(?!\w)"
+                if re.search(pattern, text):
+                    hits += 1
+            if hits > best_score:
+                best_score = hits
+                best = plugin
+        return best if best_score > 0 else None
+
+    def _plugin_core_codes(self, plugin) -> set:
+        """Codici core ammessi dai permessi del plugin."""
+        permissions = set(plugin.get("permissions") or []) if plugin else set()
+        if not permissions:
+            return set()
+        try:
+            from CORE.plugins import TOOL_SCOPES
+        except Exception:
+            return set()
+        out = set()
+        for code in _CORE_TOOL_CODES:
+            full = self.TOOL_CODE_MAP.get(code, code)
+            if TOOL_SCOPES.get(full, "read") in permissions:
+                out.add(code)
+        return out
+
+    def _plugin_tool_names(self, plugin) -> set:
+        """Tool del plugin + core ammessi, realmente disponibili nel ToolSet."""
+        if not plugin:
+            return set()
+        registry = self._plugin_registry()
+        if registry is None:
+            return set()
+        try:
+            names = set(registry.allowed_tools(plugin["id"]))
+        except Exception:
+            names = set()
+        # Il prompt mostra core e plugin insieme: la allow-list deve
+        # contenere entrambi, altrimenti il modello vede un tool e lo
+        # vede rifiutare al primo uso.
+        for code in self._plugin_core_codes(plugin):
+            names.add(self.TOOL_CODE_MAP.get(code, code))
+        try:
+            global_allowed = set(self.tools.allowed_tools())
+        except Exception:
+            return names
+        return names & global_allowed
+
+    def _plugin_tool_codes(self, plugin) -> set:
+        """Codici prompt dei tool del plugin (read_file → read)."""
+        names = self._plugin_tool_names(plugin)
+        code_by_tool = {}
+        for code, full in self.TOOL_CODE_MAP.items():
+            if code != full and full not in code_by_tool:
+                code_by_tool[full] = code
+        return {code_by_tool.get(name, name) for name in names}
+
+    def _plugin_prompt_block(self, task: dict) -> str:
+        """Prompt del plugin attivo, persistente in ogni step."""
+        plugin = self._match_plugin(task)
+        if plugin is None:
+            return ""
+        rules = str(plugin.get("system_prompt") or "").strip()
+        if len(rules) > 1200:
+            rules = rules[:1200].rstrip() + "\n...[truncated]"
+        allowed = ", ".join(sorted(self._plugin_tool_names(plugin)))
+        return (
+            f"\n\n## PLUGIN — {plugin['name']}\n{rules}\n"
+            f"Plugin allow-list: {allowed}\n"
+        )
+
     def _classify_task_tools(self, task: dict) -> set:
         """T1: seleziona i tool rilevanti per il tipo di task.
 
@@ -363,8 +489,7 @@ class Worker:
         text = title + " " + desc
 
         # Tool sempre disponibili (core)
-        core = {"read", "read_slice", "write", "patch", "delete", "move",
-                "list", "search", "bash", "lint", "test", "list_tools"}
+        core = set(_CORE_TOOL_CODES)
 
         # Gruppi tematici
         git = {"git_status", "git_diff", "git_commit", "git_log",
@@ -379,6 +504,13 @@ class Worker:
                 usb = {"usb", "capture"}
         except Exception:
             pass
+
+        # A5: plugin attivo → union core + tool dichiarati dal plugin.
+        # Niente git/analysis/bash fuori allow-list: il modello vede solo
+        # ciò che il plugin può realmente usare.
+        plugin = self._match_plugin(task)
+        if plugin is not None:
+            return self._plugin_tool_codes(plugin)
 
         # Classificazione per keyword
         if any(k in text for k in ("git", "commit", "branch", "merge", "pull", "push")):
@@ -467,6 +599,21 @@ class Worker:
         tools_str = "\n".join(
             tool_lines[c] for c in sorted(selected) if c in tool_lines
         )
+        # A5: tool di plugin senza codice breve → riga dalla firma reale.
+        extra_tools = []
+        for name in sorted(selected):
+            if name in tool_lines:
+                continue
+            try:
+                from CORE.tools import TOOL_SIGNATURES
+                signature = TOOL_SIGNATURES.get(name)
+            except Exception:
+                signature = None
+            if signature:
+                extra_tools.append(f"  {name}: {signature}")
+        if extra_tools:
+            tools_str = "\n".join(
+                part for part in (tools_str, *extra_tools) if part)
 
         # USB tool lines: solo se abilitati nelle impostazioni
         try:
@@ -486,7 +633,9 @@ class Worker:
         T17: il formato si adatta alla famiglia del modello.
         """
         selected = self._classify_task_tools(task)
-        cache_key = frozenset(selected) | {self._model_family()}
+        plugin = self._match_plugin(task)
+        plugin_key = f"plugin:{plugin['id']}" if plugin else "plugin:"
+        cache_key = frozenset(selected) | {self._model_family(), plugin_key}
         cached = self._system_prompt_cache.get(cache_key)
         if cached is not None:
             return cached
@@ -546,6 +695,7 @@ class Worker:
             "TOOLS (code=full name, use CODE in action):\n"
             + tools_str + "\n\n"
             + rules
+            + self._plugin_prompt_block(task)
         )
         self._system_prompt_cache[cache_key] = _cached_result
         return _cached_result
@@ -565,6 +715,9 @@ class Worker:
         # non costruiscono un piano: non devono ereditare quello del run
         # precedente (che resterebbe nel system prompt compatto).
         self.task_plan = None
+        # A5: plugin e allow-list sono per-task, mai ereditati.
+        self._active_plugin = None
+        self._plugin_allowlist = None
         # P1-2: i file .py toccati sono per-task (non ereditati).
         if hasattr(self.tools, "reset_touched"):
             self.tools.reset_touched()
@@ -659,6 +812,17 @@ class Worker:
                 "base_model": self.model_key,
             })
 
+
+        # A5: se un plugin matcha il task, il suo prompt e la sua allow-list
+        # valgono per tutto il loop ReAct. Fail-open: senza registry valido
+        # il worker resta quello di sempre.
+        self._active_plugin = self._match_plugin(task)
+        if self._active_plugin is not None:
+            self._plugin_allowlist = self._plugin_tool_names(self._active_plugin)
+            self.log.info(
+                f"[{self.agent_id}] plugin attivo: "
+                f"{self._active_plugin['id']} "
+                f"({len(self._plugin_allowlist)} tool)")
 
         # CTX: una sola sorgente dentro `_build_ctx` (memoria run +
         # persistente per-case). Nessun parametro `context` morto.
@@ -1084,6 +1248,25 @@ class Worker:
             # --- CIRCUIT BREAKER CHECK ---
             canonical_tool = str(self.TOOL_CODE_MAP.get(str(tool_name),
                                                         tool_name))
+            # A5: allow-list del plugin. Un tool fuori elenco non viene
+            # eseguito: il modello riceve i nomi consentiti e cambia passo.
+            if (self._plugin_allowlist is not None
+                    and canonical_tool not in self._plugin_allowlist):
+                allowed = ", ".join(sorted(self._plugin_allowlist))
+                plugin_id = str(
+                    (self._active_plugin or {}).get("id") or "plugin")
+                msg = (f"tool '{canonical_tool}' non è nella allow-list "
+                       f"del plugin '{plugin_id}'. Tool consentiti: {allowed}")
+                self.log.warning(f"[{self.agent_id}] {msg}")
+                self.memory.add_event({
+                    "type": "plugin_denied", "content": msg})
+                prompt = (
+                    f"ERROR: {msg}\n"
+                    "Usa solo i tool consentiti; se serve un tool non "
+                    "dichiarato, fermati e spiega quale permesso manca.\n\n"
+                    "Next step (JSON only):"
+                )
+                continue
             if canonical_tool in blocked_actions:
                 reason = (
                     f"circuit breaker: {canonical_tool} bloccato dopo 3 "
