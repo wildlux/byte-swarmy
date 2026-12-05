@@ -14,6 +14,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 from PyQt6.QtCore import Qt, QThread, pyqtSignal
 from PyQt6.QtWidgets import (
@@ -401,8 +402,17 @@ class ChatPanel(QWidget):
         self.output.setReadOnly(True)
         self.output.setPlaceholderText("La conversazione apparirà qui...")
         outer.addWidget(self.output, stretch=1)
+        self._attachments = []
         row = QHBoxLayout()
         row.setSpacing(8)
+        self.attach_btn = QPushButton("📎 Allega file")
+        self.attach_btn.setToolTip("Allega immagine/video/audio/documento/blob/txt...")
+        self.attach_btn.clicked.connect(self._attach_file)
+        row.addWidget(self.attach_btn)
+        self.record_btn = QPushButton("🎙️ Registra")
+        self.record_btn.setToolTip("Registra audio (dettatura/nota vocale)")
+        self.record_btn.clicked.connect(self._toggle_record)
+        row.addWidget(self.record_btn)
         self.input_field = QLineEdit()
         self.input_field.setPlaceholderText(
             "Scrivi un prompt e premi Invia (o Enter)")
@@ -414,7 +424,98 @@ class ChatPanel(QWidget):
         self.send_btn.clicked.connect(self._send)
         row.addWidget(self.send_btn)
         outer.addLayout(row)
+        self._attachments_label = QLabel("")
+        self._attachments_label.setStyleSheet("color: #64748b; font-size: 11px;")
+        self._attachments_label.setWordWrap(True)
+        outer.addWidget(self._attachments_label)
+        self._audio_file = None
+        self._recorder = None
+        self._recording = False
         self._update_auto_previews()
+
+    def _update_attachments_label(self):
+        if not self._attachments:
+            self._attachments_label.setText("")
+            return
+        names = [Path(p).name for p in self._attachments]
+        self._attachments_label.setText("Allegati: " + ", ".join(names))
+
+    def _attach_file(self):
+        from PyQt6.QtWidgets import QFileDialog
+        files, _ = QFileDialog.getOpenFileNames(
+            self, "Allega file",
+            "",
+            "Tutti i file (*);;Immagini (*.png *.jpg *.jpeg *.gif *.webp *.bmp);;"
+            "Video (*.mp4 *.mkv *.avi *.mov);;Audio (*.mp3 *.wav *.ogg *.m4a);;"
+            "Documenti (*.pdf *.md *.txt *.docx *.odt *.csv *.json *.xml)")
+        if not files:
+            return
+        for f in files:
+            if f not in self._attachments:
+                self._attachments.append(f)
+        self._update_attachments_label()
+
+    def _toggle_record(self):
+        if self._recording:
+            self._stop_record()
+            return
+        self._start_record()
+
+    def _start_record(self):
+        try:
+            from PyQt6.QtMultimedia import QAudioInput, QMediaCaptureSession, QMediaRecorder, QMediaFormat
+            from PyQt6.QtCore import QUrl
+        except Exception as e:
+            self.output.append(f"\n⚠️ Registrazione non disponibile: {e}")
+            return
+        try:
+            out = Path(__file__).resolve().parent.parent / "data" / "state" / "chat_recording.m4a"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            self._audio_file = str(out)
+            self._session = QMediaCaptureSession()
+            self._audio_input = QAudioInput()
+            self._session.setAudioInput(self._audio_input)
+            self._recorder = QMediaRecorder()
+            self._session.setRecorder(self._recorder)
+            self._recorder.setOutputLocation(QUrl.fromLocalFile(self._audio_file))
+            self._recorder.record()
+            self._recording = True
+            self.record_btn.setText("⏹️ Stop")
+            self._attachments_label.setText((self._attachments_label.text() + " | " if self._attachments_label.text() else "") + "Registrazione in corso…")
+        except Exception as e:
+            self.output.append(f"\n⚠️ Errore registrazione: {e}")
+            self._recording = False
+
+    def _stop_record(self):
+        try:
+            if self._recorder is not None:
+                self._recorder.stop()
+            if self._audio_file and self._audio_file not in self._attachments:
+                self._attachments.append(self._audio_file)
+        except Exception as e:
+            self.output.append(f"\n⚠️ Stop registrazione: {e}")
+        self._recording = False
+        self.record_btn.setText("🎙️ Registra")
+        self._update_attachments_label()
+
+    def _attachments_prompt(self) -> str:
+        if not self._attachments:
+            return ""
+        lines = ["\n\n[ALLEGATI]"]
+        for p in self._attachments:
+            path = Path(p)
+            ext = path.suffix.lower()
+            size = path.stat().st_size if path.exists() else 0
+            lines.append(f"- {path.name} ({ext or 'blob'}, {size} bytes) path={path}")
+            if ext in {".txt", ".md", ".json", ".csv", ".py", ".toml", ".yaml", ".yml", ".html", ".xml"}:
+                try:
+                    content = path.read_text(encoding="utf-8", errors="replace")[:4000]
+                    lines.append("```")
+                    lines.append(content)
+                    lines.append("```")
+                except Exception:
+                    pass
+        return "\n".join(lines)
 
     # ── sorgente / modelli ───────────────────────────────────────────
 
@@ -519,8 +620,11 @@ class ChatPanel(QWidget):
 
     def _send(self):
         prompt = self.input_field.text().strip()
-        if not prompt:
+        if not prompt and not self._attachments:
             return
+        if not prompt:
+            prompt = "Analizza gli allegati." 
+        prompt = prompt + self._attachments_prompt()
         provider = self._provider()
         model = self.model_combo.currentData()
         if not model:
@@ -558,6 +662,8 @@ class ChatPanel(QWidget):
         else:
             worker = _CloudChatWorker(provider, model, prompt, system)
         worker.finished.connect(self._on_finished)
+        self._attachments = []
+        self._update_attachments_label()
         worker.error.connect(self._on_error)
         self._worker = worker
         worker.start()
