@@ -370,6 +370,38 @@ class PluginRegistry:
     def get(self, plugin_id: str) -> Optional[dict]:
         return self._plugins.get(str(plugin_id))
 
+    def scan(self) -> dict:
+        """Scansione tollerante per la GUI: plugin validi + errori.
+
+        A differenza di ``load()``, un manifest rotto (tool/skill mancante,
+        TOML invalido) non interrompe gli altri: viene riportato in
+        ``errors`` così il pannello Plugin può mostrare la dipendenza
+        mancante. I plugin validi popolano comunque ``self._plugins``.
+        """
+        plugins: dict[str, dict] = {}
+        errors: list[dict] = []
+        for path in self._plugin_paths():
+            try:
+                plugin = load_plugin(
+                    path, known_tools=self.tools, known_skills=self.skills)
+            except PluginError as exc:
+                errors.append({"path": str(path), "error": str(exc)})
+                continue
+            if plugin["id"] in plugins:
+                errors.append({
+                    "path": str(path),
+                    "error": f"plugin duplicato: {plugin['id']}",
+                })
+                continue
+            plugins[plugin["id"]] = plugin
+
+        state = self._read_state()
+        for pid, enabled in state.items():
+            if pid in plugins:
+                plugins[pid]["enabled"] = bool(enabled)
+        self._plugins = plugins
+        return {"plugins": list(plugins.values()), "errors": errors}
+
     def enabled_plugins(self) -> list[dict]:
         return sorted(
             (p for p in self._plugins.values() if p.get("enabled", True)),

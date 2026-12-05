@@ -258,6 +258,23 @@ def test_manifest_json_supportato(mod, plugin_root, tmp_path):
     assert reg.get("json-plugin")["id"] == "json-plugin"
 
 
+def test_scan_tollerante_mostra_dipendenze_mancanti(mod, plugin_root,
+                                                    tmp_path):
+    _write_plugin(plugin_root, "ok")
+    _write_plugin(plugin_root, "rotto", tools=["tool_inesistente"])
+    reg = mod.PluginRegistry(
+        root=plugin_root,
+        state_file=tmp_path / "state" / "plugins.json",
+        tools=TOOLS,
+        skills=SKILLS,
+    )
+    out = reg.scan()
+    assert [p["id"] for p in out["plugins"]] == ["ok"]
+    assert len(out["errors"]) == 1
+    assert "tool_inesistente" in out["errors"][0]["error"]
+    assert reg.get("ok") is not None
+
+
 def test_load_plugin_diretto(mod, plugin_root):
     path = _write_plugin(plugin_root, "py-gui")
     plugin = mod.load_plugin(path, known_tools=TOOLS, known_skills=SKILLS)

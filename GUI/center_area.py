@@ -24,6 +24,7 @@ from GUI.panels import (
     PLANCIA_CATEGORIES, wrap_in_panel_page, build_plancia_categories,
     build_scheduler_page, build_actors_page, build_config_page,
     build_cicd_page, build_clean_code_page, build_skills_page,
+    build_plugins_page,
 )
 
 
@@ -236,6 +237,11 @@ class CenterArea(QWidget):
         # operative del repo, lette da file: zero LLM, deterministico)
         self.panel_pages["skills"] = build_skills_page()
         self.detail_stack.addWidget(self.panel_pages["skills"])
+
+        # Pannello "plugins" → PluginsPanel (manifest PLUGINS/, toggle
+        # persistente, dipendenze mancanti visibili: zero LLM)
+        self.panel_pages["plugins"] = build_plugins_page()
+        self.detail_stack.addWidget(self.panel_pages["plugins"])
 
         self.main_stack.addWidget(self.detail_stack)
 

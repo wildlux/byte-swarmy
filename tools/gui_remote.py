@@ -8,6 +8,8 @@ Uso:
     .venv/bin/python tools/gui_remote.py click --index 5          # per posizione
     .venv/bin/python tools/gui_remote.py click-card --text "Attori"  # card Plancia
     .venv/bin/python tools/gui_remote.py click-tab --text "LLM"   # scheda
+    .venv/bin/python tools/gui_remote.py list-plugins             # plugin + errori
+    .venv/bin/python tools/gui_remote.py toggle-plugin py-gui --off
     .venv/bin/python tools/gui_remote.py screenshot /tmp/g.png    # grab finestra
     .venv/bin/python tools/gui_remote.py <cmd> --raw              # solo JSON
 
@@ -91,6 +93,17 @@ def _roundtrip(cmd: Dict[str, Any], raw: bool = False) -> int:
             print("  (simula con: click-tab --text \"<titolo>\")")
         return 0
 
+    if cmd.get("op") in ("list-plugins", "list_plugins"):
+        for p in resp.get("plugins", []):
+            mark = "☑" if p.get("enabled") else "☐"
+            print(f"  [{mark}] {p['id']:<28} v{p.get('version', '?'):<8} "
+                  f"«{str(p.get('name', ''))[:40]}»")
+        for err in resp.get("errors", []):
+            print(f"  ⚠️  {err.get('path', '?')}: {err.get('error', '?')}")
+        print(f"  ({len(resp.get('plugins', []))} plugin — "
+              f"toggle con: toggle-plugin <id> --on|--off)")
+        return 0 if resp.get("ok") else 1
+
     if resp.get("ok"):
         print(f"✅ {json.dumps(resp, ensure_ascii=False)}")
         return 0
@@ -128,6 +141,14 @@ def main(argv: Optional[list] = None) -> int:
     gct.add_argument("--index", type=int, help="indice della scheda")
     ct.add_argument("--widget", type=int, help="indice del QTabWidget visibile")
 
+    sub.add_parser("list-plugins", help="elenco plugin e dipendenze mancanti")
+
+    tp = sub.add_parser("toggle-plugin", help="abilita/disabilita un plugin")
+    tp.add_argument("plugin_id", help="id del plugin (cartella in PLUGINS/)")
+    tg = tp.add_mutually_exclusive_group()
+    tg.add_argument("--on", action="store_true", help="abilita")
+    tg.add_argument("--off", action="store_true", help="disabilita")
+
     s = sub.add_parser("screenshot", help="grab della finestra")
     s.add_argument("path", help="file PNG di destinazione")
 
@@ -158,6 +179,15 @@ def main(argv: Optional[list] = None) -> int:
             body["index"] = a.index
             if a.widget is not None:
                 body["widget"] = a.widget
+        return _roundtrip(body, a.raw)
+    if a.cmd == "list-plugins":
+        return _roundtrip({"op": "list-plugins"}, a.raw)
+    if a.cmd == "toggle-plugin":
+        body = {"op": "toggle-plugin", "id": a.plugin_id}
+        if a.on:
+            body["enabled"] = True
+        elif a.off:
+            body["enabled"] = False
         return _roundtrip(body, a.raw)
     if a.cmd == "screenshot":
         return _roundtrip({"op": "screenshot", "path": a.path})

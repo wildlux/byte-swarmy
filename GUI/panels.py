@@ -76,6 +76,12 @@ def build_skills_page():
     return SkillsPanel()
 
 
+def build_plugins_page():
+    """Costruisce il pannello Plugin → PluginsPanel (tool + skill + prompt)."""
+    from GUI.plugins_panel import PluginsPanel
+    return PluginsPanel()
+
+
 def build_config_page(theme_changed_callback, gui_debug_changed_callback):
     """Costruisce il pannello Impostazioni interattivo."""
     from GUI.settings_panel import SettingsPanel
@@ -112,6 +118,10 @@ PLANCIA_CATEGORIES = [
                  "Le skill operative del sistema: ricerca, report, calcoli, SQL, "
                  "diagrammi SVG — tutte mostrate nella Plancia",
                  "Skills", "#db2777"),
+                ("plugins", "🧩 Plugin",
+                 "Pacchetti di tool + skill + system prompt: abilita/disabilita "
+                 "e vedi subito le dipendenze mancanti",
+                 "Plugins", "#0ea5e9"),
             ]),
         ],
     },
@@ -278,6 +288,7 @@ __all__ = [
     "build_clean_code_page",
     "build_config_page",
     "build_skills_page",
+    "build_plugins_page",
     "build_scheduler_page",
     "build_plancia_categories",
     "PLANCIA_CATEGORIES",

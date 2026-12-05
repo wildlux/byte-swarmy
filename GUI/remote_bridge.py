@@ -7,6 +7,8 @@ locale, solo lo stesso utente) riceve comandi JSON riga-per-riga:
     {"op": "click", "id": "..."}                → click per id univoco
     {"op": "click", "text": "..."}              → click per testo (contiene)
     {"op": "click", "index": 3}                 → click per posizione
+    {"op": "list-plugins"}                      → plugin + errori dipendenze
+    {"op": "toggle-plugin", "id": "...", "enabled": false} → toggle persistente
     {"op": "screenshot", "path": "/tmp/x.png"}  → grab della finestra
 
 Client ufficiale: `tools/gui_remote.py` (subcommand list/click/screenshot).
@@ -79,13 +81,15 @@ def _slug(text: str) -> str:
 class ButtonBridge(QObject):
     """Inventario e simulazione click dei pulsanti della finestra."""
 
-    def __init__(self, window: QWidget, socket_path: Optional[str] = None) -> None:
+    def __init__(self, window: QWidget, socket_path: Optional[str] = None,
+                 plugin_registry=None) -> None:
         super().__init__(window)   # parent Qt: vive finché vive la finestra
         self._window = window
         self._server: Optional[QLocalServer] = None
         self._sock: Dict[Any, dict] = {}   # socket -> buffer stato parziale
         self._path: str = socket_path or SOCKET_PATH
         self._alive = True
+        self._plugins_registry = plugin_registry
         self.destroyed.connect(lambda: setattr(self, "_alive", False))
         self.listen(self._path)
 
@@ -262,6 +266,56 @@ class ButtonBridge(QObject):
                     return tw, idx
         return None
 
+    # ── Plugin (A6) ─────────────────────────────────────────────────
+    def _get_plugin_registry(self):
+        if self._plugins_registry is None:
+            from CORE.plugins import PluginRegistry
+            self._plugins_registry = PluginRegistry()
+        return self._plugins_registry
+
+    def _plugin_inventory(self) -> Dict[str, Any]:
+        try:
+            result = self._get_plugin_registry().scan()
+        except Exception as exc:  # fail-open: il bridge non deve crashare
+            return {"ok": False, "error": f"plugin non leggibili: {exc}"}
+        plugins = []
+        for p in result.get("plugins", []):
+            plugins.append({
+                "id": p["id"],
+                "name": p.get("name", p["id"]),
+                "version": p.get("version", ""),
+                "enabled": bool(p.get("enabled", True)),
+                "tools": list(p.get("tools") or []),
+                "skills": list(p.get("skills") or []),
+                "path": p.get("path", ""),
+            })
+        return {"ok": True, "plugins": plugins,
+                "errors": result.get("errors", [])}
+
+    def _toggle_plugin(self, cmd: Dict[str, Any]) -> Dict[str, Any]:
+        plugin_id = str(cmd.get("id") or cmd.get("plugin_id") or "").strip()
+        if not plugin_id:
+            return {"ok": False, "error": "id plugin mancante"}
+        registry = self._get_plugin_registry()
+        try:
+            result = registry.scan()
+        except Exception as exc:
+            return {"ok": False, "error": f"plugin non leggibili: {exc}"}
+        plugin = next(
+            (p for p in result.get("plugins", []) if p["id"] == plugin_id),
+            None)
+        if plugin is None:
+            return {"ok": False, "error": f"plugin '{plugin_id}' non trovato"}
+        enabled = cmd.get("enabled")
+        if enabled is None:
+            enabled = not bool(plugin.get("enabled", True))
+        enabled = bool(enabled)
+        try:
+            registry.set_enabled(plugin_id, enabled)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+        return {"ok": True, "id": plugin_id, "enabled": enabled}
+
     # ── Dispatch comandi ────────────────────────────────────────────
     def _handle(self, cmd: Dict[str, Any]) -> Dict[str, Any]:
         op = str(cmd.get("op", ""))
@@ -269,6 +323,10 @@ class ButtonBridge(QObject):
             return {"ok": True, "buttons": self._inventory(),
                     "cards": self._card_inventory(),
                     "tabs": self._tab_inventory()}
+        if op in ("list-plugins", "list_plugins"):
+            return self._plugin_inventory()
+        if op in ("toggle-plugin", "toggle_plugin"):
+            return self._toggle_plugin(cmd)
         if op == "click":
             b = self._find_target(cmd)
             if b is None:
