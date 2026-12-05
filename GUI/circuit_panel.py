@@ -38,10 +38,26 @@ class CircuitPanel(QWidget):
         info.setStyleSheet("color: #475569; font-size: 12px;")
         layout.addWidget(info)
 
+        body = QHBoxLayout()
+        body.setSpacing(8)
+
+        left = QVBoxLayout()
+        left.addWidget(QLabel("Spec circuito (JSON):"))
         self._spec = QPlainTextEdit()
         self._spec.setPlainText(json.dumps(self._demo_spec(), indent=2, ensure_ascii=False))
         self._spec.setMinimumHeight(220)
-        layout.addWidget(self._spec, 1)
+        left.addWidget(self._spec, 1)
+        body.addLayout(left, 3)
+
+        right = QVBoxLayout()
+        right.addWidget(QLabel("Risultato solver (Ohm/Kirchhoff):"))
+        self._result = QPlainTextEdit()
+        self._result.setReadOnly(True)
+        self._result.setPlaceholderText("Premi 🧮 Risolvi per calcolare corrente/tensioni/potenze…")
+        right.addWidget(self._result, 1)
+        body.addLayout(right, 2)
+
+        layout.addLayout(body, 1)
 
         row = QHBoxLayout()
         row.addWidget(make_button("🔌 Genera SVG", callback=self._generate,
@@ -54,12 +70,6 @@ class CircuitPanel(QWidget):
                                   tooltip="Scegli dove salvare l'SVG"))
         row.addStretch(1)
         layout.addLayout(row)
-
-        self._result = QPlainTextEdit()
-        self._result.setReadOnly(True)
-        self._result.setPlaceholderText("Risultato solver (matematica applicata)…")
-        self._result.setMaximumHeight(160)
-        layout.addWidget(self._result)
 
     def _demo_spec(self) -> dict:
         from tools.circuit_svg import demo_spec

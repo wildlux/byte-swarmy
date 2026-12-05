@@ -36,22 +36,31 @@ class RagDocsPanel(QWidget):
         row.addStretch(1)
         layout.addLayout(row)
 
+        body = QHBoxLayout()
+        body.setSpacing(8)
+
+        left = QVBoxLayout()
+        left.addWidget(QLabel("Documenti ingestati:"))
         self._list = QPlainTextEdit()
         self._list.setReadOnly(True)
-        self._list.setMaximumHeight(180)
-        layout.addWidget(self._list)
+        left.addWidget(self._list, 1)
+        body.addLayout(left, 2)
 
+        right = QVBoxLayout()
         srow = QHBoxLayout()
         self._query = QLineEdit()
         self._query.setPlaceholderText("Cerca nei documenti RAG…")
         srow.addWidget(self._query, 1)
         srow.addWidget(make_button("🔎 Cerca", callback=self._search))
-        layout.addLayout(srow)
-
+        right.addLayout(srow)
+        right.addWidget(QLabel("Risultati:"))
         self._results = QPlainTextEdit()
         self._results.setReadOnly(True)
         self._results.setPlaceholderText("Risultati ricerca…")
-        layout.addWidget(self._results, 1)
+        right.addWidget(self._results, 1)
+        body.addLayout(right, 3)
+
+        layout.addLayout(body, 1)
 
     def _refresh(self) -> None:
         try:

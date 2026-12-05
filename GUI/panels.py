@@ -8,7 +8,7 @@ codice più modulare e manutenibile (obiettivo CU6: spezzare control_center.py).
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (
-    QLabel, QTabWidget, QVBoxLayout, QWidget,
+    QLabel, QTabWidget, QVBoxLayout, QGridLayout, QWidget,
     QSizePolicy,
 )
 
@@ -230,7 +230,7 @@ def build_plancia_categories(open_panel_callback):
     tabs.setObjectName("plancia_tabs")
     tabs.setDocumentMode(True)
     tabs.setUsesScrollButtons(True)
-    tabs.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+    tabs.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
     cards = {}
     card_categories = {}
@@ -250,7 +250,9 @@ def build_plancia_categories(open_panel_callback):
             )
             page_lay.addWidget(sub_lbl)
 
-            for key, title, subtitle, badge, color in items:
+            grid = QGridLayout()
+            grid.setSpacing(6)
+            for i, (key, title, subtitle, badge, color) in enumerate(items):
                 row = PlanciaCard(
                     title, subtitle, badge=badge, badge_color=color, row=True,
                 )
@@ -258,7 +260,8 @@ def build_plancia_categories(open_panel_callback):
                 cards[key] = row
                 card_categories[key] = cat["key"]
                 card_tab_indices[key] = tab_index
-                page_lay.addWidget(row)
+                grid.addWidget(row, i // 2, i % 2)
+            page_lay.addLayout(grid)
 
         page_lay.addStretch(1)
         short_title = cat["title"].split(" & ")[0]
