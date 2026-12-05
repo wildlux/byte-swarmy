@@ -303,6 +303,49 @@ def budget_for_tier(tier: str) -> dict:
     return base
 
 
+# ── H7 (2026-12-05): matrice decisionale hardware live/teacher ──────
+HARDWARE_DECISION_MATRIX: dict[str, dict] = {
+    # GTX 1050 4GB (limite hardware) + 32GB RAM: teacher via RAM, live 3b.
+    "teacher_32_4": {
+        "ram_gb": 32.0, "vram_gb": 4.0, "gpu_type": "nvidia_cuda",
+        "memory_unified": False, "tier": "medium", "live_model_class": "3b",
+        "teacher_unlocks": True,
+        "note": "GTX 1050 4GB resta il limite: teacher via RAM, live 3b",
+    },
+    # Wide: 64GB RAM + 24GB VRAM → teacher + live 14b+.
+    "wide_64_24": {
+        "ram_gb": 64.0, "vram_gb": 24.0, "gpu_type": "nvidia_cuda",
+        "memory_unified": False, "tier": "large", "live_model_class": "14b+",
+        "teacher_unlocks": True,
+        "note": "Wide: teacher e live 14b+",
+    },
+}
+
+
+def hardware_decision(ram_gb: float, vram_gb: float, gpu_type: str = "none",
+                     memory_unified: bool = False) -> dict:
+    """H7: matrice decisionale hardware — cosa sblocca live vs teacher.
+
+    Deriva la decisione dalle soglie di classificazione (H1) e la espone
+    nella forma della matrice decisionale: per configurazione hardware
+    (es. 32GB RAM vs 24GB VRAM vs 64GB) indica il tier, la live model class
+    e se il teacher offline è unlockato.
+    """
+    info = classify_tier(ram_gb, vram_gb, gpu_type, memory_unified)
+    return {
+        "ram_gb": float(ram_gb or 0.0),
+        "vram_gb": float(vram_gb or 0.0),
+        "gpu_type": gpu_type,
+        "memory_unified": bool(memory_unified),
+        "ram_tier": info["ram_tier"],
+        "vram_tier": info["vram_tier"],
+        "tier": info["tier"],
+        "live_model_class": info["live_model_class"],
+        "teacher_unlocks": info["can_run_teacher_offline"],
+        "note": info["note"],
+    }
+
+
 def _profile_value(profile, key: str, default=None):
     if isinstance(profile, dict):
         return profile.get(key, default)
