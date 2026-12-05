@@ -519,9 +519,8 @@ class ShellMixin:
         menu.exec(self.sender().mapToGlobal(self.sender().rect().bottomLeft()))
 
     def _update_live_activity(self):
-        """Aggiorna la barra Live Activity leggendo state/streaming.txt."""
+        """Legge state/streaming.txt e lo riporta nel log (sezione ByteSwarm GUI)."""
         try:
-            from pathlib import Path
             p = Path("state/streaming.txt")
             txt = ""
             if p.exists():
@@ -534,12 +533,16 @@ class ShellMixin:
                 if line.strip():
                     last = line.strip()
                     break
-            if last:
-                if len(last) > 120:
-                    last = last[:117] + "…"
-                self.live_activity_label.setText(last)
-            else:
-                self.live_activity_label.setText("In attesa di un task…")
+            if not last:
+                return
+            if len(last) > 200:
+                last = last[:197] + "…"
+            if last == getattr(self, "_last_live_activity", ""):
+                return
+            self._last_live_activity = last
+            viewer = getattr(getattr(self, "center", None), "log_viewer", None)
+            if viewer and hasattr(viewer, "logs") and "byteswarm" in viewer.logs:
+                viewer.logs["byteswarm"].append(f"[live] {last}")
         except Exception:
             pass
 

@@ -151,23 +151,6 @@ class ControlCenter(
         from GUI.wheel_guard import install_wheel_guard
         self.wheel_guard = install_wheel_guard(QApplication.instance())
 
-        # ── Live Activity (in alto): stato del task in corso + token stream ──
-        self.live_activity_bar = QFrame()
-        self.live_activity_bar.setObjectName("live_activity_bar")
-        self.live_activity_bar.setMinimumHeight(26)
-        self.live_activity_bar.setMaximumHeight(30)
-        _la_lay = QHBoxLayout(self.live_activity_bar)
-        _la_lay.setContentsMargins(10, 2, 10, 2)
-        _la_lay.setSpacing(8)
-        _la_title = QLabel("🔴 Live Activity")
-        _la_title.setObjectName("live_activity_title")
-        _la_title.setStyleSheet("font-weight:bold; font-size:11px;")
-        _la_lay.addWidget(_la_title)
-        self.live_activity_label = QLabel("In attesa di un task…")
-        self.live_activity_label.setObjectName("live_activity_label")
-        self.live_activity_label.setStyleSheet("font-size:11px;")
-        _la_lay.addWidget(self.live_activity_label, stretch=1)
-        root.addWidget(self.live_activity_bar)
 
         # 🆕 Cycle 63: efficientamento energetico — un solo heartbeat (1s)
         # al posto di 4 timer separati (500ms/1500ms/1500ms/3000ms). Il lavoro
