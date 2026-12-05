@@ -351,6 +351,12 @@ class SettingsPanel(QWidget):
         from PyQt6.QtWidgets import QPushButton, QLabel, QHBoxLayout
 
         box = QGroupBox("🏷️ Etichette — colori")
+        box.setStyleSheet(
+            "QGroupBox { font-size: 13px; margin-top: 14px; padding-top: 12px; }"
+            "QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }"
+            "QLabel { font-size: 12px; font-weight: normal; }"
+            "QLineEdit, QComboBox, QPushButton, QPlainTextEdit { font-size: 12px; font-weight: normal; }"
+        )
 
         outer = QVBoxLayout(box)
         outer.setSpacing(8)
@@ -505,6 +511,12 @@ class SettingsPanel(QWidget):
         'Apri report HTML' apre il browser su logs/audit/latest.html.
         """
         box = QGroupBox("🔍 Audit del software")
+        box.setStyleSheet(
+            "QGroupBox { font-size: 13px; margin-top: 14px; padding-top: 12px; }"
+            "QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }"
+            "QLabel { font-size: 12px; font-weight: normal; }"
+            "QLineEdit, QComboBox, QPushButton, QPlainTextEdit { font-size: 12px; font-weight: normal; }"
+        )
 
         outer = QVBoxLayout(box)
         outer.setSpacing(8)
@@ -577,6 +589,12 @@ class SettingsPanel(QWidget):
         """
 
         box = QGroupBox("🧬 Pesi da Hugging Face — ⚠️ SVILUPPO ESTREMAMENTE BETA")
+        box.setStyleSheet(
+            "QGroupBox { font-size: 13px; margin-top: 14px; padding-top: 12px; }"
+            "QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }"
+            "QLabel { font-size: 12px; font-weight: normal; }"
+            "QLineEdit, QComboBox, QPushButton, QPlainTextEdit { font-size: 12px; font-weight: normal; }"
+        )
 
         outer = QVBoxLayout(box)
         outer.setSpacing(8)
