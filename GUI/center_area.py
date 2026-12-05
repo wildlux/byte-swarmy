@@ -494,6 +494,15 @@ class CenterArea(QWidget):
 
     def back_to_main(self):
         self.main_stack.setCurrentIndex(0)
+        # torna alla Plancia di controllo (non a una scheda diretta)
+        try:
+            if hasattr(self, "main_tabs"):
+                for i in range(self.main_tabs.count()):
+                    if "Plancia" in self.main_tabs.tabText(i):
+                        self.main_tabs.setCurrentIndex(i)
+                        break
+        except Exception:
+            pass
 
     def eventFilter(self, obj, event):
         # Scorciatoie globali (Backspace = Indietro alla Plancia,
