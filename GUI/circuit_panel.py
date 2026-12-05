@@ -46,12 +46,20 @@ class CircuitPanel(QWidget):
         row = QHBoxLayout()
         row.addWidget(make_button("🔌 Genera SVG", callback=self._generate,
                                   tooltip="Genera il circuito SVG dallo spec JSON"))
+        row.addWidget(make_button("🧮 Risolvi", callback=self._solve,
+                                  tooltip="Calcola corrente/tensioni (Ohm/Kirchhoff)"))
         row.addWidget(make_button("📄 Demo", callback=self._load_demo,
                                   tooltip="Ricarica lo spec demo"))
         row.addWidget(make_button("💾 Salva come…", callback=self._save_as,
                                   tooltip="Scegli dove salvare l'SVG"))
         row.addStretch(1)
         layout.addLayout(row)
+
+        self._result = QPlainTextEdit()
+        self._result.setReadOnly(True)
+        self._result.setPlaceholderText("Risultato solver (matematica applicata)…")
+        self._result.setMaximumHeight(160)
+        layout.addWidget(self._result)
 
     def _demo_spec(self) -> dict:
         from tools.circuit_svg import demo_spec
@@ -77,6 +85,20 @@ class CircuitPanel(QWidget):
         name, _ = QFileDialog.getSaveFileName(self, "Salva circuito SVG", str(self._out), "SVG (*.svg)")
         if name:
             self._generate(Path(name))
+
+    def _solve(self) -> None:
+        try:
+            from tools.circuit_solver import solve_series, format_report
+            spec = json.loads(self._spec.toPlainText())
+            result = solve_series(spec)
+            self._result.setPlainText(format_report(result))
+            if result.get("ok"):
+                self._status.setText("✅ Circuito risolto (Ohm/Kirchhoff)")
+            else:
+                self._status.setText(f"⚠ {result.get('error','errore')}")
+        except Exception as e:
+            self._status.setText(f"⚠ Errore: {e}")
+            self._result.setPlainText(str(e))
 
     def _back_to_main(self):
         p = self.parent()
