@@ -131,6 +131,10 @@ class HardwarePanel(QWidget):
             ("cpu_cores", "CPU cores"),
             ("model_size", "Modello configurato"),
             ("model_fits", "Modello in VRAM?"),
+            ("tier", "Tier hardware"),
+            ("live_model_class", "Classe live"),
+            ("teacher_capability", "Teacher offline"),
+            ("teacher_models", "Teacher consigliati"),
         ]
         for key, label_text in info_grid_data:
             row = QHBoxLayout()
@@ -261,6 +265,23 @@ class HardwarePanel(QWidget):
                 )
             else:
                 self.info_labels["model_fits"].setText("— (no GPU)")
+
+            # H8: tier, classe live, capacità teacher e modelli consigliati.
+            self.info_labels["tier"].setText(str(profile.tier))
+            self.info_labels["live_model_class"].setText(str(profile.live_model_class))
+            teacher_ok = bool(profile.can_run_teacher_offline)
+            self.info_labels["teacher_capability"].setText(
+                "✓ Sì — teacher offline (7b/14b) in batch" if teacher_ok
+                else "✗ No — live class attuale non supporta teacher offline")
+            try:
+                from CORE.model_catalog import recommend_models
+                teacher_models = recommend_models(profile).get("teacher") or []
+                self.info_labels["teacher_models"].setText(
+                    ", ".join(str(m) for m in teacher_models)
+                    or f"Nessun teacher consigliato (live {profile.live_model_class})")
+            except Exception:
+                self.info_labels["teacher_models"].setText(
+                    f"Nessun teacher consigliato (live {profile.live_model_class})")
 
             # Badge strategia — token semantici dal tema (role), così il
             # colore resta sempre leggibile nel tema corrente.
