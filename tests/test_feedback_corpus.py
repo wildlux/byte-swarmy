@@ -130,5 +130,55 @@ class TestFeedbackCorpus(unittest.TestCase):
         self.assertEqual(s["correction_rate"], 0.333)
 
 
+class TestTrainEvalProvenance(unittest.TestCase):
+    """H5 (2026-12-05): split train/eval + leakage nel corpus di feedback."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="bswarm-corpus-"))
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_task_split_prefisso_eval_e_task_espliciti(self):
+        self.assertEqual(fc.task_split("eval-gui-01"), "eval")
+        self.assertEqual(fc.task_split("eval-minimal-02"), "eval")
+        self.assertEqual(fc.task_split("task-42"), "train")
+        self.assertEqual(fc.task_split("task-42", ["task-42"]), "eval")
+
+    def test_split_samples_isola_i_casi_eval(self):
+        a = _triple("eval-gui-01", output="QApplication")
+        b = _triple("task-42", output="x = 1")
+        train, evals = fc.split_samples([a, b], eval_task_ids=["eval-gui-01"])
+        self.assertEqual([t.task_id for t in evals], ["eval-gui-01"])
+        self.assertEqual([t.task_id for t in train], ["task-42"])
+
+    def test_split_samples_input_vuoto(self):
+        train, evals = fc.split_samples([], eval_task_ids=["eval-gui-01"])
+        self.assertEqual((train, evals), ([], []))
+
+    def test_marker_leakage_evita_marker_di_eval_in_training(self):
+        train = [_triple("task-42", output="def add(a, b):\n    return a + b\n")]
+        cases = [{"id": "eval-minimal-01", "expected_marker": "def add"}]
+        self.assertEqual(fc.marker_leakage(train, cases), ["task-42"])
+
+    def test_marker_leakage_nessuno_senza_marker_match(self):
+        train = [_triple("task-42", output="def other():\n    pass\n")]
+        cases = [{"id": "eval-minimal-01", "expected_marker": "def add"}]
+        self.assertEqual(fc.marker_leakage(train, cases), [])
+
+    def test_corpus_non_misto_train_eval_senza_leakage(self):
+        # Un task eval chiuso con successo NON deve finire nel training split.
+        fc.append_triple(_triple("eval-gui-01", output="QApplication"), state_dir=self.tmp)
+        fc.append_triple(_triple("task-42", output="x = 1"), state_dir=self.tmp)
+        train, evals = fc.split_samples(
+            fc.load_task("eval-gui-01", state_dir=self.tmp) + fc.load_task(
+                "task-42", state_dir=self.tmp))
+        self.assertEqual([t.task_id for t in evals], ["eval-gui-01"])
+        self.assertEqual([t.task_id for t in train], ["task-42"])
+        cases = [{"id": "eval-gui-01", "expected_marker": "QApplication"}]
+        self.assertEqual(fc.marker_leakage(train, cases), [])
+
+
 if __name__ == "__main__":
     unittest.main()

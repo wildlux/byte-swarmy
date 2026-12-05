@@ -165,3 +165,52 @@ def stats(samples: Iterable[Triple]) -> dict:
         "corrected": corrected,
         "correction_rate": round(corrected / len(all_samples), 3) if all_samples else 0.0,
     }
+
+
+# --- H5 (2026-12-05): split train/eval + leakage nel corpus ---------------
+EVAL_TASK_PREFIX = "eval-"
+
+
+def task_split(task_id: str, eval_task_ids: Iterable[str] = ()) -> str:
+    """Restituisce 'eval' per i task dei casi evals (hold-out), 'train' altrimenti.
+
+    Regola: task con id che inizia per ``eval-`` (es. ``eval-gui-01``) o che
+    compare esplicitamente nella lista dei task evals → split eval; tutto il
+    resto → split train.
+    """
+    tid = task_id_safe(task_id)
+    eval_ids = {task_id_safe(str(i)) for i in (eval_task_ids or ())}
+    if tid in eval_ids or tid.startswith(EVAL_TASK_PREFIX):
+        return "eval"
+    return "train"
+
+
+def split_samples(samples: Iterable[Triple],
+                  eval_task_ids: Iterable[str] = ()) -> tuple[list, list]:
+    """Split deterministico train/eval; eval = task espliciti o con prefisso eval-."""
+    train: list[Triple] = []
+    evals: list[Triple] = []
+    for t in samples:
+        (evals if task_split(t.task_id, eval_task_ids) == "eval" else train).append(t)
+    return train, evals
+
+
+def marker_leakage(train_samples: Iterable[Triple],
+                   cases: Iterable[dict]) -> list:
+    """Task di training che contengono il marker di un caso eval → leakage.
+
+    Un output di training che include l'``expected_marker`` di un caso eval
+    significa che il dato di training è (parzialmente) un dato di eval: il
+    corpus non deve mai miscelare i due split.
+    """
+    markers = [
+        str(c.get("expected_marker") or "")
+        for c in cases
+        if isinstance(c, dict) and c.get("expected_marker")
+    ]
+    leaked: list[str] = []
+    for t in train_samples:
+        output = str(t.output or "")
+        if any(m and m in output for m in markers):
+            leaked.append(t.task_id)
+    return sorted(set(leaked))
