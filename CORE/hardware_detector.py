@@ -58,6 +58,10 @@ class HardwareProfile:
     cpu_cores: int = 0               # core logici CPU
     platform: str = ""               # "darwin" | "linux" | "win32"
 
+    # ── NPU (neural processing unit, UX pending) ─────────────────
+    npu_type: str = "none"           # "none" | "nvidia" | "intel_gaudi" | ...
+    npu_name: str = ""               # nome NPU es. "NVIDIA NPU"
+
     # ── Suggerimenti strategia ────────────────────────────────────
     strategy: str = "cpu_only"       # nome strategia (vedi STRATEGIES sotto)
     worker_count: int = 1            # Worker paralleli raccomandati
@@ -119,9 +123,14 @@ class HardwareProfile:
         mem_str = (f"{self.ram_total_gb:.0f}GB unified"
                    if self.memory_unified
                    else f"{self.ram_total_gb:.0f}GB RAM + {self.vram_total_gb:.0f}GB VRAM")
-        return (f"{gpu_str} ({mem_str}) → strategy={self.strategy}, "
+        text = (f"{gpu_str} ({mem_str}) → strategy={self.strategy}, "
                 f"workers={self.worker_count}, keep_alive={self.keep_alive_sec}s, "
                 f"tier={self.tier}/{self.live_model_class}")
+        if self.npu_type and self.npu_type != "none":
+            text += f", npu={self.npu_type}"
+            if self.npu_name:
+                text += f" ({self.npu_name})"
+        return text
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -401,6 +410,27 @@ def _estimate_apple_bandwidth(chip: str) -> float:
 # ═══════════════════════════════════════════════════════════════
 # Rilevamento: NVIDIA
 # ═══════════════════════════════════════════════════════════════
+
+def detect_npu() -> tuple[str, str]:
+    """Rileva una NPU (neural processing unit) disponibile.
+
+    Prova `nvidia-smi -i NPU -L`; fail-open → ("none", "") quando la NPU è
+    assente o lo strumento non è disponibile. L'NPU non alza il tier live: è
+    solo visibilità/affiancamento opzionale.
+    """
+    try:
+        result = subprocess.run(
+            ["nvidia-smi", "-i", "NPU", "-L"],
+            capture_output=True, text=True, timeout=5,
+        )
+        if result.returncode == 0 and (result.stdout or "").strip():
+            names = [ln.strip() for ln in result.stdout.strip().splitlines()
+                     if ln.strip()]
+            return ("nvidia", names[0]) if names else ("none", "")
+    except Exception:
+        pass
+    return ("none", "")
+
 
 def _detect_nvidia() -> Optional[dict]:
     """Rileva GPU NVIDIA e ritorna dict con chiavi: name, vram_gb.
@@ -821,6 +851,10 @@ def detect() -> HardwareProfile:
                     profile.memory_unified = False
                     profile.vram_total_gb = 0.0
                     profile.bandwidth_gbps = 0.0
+
+        # NPU (UX pending): rilevata best-effort, fail-open verso "none".
+        profile.npu_type, profile.npu_name = detect_npu()
+        profile.raw_data["npu"] = {"type": profile.npu_type, "name": profile.npu_name}
 
         # Seleziona strategia
         profile.strategy = _select_strategy(

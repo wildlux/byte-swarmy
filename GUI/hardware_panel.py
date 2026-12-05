@@ -124,6 +124,7 @@ class HardwarePanel(QWidget):
             ("platform", "Platform"),
             ("gpu_type", "Tipo GPU"),
             ("gpu_name", "Nome GPU"),
+            ("npu", "NPU"),
             ("memory_unified", "Memoria unificata"),
             ("ram_total", "RAM totale"),
             ("vram_total", "VRAM totale"),
@@ -237,6 +238,11 @@ class HardwarePanel(QWidget):
             self.info_labels["platform"].setText(profile.platform)
             self.info_labels["gpu_type"].setText(profile.gpu_type)
             self.info_labels["gpu_name"].setText(profile.gpu_name or "—")
+            npu_text = "—"
+            if profile.npu_type and profile.npu_type != "none":
+                npu_text = (f"{profile.npu_type} — {profile.npu_name}"
+                            if profile.npu_name else str(profile.npu_type))
+            self.info_labels["npu"].setText(npu_text)
             unified_text = "✓ Sì (Apple Silicon)" if profile.memory_unified else "✗ No (dedicata)"
             self.info_labels["memory_unified"].setText(unified_text)
             self.info_labels["ram_total"].setText(f"{profile.ram_total_gb:.1f} GB")
