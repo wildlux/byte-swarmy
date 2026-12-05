@@ -144,3 +144,6 @@ OLLAMA_SML_AGENT/*.db
 
 # --- Refs kernel generati (non versionare) ---
 CORE/refs/
+
+# RAG ingested documents (user data)
+RAG/ingested/

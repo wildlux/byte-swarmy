@@ -252,6 +252,11 @@ class CenterArea(QWidget):
         self.panel_pages["circuit"] = CircuitPanel()
         self.detail_stack.addWidget(self.panel_pages["circuit"])
 
+        # Pannello "rag_docs" → RagDocsPanel (ingestione documenti RAG)
+        from GUI.rag_panel import RagDocsPanel
+        self.panel_pages["rag_docs"] = RagDocsPanel()
+        self.detail_stack.addWidget(self.panel_pages["rag_docs"])
+
         # Pannello "skills" → SkillsPanel (elenco di tutte le skill
         # operative del repo, lette da file: zero LLM, deterministico)
         self.panel_pages["skills"] = build_skills_page()
