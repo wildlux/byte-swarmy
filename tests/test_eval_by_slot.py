@@ -139,6 +139,35 @@ def test_report_deterministico_e_live_non_dichiara_simulazione():
     assert "SIMULAZIONE" not in live_text
 
 
+# --- D1 (2026-12-05): eval per-slot E per-plugin -----------------------------
+def test_plugin_of_gui_case_via_keyword():
+    plugins = [{"id": "py-gui", "keywords": ["pyqt6", "qt", "gui"]}]
+    assert es.plugin_of({"refs": ["pyqt6"]}, plugins) == "py-gui"
+    assert es.plugin_of({"refs": ["python"]}, plugins) == "core"
+    assert es.plugin_of({}, plugins) == "core"
+
+
+def test_summarize_ha_per_plugin():
+    cases = [
+        {"id": "eval-gui-01", "refs": ["pyqt6"]},
+        {"id": "eval-minimal-01", "refs": []},
+    ]
+    plugins = [{"id": "py-gui", "keywords": ["pyqt6", "qt", "gui"]}]
+    data = {
+        "source": "simulation",
+        "records": [
+            {"case_id": "eval-gui-01", "slot_kind": "widget", "output_lines": 10,
+             "passed": True},
+            {"case_id": "eval-minimal-01", "slot_kind": "function", "output_lines": 10,
+             "passed": False},
+        ],
+    }
+    s = es.summarize(data, cases, plugins)
+    assert s["by_plugin"]["py-gui"] == {"passed": 1, "total": 1, "rate": 1.0}
+    assert s["by_plugin"]["core"] == {"passed": 0, "total": 1, "rate": 0.0}
+    assert s["total"] == 2
+
+
 def test_modulo_non_importa_client_llm():
     src = (ROOT / "tools" / "eval_by_slot.py").read_text(encoding="utf-8")
     for forbidden in ("import requests", "import urllib", "from CORE.models",

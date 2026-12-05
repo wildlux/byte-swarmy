@@ -36,6 +36,7 @@ MAX_TEMP_C = 60.0
 SLOT_KINDS = ("function", "method", "handler", "widget", "import", "class",
               "statement")
 SIZES = (("small", 0, 40), ("medium", 41, 120), ("large", 121, 10 ** 9))
+CORE_PLUGIN = "core"
 
 
 def load_cases(path: Path = CASES) -> list[dict]:
@@ -130,22 +131,51 @@ def load_results(path: Path, cases: list[dict]) -> tuple[dict, bool]:
     return data, data.get("source") == "live"
 
 
-def summarize(data: dict) -> dict:
+def summarize(data: dict, cases: list[dict] | None = None,
+             plugins: list[dict] | None = None) -> dict:
     by_kind: dict[str, list[bool]] = defaultdict(list)
     by_size: dict[str, list[bool]] = defaultdict(list)
+    by_plugin: dict[str, list[bool]] = defaultdict(list)
+    case_by_id = {str(c.get("id")): c for c in (cases or [])}
     for row in data["records"]:
         ok = bool(row["passed"])
         by_kind[row["slot_kind"]].append(ok)
         by_size[size_bucket(int(row["output_lines"]))].append(ok)
+        case = case_by_id.get(str(row.get("case_id")))
+        by_plugin[plugin_of(case, plugins)].append(ok)
+    by_plugin_out = {
+        pid: {"passed": sum(v), "total": len(v),
+              "rate": round(sum(v) / len(v), 4) if v else 0.0}
+        for pid, v in sorted(by_plugin.items())
+    }
     return {
         "by_slot": {k: {"passed": sum(v), "total": len(v),
-                        "rate": round(sum(v) / len(v), 4)}
+                        "rate": round(sum(v) / len(v), 4)
+                        if v else 0.0}
                     for k, v in sorted(by_kind.items())},
         "by_size": {k: {"passed": sum(v), "total": len(v),
-                        "rate": round(sum(v) / len(v), 4)}
+                        "rate": round(sum(v) / len(v), 4)
+                        if v else 0.0}
                     for k, v in sorted(by_size.items())},
+        "by_plugin": by_plugin_out,
         "total": len(data["records"]),
     }
+
+
+def plugin_of(case: dict | None, plugins: list[dict] | None = None) -> str:
+    """Plugin che copre il caso: match sui refs/keyword, altrimenti 'core'.
+
+    Un task senza ref o senza keyword nota → CORE (task generici/non-plugin).
+    """
+    refs = " ".join(str(r) for r in (case or {}).get("refs") or []).lower()
+    best, best_hits = CORE_PLUGIN, 0
+    for plugin in plugins or []:
+        keys = [str(k).lower() for k in (plugin.get("keywords") or [])]
+        keys.append(str(plugin.get("id") or "").lower())
+        hits = sum(1 for k in keys if k and k in refs)
+        if hits > best_hits:
+            best, best_hits = str(plugin.get("id") or CORE_PLUGIN), hits
+    return best if best_hits else CORE_PLUGIN
 
 
 def markdown(data: dict, summary: dict, live: bool) -> str:
@@ -171,6 +201,11 @@ def markdown(data: dict, summary: dict, live: bool) -> str:
     for size, row in summary["by_size"].items():
         lines.append(f"| `{size}` ({ranges[size]}) | {row['passed']} | "
                      f"{row['total']} | {row['rate']:.2f} |")
+    lines += ["", "| Plugin | Passati | Totale | pass@1 |",
+              "|---|---:|---:|---:|"]
+    for pid, row in summary.get("by_plugin", {}).items():
+        lines.append(f"| `{pid}` | {row['passed']} | {row['total']} | "
+                     f"{row['rate']:.2f} |")
     lines += [
         "",
         "Dimensioni: small 0-40, medium 41-120, large 121+ righe. "
