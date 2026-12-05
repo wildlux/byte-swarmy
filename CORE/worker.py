@@ -6,7 +6,6 @@ Estratto da CORE/orchestrator.py per ridurre il monolite.
 
 from __future__ import annotations
 
-import ast
 import json
 import logging
 import re
@@ -17,6 +16,8 @@ from pathlib import Path
 from typing import Optional
 
 from CORE import feedback_corpus as feedback_corpus_module
+from CORE import task_plan as task_plan_module
+from CORE import tool_contract as tool_contract_module
 from CORE.import_check import format_report
 from CORE.memory import AgentMemory
 from CORE.ollama_client import ModelClient
@@ -26,15 +27,12 @@ from CORE.persistent_memory import (
     update_project_context,
 )
 from CORE.planner import Planner
-from CORE.regex_controller import RegexController, DEFAULT_PATTERNS
 from CORE.subagent import SubagentRegistry
 from CORE.test_generator import TestGenerator
 from CORE.tools import ToolSet
 from SAFETY.security import log_security_event
 
 log = logging.getLogger("byte-swarmy.worker")
-
-_REGEX = RegexController(DEFAULT_PATTERNS)
 
 # --- A1 (2026-11-22): verità della verifica ---------------------------------
 # Stato esplicito di un `done`: "non testato" NON vale "verificato".
@@ -254,11 +252,13 @@ class Worker:
             "6. When done: "
             '{"thought":"...","action":"none","args":[],"done":true,"result":"..."}.\n'
         )
+        plan = getattr(self, "task_plan", None)
+        plan_block = f"\n{plan.to_prompt()}\n" if plan is not None else ""
         return (
             "You are a coding agent working inside a sandboxed project directory.\n"
             "Reply with ONE JSON object per turn and NOTHING else:\n"
             '{"thought":"short","action":"write","args":["main.py","code..."],"done":false}\n\n'
-            f"{task_block}{tools_block}{rules}"
+            f"{task_block}{tools_block}{rules}{plan_block}"
         )
 
     # Mappatura codice -> nome tool completo (T9: prefissi naturali)
@@ -344,6 +344,8 @@ class Worker:
                 SubagentRegistry(self.tools.cfg, self.models, self.log))
         # P1-1: tentativi interni dell'ultimo execute (1 = primo colpo).
         self.last_attempts = 1
+        # C1: checklist del task corrente (None fuori dal loop ReAct).
+        self.task_plan = None
 
         # 🆕 Cycle 57: test generation per i nuovi percorsi scritti dal worker.
         self.test_generator = TestGenerator(
@@ -559,6 +561,10 @@ class Worker:
         # P1-1: riparte da 1 a ogni task — nessun valore ereditato dal
         # task precedente se un percorso esce senza aggiornarlo.
         self.last_attempts = 1
+        # C1: anche la checklist è per-task. I percorsi direct/fast-lane
+        # non costruiscono un piano: non devono ereditare quello del run
+        # precedente (che resterebbe nel system prompt compatto).
+        self.task_plan = None
         # P1-2: i file .py toccati sono per-task (non ereditati).
         if hasattr(self.tools, "reset_touched"):
             self.tools.reset_touched()
@@ -658,6 +664,18 @@ class Worker:
         # persistente per-case). Nessun parametro `context` morto.
         prompt = self._build_initial_prompt(task, model_key=routed_key)
 
+        # C1: planner unico — checklist deterministica del task. Vive nello
+        # stesso loop ReAct (niente secondo agente): plan → act → observe →
+        # verify → replan. La checklist viene aggiornata a ogni tool.
+        self.task_plan = task_plan_module.build_task_plan(task, self.tools)
+        _plan_text = self.task_plan.to_prompt()
+        if _plan_text:
+            prompt = prompt.rstrip() + "\n\n" + _plan_text
+        if self.task_plan.missing():
+            self.log.info(
+                f"[{self.agent_id}] planner: checklist con "
+                f"{len(self.task_plan.missing())} item obbligatori")
+
         wrote_file = False
         last_tool_result = ""
         self.last_code = ""      # ultimo codice scritto (feedback loop T2)
@@ -674,6 +692,7 @@ class Worker:
         import_fail_retries = 0  # P1-2: nomi indefiniti → feedback loop
         verification_retries = 0  # A1: retry dedicati a `not_tested`
         correction_reasons: list[str] = []  # A2: reason della triple
+        plan_retries = 0  # C1: done respinti dalla checklist
 
         # MAX_STEPS dinamico via tuner (se disponibile), altrimenti default.
         try:
@@ -813,6 +832,22 @@ class Worker:
                 )
                 continue
 
+            _valid, _why = tool_contract_module.validate_action(action)
+            if not _valid:
+                self.memory.add_event({
+                    "type": "parse_error",
+                    "content": f"schema: {_why} | {raw[:200]}",
+                })
+                prompt = (
+                    f"ERROR: invalid action schema ({_why}). "
+                    'Use {"thought":"...","action":"tool_name",'
+                    '"args":[...],"done":false}. For closing: '
+                    '{"thought":"...","action":"none","args":[],'
+                    '"done":true,"result":"..."}.\n\n'
+                    "Try again now:"
+                )
+                continue
+
             self.memory.add_event({"type": "thought", "content": action.get("thought", "")[:200]})
             self.log.info(f"[{self.agent_id}] thought: {action.get('thought', '')[:200]}")
 
@@ -923,6 +958,42 @@ class Worker:
                         f"(retry {verification_retries}/2)")
                     continue
 
+                # C1: il done deve rispettare la checklist. Bounded: dopo
+                # 2 rifiuti si accetta (fail-open), con evento tracciato.
+                _missing = (self.task_plan.missing()
+                            if getattr(self, "task_plan", None) is not None
+                            else [])
+                if _missing:
+                    _labels = "; ".join(i.text for i in _missing[:4])
+                    if plan_retries < 2:
+                        plan_retries += 1
+                        self.task_plan.replan(
+                            f"done rifiutato ({plan_retries}/2)")
+                        self.log.info(
+                            f"[{self.agent_id}] done=true rifiutato: "
+                            f"checklist incompleta ({_labels}) "
+                            f"retry {plan_retries}/2")
+                        self.memory.add_event({
+                            "type": "plan_incomplete",
+                            "content": _labels,
+                        })
+                        prompt = (
+                            "CHECKLIST INCOMPLETE — cannot declare done yet.\n"
+                            f"Obbligatori aperti: {_labels}\n\n"
+                            f"{self.task_plan.to_prompt()}\n\n"
+                            "Completa gli item con i tool, poi dichiara done "
+                            "di nuovo. Next step (JSON only):"
+                        )
+                        correction_reasons.append(prompt)
+                        continue
+                    self.log.warning(
+                        f"[{self.agent_id}] done con checklist incompleta "
+                        f"(retry esauriti): {_labels}")
+                    self.memory.add_event({
+                        "type": "plan_incomplete_allowed",
+                        "content": _labels,
+                    })
+
                 result = action.get("result", "(no result)")
                 vline = verification_report_line(vstatus, mode)
                 # Il marker va nel REPORT (evento di memoria + triple), non nel
@@ -937,7 +1008,8 @@ class Worker:
                 # P1-1: i retry per test/import/verifica contano come correction.
                 self.last_attempts = (1 + test_fail_retries
                                       + import_fail_retries
-                                      + verification_retries)
+                                      + verification_retries
+                                      + plan_retries)
                 # Fase B + A2: tripla con reason popolato e verdetto esplicito.
                 reason_parts = list(correction_reasons)
                 if vline:
@@ -1090,6 +1162,10 @@ class Worker:
                     self.log.warning(f"test generation failed-open: {e}")
             last_tool_result = tool_result
 
+            # C1: act → observe. La checklist si aggiorna con l'esito reale.
+            if getattr(self, "task_plan", None) is not None:
+                self.task_plan.observe_tool(tool_name, args, tool_result)
+
             self.memory.add_event({
                 "type": "tool_result",
                 "content": f"{tool_name}({args}) -> {tool_result[:200]}",
@@ -1098,8 +1174,11 @@ class Worker:
 
             # Aggiungi al prompt per il prossimo step
             if tool_result.startswith("ERROR:"):
-                # Se il tool è sconosciuto, includi la lista tool nel prompt
-                # per aiutare il modello a recuperare (anti-allucinazione).
+                # C2/C3: osservazione compressa + tassonomia del guasto.
+                err_kind = tool_contract_module.classify_error(tool_result)
+                hint = tool_contract_module.recovery_hint(err_kind)
+                if getattr(self, "task_plan", None) is not None:
+                    self.task_plan.observe_error(err_kind, tool_result)
                 extra = ""
                 if "unknown tool" in tool_result.lower():
                     try:
@@ -1112,18 +1191,24 @@ class Worker:
                                  "\nUse ONLY these tool names.\n")
                     except Exception:
                         extra = ""
+                obs = tool_contract_module.compact_observation(
+                    tool_name, tool_result)
                 prompt = (
                     f"Last action: {tool_name}({args})\n"
-                    f"Result: ❌ {tool_result[:300]}\n\n"
+                    f"Result: ❌ {obs}\n\n"
                     "The previous tool call failed. Analyze the error and try a different approach. "
                     "Do not repeat the same failing command.\n"
+                    f"HINT ({err_kind}): {hint}\n"
                     f"{extra}\n"
                     "Next step (JSON only):"
                 )
             else:
+                # C2: non incollare output lunghi: solo le righe utili.
+                obs = tool_contract_module.compact_observation(
+                    tool_name, tool_result)
                 prompt = (
                     f"Last action: {tool_name}({args})\n"
-                    f"Result:\n{tool_result[:300]}\n\n"
+                    f"Result:\n{obs}\n\n"
                     "Next step (JSON only):"
                 )
 
@@ -1947,118 +2032,12 @@ class Worker:
             return "(cannot read project state)"
 
     def _summarize_result(self, name: str, result: str) -> str:
-        """T11: estrazione intelligente del risultato tool (vs troncamento cieco)."""
-        if not result:
-            return result
-        # read_file: prime 10 righe + righe con def/class/import
-        if name in ("read_file", "read"):
-            lines = result.splitlines()
-            if len(lines) <= 15:
-                return result[:300]
-            key = [ln for ln in lines if any(k in ln for k in ("def ", "class ", "import ", "from "))]
-            head = lines[:10]
-            out = head + key[:5]
-            return "\n".join(out)[:300]
-        # list_refs: output corto, lascia com'è
-        if name in ("list_refs",):
-            return result[:300]
-        # read_document: prime 5 righe + righe con titoli/capitoli
-        if name in ("read_document",):
-            lines = result.splitlines()
-            if len(lines) <= 20:
-                return result[:400]
-            key = [ln for ln in lines if ln.strip().startswith(("#", "==", "--")) or any(k in ln.lower() for k in ("chapter", "section", "capitolo", "sezione"))]
-            head = lines[:5]
-            out = head + key[:8]
-            return "\n".join(out)[:400] if out else result[:400]
-        # run_test_suite: summary + primi 3 errori
-        if name in ("run_test_suite", "test"):
-            lines = result.splitlines()
-            summary = [ln for ln in lines if any(k in ln.lower() for k in ("passed", "failed", "error", "ok", "fail"))]
-            errors = [ln for ln in lines if "error" in ln.lower() or "fail" in ln.lower()][:3]
-            out = (summary[:3] + errors)[:8]
-            return "\n".join(out)[:300] if out else result[:300]
-        # run_bash: ultime 5 righe
-        if name in ("run_bash", "bash"):
-            lines = result.splitlines()
-            return "\n".join(lines[-5:])[:300]
-        # git_diff: nomi file + righe +/- di sintassi
-        if name in ("git_diff", "diff"):
-            lines = result.splitlines()
-            files = [ln for ln in lines if ln.startswith("diff --git") or ln.startswith("---") or ln.startswith("+++")]
-            changes = [ln for ln in lines if ln.startswith("+") or ln.startswith("-")][:10]
-            out = (files[:5] + changes)[:15]
-            return "\n".join(out)[:300] if out else result[:300]
-        # Default: troncamento cieco (T5)
-        return result[:300]
+        """T11/C2: osservazione compressa (fonte unica in tool_contract)."""
+        return tool_contract_module.compact_observation(name, result)
 
     def _parse_action(self, raw: str) -> Optional[dict]:
-        m = _REGEX.search("json_object", raw)
-        if not m:
-            return None
-        try:
-            data = json.loads(m.group(0))
-        except json.JSONDecodeError:
-            # Modelli piccoli: spesso emettono un dict PYTHON-style (apici
-            # singoli, False/null). json rifiuta; proviamo ast.literal_eval
-            # normalizzando i booleani JSON (true/false/null).
-            try:
-                fixed = re.sub(
-                    r"\b(true|false|null)\b",
-                    lambda mm: {"true": "True", "false": "False",
-                                "null": "None"}[mm.group(1)],
-                    m.group(0),
-                )
-                data = ast.literal_eval(fixed)
-            except (ValueError, SyntaxError):
-                return None
-        if not isinstance(data, dict):
-            return None
-        # 🆕 Fix: se il modello ha messo args inlineati in "action",
-        # estrai nome tool + args dalla stringa.
-        # Esempi che gestisce:
-        #   "patch_code('a','b','c')" → action="patch_code", args=["a","b","c"]
-        #   "read_file('main.py')" → action="read_file", args=["main.py"]
-        #   "tool(['analyze_project'])" → action="analyze_project", args=[]
-        action = data.get("action", "")
-        args = data.get("args", [])
-        if isinstance(action, str) and "(" in action and not args:
-            # Estrai nome funzione e argomenti
-            m2 = re.match(r"^(\w+)\s*\((.*)\)\s*$", action)
-            if m2:
-                func_name = m2.group(1)
-                args_str = m2.group(2).strip()
-                # Se è una lista come argomento: tool(['analyze_project'])
-                # NB: i modelli producono literal Python (apici singoli), che
-                # NON è JSON: serve ast.literal_eval come fallback.
-                if args_str.startswith("[") and args_str.endswith("]"):
-                    try:
-                        args = json.loads(args_str)
-                    except json.JSONDecodeError:
-                        try:
-                            args = ast.literal_eval(args_str)
-                        except (ValueError, SyntaxError):
-                            args = []
-                elif args_str:
-                    # Split by comma, pulisci quotes
-                    parts = [p.strip().strip("'\"") for p in args_str.split(",")]
-                    args = [p for p in parts if p]
-                else:
-                    args = []
-                # Se il func_name è "tool" e args è una lista, usa il primo
-                # elemento come nome tool reale e il resto come argomenti.
-                if func_name == "tool" and args and isinstance(args[0], str):
-                    data["action"] = args[0]
-                    data["args"] = args[1:]
-                else:
-                    data["action"] = func_name
-                    data["args"] = args
-        # T18: normalizza chiavi corte (t/a/d/r) → chiavi standard
-        _keymap = {"t": "thought", "a": "action", "d": "done", "r": "result"}
-        for short, long in _keymap.items():
-            if short in data and long not in data:
-                data[long] = data.pop(short)
-        return data
+        # C2: parser unico e testato in CORE/tool_contract.py.
+        return tool_contract_module.parse_action(raw)
 
     def _call_tool(self, name: str, args: list) -> str:
         # USB tools: disabilitati di default, abilitabili da GUI (settings_store)
