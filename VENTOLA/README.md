@@ -15,7 +15,7 @@ HP Pavilion Power 15-cb0xx) via `nbfc` + `pkexec`.
 
 | Bottone | Cosa fa |
 |---------|---------|
-| 🌀 **MAX 100%** | avvia il servizio nbfc e mette le ventole al massimo |
+| 🌀 **MAX 95%** | avvia il servizio nbfc e mette le ventole al 95% (default sicuro, evita restart driver) |
 | 🌙 **AUTO** | torna al profilo automatico di nbfc |
 | ⛔ **OFF 0%** | ferma le ventole |
 | 🛑 **Stop servizio** | chiude il servizio nbfc |
@@ -26,7 +26,7 @@ nessun terminale, nessun sudo da configurare.
 ## Da terminale (equivalente)
 
 ```bash
-sudo nbfc start && sudo nbfc set -s 100   # ventole al massimo
+sudo nbfc start && sudo nbfc set -s 95    # ventole al 95% (sicuro)
 sudo nbfc set -a                          # automatico
 sudo nbfc set -s 0                        # spente
 sudo nbfc stop                            # ferma il servizio

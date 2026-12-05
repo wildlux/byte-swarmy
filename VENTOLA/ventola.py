@@ -7,7 +7,7 @@ Uso:
 - La temperatura è letta dai sensori (nessun permesso richiesto).
 - I comandi root passano da `pkexec`: KDE apre il suo dialog password
   (polkit). Nessun terminale, nessun sudo pre-configurato.
-- Bottoni: MAX 100% · AUTO (profilo nbfc) · OFF 0% · Stop servizio.
+- Bottoni: MAX 95% (sicuro) · AUTO (profilo nbfc) · OFF 0% · Stop servizio.
 - Stato best-effort: se il servizio non gira, mostra un messaggio,
   mai crash.
 """
@@ -99,7 +99,7 @@ class FanControl(QWidget):
         lay.addWidget(self.state)
 
         grid = QGridLayout()
-        self.btn_max = QPushButton("🌀 MAX 100%")
+        self.btn_max = QPushButton("🌀 MAX 95%")
         self.btn_auto = QPushButton("🌙 AUTO")
         self.btn_off = QPushButton("⛔ OFF 0%")
         self.btn_stop = QPushButton("🛑 Stop servizio")
@@ -149,7 +149,7 @@ class FanControl(QWidget):
 
     def _run(self, what: str, _root: bool) -> None:
         cmds = {
-            "start & set": "nbfc start && nbfc set -s 100",
+            "start & set": "nbfc start && nbfc set -s 95",
             "start & auto": "nbfc start && nbfc set -a",
             "start & off": "nbfc start && nbfc set -s 0",
             "stop": "nbfc stop",
@@ -171,7 +171,7 @@ class FanControl(QWidget):
         for b in (self.btn_max, self.btn_auto, self.btn_off, self.btn_stop):
             b.setEnabled(True)
         labels = {
-            "start & set": "Ventole al 100%",
+            "start & set": "Ventole al 95%",
             "start & auto": "Controllo automatico",
             "start & off": "Ventole spente",
             "stop": "Servizio nbfc fermato",
