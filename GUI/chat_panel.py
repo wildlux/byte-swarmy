@@ -405,20 +405,20 @@ class ChatPanel(QWidget):
         self._attachments = []
         row = QHBoxLayout()
         row.setSpacing(8)
-        self.attach_btn = QPushButton("📎 Allega file")
-        self.attach_btn.setToolTip("Allega immagine/video/audio/documento/blob/txt...")
-        self.attach_btn.clicked.connect(self._attach_file)
-        row.addWidget(self.attach_btn)
-        self.record_btn = QPushButton("🎙️ Registra")
-        self.record_btn.setToolTip("Registra audio (dettatura/nota vocale)")
-        self.record_btn.clicked.connect(self._toggle_record)
-        row.addWidget(self.record_btn)
         self.input_field = QLineEdit()
         self.input_field.setPlaceholderText(
             "Scrivi un prompt e premi Invia (o Enter)")
         self.input_field.returnPressed.connect(self._send)
         self.input_field.textChanged.connect(self._update_auto_previews)
         row.addWidget(self.input_field, stretch=1)
+        self.record_btn = QPushButton("🎙️ Registra")
+        self.record_btn.setToolTip("Registra audio (dettatura/nota vocale)")
+        self.record_btn.clicked.connect(self._toggle_record)
+        row.addWidget(self.record_btn)
+        self.attach_btn = QPushButton("📎 Allega file")
+        self.attach_btn.setToolTip("Allega file e invialo al RAG (immagine/video/audio/documento/blob/txt...)")
+        self.attach_btn.clicked.connect(self._attach_file)
+        row.addWidget(self.attach_btn)
         self.send_btn = QPushButton("📤 Invia")
         self.send_btn.setObjectName("primary_btn")
         self.send_btn.clicked.connect(self._send)
@@ -443,16 +443,28 @@ class ChatPanel(QWidget):
     def _attach_file(self):
         from PyQt6.QtWidgets import QFileDialog
         files, _ = QFileDialog.getOpenFileNames(
-            self, "Allega file",
+            self, "Allega file (invia al RAG)",
             "",
             "Tutti i file (*);;Immagini (*.png *.jpg *.jpeg *.gif *.webp *.bmp);;"
             "Video (*.mp4 *.mkv *.avi *.mov);;Audio (*.mp3 *.wav *.ogg *.m4a);;"
             "Documenti (*.pdf *.md *.txt *.docx *.odt *.csv *.json *.xml)")
         if not files:
             return
+        ok = []
+        errs = []
         for f in files:
-            if f not in self._attachments:
-                self._attachments.append(f)
+            try:
+                from CORE.rag_store import ingest
+                meta = ingest(f)
+                ok.append(meta.name)
+                if f not in self._attachments:
+                    self._attachments.append(f)
+            except Exception as e:
+                errs.append(f"{Path(f).name}: {e}")
+        if ok:
+            self.output.append("📚 Ingest RAG: " + ", ".join(ok))
+        if errs:
+            self.output.append("⚠️ RAG ingest errori: " + " | ".join(errs))
         self._update_attachments_label()
 
     def _toggle_record(self):
@@ -492,6 +504,13 @@ class ChatPanel(QWidget):
                 self._recorder.stop()
             if self._audio_file and self._audio_file not in self._attachments:
                 self._attachments.append(self._audio_file)
+            if self._audio_file:
+                try:
+                    from CORE.rag_store import ingest
+                    meta = ingest(self._audio_file)
+                    self.output.append(f"📚 Registrazione inviata al RAG: {meta.name}")
+                except Exception as e:
+                    self.output.append(f"⚠️ Ingest RAG registrazione: {e}")
         except Exception as e:
             self.output.append(f"\n⚠️ Stop registrazione: {e}")
         self._recording = False
