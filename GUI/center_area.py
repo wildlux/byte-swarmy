@@ -247,6 +247,11 @@ class CenterArea(QWidget):
         self.panel_pages["miglioramenti"] = ImprovementsPanel()
         self.detail_stack.addWidget(self.panel_pages["miglioramenti"])
 
+        # Pannello "circuit" → CircuitPanel (piccoli circuiti elettrici → SVG)
+        from GUI.circuit_panel import CircuitPanel
+        self.panel_pages["circuit"] = CircuitPanel()
+        self.detail_stack.addWidget(self.panel_pages["circuit"])
+
         # Pannello "skills" → SkillsPanel (elenco di tutte le skill
         # operative del repo, lette da file: zero LLM, deterministico)
         self.panel_pages["skills"] = build_skills_page()

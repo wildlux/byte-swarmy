@@ -177,6 +177,9 @@ PLANCIA_CATEGORIES = [
                  "Grafico dei miglioramenti implementati: audit, meccanismi di "
                  "robustezza, crescita dei test",
                  "Docs", "#059669"),
+                ("circuit", "🔌 Circuiti SVG",
+                 "Crea piccoli circuiti elettrici e stampali in SVG",
+                 "SVG", "#0ea5e9"),
             ]),
         ],
     },
