@@ -853,6 +853,7 @@ class Worker:
         forced_pivots = 0
         max_forced_pivots = 2
         adaptive_boosted = False
+        blocked_retries = 0
         test_fail_retries = 0  # 🆕 Cycle 78: test results → feedback loop
         import_fail_retries = 0  # P1-2: nomi indefiniti → feedback loop
         verification_retries = 0  # A1: retry dedicati a `not_tested`
@@ -1272,14 +1273,32 @@ class Worker:
                 )
                 continue
             if canonical_tool in blocked_actions:
+                blocked_retries += 1
                 reason = (
                     f"circuit breaker: {canonical_tool} bloccato dopo 3 "
                     "tentativi; il cambio di approccio richiesto non e' "
                     "stato rispettato")
-                self.log.warning(f"[{self.agent_id}] {reason}")
+                self.log.warning(f"[{self.agent_id}] {reason} (retry {blocked_retries}/2)")
                 self.memory.add_event({
-                    "type": "circuit_breaker_stop", "content": reason})
-                return f"ERROR: {reason}"
+                    "type": "circuit_breaker_blocked_retry",
+                    "content": f"{reason} retry={blocked_retries}/2"})
+                if blocked_retries > 2:
+                    return f"ERROR: {reason}"
+                try:
+                    if getattr(self, "task_plan", None) is not None:
+                        self.task_plan.replan("tool bloccato: scegli approccio diverso")
+                except Exception:
+                    pass
+                allowed_alt = [t for t in sorted(self.ALL_TOOLS)
+                               if t not in blocked_actions and t != canonical_tool][:8]
+                prompt = (
+                    f"ERROR: {reason}\n"
+                    f"Il tool '{canonical_tool}' è BLOCCATO. Non usarlo più.\n"
+                    f"Usa un tool diverso (esempi: {', '.join(allowed_alt)}) "
+                    "oppure cambia strategia.\n\n"
+                    "Next step (JSON only):"
+                )
+                continue
             action_key = f"{canonical_tool}:{json.dumps(args)}"
             repeated_actions[action_key] = repeated_actions.get(action_key, 0) + 1
             if repeated_actions[action_key] >= 3:
