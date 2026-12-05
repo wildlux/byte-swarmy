@@ -567,7 +567,8 @@ def main() -> None:
     import xml.dom.minidom
     xml.dom.minidom.parseString(svg)
     OUT.write_text(svg, encoding="utf-8")
-    print(f"scritto {OUT.relative_to(ROOT)} ({len(svg)} byte, "
+    rel = OUT.relative_to(ROOT) if OUT.is_relative_to(ROOT) else OUT
+    print(f"scritto {rel} ({len(svg)} byte, "
           f"well-formed OK)")
 
 
