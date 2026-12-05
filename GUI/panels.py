@@ -207,18 +207,6 @@ PLANCIA_CATEGORIES = [
             ]),
         ],
     },
-    {
-        "key": "sistema",
-        "title": "Sistema",
-        "icon": "⚙️",
-        "subcategories": [
-            ("Configurazione", [
-                ("config", "⚙️ Configurazione",
-                 "Scegli la tua configurazione GUI, Git e lingua",
-                 "Settings", "#16a34a"),
-            ]),
-        ],
-    },
 ]
 
 

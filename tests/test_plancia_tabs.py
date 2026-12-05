@@ -42,14 +42,14 @@ def test_plancia_ha_una_scheda_per_categoria():
     assert tabs.count() == len(PLANCIA_CATEGORIES)
     assert [tabs.tabText(i) for i in range(tabs.count())] == [
         "🚀 Operatività", "🛠️ Sviluppo", "🔍 Analisi",
-        "🛡️ Sicurezza", "🖥️ Hardware", "⚙️ Sistema",
+        "🛡️ Sicurezza", "🖥️ Hardware",
     ]
     assert set(cards) == set(card_categories)
     assert set(tabs._card_tab_indices) == set(cards)
     assert card_categories["skills"] == "operativita"
     assert tabs._card_tab_indices["skills"] == 0
-    assert card_categories["config"] == "sistema"
-    assert tabs._card_tab_indices["config"] == 5
+    # config è stato promosso a scheda diretta (non più card in Plancia)
+    assert "config" not in cards
 
 
 def test_righe_compatte_non_tile():
@@ -67,19 +67,19 @@ def test_righe_compatte_non_tile():
 def test_filtro_nasconde_schede_vuote_e_seleziona_quella_giusta():
     center = _window().center
     tabs = center.plancia_tabs
-    config_idx = tabs._card_tab_indices["config"]
+    hw_idx = tabs._card_tab_indices["hardware"]
 
     center.global_search.setText("skills")
     _app.processEvents()
     assert tabs.isTabVisible(0) is True
-    assert tabs.isTabVisible(config_idx) is False
+    assert tabs.isTabVisible(hw_idx) is False
     assert tabs.currentIndex() == 0
 
-    center.global_search.setText("configurazione")
+    center.global_search.setText("ventole")
     _app.processEvents()
     assert tabs.isTabVisible(0) is False
-    assert tabs.isTabVisible(config_idx) is True
-    assert tabs.currentIndex() == config_idx
+    assert tabs.isTabVisible(hw_idx) is True
+    assert tabs.currentIndex() == hw_idx
 
     center.global_search.clear()
     _app.processEvents()

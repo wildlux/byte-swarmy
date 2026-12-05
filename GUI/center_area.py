@@ -263,11 +263,12 @@ class CenterArea(QWidget):
         self.detail_stack.addWidget(self.panel_pages["rag_docs"])
 
         # Schede dirette (meno click): pannelli frequenti come tab principali
-        self._direct_tab_keys = ["rag_docs", "circuit", "miglioramenti"]
+        self._direct_tab_keys = ["rag_docs", "circuit", "miglioramenti", "config"]
         for key, label in [
             ("rag_docs", "📚 RAG Documenti"),
             ("circuit", "🔌 Circuiti SVG"),
             ("miglioramenti", "📈 Miglioramenti"),
+            ("config", "⚙️ Sistema"),
         ]:
             w = self.panel_pages.get(key)
             if w is not None:
