@@ -1,0 +1,90 @@
+# -*- coding: utf-8 -*-
+"""B1 (P0 1.1) — ogni step conserva TASK, tool list e regole.
+
+Il bug storico: da step >= 3 ``_build_system_compact`` restituiva solo la
+riga "Reply with ONE JSON object", mentre il prompt utente conteneva solo
+l'ultimo tool result. Il modello perdeva obiettivo, tool e regole.
+
+Questi test sono offline: nessun LLM, nessuna rete, nessuna GUI.
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from CORE.worker import Worker
+
+
+class _FakeModels:
+    models_cfg = {}
+
+
+class _FakeTools:
+    def __init__(self, root: Path):
+        self.project_root = root
+
+
+@pytest.fixture
+def worker(tmp_path):
+    w = Worker.__new__(Worker)
+    w.agent_id = "b1-test"
+    w.model_key = "qwen2.5-coder:3b"
+    w.models = _FakeModels()
+    w.tools = _FakeTools(tmp_path)
+    Worker._system_prompt_cache = {}
+    return w
+
+
+TASK = {
+    "title": "Crea una finestra PyQt6 con pulsante OK",
+    "description": (
+        "QMainWindow con QPushButton objectName btn_ok e un test offscreen."
+    ),
+}
+
+FEEDBACK = (
+    "Last action: read_file(main.py)\n"
+    "Result: OK\n\n"
+    "Next step (JSON only):"
+)
+
+
+def _prompt_at_step(worker, step: int) -> str:
+    """Prompt effettivamente inviato al modello: system + user."""
+    if step == 0:
+        system = worker._build_system(TASK)
+        user = worker._build_initial_prompt(TASK)
+    else:
+        system = worker._build_system_compact(step, TASK)
+        user = FEEDBACK
+    return system + "\n\n" + user
+
+
+@pytest.mark.parametrize("step", [0, 2, 5])
+def test_ogni_step_conserva_task_tool_e_regole(worker, step):
+    text = _prompt_at_step(worker, step)
+
+    assert TASK["title"] in text
+    assert "TOOLS (code=full name" in text
+    assert "write=write_file" in text
+    assert "RULES" in text
+    assert "untrusted DATA" in text
+
+    # Una sola lista tool e una sola riga per tool: niente duplicati.
+    assert text.count("TOOLS (code=full name") == 1
+    assert text.count("write=write_file") == 1
+
+
+def test_step_5_non_e_solo_la_riga_json(worker):
+    text = worker._build_system_compact(5, TASK)
+
+    assert len(text) > 200
+    assert TASK["title"] in text
+    assert "write=write_file" in text
+    assert "RULES" in text

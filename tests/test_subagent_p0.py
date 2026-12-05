@@ -1,0 +1,109 @@
+# -*- coding: utf-8 -*-
+"""B3 (P0 1.4) — subagent: timeout senza thread vivi, depth, report idempotente.
+
+Offline: runner, temperatura e modello sono fake; nessun LLM/rete.
+"""
+from __future__ import annotations
+
+import re
+import sys
+import threading
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from CORE.subagent import SubagentRegistry
+
+_LOG = SimpleNamespace(info=lambda *a, **k: None,
+                       warning=lambda *a, **k: None,
+                       error=lambda *a, **k: None)
+_MODELS = SimpleNamespace()
+
+
+def _config(tmp_path):
+    return {
+        "paths": {"project_root": str(tmp_path / "project"),
+                  "state_dir": str(tmp_path / "state")},
+        "models": {"worker_coder": {"name": "fake-coder:3b"},
+                   "worker_general": {"name": "fake:1.5b"},
+                   "planner": {"name": "fake-planner"}},
+        "security": {},
+    }
+
+
+def _registry(tmp_path, runner=None, temp=35.0):
+    cfg = _config(tmp_path)
+    (tmp_path / "project").mkdir(exist_ok=True)
+    return SubagentRegistry(cfg, _MODELS, _LOG, temp_fn=lambda: temp,
+                            runner=runner)
+
+
+def _spawn(reg, task="analizza il modulo", model="worker_coder"):
+    out = reg.spawn("worker-worker_coder", model, task)
+    assert out.startswith("OK"), out
+    return re.search(r"'([^']+)'", out).group(1)
+
+
+def test_timeout_ferma_il_figlio_e_non_lascia_thread(tmp_path):
+    started = threading.Event()
+
+    def runner(worker, task):
+        started.set()
+        worker.cancel_event.wait(5)
+        return "OK: fermato dal parent"
+
+    reg = _registry(tmp_path, runner=runner)
+    aid = _spawn(reg)
+
+    out = reg.run(aid, timeout=1)
+    assert out.startswith("TIMEOUT"), out
+    assert started.is_set()
+
+    deadline = time.time() + 3
+    alive = [t for t in threading.enumerate()
+             if t.name == f"subagent-{aid}"]
+    while alive and time.time() < deadline:
+        time.sleep(0.01)
+        alive = [t for t in threading.enumerate()
+                 if t.name == f"subagent-{aid}"]
+    assert alive == []
+
+
+def test_depth_ereditato_blocca_il_nipote(tmp_path):
+    seen = {}
+
+    def runner(worker, task):
+        seen["worker"] = worker
+        return "OK: done"
+
+    reg = _registry(tmp_path, runner=runner)
+    aid = _spawn(reg)
+    assert reg.get_report(aid).startswith("OK")
+
+    child = seen["worker"]
+    assert getattr(child.tools, "subagent_depth", None) == 1
+    out = child.tools.spawn_subagent("worker_coder", "nipote")
+    assert out.startswith("ERROR"), out
+    assert "annidamento" in out.lower()
+
+
+def test_run_idempotente_su_failed(tmp_path):
+    calls = []
+
+    def runner(worker, task):
+        calls.append(worker.agent_id)
+        return "ERROR: boom simulato"
+
+    reg = _registry(tmp_path, runner=runner)
+    aid = _spawn(reg)
+
+    first = reg.run(aid, timeout=5)
+    second = reg.run(aid, timeout=5)
+
+    assert first == second == "ERROR: boom simulato"
+    assert calls == [aid]
+    assert "failed" in reg.list_agents()

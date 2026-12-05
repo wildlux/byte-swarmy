@@ -90,7 +90,7 @@ class SubagentRegistry:
 
         agent_id = f"sub-{parent_id}-{uuid.uuid4().hex[:8]}"
         try:
-            worker = self._build_worker(agent_id, model_key)
+            worker = self._build_worker(agent_id, model_key, depth)
         except Exception as e:
             return f"ERROR: creazione subagent fallita: {e}"
 
@@ -106,7 +106,8 @@ class SubagentRegistry:
                 f"Usa get_subagent_report('{agent_id}') per eseguirlo e "
                 f"ottenere il report.")
 
-    def _build_worker(self, agent_id: str, model_key: str):
+    def _build_worker(self, agent_id: str, model_key: str,
+                      depth: int = 0):
         """Costruisce Worker + AgentMemory + ToolSet senza chiamare l'LLM."""
         from CORE.memory import AgentMemory
         from CORE.tools import ToolSet
@@ -117,8 +118,14 @@ class SubagentRegistry:
         memory = AgentMemory(agent_id=agent_id, state_dir=state,
                              model_client=self.models, logger=self.log)
         tools = ToolSet(self.config, self.log)
-        return Worker(agent_id=agent_id, model_key=model_key, tools=tools,
-                      memory=memory, model_client=self.models, logger=self.log)
+        # P0 1.4: il figlio nasce a depth+1; il suo spawn_subagent
+        # richiederà quel depth e verrà bloccato da MAX_DEPTH.
+        tools.subagent_depth = depth + 1
+        worker = Worker(agent_id=agent_id, model_key=model_key, tools=tools,
+                        memory=memory, model_client=self.models, logger=self.log)
+        # Anche con runner iniettato i tool devono conoscere il loro agente.
+        tools.set_worker(agent_id)
+        return worker
 
     def _gate(self) -> str | None:
         """Blocco termico / pause. Ritorna il motivo oppure None."""
@@ -151,21 +158,34 @@ class SubagentRegistry:
             except Exception as e:  # noqa: BLE001 - report come testo, mai sollevare
                 holder["exc"] = e
 
-        thread = threading.Thread(target=target, daemon=True)
+        thread = threading.Thread(
+            target=target, daemon=True,
+            name=f"subagent-{record['agent_id']}")
         thread.start()
         thread.join(max(1, int(timeout)))
         if thread.is_alive():
+            # P0 1.4: non restituire il report con un figlio ancora vivo.
+            # Cancellazione cooperativa + attesa di grazia; se il runner
+            # ignora il segnale, il thread resta daemon ma viene segnalato.
+            cancel = getattr(record["worker"], "cancel", None)
+            if callable(cancel):
+                cancel()
+            thread.join(max(1, int(timeout)))
+            if thread.is_alive():
+                self.log.warning(
+                    f"subagent {record['agent_id']}: thread ancora vivo "
+                    f"dopo timeout e cancellazione")
             return f"TIMEOUT: subagent '{record['agent_id']}' oltre {timeout}s."
         if holder["exc"] is not None:
             return f"ERROR: subagent fallito: {holder['exc']}"
         return str(holder["out"] or "")
 
     def run(self, agent_id: str, timeout: int = 60) -> str:
-        """Esegue un figlio creato, rispettando i gate. Idempotente su done."""
+        """Esegue un figlio creato, rispettando i gate. Idempotente su done/failed."""
         record = self._records.get(str(agent_id).strip())
         if record is None:
             return f"ERROR: subagent '{agent_id}' non trovato."
-        if record["status"] == "done":
+        if record["status"] in ("done", "failed"):
             return record["report"]
         blocked = self._gate()
         if blocked:

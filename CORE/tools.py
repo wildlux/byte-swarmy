@@ -402,7 +402,9 @@ class ToolSet:
         """Crea un subagent con ruolo modello esistente. Non lo esegue."""
         if self.subagents is None:
             return "ERROR: registry subagent non inizializzata."
-        return self.subagents.spawn(self.worker, model_key, task)
+        return self.subagents.spawn(
+            self.worker, model_key, task,
+            depth=getattr(self, "subagent_depth", 0))
 
     def get_subagent_report(self, agent_id: str) -> str:
         """Report del figlio; se pending applica i gate e lo esegue."""

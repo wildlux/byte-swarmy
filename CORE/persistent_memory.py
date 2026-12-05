@@ -94,7 +94,8 @@ def record_file_created(filepath: str, description: str = "") -> None:
     save_memory(mem)
 
 
-def record_error(error_type: str, error_message: str, context: str = "") -> None:
+def record_error(error_type: str, error_message: str, context: str = "",
+                 case_id: str = "") -> None:
     """Registra un errore comune per evitare di ripeterlo.
 
     M8-F1: compaction intelligente — errori simili (stesso tipo e
@@ -106,20 +107,24 @@ def record_error(error_type: str, error_message: str, context: str = "") -> None
     mem = load_memory()
     errors = mem["common_errors"]
     MAX_ERRORS = 20
+    case_id = str(case_id or "")
 
-    # 1. Cerca match esatto (tipo + prefisso messaggio)
+    # 1. Cerca match esatto (tipo + prefisso messaggio), mai tra casi diversi
     for e in errors:
-        if e.get("type") == error_type and error_message[:50] in e.get("message", ""):
+        if (e.get("type") == error_type
+                and str(e.get("case_id") or "") == case_id
+                and error_message[:50] in e.get("message", "")):
             e["count"] = e.get("count", 0) + 1
             e["last_seen"] = time.time()
             save_memory(mem)
             return
 
     # 2. Cerca match fuzzy: stesso tipo, messaggi che condividono
-    #    almeno 3 parole significative (>3 char)
+    #    almeno 3 parole significative (>3 char), nello stesso caso
     msg_words = {w for w in error_message.lower().split() if len(w) > 3}
     for e in errors:
-        if e.get("type") == error_type:
+        if (e.get("type") == error_type
+                and str(e.get("case_id") or "") == case_id):
             e_words = {w for w in e.get("message", "").lower().split()
                        if len(w) > 3}
             if len(msg_words & e_words) >= 3:
@@ -135,17 +140,18 @@ def record_error(error_type: str, error_message: str, context: str = "") -> None
         "type": error_type,
         "message": error_message[:200],
         "context": context[:200],
+        "case_id": case_id,
         "count": 1,
         "first_seen": time.time(),
         "last_seen": time.time(),
     })
 
     # 4. Compaction: se si supera MAX_ERRORS, fonde le entry con lo
-    #    stesso tipo (somma count, messaggio più recente)
+    #    stesso (tipo, caso) — mai casi diversi insieme.
     if len(errors) > MAX_ERRORS:
-        merged: dict[str, dict] = {}
+        merged: dict[tuple, dict] = {}
         for e in errors:
-            t = e.get("type", "unknown")
+            t = (e.get("type", "unknown"), str(e.get("case_id") or ""))
             if t in merged:
                 merged[t]["count"] = merged[t].get("count", 0) + e.get("count", 1)
                 merged[t]["last_seen"] = max(
@@ -197,12 +203,14 @@ def get_preferences() -> dict:
         return {}
 
 
-def record_task_completed(task_id: str, title: str, result: str) -> None:
-    """Registra un task completato nella history."""
+def record_task_completed(task_id: str, title: str, result: str,
+                          case_id: str = "") -> None:
+    """Registra un task completato nella history (isolata per case_id)."""
     mem = load_memory()
     history = mem["task_history"]
     history.append({
         "task_id": task_id,
+        "case_id": str(case_id or task_id),
         "title": title[:80],
         "result": result[:200],
         "timestamp": time.time(),
@@ -212,7 +220,8 @@ def record_task_completed(task_id: str, title: str, result: str) -> None:
     save_memory(mem)
 
 
-def build_context_for_prompt(task_title: str = "", task_description: str = "") -> str:
+def build_context_for_prompt(task_title: str = "", task_description: str = "",
+                             case_id: str = "") -> str:
     """Costruisce una stringa di contesto da inserire nel prompt del worker.
 
     Include:
@@ -248,8 +257,11 @@ def build_context_for_prompt(task_title: str = "", task_description: str = "") -
             lines.append(f"  - {f}")
         lines.append("")
 
-    # Errori comuni
+    # Errori comuni (isolati per caso quando case_id è presente)
     errors = mem["common_errors"]
+    if case_id:
+        errors = [e for e in errors
+                  if str(e.get("case_id") or "") == case_id]
     if errors:
         # Solo errori visti più di una volta
         recurring = [e for e in errors if e.get("count", 0) >= 2]
@@ -259,8 +271,11 @@ def build_context_for_prompt(task_title: str = "", task_description: str = "") -
                 lines.append(f"  - [{e['type']}] {e['message'][:80]}")
             lines.append("")
 
-    # Ultimi task
+    # Ultimi task (isolati per caso quando case_id è presente)
     history = mem["task_history"]
+    if case_id:
+        history = [t for t in history
+                   if str(t.get("case_id") or t.get("task_id") or "") == case_id]
     if history:
         lines.append("## ULTIMI TASK COMPLETATI")
         for t in history[-3:]:
