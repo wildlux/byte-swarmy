@@ -94,44 +94,56 @@ class SettingsPanel(QWidget):
         from PyQt6.QtWidgets import QTabWidget
         tabs = QTabWidget()
 
-        # Tab 1: Aspetto
+        # Tab 1: Aspetto (compatta: due sezioni affiancate)
         tab1 = QWidget()
         lay1 = QVBoxLayout(tab1)
-        lay1.setSpacing(12)
+        lay1.setSpacing(10)
         lay1.setContentsMargins(0, 0, 0, 0)
+        top1 = QHBoxLayout()
+        top1.setSpacing(10)
         self.theme_section = ThemeSection(self._on_theme_changed)
         self.language_section = LanguageSection(self._on_lang_changed)
-        lay1.addWidget(self.theme_section)
-        lay1.addWidget(self.language_section)
+        top1.addWidget(self.theme_section, 1)
+        top1.addWidget(self.language_section, 1)
+        lay1.addLayout(top1)
+        lay1.addStretch(1)
         self._sections = [("tema", self.theme_section), ("lingua", self.language_section)]
         tabs.addTab(tab1, "🎨 Aspetto")
 
-        # Tab 2: Sistema
+        # Tab 2: Sistema (debug+hardware affiancati, git sotto)
         tab2 = QWidget()
         lay2 = QVBoxLayout(tab2)
-        lay2.setSpacing(12)
+        lay2.setSpacing(10)
         lay2.setContentsMargins(0, 0, 0, 0)
+        top2 = QHBoxLayout()
+        top2.setSpacing(10)
         self.debug_section = DebugSection(self._on_gui_debug_changed)
         self.hardware_section = HardwareSection(self._on_hw_changed)
+        top2.addWidget(self.debug_section, 1)
+        top2.addWidget(self.hardware_section, 1)
+        lay2.addLayout(top2)
         git_section = self._build_git_section()
-        lay2.addWidget(self.debug_section)
-        lay2.addWidget(self.hardware_section)
         lay2.addWidget(git_section)
+        lay2.addStretch(1)
         self._sections += [("debug", self.debug_section), ("hardware", self.hardware_section),
                            ("git", git_section)]
         tabs.addTab(tab2, "⚙️ Sistema")
 
-        # Tab 3: Avanzate
+        # Tab 3: Avanzate (compatta)
         tab3 = QWidget()
         lay3 = QVBoxLayout(tab3)
-        lay3.setSpacing(12)
+        lay3.setSpacing(10)
         lay3.setContentsMargins(0, 0, 0, 0)
         audit_section = self._build_audit_section()
         weightspace_section = self._build_weightspace_section()
         labels_section = self._build_labels_section()
-        lay3.addWidget(audit_section)
+        top3 = QHBoxLayout()
+        top3.setSpacing(10)
+        top3.addWidget(audit_section, 1)
+        top3.addWidget(labels_section, 1)
+        lay3.addLayout(top3)
         lay3.addWidget(weightspace_section)
-        lay3.addWidget(labels_section)
+        lay3.addStretch(1)
         self._sections += [("audit", audit_section), ("pesi huggingface", weightspace_section),
                            ("etichette", labels_section)]
         tabs.addTab(tab3, "🔧 Avanzate")
