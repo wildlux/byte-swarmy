@@ -89,5 +89,15 @@ class TestImprovementsPanel(unittest.TestCase):
         self.assertIn("boom", p._status.text())
 
 
+    def test_parametri_live_visibili(self):
+        """La scheda mostra i parametri derivati dal repo (aggiornati)."""
+        p = ImprovementsPanel()
+        text = p._params.text()
+        self.assertIn("Cycle:", text)
+        self.assertIn("Meccanismi:", text)
+        self.assertIn("Tool:", text)
+        self.assertIn("Skill:", text)
+
+
 if __name__ == "__main__":
     unittest.main()

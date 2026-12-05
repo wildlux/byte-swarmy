@@ -13,7 +13,6 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, QEvent
 
-from GUI.collapsible_section import CollapsibleSection
 from GUI.panel_kit import panel_header
 from GUI.categorized_log_viewer import CategorizedLogViewer
 from GUI.code_explorer import CodeExplorer
@@ -59,12 +58,9 @@ class CenterArea(QWidget):
         # (categoria Analisi & Report), non in una sezione vuota in cima.
         self.log_viewer = CategorizedLogViewer()
 
-        self.chat_section = CollapsibleSection("Chat - Test modelli", icon="💬")
+        # ── Chat - Test modelli (scheda dedicata, a sinistra della Plancia) ──
         from GUI.chat_panel import ChatPanel
         self.chat_panel = ChatPanel()
-        self.chat_section.add_widget(self.chat_panel)
-
-        self.plancia_section = CollapsibleSection("Plancia di controllo", icon="✈️")
 
         # ── Barra di ricerca globale (filtra le card per categoria) ───
         # Cerca per titolo, sottotitolo o badge; le card non matchanti
@@ -92,13 +88,6 @@ class CenterArea(QWidget):
         )
         self.search_category.currentIndexChanged.connect(self._on_global_search)
 
-        # Nella riga del titolo "Plancia di controllo" (sempre visibile,
-        # anche a sezione collassata) invece di occupare una riga intera.
-        self.plancia_section.add_header_widget(
-            self.search_category, max_width=230, min_width=190, stretch=0)
-        self.plancia_section.add_header_widget(
-            self.global_search, max_width=700, min_width=140, stretch=2)
-
         # ── Widget dei pannelli di analisi (istanziati una sola volta) ──
         UNIFORM_CONTENT_HEIGHT = 220  # altezza minima del content
 
@@ -124,7 +113,6 @@ class CenterArea(QWidget):
         # dentro ogni scheda (niente griglie di tile da scorrere). ─────
         (self.plancia_tabs, self.cards,
          self.card_categories) = build_plancia_categories(self.open_panel)
-        self.plancia_section.add_widget(self.plancia_tabs)
 
         # Compatibilità con test/vecchi riferimenti: le card "strumenti"
         # sono ora distribuite nelle categorie.
@@ -137,8 +125,34 @@ class CenterArea(QWidget):
                 f"{cat['icon']} {cat['title']}", cat["key"])
         self.search_category.blockSignals(False)
 
-        main_lay.addWidget(self.plancia_section)
-        main_lay.addWidget(self.chat_section)
+        # ── Tab principale: Chat a sinistra, Plancia a destra ─────────
+        from PyQt6.QtWidgets import QTabWidget as _QTabWidget
+        self.main_tabs = _QTabWidget()
+        self.main_tabs.setDocumentMode(True)
+
+        # Tab Plancia di controllo (scheda a tutti gli effetti)
+        plancia_page = QWidget()
+        plancia_lay = QVBoxLayout(plancia_page)
+        plancia_lay.setContentsMargins(0, 0, 0, 0)
+        plancia_lay.setSpacing(8)
+        search_row = QHBoxLayout()
+        search_row.setContentsMargins(0, 0, 0, 0)
+        search_row.setSpacing(8)
+        search_row.addWidget(self.search_category, 0)
+        search_row.addWidget(self.global_search, 1)
+        plancia_lay.addLayout(search_row)
+        plancia_lay.addWidget(self.plancia_tabs, 1)
+
+        # Ordine: Chat a sinistra, Plancia di controllo a destra
+        self.main_tabs.addTab(self.chat_panel, "💬 Chat - Test modelli")
+        self.main_tabs.addTab(plancia_page, "✈️ Plancia di controllo")
+        self.main_tabs.setCurrentIndex(1)  # default: Plancia
+
+        # Alias compatibilità (nessuna CollapsibleSection)
+        self.chat_section = None
+        self.plancia_section = None
+
+        main_lay.addWidget(self.main_tabs, 1)
 
         main_scroll.setWidget(main_widget)
         self.main_stack.addWidget(main_scroll)
