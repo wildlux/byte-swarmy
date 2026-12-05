@@ -1248,8 +1248,51 @@ class FileTreeDrawer(QFrame):
         # Ricarica lista
         self._force_refresh_tasks()
 
+    def _open_task_artifact_if_any(self, task_id):
+        """Se il task ha un artefatto (SVG/file) esistente, aprilo."""
+        db_path = BASE_DIR / 'tasks' / 'queue.db'
+        if not db_path.exists() or not task_id:
+            return False
+        try:
+            import sqlite3, subprocess, sys
+            con = sqlite3.connect(str(db_path))
+            con.row_factory = sqlite3.Row
+            row = con.execute(
+                "SELECT result, description, title FROM tasks WHERE id=?",
+                (task_id,)).fetchone()
+            con.close()
+            if not row:
+                return False
+            candidates = []
+            for field in ("result", "description", "title"):
+                val = str(row[field] or "")
+                for token in val.replace("\n", " ").split():
+                    token = token.strip().strip("'\"()[]{}.,;")
+                    if token.lower().endswith((".svg", ".png", ".pdf", ".html")):
+                        candidates.append(token)
+                m = __import__("re").search(
+                    r"(?:output|file|svg)\s*:\s*(\S+)", val,
+                    __import__("re").I)
+                if m:
+                    candidates.append(m.group(1).strip().strip("'\""))
+            for c in candidates:
+                p = Path(c)
+                if not p.is_absolute():
+                    p = BASE_DIR / c
+                if p.exists():
+                    if sys.platform.startswith("linux"):
+                        subprocess.Popen(["xdg-open", str(p)])
+                    elif sys.platform == "darwin":
+                        subprocess.Popen(["open", str(p)])
+                    else:
+                        os.startfile(str(p))
+                    return True
+        except Exception as e:
+            print(f"Errore apertura artefatto task: {e}")
+        return False
+
     def _on_task_double_clicked(self, task_id):
-        """Doppio click su task nella sidebar -> riavvia.
+        """Doppio click su task: apre artefatto se presente, altrimenti riavvia.
 
         Firma compatibile con TaskListWidget.on_task_activated (str).
         """
@@ -1262,9 +1305,12 @@ class FileTreeDrawer(QFrame):
                     item = it
                     break
             if task_id:
-                _log_user_action("Task-Action", "avvio", task_id=task_id,
-                                 details="Doppio click - riavvio veloce")
+                _log_user_action("Task-Action", "apri/avvio", task_id=task_id,
+                                 details="Doppio click")
             if not task_id:
+                return
+            # Se c'e un artefatto (es. circuito SVG), aprilo
+            if self._open_task_artifact_if_any(task_id):
                 return
             ok, msg = _restart_task(task_id)
             if ok:

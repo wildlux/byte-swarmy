@@ -69,6 +69,35 @@ class CircuitPanel(QWidget):
         self._spec.setPlainText(json.dumps(self._demo_spec(), indent=2, ensure_ascii=False))
         self._status.setText("Spec demo caricato")
 
+    def _register_output_task(self, target: Path, title: str) -> None:
+        """Crea un task in Lavori e compiti con output apribile al doppio click."""
+        try:
+            import os, sqlite3, time, uuid
+            if os.environ.get("PYTEST_CURRENT_TEST"):
+                return
+            from pathlib import Path as _P
+            db = _P(__file__).resolve().parent.parent / "tasks" / "queue.db"
+            if not db.exists():
+                return
+            con = sqlite3.connect(str(db))
+            tid = f"circuit-{int(time.time())}-{uuid.uuid4().hex[:6]}"
+            now = time.time()
+            rel = str(target)
+            try:
+                rel = str(target.resolve().relative_to(_P(__file__).resolve().parent.parent))
+            except Exception:
+                pass
+            con.execute(
+                """INSERT OR REPLACE INTO tasks
+                   (id,title,description,context,status,attempts,created_at,parent,type,source,result,last_error,failure_reason,completed_at,started_at,reason,retry_after,project_path,first_try,labels)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (tid, title, f"output: {rel}", "", "done", 0, now, None, "circuit",
+                 "gui", f"output: {rel}", None, None, now, now, "circuit_svg", None, None, None, "[]"))
+            con.commit()
+            con.close()
+        except Exception:
+            pass
+
     def _generate(self, out: Path | None = None) -> None:
         try:
             from tools.circuit_svg import render_circuit
@@ -77,7 +106,9 @@ class CircuitPanel(QWidget):
             target = out or self._out
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(svg, encoding="utf-8")
-            self._status.setText(f"✅ Scritto: {target} ({len(svg)} byte)")
+            title = str(spec.get("title") or "Circuito SVG")
+            self._register_output_task(target, f"🔌 {title}")
+            self._status.setText(f"✅ Scritto: {target} ({len(svg)} byte) — aggiunto a Lavori e compiti")
         except Exception as e:
             self._status.setText(f"⚠ Errore: {e}")
 
