@@ -108,12 +108,12 @@
 <text x="20" y="858.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#334155">Junior+ — sistema v0.3.34 (meccanismi attivi)</text>
 <rect x="309" y="840" width="451" height="26" rx="4" fill="#e2e8f0"/>
 <rect x="309" y="840" width="225" height="26" rx="4" fill="#2563eb" fill-opacity="1.0"/>
-<text x="768" y="858.72" font-family="DejaVu Sans, sans-serif" font-size="11.5" font-weight="bold" fill="#2563eb">◀ siamo qui · 2/4</text>
+<text x="768" y="858.72" font-family="DejaVu Sans, sans-serif" font-size="11.5" font-weight="bold" fill="#2563eb">◀ siamo qui (Junior+) · 2/4</text>
 <text x="20" y="898.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#334155">Middle — ≥50% primo colpo, GUI ≥50%</text>
 <rect x="309" y="880" width="451" height="26" rx="4" fill="#e2e8f0"/>
-<rect x="309" y="880" width="338" height="26" rx="4" fill="#2563eb" fill-opacity="0.30"/>
+<rect x="309" y="880" width="338" height="26" rx="4" fill="#2563eb" fill-opacity="0.55"/>
 <rect x="309" y="880" width="338" height="26" rx="4" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="6,4"/>
-<text x="768" y="898.72" font-family="DejaVu Sans, sans-serif" font-size="11.5" font-weight="normal" fill="#0f172a">target 3/4</text>
+<text x="768" y="898.72" font-family="DejaVu Sans, sans-serif" font-size="11.5" font-weight="normal" fill="#0f172a">→ prossimo: Middle · target 3/4</text>
 <text x="20" y="938.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#334155">Middle Senior — GOAL ≥70%, 0 warning</text>
 <rect x="309" y="920" width="451" height="26" rx="4" fill="#e2e8f0"/>
 <rect x="309" y="920" width="451" height="26" rx="4" fill="#16a34a" fill-opacity="0.30"/>
@@ -169,27 +169,27 @@
 <text x="20" y="1591.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#334155">Tool selezionabili in Chat</text>
 <rect x="249" y="1573" width="621" height="26" rx="4" fill="#e2e8f0"/>
 <rect x="249" y="1573" width="621" height="26" rx="4" fill="#2563eb"/>
-<text x="878" y="1591.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" font-weight="bold" fill="#0f172a">36</text>
+<text x="878" y="1591.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" font-weight="bold" fill="#0f172a">37</text>
 <text x="20" y="1631.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#334155">Skill attivabili in Chat</text>
 <rect x="249" y="1613" width="621" height="26" rx="4" fill="#e2e8f0"/>
-<rect x="249" y="1613" width="466" height="26" rx="4" fill="#9333ea"/>
-<text x="723" y="1631.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" font-weight="bold" fill="#0f172a">27</text>
+<rect x="249" y="1613" width="453" height="26" rx="4" fill="#9333ea"/>
+<text x="710" y="1631.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" font-weight="bold" fill="#0f172a">27</text>
 <text x="20" y="1671.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#334155">Skill con auto-keyword</text>
 <rect x="249" y="1653" width="621" height="26" rx="4" fill="#e2e8f0"/>
-<rect x="249" y="1653" width="466" height="26" rx="4" fill="#16a34a"/>
-<text x="723" y="1671.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" font-weight="bold" fill="#0f172a">27</text>
+<rect x="249" y="1653" width="453" height="26" rx="4" fill="#16a34a"/>
+<text x="710" y="1671.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" font-weight="bold" fill="#0f172a">27</text>
 <text x="20" y="1711.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#334155">Tool con auto-keyword</text>
 <rect x="249" y="1693" width="621" height="26" rx="4" fill="#e2e8f0"/>
-<rect x="249" y="1693" width="621" height="26" rx="4" fill="#16a34a"/>
-<text x="878" y="1711.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" font-weight="bold" fill="#0f172a">36</text>
+<rect x="249" y="1693" width="604" height="26" rx="4" fill="#16a34a"/>
+<text x="861" y="1711.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" font-weight="bold" fill="#0f172a">36</text>
 <text x="20" y="1751.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#334155">Etichette default</text>
 <rect x="249" y="1733" width="621" height="26" rx="4" fill="#e2e8f0"/>
-<rect x="249" y="1733" width="293" height="26" rx="4" fill="#16a34a"/>
-<text x="550" y="1751.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" font-weight="bold" fill="#0f172a">17</text>
+<rect x="249" y="1733" width="285" height="26" rx="4" fill="#16a34a"/>
+<text x="542" y="1751.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" font-weight="bold" fill="#0f172a">17</text>
 <text x="20" y="1791.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#334155">Provider cloud gratuiti</text>
 <rect x="249" y="1773" width="621" height="26" rx="4" fill="#e2e8f0"/>
-<rect x="249" y="1773" width="52" height="26" rx="4" fill="#f59e0b"/>
-<text x="309" y="1791.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" font-weight="bold" fill="#0f172a">3</text>
+<rect x="249" y="1773" width="50" height="26" rx="4" fill="#f59e0b"/>
+<text x="307" y="1791.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" font-weight="bold" fill="#0f172a">3</text>
 <text x="20" y="1831.72" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#334155">File senza docstring (goal 0)</text>
 <rect x="249" y="1813" width="621" height="26" rx="4" fill="#e2e8f0"/>
 <rect x="249" y="1813" width="3" height="26" rx="4" fill="#dc2626"/>

@@ -342,8 +342,8 @@ def ladder_section(items, x0, x1, top, title, subtitle):
             fill, opacity, dash = C_BLUE, "1.0", ""
             right = "livello 2/4"
         elif state == "next":
-            fill, opacity, dash = C_BLUE, "0.30", "6,4"
-            right = "target 3/4"
+            fill, opacity, dash = C_BLUE, "0.55", "6,4"
+            right = "→ prossimo: Middle · target 3/4"
         else:  # goal
             fill, opacity, dash = C_GREEN, "0.30", "6,4"
             right = "GOAL 4/4"
@@ -360,7 +360,7 @@ def ladder_section(items, x0, x1, top, title, subtitle):
         col = "#0f172a"
         weight = "normal"
         if state == "current":
-            right = "◀ siamo qui · 2/4"
+            right = "◀ siamo qui (Junior+) · 2/4"
             col = C_BLUE
             weight = "bold"
         elif state == "goal":
