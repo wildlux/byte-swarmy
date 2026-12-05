@@ -204,8 +204,8 @@ PLANCIA_CATEGORIES = [
         ],
     },
     {
-        "key": "sistema",
-        "title": "Hardware & Sistema",
+        "key": "hardware",
+        "title": "Hardware",
         "icon": "🖥️",
         "subcategories": [
             ("Hardware", [
@@ -217,7 +217,14 @@ PLANCIA_CATEGORIES = [
                  "prerequisito dei run LLM (limite termico 60°C)",
                  "Fan", "#0ea5e9"),
             ]),
-            ("Sistema", [
+        ],
+    },
+    {
+        "key": "sistema",
+        "title": "Sistema",
+        "icon": "⚙️",
+        "subcategories": [
+            ("Configurazione", [
                 ("config", "⚙️ Configurazione",
                  "Scegli la tua configurazione GUI, Git e lingua",
                  "Settings", "#16a34a"),
