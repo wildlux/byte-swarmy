@@ -28,6 +28,90 @@ BASE_DIR = Path(__file__).parent.parent.resolve()
 
 
 class ShellMixin:
+    def _attach_cmd_file(self):
+        from PyQt6.QtWidgets import QFileDialog
+        files, _ = QFileDialog.getOpenFileNames(
+            self, "Allega file (invia al RAG)",
+            "",
+            "Tutti i file (*);;Immagini (*.png *.jpg *.jpeg *.gif *.webp *.bmp);;"
+            "Video (*.mp4 *.mkv *.avi *.mov);;Audio (*.mp3 *.wav *.ogg *.m4a);;"
+            "Documenti (*.pdf *.md *.txt *.docx *.odt *.csv *.json *.xml)")
+        if not files:
+            return
+        ok, errs = [], []
+        for f in files:
+            try:
+                from CORE.rag_store import ingest
+                meta = ingest(f)
+                ok.append(meta.name)
+            except Exception as e:
+                errs.append(f"{Path(f).name}: {e}")
+        msg = ""
+        if ok:
+            msg += "📚 Ingest RAG: " + ", ".join(ok)
+        if errs:
+            msg += (" | " if msg else "") + "⚠️ " + " | ".join(errs)
+        if hasattr(self, "log_viewer"):
+            try:
+                self.log_viewer.append(msg)
+            except Exception:
+                pass
+        if hasattr(self, "cmd_input"):
+            self.cmd_input.setPlaceholderText(msg[:120] if msg else self.cmd_input.placeholderText())
+
+    def _toggle_cmd_record(self):
+        if getattr(self, "_cmd_recording", False):
+            self._stop_cmd_record()
+        else:
+            self._start_cmd_record()
+
+    def _start_cmd_record(self):
+        try:
+            from PyQt6.QtMultimedia import QAudioInput, QMediaCaptureSession, QMediaRecorder
+            from PyQt6.QtCore import QUrl
+        except Exception as e:
+            if hasattr(self, "log_viewer"):
+                self.log_viewer.append(f"⚠️ Registrazione non disponibile: {e}")
+            return
+        try:
+            out = BASE_DIR / "data" / "state" / "chat_recording_cmd.m4a"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            self._cmd_audio_file = str(out)
+            self._cmd_session = QMediaCaptureSession()
+            self._cmd_audio_input = QAudioInput()
+            self._cmd_session.setAudioInput(self._cmd_audio_input)
+            self._cmd_recorder = QMediaRecorder()
+            self._cmd_session.setRecorder(self._cmd_recorder)
+            self._cmd_recorder.setOutputLocation(QUrl.fromLocalFile(self._cmd_audio_file))
+            self._cmd_recorder.record()
+            self._cmd_recording = True
+            self.record_cmd_btn.setText("⏹️ Stop")
+        except Exception as e:
+            self._cmd_recording = False
+            if hasattr(self, "log_viewer"):
+                self.log_viewer.append(f"⚠️ Errore registrazione: {e}")
+
+    def _stop_cmd_record(self):
+        try:
+            if getattr(self, "_cmd_recorder", None) is not None:
+                self._cmd_recorder.stop()
+            audio = getattr(self, "_cmd_audio_file", None)
+            if audio:
+                try:
+                    from CORE.rag_store import ingest
+                    meta = ingest(audio)
+                    if hasattr(self, "log_viewer"):
+                        self.log_viewer.append(f"📚 Registrazione inviata al RAG: {meta.name}")
+                except Exception as e:
+                    if hasattr(self, "log_viewer"):
+                        self.log_viewer.append(f"⚠️ Ingest RAG registrazione: {e}")
+        except Exception as e:
+            if hasattr(self, "log_viewer"):
+                self.log_viewer.append(f"⚠️ Stop registrazione: {e}")
+        self._cmd_recording = False
+        if hasattr(self, "record_cmd_btn"):
+            self.record_cmd_btn.setText("🎙️ Registra")
+
     def _save_splitter_state(self):
         """Salva le larghezze attuali dello splitter (sidebar <-> centro)
         in state/splitter_state.json per ripristinarle all'avvio."""
@@ -268,6 +352,15 @@ class ShellMixin:
         except Exception as e:
             print(f"label completion init fallito: {e}")
 
+        self._cmd_attachments = []
+        self.record_cmd_btn = QPushButton("🎙️ Registra")
+        self.record_cmd_btn.setToolTip("Registra audio e invialo al RAG")
+        self.record_cmd_btn.clicked.connect(self._toggle_cmd_record)
+        lay.addWidget(self.record_cmd_btn)
+        self.attach_cmd_btn = QPushButton("📎 Allega file")
+        self.attach_cmd_btn.setToolTip("Allega file e invialo al RAG")
+        self.attach_cmd_btn.clicked.connect(self._attach_cmd_file)
+        lay.addWidget(self.attach_cmd_btn)
         send = QPushButton("Invia")
         send.setObjectName("primary_btn")
         send.setMinimumHeight(34)
