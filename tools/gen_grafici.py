@@ -104,15 +104,25 @@ def mechanism_count() -> int:
     text = (ROOT / "RAG" / "DOCS" / "MIGLIORAMENTI.md").read_text(encoding="utf-8")
     try:
         section_b = text.split("## B. ", 1)[1].split("\n---\n", 1)[0]
-        recent = text.split("### Novità 2026-11-22", 1)[1].split(
-            "\n---\n", 1)[0]
     except IndexError:
         return 0
     numbered = sum(1 for line in section_b.splitlines()
                    if re.match(r"^\|\s*\d+\s*\|", line))
-    rows = [line for line in recent.splitlines() if line.startswith("|")]
-    # header + separator row
-    return numbered + max(0, len(rows) - 2)
+    # conta tutte le sezioni "Novità 2026-.." (non solo una data hardcoded)
+    recent_rows = 0
+    for part in re.split(r"(?m)^### Novità 2026-", text)[1:]:
+        section = part.split("\n---\n", 1)[0].split("\n## ", 1)[0]
+        rows = [line for line in section.splitlines() if line.startswith("|")]
+        recent_rows += max(0, len(rows) - 2)  # header + separator
+    if recent_rows == 0:
+        # fallback legacy
+        try:
+            recent = text.split("### Novità 2026-11-22", 1)[1].split("\n---\n", 1)[0]
+            rows = [line for line in recent.splitlines() if line.startswith("|")]
+            recent_rows = max(0, len(rows) - 2)
+        except IndexError:
+            recent_rows = 0
+    return numbered + recent_rows
 
 
 W = 940

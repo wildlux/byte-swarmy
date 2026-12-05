@@ -222,9 +222,18 @@ in git (`state/` → `data/`, entrambe gitignored) e il dialog usa
 | A/B memoria (E4) | `tools/memory_ab.py`: 10 task congelati (`5e6051bfc33d`), retriever/solver finti, due bracci con/senza contesto, soglie GO ≥0.60 e delta ≥0.20 fissate prima del live; gate termico `fan_rpm>0` e ≤60 °C | 8 test offline + report `RAG/DOCS/MEMORY_AB_REPORT.md`; il dry-run NON alza il radar, 4/4 richiede LLM live 🔒 termico |
 | Scaffold mobile (F1) | `GUI/refs/templates/mobile_ios.swift.tpl` + `mobile_android.kt.tpl`, ref statici `GUI/refs/mobile/`, skill `mobile-scaffold` + keyword auto, `tools/mobile_scaffold_check.py`; `api_lookup` non applicabile a Swift/Kotlin | 6 test offline + report `RAG/DOCS/MOBILE_SCAFFOLD_REPORT.md`; build NON verificata (SDK assenti), nuovo asse Mobile 2/4, 3/4 🔒 termico |
 
+### Novità 2026-12-05 — circuit-lab, RAG documenti, UX GUI
+
+| Meccanismo | Dettaglio | Gate |
+|---|---|---|
+| Circuit-lab (solver + SVG) | `tools/circuit_solver.py` (DC serie, Ohm/Kirchhoff, LED/switch) + `tools/circuit_svg.py` + pannello GUI `Circuiti SVG` + skill `.opencode/skill/circuit-lab/SKILL.md`; output registrato in "Lavori e compiti" e apribile con doppio click | test offline solver/SVG/panel verdi, deterministico |
+| RAG documenti locale | `CORE/rag_store.py` (ingest/list/read/search TF-IDF, stdlib) + `tools/rag_docs.py` + pannello GUI `RAG Documenti` + skill `rag-docs`; storage `RAG/ingested/` (gitignored) | test `test_rag_store.py` verdi, no LLM |
+| Chat allegati/registrazione | Pulsanti `🎙️ Registra` e `📎 Allega file` accanto a Invia (chat + command bar); allegati/registrazioni inviati al RAG | py_compile + smoke |
+| UX Plancia/Impostazioni | Schede dirette (Chat/Plancia/RAG/Circuiti/Miglioramenti/Sistema), layout compatti 2 colonne, no scrollbar orizzontale, Live Activity spostata nel log | `test_plancia_tabs.py` verde, py_compile |
+
 ---
 
-*Documento aggiornato al Cycle 123 il 2026-11-22: il grafico legge ciclo e
+*Documento aggiornato il 2026-12-05: il grafico legge ciclo e
 conteggio meccanismi dai documenti, quindi basta premere 🔄 Rigenera nella
 Plancia (oppure `.venv/bin/python tools/gen_grafici.py`). I valori del radar
 restano giudizi espliciti in `tools/gen_grafici.py`.*
