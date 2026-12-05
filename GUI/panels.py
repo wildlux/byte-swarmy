@@ -172,18 +172,6 @@ PLANCIA_CATEGORIES = [
                  "Log dei push su GitHub, GitLab e Git generici con stato pipeline CI",
                  "Backup", "#475569"),
             ]),
-            ("Report", [
-                ("miglioramenti", "📈 Miglioramenti",
-                 "Grafico dei miglioramenti implementati: audit, meccanismi di "
-                 "robustezza, crescita dei test",
-                 "Docs", "#059669"),
-                ("circuit", "🔌 Circuiti SVG",
-                 "Crea piccoli circuiti elettrici e stampali in SVG",
-                 "SVG", "#0ea5e9"),
-                ("rag_docs", "📚 RAG Documenti",
-                 "Inserisci documenti nel RAG e cercali (per tool/skill/LLM)",
-                 "RAG", "#7c3aed"),
-            ]),
         ],
     },
     {
