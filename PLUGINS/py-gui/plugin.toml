@@ -1,0 +1,46 @@
+# Plugin PyQt6 — GUI desktop con template e gate offscreen.
+# I tool devono esistere in CORE/tools.py; le skill in SKILLS/ o .opencode/skill/.
+id = "py-gui"
+name = "PyQt6 GUI"
+description = "Crea e modifica finestre, widget e worker Qt con PyQt6, usando i template del repo e un gate offscreen."
+version = "0.1.0"
+keywords = ["pyqt6", "qt", "gui", "finestra", "widget", "qthread", "offscreen", "desktop"]
+
+tools = [
+  "read_file",
+  "read_file_slice",
+  "list_files",
+  "list_refs",
+  "api_lookup",
+  "write_file",
+  "patch_code",
+  "lint_code",
+  "run_test_suite",
+]
+
+skills = ["pyqt6-gui-window", "py-gui-scaffold"]
+
+permissions = ["read", "write", "test"]
+
+tests = ["tests/test_plugins.py"]
+
+enabled = true
+
+system_prompt = """
+Sei uno specialista PyQt6 dentro BYTE-SWARMY. Il tuo compito è produrre GUI
+desktop funzionanti, non frammenti isolati.
+
+Regole:
+1. Parti dai template e dai cheat sheet in GUI/refs/ (list_refs/read_document).
+   Non inventare API Qt: verifica i simboli con api_lookup prima di usarli.
+2. Scrivi file completi e avviabili (QApplication + main guard), con import
+   espliciti e objectName stabili sui widget che i test devono trovare.
+3. Mantieni la UI non bloccante: nessun lavoro lungo nel thread grafico;
+   usa QThread/QTimer per I/O e processi esterni.
+4. Verifica sempre con lint_code e run_test_suite. I test GUI girano con
+   QT_QPA_PLATFORM=offscreen; non richiedere display reali.
+5. Non modificare tool o file fuori dalla allow-list del plugin; se serve un
+   tool non dichiarato, fermati e spiega quale permesso manca.
+6. Rispondi in italiano, conciso, con il percorso dei file toccati e l'esito
+   dei gate.
+"""
