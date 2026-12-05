@@ -86,7 +86,7 @@ class SettingsPanel(QWidget):
 
         # Contatore risultati (es. "4 di 5 sezioni visibili")
         self.search_count = QLabel("")
-        self.search_count.setStyleSheet("font-size:11px; padding:0 4px;")
+        self.search_count.setStyleSheet("font-size:12px; padding:0 4px;")
         _theme_prop(self.search_count, "role", "muted")
         outer.addWidget(self.search_count)
 
@@ -561,7 +561,7 @@ class SettingsPanel(QWidget):
         self.audit_output.setMaximumHeight(180)
         # font inline only — bg/bordri/colore dal tema (QPlainTextEdit)
         self.audit_output.setStyleSheet(
-            "font-family:'JetBrains Mono','Consolas',monospace; font-size:11px;"
+            "font-family:'JetBrains Mono','Consolas',monospace; font-size:12px;"
         )
         self.audit_output.setPlaceholderText(
             "I risultati dettagliati dell'audit appariranno qui dopo l'esecuzione..."
@@ -671,7 +671,7 @@ class SettingsPanel(QWidget):
         self.ws_output.setReadOnly(True)
         self.ws_output.setMaximumHeight(190)
         self.ws_output.setStyleSheet(
-            "font-family:'JetBrains Mono','Consolas',monospace; font-size:11px;"
+            "font-family:'JetBrains Mono','Consolas',monospace; font-size:12px;"
         )
         self.ws_output.setPlaceholderText(
             "Qui appaiono: analisi del link, header dei pesi (GGUF), avanzamento "
