@@ -74,8 +74,8 @@ class SettingsPanel(QWidget):
         self.search_input.setToolTip(
             "Cerca nelle impostazioni: titolo sezione + contenuto"
         )
-        # Campo ricerca minimo ~30 caratteri (non collassa sotto quella soglia)
-        self.search_input.setMinimumWidth(400)
+        # Evita scrollbar orizzontale: niente min-width rigida
+        self.search_input.setMinimumWidth(0)
         self.search_input.textChanged.connect(self._on_search)
         search_row.addWidget(self.search_input, stretch=1)
 
@@ -644,7 +644,7 @@ class SettingsPanel(QWidget):
         pick_row.setSpacing(8)
         self.ws_variant_combo = QComboBox()
         self.ws_variant_combo.setToolTip("File di pesi GGUF disponibili nella repo")
-        self.ws_variant_combo.setMinimumWidth(260)
+        self.ws_variant_combo.setMinimumWidth(120)
         pick_row.addWidget(self.ws_variant_combo, stretch=1)
         self.ws_download_btn = QPushButton("⬇ Scarica e registra su Ollama")
         _theme_prop(self.ws_download_btn, "role", "start")
