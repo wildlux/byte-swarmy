@@ -5,9 +5,13 @@ Estratto da GUI/control_center.py per ridurre il monolite.
 
 from __future__ import annotations
 
+import json
+
 from pathlib import Path
 
+from PyQt6 import QtWidgets
 from PyQt6.QtWidgets import (
+    QLabel,
     QWidget, QVBoxLayout, QHBoxLayout, QStackedWidget, QScrollArea,
     QSizePolicy, QTextEdit,
 )
@@ -152,6 +156,45 @@ class CenterArea(QWidget):
         self.chat_section = None
         self.plancia_section = None
 
+        # ── Azioni rapide + Recenti (meno click) ─────────────────────
+        self._recent_panels = self._load_recent_panels()
+        quick_box = QVBoxLayout()
+        quick_box.setSpacing(6)
+
+        quick_row = QHBoxLayout()
+        quick_row.setSpacing(6)
+        quick_label = QLabel("Azioni rapide:")
+        quick_label.setStyleSheet("color:#475569; font-size:12px; font-weight:600;")
+        quick_row.addWidget(quick_label)
+        for key, label, tip in [
+            ("rag_docs", "📚 RAG", "Inserisci/cerca documenti nel RAG"),
+            ("circuit", "🔌 Circuiti SVG", "Crea circuito elettrico e SVG"),
+            ("miglioramenti", "📈 Miglioramenti", "Grafico miglioramenti"),
+            ("config", "⚙️ Impostazioni", "Impostazioni"),
+            ("skills", "🧩 Skill", "Skill disponibili"),
+            ("test", "🧪 Test", "Test suite"),
+        ]:
+            b = QtWidgets.QPushButton(label)
+            b.setToolTip(tip)
+            b.clicked.connect(lambda _=False, k=key: self.open_panel(k))
+            quick_row.addWidget(b)
+        quick_row.addStretch(1)
+        quick_box.addLayout(quick_row)
+
+        recent_row = QHBoxLayout()
+        recent_row.setSpacing(6)
+        recent_label = QLabel("Recenti:")
+        recent_label.setStyleSheet("color:#475569; font-size:12px; font-weight:600;")
+        recent_row.addWidget(recent_label)
+        self._recent_row = recent_row
+        self._recent_row_host = QWidget()
+        self._recent_row_host.setLayout(recent_row)
+        quick_box.addWidget(self._recent_row_host)
+        self._refresh_recent_buttons()
+
+        quick_host = QWidget()
+        quick_host.setLayout(quick_box)
+        main_lay.addWidget(quick_host)
         main_lay.addWidget(self.main_tabs, 1)
 
         main_scroll.setWidget(main_widget)
@@ -307,6 +350,57 @@ class CenterArea(QWidget):
         except Exception:
             pass
 
+    def _recent_state_path(self):
+        return Path(__file__).resolve().parent.parent / "data" / "state" / "recent_panels.json"
+
+    def _load_recent_panels(self):
+        p = self._recent_state_path()
+        try:
+            if p.exists():
+                data = json.loads(p.read_text(encoding="utf-8"))
+                if isinstance(data, list):
+                    return [x for x in data if isinstance(x, str)][:6]
+        except Exception:
+            pass
+        return []
+
+    def _save_recent_panels(self):
+        p = self._recent_state_path()
+        try:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(json.dumps(self._recent_panels[:6], ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+
+    def _panel_label(self, key):
+        labels = {
+            "rag_docs": "📚 RAG Documenti", "circuit": "🔌 Circuiti SVG",
+            "miglioramenti": "📈 Miglioramenti", "config": "⚙️ Impostazioni",
+            "skills": "🧩 Skill", "test": "🧪 Test", "coda": "🗂️ Coda",
+            "logs": "📜 Log", "hardware": "🖥️ Hardware",
+        }
+        return labels.get(key, key)
+
+    def _refresh_recent_buttons(self):
+        if not hasattr(self, "_recent_row"):
+            return
+        # remove old buttons (keep first label)
+        while self._recent_row.count() > 1:
+            item = self._recent_row.takeAt(1)
+            w = item.widget()
+            if w:
+                w.deleteLater()
+        if not self._recent_panels:
+            empty = QLabel("nessuno")
+            empty.setStyleSheet("color:#94a3b8; font-size:11px;")
+            self._recent_row.addWidget(empty)
+        else:
+            for key in self._recent_panels[:6]:
+                b = QtWidgets.QPushButton(self._panel_label(key))
+                b.clicked.connect(lambda _=False, k=key: self.open_panel(k))
+                self._recent_row.addWidget(b)
+        self._recent_row.addStretch(1)
+
     def open_panel(self, key):
         if key in self.panel_pages:
             self.main_stack.setCurrentIndex(1)
@@ -315,6 +409,19 @@ class CenterArea(QWidget):
             # così mostra sempre i task del progetto corrente
             if key == "coda":
                 self.panel_pages["coda"].refresh()
+            # recenti
+            try:
+                self._recent_panels = [k for k in [key] + getattr(self, "_recent_panels", []) if k != key or True]
+                # dedupe preserving order
+                seen = set(); dedup=[]
+                for k in [key] + [x for x in self._recent_panels if x != key]:
+                    if k not in seen:
+                        seen.add(k); dedup.append(k)
+                self._recent_panels = dedup[:6]
+                self._save_recent_panels()
+                self._refresh_recent_buttons()
+            except Exception:
+                pass
 
     def _on_global_search(self, text=None):
         """Filtra righe e schede in base a testo e categoria selezionata.
