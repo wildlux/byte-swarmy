@@ -294,8 +294,7 @@ class SettingsPanel(QWidget):
             "usando il token per l'autenticazione."
         )
         expl.setWordWrap(True)
-        expl.setStyleSheet("font-size:11px;")
-        _theme_prop(expl, "role", "muted")
+        expl.setStyleSheet("font-size:12px;")
         outer.addWidget(expl)
 
         # Form per aggiungere un remote
@@ -364,8 +363,7 @@ class SettingsPanel(QWidget):
             "usato quel colore, altrimenti un colore deterministico."
         )
         expl.setWordWrap(True)
-        expl.setStyleSheet("font-size:11px;")
-        _theme_prop(expl, "role", "muted")
+        expl.setStyleSheet("font-size:12px;")
         outer.addWidget(expl)
 
         # Form per aggiungere una nuova etichetta
@@ -450,7 +448,7 @@ class SettingsPanel(QWidget):
                 "Nessuna etichetta registrata. Digita #nome nel campo comando "
                 "per crearne una, oppure aggiungine una qui sopra.")
             hint.setWordWrap(True)
-            _theme_prop(hint, "role", "muted")
+            hint.setStyleSheet("font-size:12px;")
             self._labels_container.addWidget(hint)
 
     def _on_change_label_color(self, name: str) -> None:
@@ -543,15 +541,13 @@ class SettingsPanel(QWidget):
 
         # Status label (cambia durante l'esecuzione)
         self.audit_status = QLabel("Pronto. Clicca 'Esegui audit ora' per iniziare.")
-        self.audit_status.setStyleSheet("font-size:11px; font-style:italic;")
-        _theme_prop(self.audit_status, "role", "muted")
+        self.audit_status.setStyleSheet("font-size:12px; font-style:italic;")
         self.audit_status.setWordWrap(True)
         outer.addWidget(self.audit_status)
 
         # Summary cards (Critical / Warning / Total) — stile dal tema
         self.audit_summary = QLabel("")
         self.audit_summary.setStyleSheet("padding:10px; font-size:12px;")
-        _theme_prop(self.audit_summary, "role", "muted")
         self.audit_summary.setWordWrap(True)
         outer.addWidget(self.audit_summary)
 
@@ -592,7 +588,7 @@ class SettingsPanel(QWidget):
             "(un solo modello in RAM: attenzione alle dimensioni)."
         )
         badge.setWordWrap(True)
-        badge.setStyleSheet("font-size:11px; color:#d97706; font-style:italic;")
+        badge.setStyleSheet("font-size:12px; color:#b45309; font-style:italic;")
         outer.addWidget(badge)
 
         # Riga link + analyze
@@ -641,16 +637,14 @@ class SettingsPanel(QWidget):
 
         self.ws_status = QLabel("Pronto. Incolla il link di un modello HF e clicca 'Analizza link'.")
         self.ws_status.setWordWrap(True)
-        self.ws_status.setStyleSheet("font-size:11px; font-style:italic;")
-        _theme_prop(self.ws_status, "role", "muted")
+        self.ws_status.setStyleSheet("font-size:12px; font-style:italic;")
         outer.addWidget(self.ws_status)
 
         # Models già scaricati + prova harness
         prov_row = QHBoxLayout()
         prov_row.setSpacing(8)
         prov_lbl = QLabel("Modelli pesi scaricati:")
-        prov_lbl.setStyleSheet("font-size:11px;")
-        _theme_prop(prov_lbl, "role", "muted")
+        prov_lbl.setStyleSheet("font-size:12px;")
         prov_row.addWidget(prov_lbl)
         self.ws_model_combo = QComboBox()
         prov_row.addWidget(self.ws_model_combo, stretch=1)
