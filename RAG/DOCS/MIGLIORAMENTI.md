@@ -231,6 +231,30 @@ restano giudizi espliciti in `tools/gen_grafici.py`.*
 
 ---
 
+## F. Novità Dic 2026 — Fasi A/C/D/H e misure (implementazioni recenti)
+
+> Contesto del ciclo corrente: la Fase C (planner unico + tool contract) si era
+> chiusa con `f1b7b95`; da lì le leve adiacenti sono state portate avanti con
+> slice offline (TDD red → green → commit → push), ciascuna con test dedicati.
+
+| Leva | Area | Commit | Stato |
+|---|---|---|---|
+| A5 | Worker: registry plugin iniettabile, matching keyword, union tool core/plugin, prompt persistente, allow-list per-task | `baf5978` | ✅ offline (`tests/test_worker_plugins.py`); task live con plugin 🔒 |
+| C1–C4 | Planner unico + tool contract + recovery + checklist nel loop ReAct | `f1b7b95` | ✅ offline (20 test) |
+| H8 | GUI Hardware & Modelli: tier / live class / teacher capability / teacher models | `062500d` | ✅ offline (`tests/test_hardware_panel.py`) |
+| H5 | Corpus feedback: split train/eval + `marker_leakage` (no leakage) | `cab5066` | ✅ offline (`tests/test_feedback_corpus.py`) |
+| D1 | Eval per-slot **e per-plugin**: `by_plugin`, `plugin_of`, markdown | `637e32b` | ✅ offline (`tests/test_eval_by_slot.py`) |
+| NPU | Rilevamento NPU + pannello (solo se presente) + summary | `22922eb` | ✅ offline (`tests/test_hardware_npu.py`) |
+| Bench | Coverage `bench_worker` (liveness/recorder/totals/compare) + fix `call_wrap` (`options_override`) | `4d8cba7` | ✅ offline; numeri live B6 🔒 |
+| H7 | Matrice decisionale hardware live/teacher | `1fbfcea` | ✅ offline (`tests/test_hardware_decision.py`) |
+| UX | Font impostazioni leggibili (12px) | `2e7a363` | ✅ offline (`tests/test_settings_text_readability.py`) |
+
+> Leva live 🔒 rimanenti: C5 (A/B planner), B4–B5 (A/B Worker P0), H4–H6
+> (distillazione teacher), D2–D4 (Middle → Senior), B6 (report BENCH solo con
+> numeri accettati): servono modelli Ollama e gate termico (2400 RPM, ≤60 °C).
+
+---
+
 ## ✅ Stato finale verificato — Cycle 85n (2026-11-19)
 
 - **Suite pytest completa**: `888 passed, 1 xfailed, 1055 subtests passed, 0
