@@ -155,46 +155,8 @@ class CenterArea(QWidget):
         # Alias compatibilità (nessuna CollapsibleSection)
         self.chat_section = None
         self.plancia_section = None
-
-        # ── Azioni rapide + Recenti (meno click) ─────────────────────
         self._recent_panels = self._load_recent_panels()
-        quick_box = QVBoxLayout()
-        quick_box.setSpacing(6)
 
-        quick_row = QHBoxLayout()
-        quick_row.setSpacing(6)
-        quick_label = QLabel("Azioni rapide:")
-        quick_label.setStyleSheet("color:#475569; font-size:12px; font-weight:600;")
-        quick_row.addWidget(quick_label)
-        for key, label, tip in [
-            ("rag_docs", "📚 RAG", "Inserisci/cerca documenti nel RAG"),
-            ("circuit", "🔌 Circuiti SVG", "Crea circuito elettrico e SVG"),
-            ("miglioramenti", "📈 Miglioramenti", "Grafico miglioramenti"),
-            ("config", "⚙️ Impostazioni", "Impostazioni"),
-            ("skills", "🧩 Skill", "Skill disponibili"),
-            ("test", "🧪 Test", "Test suite"),
-        ]:
-            b = QtWidgets.QPushButton(label)
-            b.setToolTip(tip)
-            b.clicked.connect(lambda _=False, k=key: self.open_panel(k))
-            quick_row.addWidget(b)
-        quick_row.addStretch(1)
-        quick_box.addLayout(quick_row)
-
-        recent_row = QHBoxLayout()
-        recent_row.setSpacing(6)
-        recent_label = QLabel("Recenti:")
-        recent_label.setStyleSheet("color:#475569; font-size:12px; font-weight:600;")
-        recent_row.addWidget(recent_label)
-        self._recent_row = recent_row
-        self._recent_row_host = QWidget()
-        self._recent_row_host.setLayout(recent_row)
-        quick_box.addWidget(self._recent_row_host)
-        self._refresh_recent_buttons()
-
-        quick_host = QWidget()
-        quick_host.setLayout(quick_box)
-        main_lay.addWidget(quick_host)
         main_lay.addWidget(self.main_tabs, 1)
 
         main_scroll.setWidget(main_widget)
@@ -300,6 +262,19 @@ class CenterArea(QWidget):
         self.panel_pages["rag_docs"] = RagDocsPanel()
         self.detail_stack.addWidget(self.panel_pages["rag_docs"])
 
+        # Schede dirette (meno click): pannelli frequenti come tab principali
+        self._direct_tab_keys = ["rag_docs", "circuit", "miglioramenti"]
+        for key, label in [
+            ("rag_docs", "📚 RAG Documenti"),
+            ("circuit", "🔌 Circuiti SVG"),
+            ("miglioramenti", "📈 Miglioramenti"),
+        ]:
+            w = self.panel_pages.get(key)
+            if w is not None:
+                # sposta dal detail_stack alla tab diretta
+                self.detail_stack.removeWidget(w)
+                self.main_tabs.addTab(w, label)
+
         # Pannello "skills" → SkillsPanel (elenco di tutte le skill
         # operative del repo, lette da file: zero LLM, deterministico)
         self.panel_pages["skills"] = build_skills_page()
@@ -403,23 +378,33 @@ class CenterArea(QWidget):
 
     def open_panel(self, key):
         if key in self.panel_pages:
-            self.main_stack.setCurrentIndex(1)
-            self.detail_stack.setCurrentWidget(self.panel_pages[key])
+            # schede dirette nel tab principale
+            if key in getattr(self, "_direct_tab_keys", []):
+                w = self.panel_pages[key]
+                idx = self.main_tabs.indexOf(w)
+                if idx >= 0:
+                    self.main_stack.setCurrentIndex(0)
+                    self.main_tabs.setCurrentIndex(idx)
+                else:
+                    self.main_stack.setCurrentIndex(1)
+                    self.detail_stack.setCurrentWidget(w)
+            else:
+                self.main_stack.setCurrentIndex(1)
+                self.detail_stack.setCurrentWidget(self.panel_pages[key])
             # Refresh della lista task quando si apre il pannello Coda,
             # così mostra sempre i task del progetto corrente
             if key == "coda":
                 self.panel_pages["coda"].refresh()
             # recenti
             try:
-                self._recent_panels = [k for k in [key] + getattr(self, "_recent_panels", []) if k != key or True]
-                # dedupe preserving order
                 seen = set(); dedup=[]
-                for k in [key] + [x for x in self._recent_panels if x != key]:
+                for k in [key] + [x for x in getattr(self, "_recent_panels", []) if x != key]:
                     if k not in seen:
                         seen.add(k); dedup.append(k)
                 self._recent_panels = dedup[:6]
                 self._save_recent_panels()
-                self._refresh_recent_buttons()
+                if hasattr(self, "_refresh_recent_buttons"):
+                    self._refresh_recent_buttons()
             except Exception:
                 pass
 

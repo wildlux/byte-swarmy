@@ -69,15 +69,18 @@ class ImprovementsPanel(QWidget):
         layout.addWidget(self._scroll, 1)
 
     def _load_svg(self) -> None:
-        """Carica l'SVG; fallback onesto se manca."""
+        """Carica l'SVG; fallback onesto se manca (reload forzato da bytes)."""
         if self._svg_path.exists():
-            self._svg = QSvgWidget(str(self._svg_path))
+            data = self._svg_path.read_bytes()
+            self._svg = QSvgWidget()
+            self._svg.load(data)
             size = self._svg.renderer().defaultSize()
-            self._svg.setFixedSize(size.width(), size.height())
+            if size.width() > 0 and size.height() > 0:
+                self._svg.setFixedSize(size.width(), size.height())
             self._scroll.setWidget(self._svg)
             self._status.setText(
                 f"{self._svg_path.relative_to(self._svg_path.parents[2])} "
-                f"({size.width()}×{size.height()})")
+                f"({size.width()}x{size.height()}) · {len(data)} byte")
         else:
             self._svg = None
             msg = QLabel(
