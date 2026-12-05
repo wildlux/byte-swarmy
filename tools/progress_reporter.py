@@ -160,9 +160,7 @@ def main() -> int:
 
             extra = ""
             if args.pid:
-                try:
-                    Path(f"/proc/{args.pid}")
-                except FileNotFoundError:
+                if not Path(f"/proc/{args.pid}").exists():
                     write(f"'{args.label}' | PROCESSO {args.pid} TERMINATO "
                           f"senza marker DONE — completate {done}/{args.total}")
                     return 0
