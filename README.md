@@ -83,6 +83,8 @@ dopo un riavvio.
 | **Disk Quota** | Limite 500 MB su `project/` per prevenire saturazione disco. | Protezione contro attacchi di tipo `dd` o loop di scritture. |
 | **Subagent 1-livello** | `CORE/subagent.py`: figli con identità/memoria e ruoli modello esistenti, profondità ≤1, max 4, zero LLM in `spawn()`, cap wall-clock e gate termico. | Delega verificabile con report sempre leggibile; policy in `RAG/DOCS/SUBAGENTS.md`, 8 test offline. |
 | **Inventario regex** | `tests/test_regex_inventory.py`: scansione AST di registro e `re.*` in `CORE/`/`GUI/`/`tools/`, stampa con `pytest -q -s`. | 24 pattern + 130 usages, 0 invalidi/duplicati; report in `RAG/DOCS/REGEX_INVENTORY.md`. |
+| **Circuit Lab** | `tools/circuit_solver.py` (Ohm/Kirchhoff, DC serie) + `tools/circuit_svg.py` + pannello GUI; skill `circuit-lab`. | Circuiti piccoli funzionanti, calcolo deterministico e export SVG apribile da “Lavori e compiti”. |
+| **RAG documenti locale** | `CORE/rag_store.py` (ingest/list/read/search TF-IDF, stdlib) + `tools/rag_docs.py` + pannello GUI + skill `rag-docs`. | Documenti locali indicizzati in `RAG/ingested/` e ricercabili da tool/skill/LLM. |
 
 ### Principi di progettazione
 

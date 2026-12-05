@@ -13,6 +13,7 @@ in `RAG/DOCS/`; qui solo regole vincolanti.
 - Architettura: `RAG/DOCS/ARCHITECTURE.md` · Comandi: `RAG/DOCS/OPERATIONS.md`
 - Sicurezza: `RAG/DOCS/SECURITY.md` · Subagenti: `RAG/DOCS/SUBAGENTS.md`
 - Stato: `todo.md` · Storico: `RAG/DOCS/IMPLEMENTED.md` · Benchmark: `RAG/DOCS/BENCH.md`
+- Skill/moduli recenti: `circuit-lab` (solver Ohm/Kirchhoff + SVG), `rag-docs` (ingest/search documenti locale).
 
 ## 🛡️ Regole vincolanti
 
