@@ -418,6 +418,8 @@ def main(argv=None) -> int:
                         help="esegui solo i primi N casi (0=tutti)")
     parser.add_argument("--only-case", action="append", default=[],
                         help="esegui solo i case_id indicati (ripetibile)")
+    parser.add_argument("--granularity", choices=["small", "medium", "large"],
+                        help="filtra per granularità (debug più veloce)")
     args = parser.parse_args(argv)
 
     cases = load_cases()
@@ -427,6 +429,10 @@ def main(argv=None) -> int:
         cases = [c for c in cases if c.get("id") in wanted]
         if not cases:
             errors = [f"nessun case_id trovato: {sorted(wanted)}"]
+    if not errors and args.granularity:
+        cases = [c for c in cases if c.get("granularity") == args.granularity]
+        if not cases:
+            errors = [f"nessun caso con granularità {args.granularity}"]
     if not errors and args.limit and args.limit > 0:
         cases = cases[:args.limit]
 
