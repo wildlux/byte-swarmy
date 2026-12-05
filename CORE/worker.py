@@ -852,6 +852,7 @@ class Worker:
         blocked_actions: set[str] = set()
         forced_pivots = 0
         max_forced_pivots = 2
+        adaptive_boosted = False
         test_fail_retries = 0  # 🆕 Cycle 78: test results → feedback loop
         import_fail_retries = 0  # P1-2: nomi indefiniti → feedback loop
         verification_retries = 0  # A1: retry dedicati a `not_tested`
@@ -865,7 +866,10 @@ class Worker:
         except Exception:
             _max_steps = self.MAX_STEPS
         _max_steps = max(2, min(12, int(_max_steps)))
-        for step in range(_max_steps):
+        _max_steps_cap = 16  # hard cap; adaptive boost può salire fino a qui
+        for step in range(_max_steps_cap):
+            if step >= _max_steps:
+                break
             if self.cancel_event.is_set():
                 self.memory.add_event({
                     "type": "cancelled",
@@ -1290,6 +1294,23 @@ class Worker:
                     self.memory.add_event({
                         "type": "circuit_breaker_stop", "content": reason})
                     return f"ERROR: {reason}"
+                # Adattivo: dopo 3 errori ripetuti (primo pivot), replan + più budget
+                if not adaptive_boosted:
+                    adaptive_boosted = True
+                    old_steps = _max_steps
+                    _max_steps = min(15, _max_steps + 3)
+                    try:
+                        if getattr(self, "task_plan", None) is not None:
+                            self.task_plan.replan("3 azioni ripetute: cambio approccio")
+                    except Exception:
+                        pass
+                    self.log.info(
+                        f"[{self.agent_id}] ADAPTIVE BOOST: replan + step budget "
+                        f"{old_steps}->{_max_steps}")
+                    self.memory.add_event({
+                        "type": "adaptive_replan",
+                        "content": f"pivot={forced_pivots} steps={old_steps}->{_max_steps}",
+                    })
                 self.log.warning(f"[{self.agent_id}] CIRCUIT BREAKER: Action {tool_name} repeated 3x with same args. Forcing pivot.")
                 if read_only:
                     # Nessun blocco permanente: il tool resta disponibile,
