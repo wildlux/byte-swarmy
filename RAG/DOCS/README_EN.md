@@ -154,7 +154,7 @@ What you can see:
 | **Planner** | Decomposes complex tasks | Ollama |
 | **Decision Model** | Decomposes generic tasks into 2–8 atomic subtasks | Ollama (`tev1:4b`) |
 | **Complexity Router** | Picks heavy vs base coding model by keywords + real impact from the code_map graph | Python |
-| **Worker** | Executes the atomic task: 36 tools, ReAct loop, token streaming | Ollama |
+| **Worker** | Executes the atomic task: 37 tools, ReAct loop, token streaming | Ollama |
 | **Audit Worker** | Reviewer: approves/rejects the worker's output | Ollama |
 | **Model Selector** | 0–100 algorithm to pick the best model per role | Python |
 | **Persistent Memory** | Cross-task memory: files, errors, preferences | Python (JSON) |
@@ -667,7 +667,7 @@ byte-swarmy/
 │   │                          execute_handler, decision_feedback,
 │   │                          correction, preflight_cli
 │   ├── orchestrator.py      # Orchestrator, Planner, Worker, Auditor
-│   ├── tools.py             # ToolSet: 36 tools, sandboxed execution
+│   ├── tools.py             # ToolSet: 37 tools, sandboxed execution
 │   ├── sandbox.py           # bubblewrap builder
 │   ├── memory.py            # AgentMemory: short/working/long_term
 │   ├── memory_provider.py   # SQLite event sourcing

@@ -284,7 +284,7 @@ Prima di ogni esecuzione, il sistema sceglie il modello worker:
 | **Orchestratore** | Loop principale, dispatch, safety check, swarm commands, execute handler | Python |
 | **Planner** | Scompone i task complessi | Ollama |
 | **Decision Model** | Scompone i task generici in 2–8 sottotask atomici | Ollama (`tev1:4b`) |
-| **Worker** | Esegue il task atomico: 36 tool, ReAct loop, streaming token | Ollama |
+| **Worker** | Esegue il task atomico: 37 tool, ReAct loop, streaming token | Ollama |
 | **Audit Worker** | Reviewer: approva/rifiuta il lavoro del worker | Ollama |
 | **Execute Handler** | Esegue task `type=execute` (gcc/python/make) deterministicamente senza LLM | Python |
 | **Decision Validator** | Pre-flight gate + persistenza feedback SQLite (`CORE/decision_feedback.py`) | Python |
@@ -974,7 +974,7 @@ byte-swarmy/
 │   │                          exception_handler, state_recovery,
 │   │                          decision_feedback, correction
 │   ├── orchestrator.py      # Orchestratore, Planner, Worker, Auditor
-│   ├── tools.py             # ToolSet: 36 tools, sandboxed execution
+│   ├── tools.py             # ToolSet: 37 tools, sandboxed execution
 │   ├── sandbox.py           # bubblewrap builder
 │   ├── memory.py            # AgentMemory: short/working/long_term
 │   ├── memory_provider.py   # SQLite event sourcing
