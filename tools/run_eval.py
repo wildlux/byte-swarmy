@@ -414,10 +414,21 @@ def main(argv=None) -> int:
                         help="file JSON dei risultati live (gitignored)")
     parser.add_argument("--model-key", default="worker_coder",
                         help="modello dei worker (default: worker_coder)")
+    parser.add_argument("--limit", type=int, default=0,
+                        help="esegui solo i primi N casi (0=tutti)")
+    parser.add_argument("--only-case", action="append", default=[],
+                        help="esegui solo i case_id indicati (ripetibile)")
     args = parser.parse_args(argv)
 
     cases = load_cases()
     errors = validate_cases(cases)
+    if not errors and args.only_case:
+        wanted = set(args.only_case)
+        cases = [c for c in cases if c.get("id") in wanted]
+        if not cases:
+            errors = [f"nessun case_id trovato: {sorted(wanted)}"]
+    if not errors and args.limit and args.limit > 0:
+        cases = cases[:args.limit]
 
     if args.live:
         if errors:
