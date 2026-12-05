@@ -124,7 +124,8 @@ class CallRecorder:
                     "seconds": round(time.perf_counter() - t0, 2),
                 })
 
-        def call_wrap(model_key, prompt, system=None, max_tokens=None):
+        def call_wrap(model_key, prompt, system=None, max_tokens=None,
+                      options_override=None):
             t0 = time.perf_counter()
             out = orig_call(model_key=model_key, prompt=prompt,
                             system=system, max_tokens=max_tokens)
