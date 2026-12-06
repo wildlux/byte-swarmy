@@ -8,33 +8,33 @@
         "rate": 0.0
       },
       "function": {
-        "passed": 1,
+        "passed": 0,
         "total": 5,
-        "rate": 0.2
+        "rate": 0.0
       },
       "statement": {
-        "passed": 0,
+        "passed": 1,
         "total": 2,
-        "rate": 0.0
+        "rate": 0.5
       },
       "widget": {
-        "passed": 0,
+        "passed": 1,
         "total": 3,
-        "rate": 0.0
+        "rate": 0.3333
       }
     },
     "by_size": {
       "small": {
-        "passed": 1,
+        "passed": 2,
         "total": 11,
-        "rate": 0.0909
+        "rate": 0.1818
       }
     },
     "by_plugin": {
       "core": {
-        "passed": 1,
+        "passed": 2,
         "total": 11,
-        "rate": 0.0909
+        "rate": 0.1818
       }
     },
     "total": 11
@@ -42,20 +42,20 @@
   "source": "live",
   "thermal": {
     "fan_rpm": 2400,
-    "temp_c": 46.9,
-    "temp_max_c": 55.0,
+    "temp_c": 51.8,
+    "temp_max_c": 59.0,
     "temp_samples": [
-      47.0,
-      47.0,
-      47.0,
-      47.0,
-      47.0
+      40.0,
+      40.0,
+      40.0,
+      40.0,
+      40.0
     ],
     "temp_policy": "media_con_picco_le_60",
     "gate_measured_at": "2026-11-23T00:08:25+00:00",
     "gate_sources": {},
     "gate_file": "/home/wildlux/Desktop/byte-swarmy/data/state/fan_verified.json",
-    "cooldown_waited_s": 0.0,
+    "cooldown_waited_s": 80.0,
     "cooldown_max_s": 900.0
   },
   "records": [
@@ -64,10 +64,10 @@
       "slot_kind": "widget",
       "axis": "Task GUI (creazione)",
       "granularity": "medium",
-      "passed": false,
-      "output_lines": 12,
+      "passed": true,
+      "output_lines": 8,
       "marker": "QApplication",
-      "marker_found": false,
+      "marker_found": true,
       "attempts": 1,
       "error": null
     },
@@ -77,21 +77,21 @@
       "axis": "Task GUI (creazione)",
       "granularity": "medium",
       "passed": false,
-      "output_lines": 1,
+      "output_lines": 0,
       "marker": "QVBoxLayout",
       "marker_found": false,
       "attempts": 1,
-      "error": null
+      "error": "ERROR: max steps reached without completion"
     },
     {
       "case_id": "eval-minimal-01",
       "slot_kind": "function",
       "axis": "Modifiche minime",
       "granularity": "small",
-      "passed": true,
-      "output_lines": 2,
+      "passed": false,
+      "output_lines": 1,
       "marker": "def add",
-      "marker_found": true,
+      "marker_found": false,
       "attempts": 1,
       "error": null
     },
@@ -125,21 +125,21 @@
       "axis": "Fedeltà API",
       "granularity": "medium",
       "passed": false,
-      "output_lines": 0,
+      "output_lines": 2,
       "marker": "TaskQueue",
       "marker_found": false,
       "attempts": 1,
-      "error": "ERROR: max steps reached without completion"
+      "error": null
     },
     {
       "case_id": "eval-api-02",
       "slot_kind": "statement",
       "axis": "Fedeltà API",
       "granularity": "medium",
-      "passed": false,
-      "output_lines": 0,
+      "passed": true,
+      "output_lines": 1,
       "marker": "add",
-      "marker_found": false,
+      "marker_found": true,
       "attempts": 1,
       "error": null
     },
@@ -161,11 +161,11 @@
       "axis": "Memoria / contesto",
       "granularity": "medium",
       "passed": false,
-      "output_lines": 0,
+      "output_lines": 4,
       "marker": "def ",
-      "marker_found": false,
+      "marker_found": true,
       "attempts": 1,
-      "error": "ERROR: max steps reached without completion"
+      "error": "ERROR: circuit breaker: patch_code bloccato dopo 3 tentativi; il cambio di approccio richiesto non e' stato rispettato"
     },
     {
       "case_id": "eval-gui-03",
@@ -173,11 +173,11 @@
       "axis": "Task GUI (creazione)",
       "granularity": "large",
       "passed": false,
-      "output_lines": 0,
+      "output_lines": 29,
       "marker": "pyqtSignal",
       "marker_found": false,
       "attempts": 1,
-      "error": "ERROR: max steps reached without completion"
+      "error": null
     },
     {
       "case_id": "eval-slot-01",
