@@ -27,14 +27,21 @@ class ASTSecurityScanner:
     Analizza il codice sorgente per identificare chiamate a funzioni vietate.
     """
 
-    # Funzioni assolutamente vietate
-    BANNED_FUNCTIONS = {
-        "eval", "exec", "compile", "getattr", "setattr",
-        "__import__", "importlib.import_module", "os.system",
+    # Funzioni assolutamente vietate.
+    # Builtin pericolosi: bloccati solo come chiamata BARE (es. exec(...)),
+    # NON come metodo (app.exec() di PyQt6, re.compile() sono legittimi).
+    BANNED_BARE = {
+        "eval", "exec", "compile", "getattr", "setattr", "__import__",
+    }
+    # Chiamate pericolose per nome completo/suffisso (modulo.funzione).
+    BANNED_DOTTED = {
+        "importlib.import_module", "os.system",
         "os.popen", "subprocess.Popen", "subprocess.call",
         "subprocess.run", "subprocess.check_output", "subprocess.check_call",
-        "shutil.rmtree", "os.remove", "os.unlink", "os.rmdir"
+        "shutil.rmtree", "os.remove", "os.unlink", "os.rmdir",
     }
+    # Compat: union usata da eventuale codice esterno.
+    BANNED_FUNCTIONS = BANNED_BARE | BANNED_DOTTED
 
     # Moduli che richiedono particolare attenzione o sono vietati
     BANNED_MODULES = {
@@ -84,8 +91,7 @@ class ASTSecurityScanner:
             # 1. Controllo chiamate a funzioni (Call nodes)
             if isinstance(node, ast.Call):
                 func_name = self._get_func_name(node.func, aliases)
-                if (func_name in self.BANNED_FUNCTIONS
-                        or func_name.split(".")[-1] in self.BANNED_FUNCTIONS):
+                if self._is_banned_call(func_name):
                     self.violations.append(f"Forbidden call to {func_name}")
 
             # 2. Controllo import (Import & ImportFrom nodes)
@@ -102,6 +108,32 @@ class ASTSecurityScanner:
             return False, "; ".join(self.violations)
 
         return True, ""
+
+    def _is_banned_call(self, func_name: str) -> bool:
+        """True se la chiamata è vietata.
+
+        - builtin pericolosi (exec/eval/compile/...) bloccati solo come nome
+          BARE o come builtins.exec(...); app.exec() / re.compile() sono ok.
+        - funzioni/moduli pericolosi (os.system, subprocess.run, ...) bloccati
+          per nome completo o suffisso.
+        """
+        if not func_name:
+            return False
+        name = str(func_name)
+        if "." not in name:
+            return name in self.BANNED_BARE or name in self.BANNED_DOTTED
+        head, tail = name.rsplit(".", 1)
+        # builtins.exec / __builtins__.eval ecc.
+        if tail in self.BANNED_BARE and head in {"builtins", "__builtins__"}:
+            return True
+        # nomi dotted espliciti (os.system, subprocess.run, ...)
+        if name in self.BANNED_DOTTED:
+            return True
+        if any(name == d or name.endswith("." + d) for d in self.BANNED_DOTTED):
+            return True
+        # from-import alias risolto: "subprocess.Popen" ecc. già nel nome
+        # tail match per casi tipo subprocess.call (già in BANNED_DOTTED)
+        return False
 
     def _resolve_banned_suffix(self, dotted: str) -> str:
         """Se 'dotted' termina su una firma vietata, ritorna la firma vietata
