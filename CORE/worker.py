@@ -1486,7 +1486,8 @@ class Worker:
                 pass
 
             _WRITE_OK_TOOLS = {"write_file", "patch_code", "add_docstring"}
-            if tool_name in _WRITE_OK_TOOLS and tool_result.startswith("OK:"):
+            _tool_for_write = str(canonical_tool or tool_name)
+            if _tool_for_write in _WRITE_OK_TOOLS and tool_result.startswith("OK:"):
                 wrote_file = True
                 # memoria per il feedback loop T2 (prompt di correzione)
                 if args and len(args) > 1:
