@@ -74,6 +74,9 @@ TOOL_SIGNATURES = {
     "read_file_slice": "read_file_slice(path, start_line, end_line) -> str: legge max 200 righe di un file grande (righe 1-based)",
     "write_file": "write_file(path, content) -> str: scrive atomicamente in project/",
     "patch_code": "patch_code(path, old_text, new_text) -> str: sostituisce una porzione di testo in un file",
+    "show_symbol": "show_symbol(path, name) -> str: mostra solo il blocco della funzione/classe richiesta",
+    "add_docstring": "add_docstring(path, function_name, docstring) -> str: inserisce docstring in una funzione (deterministico)",
+    "verify_file_contains": "verify_file_contains(path, marker) -> bool/str: verifica se il file contiene il marker",
     "delete_file": "delete_file(path) -> str: cancella un file singolo dentro project/",
     "move_file": "move_file(path, new_path) -> str: rinomina o sposta un file dentro project/ (non sovrascrive)",
     "list_files": "list_files(path='.', pattern='*') -> str: elenca file e cartelle (glob, es. '*.py')",
@@ -422,6 +425,7 @@ class ToolSet:
         """Tool che il worker può realmente chiamare."""
         tools = {
             "read_file", "read_file_slice", "read_document", "write_file", "patch_code",
+            "show_symbol", "add_docstring", "verify_file_contains",
             "delete_file", "move_file", "list_files",
             "run_bash", "search",
             "analyze_project", "find_references", "lint_code",
@@ -1639,6 +1643,102 @@ class ToolSet:
             return f"ERROR: diario_llm failed: {e}"
 
     # ----- 14. patch_code -----
+
+    def show_symbol(self, path: str, name: str) -> str:
+        """Mostra il blocco di una funzione/classe (best-effort, python)."""
+        try:
+            full = safe_project_path(path, self.project_root)
+        except SecurityError as exc:
+            return f"ERROR: {exc}"
+        if not full.exists() or full.is_dir():
+            return f"ERROR: file not found: {path}"
+        try:
+            lines = full.read_text(encoding="utf-8", errors="replace").splitlines()
+        except Exception as e:
+            return f"ERROR: {e}"
+        name = str(name).strip()
+        if not name:
+            return "ERROR: name is required"
+        start = None
+        indent = 0
+        for i, line in enumerate(lines):
+            m = re.match(r'^(\s*)(def|class)\s+' + re.escape(name) + r'\b', line)
+            if m:
+                start = i
+                indent = len(m.group(1))
+                break
+        if start is None:
+            return f"ERROR: symbol not found: {name}"
+        end = len(lines)
+        for j in range(start + 1, len(lines)):
+            line = lines[j]
+            if not line.strip():
+                continue
+            cur = len(line) - len(line.lstrip(' '))
+            if cur <= indent and re.match(r'^\s*(def|class)\s+\w+', line):
+                end = j
+                break
+        block = "\n".join(lines[start:end]).rstrip()
+        return block[:8000]
+
+    def add_docstring(self, path: str, function_name: str, docstring: str) -> str:
+        """Inserisce una docstring in una funzione Python (deterministico)."""
+        try:
+            full = safe_project_path(path, self.project_root)
+        except SecurityError as exc:
+            return f"ERROR: {exc}"
+        if not full.exists() or full.is_dir():
+            return f"ERROR: file not found: {path}"
+        try:
+            text = full.read_text(encoding="utf-8", errors="replace")
+        except Exception as e:
+            return f"ERROR: {e}"
+        lines = text.splitlines()
+        fn = str(function_name).strip()
+        doc = str(docstring).strip().strip(chr(34) + chr(39))
+        if not fn:
+            return "ERROR: function_name is required"
+        idx = None
+        def_indent = ""
+        for i, line in enumerate(lines):
+            m = re.match(r'^(\s*)def\s+' + re.escape(fn) + r'\b', line)
+            if m:
+                idx = i
+                def_indent = m.group(1)
+                break
+        if idx is None:
+            return f"ERROR: function not found: {fn}"
+        j = idx + 1
+        while j < len(lines) and lines[j].strip() == "":
+            j += 1
+        if j < len(lines):
+            s = lines[j].lstrip()
+            if s.startswith(chr(34)*3) or s.startswith(chr(39)*3):
+                return "OK: docstring already present"
+        body_indent = def_indent + "    "
+        doc_line = body_indent + chr(34)*3 + doc + chr(34)*3
+        new_lines = lines[:idx+1] + [doc_line] + lines[idx+1:]
+        new_text = "\n".join(new_lines) + ("\n" if text.endswith("\n") else "")
+        try:
+            full.write_text(new_text, encoding="utf-8")
+        except Exception as e:
+            return f"ERROR: {e}"
+        return f"OK: docstring added to {fn} in {path}"
+
+    def verify_file_contains(self, path: str, marker: str):
+        """Verifica se un file contiene marker. Ritorna True/False."""
+        try:
+            full = safe_project_path(path, self.project_root)
+        except SecurityError as exc:
+            return f"ERROR: {exc}"
+        if not full.exists() or full.is_dir():
+            return False
+        try:
+            text = full.read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            return False
+        return str(marker) in text
+
     def patch_code(self, path: str, old_text: str, new_text: str) -> str:
         """Modifica una porzione specifica di un file.
 

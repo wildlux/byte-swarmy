@@ -319,6 +319,7 @@ class Worker:
         "search", "analyze_project", "find_references", "analyze_complexity",
         "get_call_graph", "find_dead_code", "git_status", "git_log",
         "git_branch", "git_diff", "retrieve_similar_task", "api_lookup",
+        "show_symbol", "verify_file_contains",
     })
 
     MAX_STEPS = 10  # aumentato per dare più chance al modello di scrivere codice (era 6)
@@ -2359,6 +2360,12 @@ class Worker:
                 return self.tools.write_file(args[0], args[1])
             elif name == "patch_code":
                 return self.tools.patch_code(args[0], args[1], args[2])
+            elif name == "show_symbol":
+                return self.tools.show_symbol(args[0], args[1] if len(args) > 1 else "")
+            elif name == "add_docstring":
+                return self.tools.add_docstring(args[0], args[1] if len(args) > 1 else "", args[2] if len(args) > 2 else "")
+            elif name == "verify_file_contains":
+                return self.tools.verify_file_contains(args[0], args[1] if len(args) > 1 else "")
             elif name == "analyze_project":
                 return self.tools.analyze_project()
             elif name == "find_references":
