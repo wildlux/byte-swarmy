@@ -139,6 +139,38 @@ class TestSuspiciousShrink(unittest.TestCase):
         self.assertTrue(res.startswith("OK:"))
 
 
+class TestPlaceholderContent(unittest.TestCase):
+    """I modelli piccoli scrivono il *nome* dell'azione al posto del codice."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="bswarm-placeholder-"))
+        self.tools, self.project = _make_tools(self.tmp)
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_placeholder_su_file_esistente_bloccato(self):
+        target = self.project / "greet.py"
+        original = "def greet(name):\n    return f'Hello, {name}!'\n"
+        for bad in ("delete", "docstring_added", "new_content",
+                    "code...", "patch_greet.py"):
+            target.write_text(original, encoding="utf-8")
+            res = self.tools.write_file("greet.py", bad)
+            self.assertTrue(res.startswith("ERROR"), bad)
+            self.assertIn("placeholder", res.lower(), bad)
+            self.assertEqual(target.read_text(encoding="utf-8"), original)
+
+    def test_contenuto_corto_legittimo_consentito(self):
+        target = self.project / "greet.py"
+        target.write_text("def greet(name):\n    return 'old'\n",
+                          encoding="utf-8")
+        res = self.tools.write_file(
+            "greet.py", "def greet(name):\n    return 'new'\n")
+        self.assertTrue(res.startswith("OK:"))
+        self.assertIn("return 'new'", target.read_text(encoding="utf-8"))
+
+
 class TestBasicGates(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="bswarm-basic-"))

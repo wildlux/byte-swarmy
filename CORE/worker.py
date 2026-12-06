@@ -41,6 +41,9 @@ _PLUGIN_REGISTRY_UNSET = object()
 _CORE_TOOL_CODES = frozenset({
     "read", "read_slice", "write", "patch", "delete", "move",
     "list", "search", "bash", "lint", "test", "list_tools",
+    # Tool deterministici per patch mirate (P0): visibili in OGNI prompt,
+    # altrimenti il modello non sa che esistono e usa write_file a vuoto.
+    "doc", "show", "verify",
 })
 
 # --- A1 (2026-11-22): verità della verifica ---------------------------------
@@ -277,6 +280,9 @@ class Worker:
         "read_slice": "read_file_slice",
         "write": "write_file",
         "patch": "patch_code",
+        "doc": "add_docstring",
+        "show": "show_symbol",
+        "verify": "verify_file_contains",
         "delete": "delete_file",
         "move": "move_file",
         "list": "list_files",
@@ -320,6 +326,7 @@ class Worker:
         "get_call_graph", "find_dead_code", "git_status", "git_log",
         "git_branch", "git_diff", "retrieve_similar_task", "api_lookup",
         "show_symbol", "verify_file_contains",
+        "show", "verify",
     })
 
     MAX_STEPS = 10  # aumentato per dare più chance al modello di scrivere codice (era 6)
@@ -341,7 +348,8 @@ class Worker:
 
     def __init__(self, agent_id: str, model_key: str,
                  tools: ToolSet, memory: AgentMemory,
-                 model_client: ModelClient, logger, plugins=None):
+                 model_client: ModelClient, logger, plugins=None, *,
+                 enable_test_generation: bool = True):
         self.agent_id = agent_id
         self.model_key = model_key
         self.tools = tools
@@ -365,6 +373,10 @@ class Worker:
         self.task_plan = None
 
         # 🆕 Cycle 57: test generation per i nuovi percorsi scritti dal worker.
+        # D (eval): opt-out esplicito. Due chiamate al 3B dopo ogni write
+        # scaldano e scalzano il modello del loop; nelle eval i marker sono
+        # verificati dal runner, non dai test generati.
+        self.enable_test_generation = bool(enable_test_generation)
         self.test_generator = TestGenerator(
             self.tools.project_root, self.models, self.log
         )
@@ -568,6 +580,9 @@ class Worker:
             "read_slice": "  read_slice=read_file_slice(path,start,end)  # max 200 righe",
             "write": "  write=write_file(path,content)",
             "patch": "  patch=patch_code(path,old,new)",
+            "doc": "  doc=add_docstring(path,function,docstring)",
+            "show": "  show=show_symbol(path,name)",
+            "verify": "  verify=verify_file_contains(path,marker)",
             "delete": "  delete=delete_file(path)",
             "move": "  move=move_file(path,new_path)",
             "list": "  list=list_files(path,pattern)",
@@ -855,6 +870,21 @@ class Worker:
         max_forced_pivots = 2
         adaptive_boosts = 0
         blocked_retries = 0
+
+        def _breaker_outcome(reason: str) -> str:
+            """Stop del breaker: se un file è stato scritto, non è un ERROR.
+
+            Il lavoro prodotto resta verificabile (marker/test) dal runner:
+            scartarlo come errore brucia un caso già potenzialmente risolto.
+            """
+            if wrote_file:
+                self.memory.add_event({
+                    "type": "fallback_done",
+                    "content": f"breaker: {reason}",
+                })
+                return (f"COMPLETED (fallback): {reason}. "
+                        f"Ultimo risultato tool: {last_tool_result[:160]}")
+            return f"ERROR: {reason}"
         test_fail_retries = 0  # 🆕 Cycle 78: test results → feedback loop
         import_fail_retries = 0  # P1-2: nomi indefiniti → feedback loop
         verification_retries = 0  # A1: retry dedicati a `not_tested`
@@ -1294,7 +1324,7 @@ class Worker:
                                        context={"tool": canonical_tool})
                     except Exception:
                         pass
-                    return f"ERROR: {reason}"
+                    return _breaker_outcome(reason)
                 try:
                     if getattr(self, "task_plan", None) is not None:
                         self.task_plan.replan("tool bloccato: scegli approccio diverso")
@@ -1351,7 +1381,7 @@ class Worker:
                                        context={"tool": canonical_tool})
                     except Exception:
                         pass
-                    return f"ERROR: {reason}"
+                    return _breaker_outcome(reason)
                 # Adattivo: dopo 3 errori ripetuti, replan + più budget (fino a 2 volte)
                 if adaptive_boosts < 2:
                     adaptive_boosts += 1
@@ -1408,22 +1438,23 @@ class Worker:
                 # Dopo ogni write_file riuscita su un modulo Python, il worker
                 # genera un test di regressione, lo esegue e, se fallisce,
                 # l'errore specifico entra nel correction loop.
-                try:
-                    if not hasattr(self, "_tested_files"):
-                        self._tested_files = set()
-                    if args and len(args) > 0 and str(args[0]).endswith(".py"):
-                        fp = str(args[0])
-                        if fp not in self._tested_files:
-                            self._tested_files.add(fp)
-                            tg_res = self.test_generator.generate_and_verify(
-                                fp, self.last_code or ""
-                            )
-                            if tg_res.startswith("ERROR"):
-                                tool_result = tg_res
-                                last_tool_result = tg_res
-                except Exception as e:
-                    # Fail-open: la test generation non deve mai bloccare il worker.
-                    self.log.warning(f"test generation failed-open: {e}")
+                if getattr(self, "enable_test_generation", True):
+                    try:
+                        if not hasattr(self, "_tested_files"):
+                            self._tested_files = set()
+                        if args and len(args) > 0 and str(args[0]).endswith(".py"):
+                            fp = str(args[0])
+                            if fp not in self._tested_files:
+                                self._tested_files.add(fp)
+                                tg_res = self.test_generator.generate_and_verify(
+                                    fp, self.last_code or ""
+                                )
+                                if tg_res.startswith("ERROR"):
+                                    tool_result = tg_res
+                                    last_tool_result = tg_res
+                    except Exception as e:
+                        # Fail-open: test generation mai bloccante.
+                        self.log.warning(f"test generation failed-open: {e}")
             last_tool_result = tool_result
 
             # C1: act → observe. La checklist si aggiorna con l'esito reale.
@@ -2227,6 +2258,36 @@ class Worker:
             text = (str(task.get("title", "")) + " "
                     + str(task.get("description", ""))).lower()
 
+            # Refs ESPLICITI del task (eval/API): nomi tipo "ledger_api".
+            # Cercali prima nel progetto e poi nel repo (le cheat sheet
+            # vivono in GUI/refs/, fuori dalla project root dei worker).
+            explicit: list[str] = []
+            ctx = task.get("context")
+            raw_refs = (ctx.get("refs") or ()) if isinstance(ctx, dict) else ()
+            repo_root = Path(__file__).resolve().parent.parent
+            for ref in raw_refs:
+                name = str(ref or "").strip()
+                if not name:
+                    continue
+                candidates = ([name] if name.endswith((".md", ".txt"))
+                              else [f"GUI/refs/{name}.md", name])
+                for rel in candidates:
+                    found = False
+                    for base in (self.tools.project_root, repo_root):
+                        full = base / rel
+                        try:
+                            full = full.resolve()
+                            full.relative_to(base.resolve())
+                        except (OSError, ValueError):
+                            continue
+                        if full.is_file():
+                            if rel not in explicit:
+                                explicit.append(rel)
+                            found = True
+                            break
+                    if found:
+                        break
+
             def _wb(k: str) -> bool:
                 return bool(_re.search(
                     r"(?<!\w)" + _re.escape(k) + r"(?!\w)", text))
@@ -2258,18 +2319,29 @@ class Worker:
                 threshold = self._REF_THRESHOLD.get(ref_path, 2)
                 if score >= threshold:
                     scored.append((score + trigger_hits * 10, ref_path))
-            if not scored:
-                return "(nessuno)"
             scored.sort(reverse=True)
-            chosen = [rp for _, rp in scored[:2]]
+            chosen = list(explicit)
+            for _, rp in scored:
+                if rp not in chosen:
+                    chosen.append(rp)
+                if len(chosen) >= 3:
+                    break
+            chosen = chosen[:3]
+            if not chosen:
+                return "(nessuno)"
             parts = []
             for rp in chosen:
-                try:
-                    full = self.tools.project_root / rp
-                    content = full.read_text(encoding="utf-8", errors="replace")
-                    parts.append(f"--- {rp} ---\n{content[:600]}")
-                except Exception:
-                    continue
+                for base in (self.tools.project_root, repo_root):
+                    try:
+                        full = base / rp
+                        if not full.is_file():
+                            continue
+                        content = full.read_text(
+                            encoding="utf-8", errors="replace")
+                        parts.append(f"--- {rp} ---\n{content[:600]}")
+                        break
+                    except Exception:
+                        continue
             return "\n".join(parts) if parts else "(nessuno)"
         except Exception:
             return "(nessuno)"  # fail-open

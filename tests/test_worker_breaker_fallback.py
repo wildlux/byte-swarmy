@@ -1,0 +1,98 @@
+# -*- coding: utf-8 -*-
+"""G — il circuit breaker non deve buttare via un file già scritto.
+
+Se almeno una scrittura è andata a buon fine, lo stop del breaker è una
+"fine anticipata non verificata", non un ERROR: il runner/verificatore
+deciderà sui marker e sui test. Offline, zero LLM.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from CORE.memory import AgentMemory  # noqa: E402
+from CORE.tools import ToolSet  # noqa: E402
+from CORE.worker import Worker  # noqa: E402
+
+logger = logging.getLogger("test-worker-breaker-fallback")
+logger.addHandler(logging.NullHandler())
+
+
+class _ScriptedModel:
+    def __init__(self, replies):
+        self.replies = list(replies)
+
+    def call_streaming(self, **_kwargs):
+        if self.replies:
+            return self.replies.pop(0)
+        return json.dumps({"thought": "fine", "action": "none", "args": [],
+                           "done": True, "result": "fatto"})
+
+
+def _reply(action, *args):
+    return json.dumps({"thought": action, "action": action,
+                       "args": list(args), "done": False})
+
+
+def _make_worker(tmp_path, replies):
+    project = tmp_path / "project"
+    state = tmp_path / "state"
+    project.mkdir()
+    state.mkdir()
+    cfg = {
+        "paths": {"project_root": str(project), "state_dir": str(state)},
+        "routing": {"max_file_size_readable": 50_000, "timeout_bash": 5},
+        "security": {"enabled": True, "max_output_chars": 5_000,
+                     "max_file_size_write": 200_000,
+                     "max_file_size_bytes": 2_000_000,
+                     "max_memory_mb": 256},
+    }
+    tools = ToolSet(cfg, logger)
+    memory = AgentMemory("breaker-fallback", state, None, logger)
+    return Worker("breaker-fallback", "worker_coder", tools, memory,
+                  _ScriptedModel(replies), logger,
+                  enable_test_generation=False), memory
+
+
+def test_breaker_stop_dopo_write_restituisce_completed(tmp_path):
+    patch = _reply("patch_code", "calcolo.py", "manca", "x")
+    replies = [
+        _reply("write_file", "calcolo.py",
+               "def add(a, b):\n    return a + b\n"),
+        patch, patch, patch,      # 3 ripetizioni -> breaker
+        patch, patch, patch,      # 3 retry bloccati -> stop terminale
+    ]
+    worker, memory = _make_worker(tmp_path, replies)
+
+    result = worker.execute({
+        "id": "breaker-fallback",
+        "title": "Crea add",
+        "description": "Scrivi add in calcolo.py",
+        "allow_unverified_done": True,
+    })
+
+    assert result.startswith("COMPLETED"), result
+    assert "fallback" in result.lower()
+    assert (tmp_path / "project" / "calcolo.py").is_file()
+    assert any(e.get("type") == "fallback_done"
+               for e in list(memory.short_term))
+
+
+def test_breaker_stop_senza_write_resta_error(tmp_path):
+    patch = _reply("patch_code", "calcolo.py", "manca", "x")
+    replies = [patch, patch, patch, patch, patch, patch]
+    worker, _memory = _make_worker(tmp_path, replies)
+
+    result = worker.execute({
+        "id": "breaker-no-write",
+        "title": "Patch impossibile",
+        "description": "Applica una patch che non esiste.",
+    })
+
+    assert result.startswith("ERROR"), result

@@ -44,6 +44,70 @@ def test_parse_rifiuta_non_json_e_liste():
     assert tc.parse_action('["non","un","oggetto"]') is None
 
 
+def test_parse_newline_letterale_dentro_args():
+    """I modelli 1.5B mettono newline veri dentro le stringhe JSON."""
+    raw = ('{"thought":"x","action":"write_file","args":'
+           '["utils/math.py","def add(a, b):\n    return a + b\n"],'
+           '"done":false}')
+    a = tc.parse_action(raw)
+    assert a is not None
+    assert a["args"] == ["utils/math.py", "def add(a, b):\n    return a + b\n"]
+
+
+def test_parse_args_lista_di_dict_e_prefisso_project():
+    raw = ('{"action":"write_file","args":['
+           '{"file_path":"project/utils/math.py"},'
+           '{"code":"def add(a, b):\\n    return a + b\\n"}],'
+           '"done":false}')
+    a = tc.parse_action(raw)
+    assert a is not None
+    assert a["args"] == ["utils/math.py", "def add(a, b):\n    return a + b\n"]
+
+
+def test_parse_args_dict_con_alias():
+    raw = ('{"action":"write_file","args":'
+           '{"path":"main.py","content":"x = 1\\n"},"done":false}')
+    a = tc.parse_action(raw)
+    assert a is not None
+    assert a["args"] == ["main.py", "x = 1\n"]
+
+
+def test_parse_args_lista_annidata():
+    raw = '{"action":"write_file","args":[["main.py","x = 1\\n"]],"done":false}'
+    a = tc.parse_action(raw)
+    assert a is not None
+    assert a["args"] == ["main.py", "x = 1\n"]
+
+
+def test_parse_patch_alias_old_new():
+    raw = ('{"action":"patch_code","args":{'
+           '"file_path":"utils/greet.py",'
+           '"old":"def greet(name):",'
+           '"new":"def greet(name):\\n    \\"\\"\\"Doc.\\"\\"\\""},'
+           '"done":false}')
+    a = tc.parse_action(raw)
+    assert a is not None
+    assert a["args"][0] == "utils/greet.py"
+    assert a["args"][1] == "def greet(name):"
+    assert a["args"][2] == 'def greet(name):\n    """Doc."""'
+
+
+def test_parse_primo_oggetto_bilanciato_tra_due():
+    """Il regex greedy prendeva anche il secondo oggetto e falliva."""
+    raw = ('{"action":"read_file","args":["a.py"],"done":false}\n'
+           '{"thought":"altro oggetto"}')
+    a = tc.parse_action(raw)
+    assert a is not None
+    assert a["action"] == "read_file"
+    assert a["args"] == ["a.py"]
+
+
+def test_parse_trailing_comma_tollerata():
+    a = tc.parse_action('{"action":"read_file","args":["a.py",],"done":false}')
+    assert a is not None
+    assert a["args"] == ["a.py"]
+
+
 def test_validate_schema_minimo():
     assert tc.validate_action({"done": True, "action": "none"}) == (True, "")
     ok, err = tc.validate_action({"done": False, "action": "", "args": []})

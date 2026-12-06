@@ -40,12 +40,34 @@ class TestGenerator:
         self.log = log
 
     # ------------------------------------------------------------------
+    def _normalize_source_path(self, file_path) -> Path:
+        """Riporta il file dentro la project root, senza prefisso `project/`.
+
+        I modelli piccoli chiamano ``write_file("project/main.py", ...)``.
+        Se il path resta così, lo stadio 1 genera ``import project.main`` e
+        pytest fallisce con ``ModuleNotFoundError: No module named 'project'``.
+        Accettiamo anche path assoluti dentro la root (→ relativi).
+        """
+        p = Path(file_path)
+        if p.is_absolute():
+            try:
+                return p.resolve().relative_to(self.project_root)
+            except ValueError:
+                return p
+        text = str(p)
+        for prefix in ("project/", "./project/"):
+            if text.startswith(prefix):
+                text = text[len(prefix):]
+                break
+        return Path(text)
+
+    # ------------------------------------------------------------------
     def generate_and_verify(self, file_path: str, code: str) -> str:
         """Genera + esegue un test di regressione per il file scritto.
 
         Ritorna ``"OK: ..."`` se passa, ``"ERROR: ..."`` altrimenti.
         """
-        p = Path(file_path)
+        p = self._normalize_source_path(file_path)
         if p.suffix != ".py":
             return "OK: non è un modulo Python, skip"
         name = p.name

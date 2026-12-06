@@ -64,9 +64,12 @@ TOOL_SCOPES: dict[str, str] = {
     "get_call_graph": "read",
     "find_dead_code": "read",
     "list_tools": "read",
+    "show_symbol": "read",
+    "verify_file_contains": "read",
 
     "write_file": "write",
     "patch_code": "write",
+    "add_docstring": "write",
     "delete_file": "write",
     "move_file": "write",
     "rename_symbol": "write",

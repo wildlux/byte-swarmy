@@ -77,6 +77,29 @@ def test_gate_assente_o_freddo_rifiuta():
     assert "temperatura live" in str(hot)
 
 
+def test_run_live_passa_i_refs_del_caso_al_task(tmp_path):
+    cases = [c for c in reval.load_cases() if c["id"] == "eval-api-01"]
+    g = reval.require_gate(gate(tmp_path), temp_fn=lambda: 44, interval=0)
+    seen = {}
+
+    def factory(case):
+        worker = FakeWorker(case, tmp_path)
+        original = worker.execute
+
+        def execute(task):
+            seen.update(task)
+            return original(task)
+
+        worker.execute = execute
+        return worker
+
+    reval.run_live(cases, g, factory, temp_fn=lambda: 46,
+                   out_path=tmp_path / "results.json", interval=0)
+
+    assert seen.get("context") == {
+        "refs": ["orchestrator_api", "ledger_api"]}
+
+
 def test_run_live_produce_records_live_e_wiring_con_eval_by_slot(tmp_path):
     cases = reval.load_cases()
     out = tmp_path / "results.json"

@@ -29,6 +29,217 @@ _REGEX = RegexController(DEFAULT_PATTERNS)
 ERROR_KINDS = ("syntax", "runtime", "api", "gate", "unknown")
 
 
+_ARG_ORDER = {
+    "write_file": ("path", "content"),
+    "patch_code": ("path", "old_text", "new_text"),
+    "add_docstring": ("path", "function_name", "docstring"),
+    "show_symbol": ("path", "name"),
+    "verify_file_contains": ("path", "marker"),
+    "read_file": ("path",),
+    "read_file_slice": ("path", "start", "end"),
+    "delete_file": ("path",),
+    "move_file": ("path", "new_path"),
+    "list_files": ("path", "pattern"),
+    "search": ("pattern", "glob"),
+}
+
+# Alias frequenti nei modelli piccoli: stesso valore, nomi diversi.
+_ARG_ALIASES = {
+    "path": ("file_path", "filepath", "filename", "file", "target"),
+    "content": ("code", "new_code", "text", "body"),
+    "old_text": ("old", "search", "find", "old_string", "old_content"),
+    "new_text": ("new", "replace", "replacement", "new_string", "new_content"),
+    "function_name": ("function", "func", "name"),
+    "docstring": ("doc", "description"),
+    "name": ("symbol", "function", "func"),
+    "marker": ("contains", "needle"),
+}
+
+_ACTION_ALIASES = {
+    "write": "write_file", "patch": "patch_code", "read": "read_file",
+    "read_slice": "read_file_slice", "delete": "delete_file",
+    "move": "move_file", "list": "list_files", "analyze": "analyze_project",
+    "refs": "find_references", "api": "api_lookup", "test": "run_test_suite",
+    "lint": "lint_code", "bash": "run_bash", "doc": "add_docstring",
+    "show": "show_symbol", "verify": "verify_file_contains",
+}
+
+
+def _balanced_objects(raw: str):
+    """Genera gli oggetti ``{...}`` bilanciati, ignorando le graffe nelle stringhe.
+
+    Il vecchio regex ``\\{.*\\}`` era greedy: con due oggetti consecutivi
+    (thought + tool call) prendeva tutto e ``json.loads`` falliva.
+    """
+    start = raw.find("{")
+    while start != -1:
+        depth = 0
+        in_string = False
+        escaped = False
+        for i in range(start, len(raw)):
+            ch = raw[i]
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif ch == "\\":
+                    escaped = True
+                elif ch == '"':
+                    in_string = False
+                continue
+            if ch == '"':
+                in_string = True
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    yield raw[start:i + 1]
+                    break
+        start = raw.find("{", start + 1)
+
+
+def _escape_control_chars_in_strings(text: str) -> str:
+    """Trasforma newline/tab letterali dentro le stringhe JSON in escape.
+
+    I modelli 1.5B scrivono spesso ``"code": "def f():\\n    pass"`` con un
+    newline VERO. JSON lo rifiuta; qui lo rendiamo ``\\\\n`` senza toccare
+    i newline strutturali tra i campi.
+    """
+    out: list[str] = []
+    in_string = False
+    escaped = False
+    for ch in text:
+        if in_string:
+            if escaped:
+                out.append(ch)
+                escaped = False
+                continue
+            if ch == "\\":
+                out.append(ch)
+                escaped = True
+                continue
+            if ch == '"':
+                out.append(ch)
+                in_string = False
+                continue
+            if ch == "\n":
+                out.append("\\n")
+                continue
+            if ch == "\r":
+                out.append("\\r")
+                continue
+            if ch == "\t":
+                out.append("\\t")
+                continue
+            if ord(ch) < 32:
+                out.append("\\u%04x" % ord(ch))
+                continue
+            out.append(ch)
+        else:
+            out.append(ch)
+            if ch == '"':
+                in_string = True
+    return "".join(out)
+
+
+def _remove_trailing_commas(text: str) -> str:
+    return re.sub(r",\s*([}\]])", r"\1", text)
+
+
+def _load_json_candidate(text: str) -> Optional[dict]:
+    """Prova JSON, poi Python-style, con riparazioni progressive."""
+    variants = [text]
+    escaped = _escape_control_chars_in_strings(text)
+    if escaped != text:
+        variants.append(escaped)
+    for base in list(variants):
+        no_commas = _remove_trailing_commas(base)
+        if no_commas not in variants:
+            variants.append(no_commas)
+    for candidate in variants:
+        try:
+            data = json.loads(candidate)
+            if isinstance(data, dict):
+                return data
+        except (json.JSONDecodeError, ValueError):
+            pass
+        try:
+            fixed = re.sub(
+                r"\b(true|false|null)\b",
+                lambda mm: {"true": "True", "false": "False",
+                            "null": "None"}[mm.group(1)],
+                candidate,
+            )
+            data = ast.literal_eval(fixed)
+            if isinstance(data, dict):
+                return data
+        except (ValueError, SyntaxError):
+            pass
+    return None
+
+
+def _clean_path(value):
+    if not isinstance(value, str):
+        return value
+    text = value.strip()
+    if text.startswith("./"):
+        text = text[2:]
+    for prefix in ("project/", "./project/"):
+        if text.startswith(prefix):
+            text = text[len(prefix):]
+            break
+    return text or value
+
+
+def _args_from_mapping(mapping: dict, action: str) -> list:
+    order = _ARG_ORDER.get(action, ())
+    out: list = []
+    used: set = set()
+    for canonical in order:
+        for alias in (canonical, *_ARG_ALIASES.get(canonical, ())):
+            if alias in mapping and alias not in used:
+                out.append(mapping[alias])
+                used.add(alias)
+                break
+    for key, value in mapping.items():
+        if key not in used:
+            out.append(value)
+    if order and order[0] == "path" and out:
+        out[0] = _clean_path(out[0])
+    return out
+
+
+def _normalize_args(action: str, args) -> list:
+    """Normalizza args dict/lista-di-dict/lista-annidata in una lista piatta."""
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except (json.JSONDecodeError, ValueError):
+            try:
+                args = ast.literal_eval(args)
+            except (ValueError, SyntaxError):
+                return []
+    if isinstance(args, tuple):
+        args = list(args)
+    if isinstance(args, dict):
+        return _args_from_mapping(args, action)
+    if not isinstance(args, list):
+        return []
+    if len(args) == 1 and isinstance(args[0], list):
+        args = args[0]
+    if len(args) == 1 and isinstance(args[0], dict):
+        return _args_from_mapping(args[0], action)
+    if args and all(isinstance(item, dict) for item in args):
+        merged: dict = {}
+        for item in args:
+            merged.update(item)
+        return _args_from_mapping(merged, action)
+    result = list(args)
+    if _ARG_ORDER.get(action, (None,))[0] == "path" and result:
+        result[0] = _clean_path(result[0])
+    return result
+
+
 def parse_action(raw: str) -> Optional[dict]:
     """Estrae un'azione JSON dalla risposta del modello, o None.
 
@@ -36,27 +247,26 @@ def parse_action(raw: str) -> Optional[dict]:
     - JSON dentro ```json ... ``` o prosa;
     - dict Python-style con apici singoli/True/False/None;
     - ``action="write_file('a.py','x')"`` con args inline;
-    - chiavi corte ``t/a/d/r``.
+    - chiavi corte ``t/a/d/r``;
+    - newline letterali dentro le stringhe, args dict/lista-di-dict,
+      virgole finali e due oggetti consecutivi.
     """
-    m = _REGEX.search("json_object", raw)
-    if not m:
+    if not isinstance(raw, str) or not raw.strip():
         return None
-    try:
-        data = json.loads(m.group(0))
-    except json.JSONDecodeError:
-        # Modelli piccoli: spesso emettono un dict PYTHON-style (apici
-        # singoli, False/null). json rifiuta; proviamo ast.literal_eval
-        # normalizzando i booleani JSON (true/false/null).
-        try:
-            fixed = re.sub(
-                r"\b(true|false|null)\b",
-                lambda mm: {"true": "True", "false": "False",
-                            "null": "None"}[mm.group(1)],
-                m.group(0),
-            )
-            data = ast.literal_eval(fixed)
-        except (ValueError, SyntaxError):
-            return None
+
+    candidates: list[str] = []
+    m = _REGEX.search("json_object", raw)
+    if m:
+        candidates.append(m.group(0))
+    for candidate in _balanced_objects(raw):
+        if candidate not in candidates:
+            candidates.append(candidate)
+
+    data = None
+    for candidate in candidates:
+        data = _load_json_candidate(candidate)
+        if isinstance(data, dict):
+            break
     if not isinstance(data, dict):
         return None
 
@@ -96,6 +306,10 @@ def parse_action(raw: str) -> Optional[dict]:
     for short, long in _keymap.items():
         if short in data and long not in data:
             data[long] = data.pop(short)
+
+    action_name = str(data.get("action", "") or "")
+    action_key = _ACTION_ALIASES.get(action_name, action_name)
+    data["args"] = _normalize_args(action_key, data.get("args", []))
     return data
 
 

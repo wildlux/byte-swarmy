@@ -40,6 +40,27 @@ from typing import Optional, Sequence
 # Nota: il worker NON lavora qui — project_root (config) è il suo workspace.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# I modelli 1.5B a volte scrivono il *nome* dell'azione o un segnaposto
+# al posto del contenuto ("delete", "docstring_added", "code...").
+# Su un file esistente questo lo distrugge: meglio rifiutare e chiedere
+# il contenuto vero. Solo token corti, mai codice reale multi-riga.
+_PLACEHOLDER_CONTENT = frozenset({
+    "delete", "write", "patch", "none",
+    "docstring_added", "new_content", "code...",
+})
+_PLACEHOLDER_RE = re.compile(
+    r"^(?:[A-Za-z_][\w.-]*\.py|[A-Za-z_]\w*_added|new_content|code\.\.\.)$",
+    re.IGNORECASE,
+)
+
+
+def _looks_like_placeholder_content(content: str) -> bool:
+    text = str(content or "").strip()
+    if not text or "\n" in text or len(text) > 80:
+        return False
+    return text.lower() in _PLACEHOLDER_CONTENT or bool(
+        _PLACEHOLDER_RE.match(text))
+
 
 def _tmp_name(base: str, suffix: str = "") -> str:
     """Nome temp file unguibile: pid + UUID per evitare collisioni fra
@@ -606,6 +627,16 @@ class ToolSet:
         if not isinstance(content, str):
             content = str(content)
 
+        # Placeholder noti ("delete", "docstring_added", "code..."): rifiuta
+        # prima dell'AST, perché "code..." non è nemmeno sintassi Python.
+        if (str(content).strip().lower() in _PLACEHOLDER_CONTENT):
+            self._audit("blocked_placeholder_content",
+                        f'path="{self._q(path)}"', "CRITICAL")
+            return ("ERROR: write_file bloccato: il contenuto sembra un "
+                    "placeholder, non codice. Leggi il file con read_file e "
+                    "scrivi il contenuto completo, oppure usa patch_code / "
+                    "add_docstring per una modifica mirata.")
+
         # DETERMINISTIC SECURITY CHECK (AST)
         # Prima di scrivere, analizziamo se il contenuto è codice Python
         # e se contiene chiamate vietate.
@@ -673,6 +704,16 @@ class ToolSet:
                             "patch_code o modifica a mano." % (old_size, len(content)))
         except OSError:
             pass
+
+        # Guardia anti-placeholder: se il file esiste e il "contenuto" è
+        # solo il nome di un tool o un segnaposto, non sovrascrivere.
+        if full.exists() and _looks_like_placeholder_content(content):
+            self._audit("blocked_placeholder_content",
+                        f'path="{self._q(path)}"', "CRITICAL")
+            return ("ERROR: write_file bloccato: il contenuto sembra un "
+                    "placeholder, non codice. Leggi il file con read_file e "
+                    "scrivi il contenuto completo, oppure usa patch_code / "
+                    "add_docstring per una modifica mirata.")
 
         # M7: quota disco — non permettere scritture con project/ già saturo.
         guard = self._disk_guard()

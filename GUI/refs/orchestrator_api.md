@@ -18,6 +18,26 @@ Metodi pubblici (API stabile):
 - `preflight_and_queue(prompt, params)`
 - `run()`
 
+## Coda task: `CORE.task_queue.TaskQueue`
+La coda persistente usata dall'orchestratore è separata in `task_queue.py`.
+
+```python
+from pathlib import Path
+from CORE.task_queue import TaskQueue
+
+queue = TaskQueue(Path("tasks"), logger)
+task_id = queue.add({
+    "id": "task-1",
+    "title": "Esempio",
+    "description": "Aggiunge un task alla coda",
+})
+prossimo = queue.next_pending()  # dict | None
+```
+
+Metodi principali: `add(task) -> id`, `next_pending()`, `peek_pending()`,
+`claim_by_id(id)`, `mark_done(id, result)`, `mark_failed(id, reason)`,
+`list_tasks()`, `stats()`.
+
 ## Note
 - Non istanziare `Orchestrator` dal worker: è già in esecuzione come
   processo padre (PID in `state/orchestrator.pid`).

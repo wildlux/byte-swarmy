@@ -328,6 +328,7 @@ def run_live(cases: list[dict], gate: dict, worker_factory,
                 "type": "implement",
                 "source": "eval_live",
                 "axis": case.get("axis"),
+                "context": {"refs": list(case.get("refs") or [])},
             }
             result = worker.execute(task)
             verdict.update(verify_case(case, worker, result, project_root))
@@ -386,7 +387,8 @@ def build_default_worker_factory(model_key: str = "worker_coder"):
         agent_id = f"eval-{case['id']}"
         memory = AgentMemory(agent_id,
                              Path(config["paths"]["state_dir"]), models, log)
-        return Worker(agent_id, model_key, tools, memory, models, log)
+        return Worker(agent_id, model_key, tools, memory, models, log,
+                      enable_test_generation=False)
     return factory
 
 

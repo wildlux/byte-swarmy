@@ -67,6 +67,33 @@ FULL = (
 )
 
 
+def test_prefix_project_normalizzato_nel_prompt(tmp_path):
+    """`project/calcolo.py` non deve diventare un import `project.calcolo`."""
+    mod = _make_module(tmp_path)
+    models = _queue_models("ERROR: stop", "mai usato")
+    tg = TestGenerator(tmp_path, models, _L())
+
+    res = tg.generate_and_verify("project/calcolo.py",
+                                 mod.read_text(encoding="utf-8"))
+
+    assert res.startswith("ERROR")
+    assert "Modulo: calcolo.py" in models.prompts[0]
+    assert "Modulo: project/calcolo.py" not in models.prompts[0]
+
+
+def test_path_assoluto_normalizzato_relativo_alla_root(tmp_path):
+    """Un path assoluto dentro la project root usa il path relativo."""
+    mod = _make_module(tmp_path)
+    models = _queue_models("ERROR: stop", "mai usato")
+    tg = TestGenerator(tmp_path, models, _L())
+
+    res = tg.generate_and_verify(str(mod), mod.read_text(encoding="utf-8"))
+
+    assert res.startswith("ERROR")
+    assert "Modulo: calcolo.py" in models.prompts[0]
+    assert str(tmp_path) not in models.prompts[0]
+
+
 def test_stadio1_scheletro_poi_stadio2_corpi(tmp_path):
     """Flusso stadiale: 2 chiamate BREVI, la seconda riceve lo scheletro
     verificato e deve riempire solo i corpi."""

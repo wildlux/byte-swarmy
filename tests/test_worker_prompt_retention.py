@@ -88,3 +88,33 @@ def test_step_5_non_e_solo_la_riga_json(worker):
     assert TASK["title"] in text
     assert "write=write_file" in text
     assert "RULES" in text
+
+
+def test_build_refs_block_usa_i_refs_espliciti_del_task(worker):
+    task = {
+        "title": "Usa la coda",
+        "description": "Aggiungi un task alla coda.",
+        "context": {"refs": ["ledger_api"]},
+    }
+    block = worker._build_refs_block(task)
+
+    assert "debt_ledger" in block
+    assert "add(item)" in block
+
+
+def test_task_docstring_espone_tool_deterministici(worker):
+    task = {
+        "title": "Aggiungi una docstring alla funzione greet",
+        "description": "Aggiungi una docstring a greet in utils/greet.py.",
+    }
+    selected = worker._classify_task_tools(task)
+    system = worker._build_system(task)
+    compact = worker._build_system_compact(3, task)
+
+    assert "doc" in selected
+    assert "show" in selected
+    assert "verify" in selected
+    assert "doc=add_docstring(path,function,docstring)" in system
+    assert "show=show_symbol(path,name)" in system
+    assert "verify=verify_file_contains(path,marker)" in system
+    assert "add_docstring" in compact
