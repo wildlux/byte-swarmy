@@ -852,7 +852,7 @@ class Worker:
         blocked_actions: set[str] = set()
         forced_pivots = 0
         max_forced_pivots = 2
-        adaptive_boosted = False
+        adaptive_boosts = 0
         blocked_retries = 0
         test_fail_retries = 0  # 🆕 Cycle 78: test results → feedback loop
         import_fail_retries = 0  # P1-2: nomi indefiniti → feedback loop
@@ -867,7 +867,7 @@ class Worker:
         except Exception:
             _max_steps = self.MAX_STEPS
         _max_steps = max(2, min(12, int(_max_steps)))
-        _max_steps_cap = 16  # hard cap; adaptive boost può salire fino a qui
+        _max_steps_cap = 20  # hard cap; adaptive boost può salire fino a qui
         for step in range(_max_steps_cap):
             if step >= _max_steps:
                 break
@@ -1351,22 +1351,24 @@ class Worker:
                     except Exception:
                         pass
                     return f"ERROR: {reason}"
-                # Adattivo: dopo 3 errori ripetuti (primo pivot), replan + più budget
-                if not adaptive_boosted:
-                    adaptive_boosted = True
+                # Adattivo: dopo 3 errori ripetuti, replan + più budget (fino a 2 volte)
+                if adaptive_boosts < 2:
+                    adaptive_boosts += 1
                     old_steps = _max_steps
-                    _max_steps = min(15, _max_steps + 3)
+                    _max_steps = min(18, _max_steps + 4)
                     try:
                         if getattr(self, "task_plan", None) is not None:
-                            self.task_plan.replan("3 azioni ripetute: cambio approccio")
+                            self.task_plan.replan(
+                                f"3 azioni ripetute (boost {adaptive_boosts}/2): "
+                                "dividi in sotto-passaggi più piccoli e cambia approccio")
                     except Exception:
                         pass
                     self.log.info(
-                        f"[{self.agent_id}] ADAPTIVE BOOST: replan + step budget "
+                        f"[{self.agent_id}] ADAPTIVE BOOST {adaptive_boosts}/2: replan + step budget "
                         f"{old_steps}->{_max_steps}")
                     self.memory.add_event({
                         "type": "adaptive_replan",
-                        "content": f"pivot={forced_pivots} steps={old_steps}->{_max_steps}",
+                        "content": f"boost={adaptive_boosts} pivot={forced_pivots} steps={old_steps}->{_max_steps}",
                     })
                 self.log.warning(f"[{self.agent_id}] CIRCUIT BREAKER: Action {tool_name} repeated 3x with same args. Forcing pivot.")
                 if read_only:
