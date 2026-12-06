@@ -2338,7 +2338,10 @@ class Worker:
                             continue
                         content = full.read_text(
                             encoding="utf-8", errors="replace")
-                        parts.append(f"--- {rp} ---\n{content[:600]}")
+                        # Un ref ESPLICITO del task serve per intero utile:
+                        # 600 char tagliavano pyqtSignal da pyqt6.md.
+                        cap = 1500 if rp in explicit else 600
+                        parts.append(f"--- {rp} ---\n{content[:cap]}")
                         break
                     except Exception:
                         continue

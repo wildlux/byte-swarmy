@@ -102,6 +102,18 @@ def test_build_refs_block_usa_i_refs_espliciti_del_task(worker):
     assert "add(item)" in block
 
 
+def test_ref_esplicito_pyqt_include_pyqtsignal(worker):
+    task = {
+        "title": "Finestra con segnali",
+        "description": "Crea una finestra con segnali custom.",
+        "context": {"refs": ["pyqt6"]},
+    }
+    block = worker._build_refs_block(task)
+
+    assert "pyqtSignal" in block
+    assert "QMainWindow" in block
+
+
 def test_task_docstring_espone_tool_deterministici(worker):
     task = {
         "title": "Aggiungi una docstring alla funzione greet",
