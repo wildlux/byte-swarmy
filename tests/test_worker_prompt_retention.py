@@ -102,6 +102,15 @@ def test_build_refs_block_usa_i_refs_espliciti_del_task(worker):
     assert "add(item)" in block
 
 
+def test_skill_segnali_vince_su_gui_base():
+    from CORE.skills import find_skill
+    sk = find_skill("Finestra con segnali e slot",
+                    "Crea una finestra PyQt6 con segnali custom e slot collegati.")
+    assert sk is not None
+    assert sk["id"] == "pyqt6-signals"
+    assert "pyqtSignal" in sk["body"]
+
+
 def test_ref_esplicito_pyqt_include_pyqtsignal(worker):
     task = {
         "title": "Finestra con segnali",

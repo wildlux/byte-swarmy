@@ -84,6 +84,27 @@ def test_breaker_stop_dopo_write_restituisce_completed(tmp_path):
                for e in list(memory.short_term))
 
 
+def test_write_ripetuta_con_successo_non_attiva_il_breaker(tmp_path):
+    """Scrivere 3 volte lo stesso contenuto è idempotente, non un loop."""
+    write = _reply("write_file", "calcolo.py",
+                   "def add(a, b):\n    return a + b\n")
+    done = json.dumps({"thought": "fine", "action": "none", "args": [],
+                       "done": True, "result": "fatto"})
+    worker, memory = _make_worker(tmp_path, [write, write, write, done])
+
+    result = worker.execute({
+        "id": "write-idempotente",
+        "title": "Crea add",
+        "description": "Scrivi add in calcolo.py",
+        "allow_unverified_done": True,
+    })
+
+    assert not result.startswith("ERROR"), result
+    assert (tmp_path / "project" / "calcolo.py").is_file()
+    assert not any(e.get("type", "").startswith("circuit_breaker")
+                   for e in list(memory.short_term))
+
+
 def test_meta_tool_hint_disponibile_anche_per_i_plugin(tmp_path):
     # Il percorso del loop intercetta il meta-tool PRIMA della allow-list.
     assert "read_file" in Worker._meta_action_hint("change_approach")

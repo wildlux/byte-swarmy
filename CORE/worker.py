@@ -1492,6 +1492,13 @@ class Worker:
                         self.log.warning(f"test generation failed-open: {e}")
             last_tool_result = tool_result
 
+            # Il breaker conta le AZIONI FALLITE, non le scritture
+            # idempotenti: lo stesso write_file andato a buon fine 3 volte
+            # non è un loop (e cancellarlo ha distrutto codice corretto).
+            if (tool_result.startswith("OK")
+                    and action_key in repeated_actions):
+                repeated_actions.pop(action_key, None)
+
             # C1: act → observe. La checklist si aggiorna con l'esito reale.
             if getattr(self, "task_plan", None) is not None:
                 self.task_plan.observe_tool(tool_name, args, tool_result)
