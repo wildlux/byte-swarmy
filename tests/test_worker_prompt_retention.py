@@ -125,6 +125,15 @@ def test_skill_docstring_vince_per_task_docstring():
     assert len(sk["body"]) <= MAX_SKILL_BODY_CHARS
 
 
+def test_docstring_task_aggiunge_oneshot(worker):
+    task = {"title": "Patch: aggiungi docstring a funzione esistente",
+            "description": "Aggiungi una docstring alla funzione greet in utils/greet.py."}
+    prompt = worker._build_initial_prompt(task)
+    assert "ONE-SHOT" in prompt
+    assert '"action":"add_docstring"' in prompt
+    assert '"args":["path/file.py"' in prompt
+
+
 def test_gui_skill_aggiunge_call_format(worker):
     task = {"title": "Finestra con segnali e slot",
             "description": "Crea una finestra PyQt6 con segnali custom e slot collegati."}

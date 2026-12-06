@@ -2198,6 +2198,7 @@ class Worker:
         # Guardia anti-duplicato: al retry la description contiene GIA' la
         # skill (il correction prompt la re-inietta) — non duplicare.
         skill_block = ""
+        oneshot_block = ""
         try:
             _desc = str(task.get("description", ""))
             if "## SKILL" not in _desc:
@@ -2215,6 +2216,26 @@ class Worker:
                             "Usa path relativo 'main.py' (mai path finti/assoluti). "
                             "Dopo lint_code OK -> done=true.\n\n"
                         )
+            # One-shot generici (compatti) per aumentare aderenza formato/tool.
+            _task_text = (str(task.get("title", "")) + " " + str(task.get("description", ""))).lower()
+            _allowed = set(self.tools.allowed_tools()) if hasattr(self.tools, "allowed_tools") else set()
+            _has = lambda name: (name in _allowed) or (not _allowed)
+            if "docstring" in _task_text and _has("add_docstring"):
+                oneshot_block = (
+                    "## ONE-SHOT (formato corretto)\n"
+                    '{"thought":"aggiungo docstring","action":"add_docstring",'
+                    '"args":["path/file.py","function_name","Breve docstring."],"done":false}\n'
+                    "Dopo OK tool: "
+                    '{"thought":"fatto","action":"none","args":[],"done":true,"result":"docstring aggiunta"}\n\n'
+                )
+            elif "pyqt" in _task_text and _has("write_file"):
+                oneshot_block = (
+                    "## ONE-SHOT (formato corretto)\n"
+                    '{"thought":"scrivo gui","action":"write_file",'
+                    '"args":["main.py","<contenuto completo pyqt6>"],"done":false}\n'
+                    "Dopo lint OK: "
+                    '{"thought":"fatto","action":"none","args":[],"done":true,"result":"gui creata"}\n\n'
+                )
         except Exception:
             skill_block = ""  # fail-open: mai bloccare il worker per le skill
 
@@ -2260,6 +2281,7 @@ class Worker:
             f"TASK: {task.get('title', '')} | DESC: {task.get('description', '')} | "
             f"STATE: {self._project_state()} | CTX: {ctx} | "
             f"RULES: {Planner.WORKER_CONSTRAINTS} | SKILL: {skill_block}\n"
+            f"{oneshot_block}"
             f"REFS (API di riferimento — usale, non inventare):\n{refs_block}\n"
             f"{code_symbols_block}\n"
             "PLAN: 1.write_file 2.read/lint verify 3.done=true\n"
