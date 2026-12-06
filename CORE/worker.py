@@ -2200,6 +2200,16 @@ class Worker:
                 _sk = find_skill(task.get("title", ""), _desc)
                 if _sk is not None:
                     skill_block = format_skill_block(_sk)
+                    _skid = str(_sk.get("id", ""))
+                    if _skid.startswith("pyqt6"):
+                        skill_block += (
+                            "GUI CALL FORMAT (obbligatorio):\n"
+                            '{"thought":"create gui","action":"write_file",'
+                            '"args":["main.py","<intero contenuto del template con placeholder sostituiti>"],'
+                            '"done":false}\n'
+                            "Usa path relativo 'main.py' (mai path finti/assoluti). "
+                            "Dopo lint_code OK -> done=true.\n\n"
+                        )
         except Exception:
             skill_block = ""  # fail-open: mai bloccare il worker per le skill
 

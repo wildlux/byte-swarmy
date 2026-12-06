@@ -125,6 +125,15 @@ def test_skill_docstring_vince_per_task_docstring():
     assert len(sk["body"]) <= MAX_SKILL_BODY_CHARS
 
 
+def test_gui_skill_aggiunge_call_format(worker):
+    task = {"title": "Finestra con segnali e slot",
+            "description": "Crea una finestra PyQt6 con segnali custom e slot collegati."}
+    prompt = worker._build_initial_prompt(task)
+    assert "GUI CALL FORMAT" in prompt
+    assert '"action":"write_file"' in prompt
+    assert 'main.py' in prompt
+
+
 def test_ref_esplicito_pyqt_include_pyqtsignal(worker):
     task = {
         "title": "Finestra con segnali",
