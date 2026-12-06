@@ -2406,6 +2406,17 @@ class Worker:
         except Exception:
             pass
         # ... (rest of _call_tool) ...
+        # Dopo un pivot i modelli piccoli inventano "meta-tool" che non
+        # esistono. Non basta elencare tutti i tool: diamo UNA via concreta.
+        _META_ACTIONS = {
+            "change_approach", "change_tool", "different_approach",
+            "try_again", "retry", "next_step",
+        }
+        if isinstance(name, str) and name.strip().lower() in _META_ACTIONS:
+            return ("ERROR: '%s' non è un tool. Per procedere ora usa un "
+                    "tool concreto: read_file(path) per vedere il file, poi "
+                    "patch_code(path, old, new) o write_file(path, content)."
+                    % name.strip())
         if not isinstance(name, str) or name not in self.tools.allowed_tools():
             log_security_event(
                 "unknown_tool",

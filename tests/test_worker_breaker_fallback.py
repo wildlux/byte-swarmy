@@ -84,6 +84,16 @@ def test_breaker_stop_dopo_write_restituisce_completed(tmp_path):
                for e in list(memory.short_term))
 
 
+def test_meta_tool_inventato_riceve_hint_concreto(tmp_path):
+    worker, _memory = _make_worker(tmp_path, [])
+
+    result = worker._call_tool("change_approach", [])
+
+    assert result.startswith("ERROR")
+    assert "read_file" in result
+    assert "patch_code" in result
+
+
 def test_breaker_stop_senza_write_resta_error(tmp_path):
     patch = _reply("patch_code", "calcolo.py", "manca", "x")
     replies = [patch, patch, patch, patch, patch, patch]
