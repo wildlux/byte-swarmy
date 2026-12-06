@@ -927,6 +927,11 @@ class Worker:
         except Exception:
             _max_steps = self.MAX_STEPS
         _max_steps = max(2, min(12, int(_max_steps)))
+        # Task docstring semplici: bastano pochi step (read + add_docstring + done/fallback).
+        _task_text = (str((task or {}).get("title", "")) + " " + str((task or {}).get("description", ""))).lower()
+        _allowed = set(self.tools.allowed_tools()) if hasattr(self.tools, "allowed_tools") else set()
+        if "docstring" in _task_text and "add_docstring" in _allowed:
+            _max_steps = min(_max_steps, 6)
         _max_steps_cap = 20  # hard cap; adaptive boost può salire fino a qui
         for step in range(_max_steps_cap):
             if step >= _max_steps:
