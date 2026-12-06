@@ -49,17 +49,28 @@ _PLACEHOLDER_CONTENT = frozenset({
     "docstring_added", "new_content", "code...", "a docstring",
 })
 _PLACEHOLDER_RE = re.compile(
-    r"^(?:[A-Za-z_][\w.-]*\.py|[A-Za-z_]\w*_added|new_content|code\.\.\.)$",
+    r"^(?:[A-Za-z_][\w.-]*\.[A-Za-z0-9]{1,8}|[A-Za-z_]\w*_added|"
+    r"new_content|code\.\.\.)$",
     re.IGNORECASE,
 )
+# Un singolo identificatore (senza operatori/spazi/newline) al posto del
+# contenuto è quasi sempre il nome dell'azione, non codice.
+_SINGLE_IDENT_RE = re.compile(r"^[A-Za-z_]\w*$")
 
 
-def _looks_like_placeholder_content(content: str) -> bool:
+def _looks_like_placeholder_content(content: str,
+                                     existing: str = "") -> bool:
     text = str(content or "").strip()
     if not text or "\n" in text or len(text) > 80:
         return False
-    return text.lower() in _PLACEHOLDER_CONTENT or bool(
-        _PLACEHOLDER_RE.match(text))
+    if text.lower() in _PLACEHOLDER_CONTENT or _PLACEHOLDER_RE.match(text):
+        return True
+    # Un singolo identificatore è sospetto solo se cancella codice vero:
+    # un file nuovo/banale può legittimamente contenere `y` o `x`.
+    if _SINGLE_IDENT_RE.match(text):
+        old = str(existing or "")
+        return any(tok in old for tok in ("def ", "class ", "import "))
+    return False
 
 
 def _tmp_name(base: str, suffix: str = "") -> str:
@@ -707,7 +718,15 @@ class ToolSet:
 
         # Guardia anti-placeholder: se il file esiste e il "contenuto" è
         # solo il nome di un tool o un segnaposto, non sovrascrivere.
-        if full.exists() and _looks_like_placeholder_content(content):
+        _existing = ""
+        if full.exists():
+            try:
+                _existing = full.read_text(
+                    encoding="utf-8", errors="replace")[:2000]
+            except OSError:
+                _existing = ""
+        if full.exists() and _looks_like_placeholder_content(
+                content, _existing):
             self._audit("blocked_placeholder_content",
                         f'path="{self._q(path)}"', "CRITICAL")
             return ("ERROR: write_file bloccato: il contenuto sembra un "

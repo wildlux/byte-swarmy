@@ -130,3 +130,8 @@ def test_task_docstring_espone_tool_deterministici(worker):
     assert "show=show_symbol(path,name)" in system
     assert "verify=verify_file_contains(path,marker)" in system
     assert "add_docstring" in compact
+
+    from CORE import auto_tool
+    names = auto_tool.detect_names(
+        "Aggiungi una docstring alla funzione greet")
+    assert "add_docstring" in names

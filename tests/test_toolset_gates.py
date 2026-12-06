@@ -154,7 +154,8 @@ class TestPlaceholderContent(unittest.TestCase):
         target = self.project / "greet.py"
         original = "def greet(name):\n    return f'Hello, {name}!'\n"
         for bad in ("delete", "docstring", "docstring_added", "new_content",
-                    "code...", "patch_greet.py"):
+                    "code...", "patch_greet.py", "docstring_added.txt",
+                    "calculate_average"):
             target.write_text(original, encoding="utf-8")
             res = self.tools.write_file("greet.py", bad)
             self.assertTrue(res.startswith("ERROR"), bad)

@@ -761,15 +761,27 @@ class Worker:
         # aggiunge al contesto come suggerimento. Fail-open.
         try:
             from CORE.auto_tool import detect_names
-            _auto = detect_names(
-                str(task.get("title", "")) + " " + str(task.get("description", "")),
-                available=list(self.tools.allowed_tools()) if hasattr(self.tools, "allowed_tools") else None)
+            _task_text = (str(task.get("title", "")) + " "
+                          + str(task.get("description", "")))
+            _available = (list(self.tools.allowed_tools())
+                          if hasattr(self.tools, "allowed_tools") else None)
+            _auto = detect_names(_task_text, available=_available)
+            _doc_task = ("docstring" in _task_text.lower()
+                         and (_available is None
+                              or "add_docstring" in _available))
+            if _doc_task and "add_docstring" not in _auto:
+                _auto.insert(0, "add_docstring")
             if _auto:
                 self.log.info("[auto_tool] suggeriti per il task: %s", _auto)
                 task = dict(task)
+                _suffix = ("\n\nTool suggeriti (auto): "
+                           + ", ".join(_auto))
+                if _doc_task:
+                    _suffix += ("\nREGOLA: usa add_docstring(path, "
+                                "function_name, docstring); NON riscrivere "
+                                "il file con write_file.")
                 task["description"] = (
-                    str(task.get("description", ""))
-                    + "\n\nTool suggeriti (auto): " + ", ".join(_auto))
+                    str(task.get("description", "")) + _suffix)
         except Exception as _e:
             self.log.debug("[auto_tool] fallito: %s", _e)
 
