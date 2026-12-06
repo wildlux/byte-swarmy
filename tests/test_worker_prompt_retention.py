@@ -103,12 +103,26 @@ def test_build_refs_block_usa_i_refs_espliciti_del_task(worker):
 
 
 def test_skill_segnali_vince_su_gui_base():
-    from CORE.skills import find_skill
+    from CORE.skills import find_skill, MAX_SKILL_BODY_CHARS
     sk = find_skill("Finestra con segnali e slot",
                     "Crea una finestra PyQt6 con segnali custom e slot collegati.")
     assert sk is not None
     assert sk["id"] == "pyqt6-signals"
-    assert "pyqtSignal" in sk["body"]
+    body = sk["body"]
+    assert "pyqtSignal" in body
+    assert len(body) <= MAX_SKILL_BODY_CHARS
+    assert "if __name__" in body
+    assert "QtCore" in body
+
+
+def test_skill_docstring_vince_per_task_docstring():
+    from CORE.skills import find_skill, MAX_SKILL_BODY_CHARS
+    sk = find_skill("Patch: aggiungi docstring a funzione esistente",
+                    "Aggiungi una docstring alla funzione greet in utils/greet.py.")
+    assert sk is not None
+    assert sk["id"] == "py-add-docstring"
+    assert "add_docstring" in sk["body"]
+    assert len(sk["body"]) <= MAX_SKILL_BODY_CHARS
 
 
 def test_ref_esplicito_pyqt_include_pyqtsignal(worker):
