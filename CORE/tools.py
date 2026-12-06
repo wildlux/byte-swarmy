@@ -1783,7 +1783,11 @@ class ToolSet:
             full.write_text(new_text, encoding="utf-8")
         except Exception as e:
             return f"ERROR: {e}"
-        return f"OK: docstring added to {fn} in {path}"
+        extra = self._track_python(path)
+        msg = f"OK: docstring added to {fn} in {path}"
+        if extra:
+            msg += "\n" + extra
+        return msg
 
     def verify_file_contains(self, path: str, marker: str):
         """Verifica se un file contiene marker. Ritorna True/False."""
