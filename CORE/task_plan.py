@@ -216,14 +216,20 @@ def build_task_plan(task, tools=None) -> TaskPlan:
     can_test = bool(available & TEST_TOOLS) if available else False
 
     if code_task and can_write:
-        plan.add("produrre la modifica (write_file/patch_code)",
+        plan.add("analizzare target: leggere file/simbolo e definire cambiamento minimo",
+                 kind="analyze", required=False)
+        plan.add("produrre la modifica (preferire patch mirata/add_docstring/show_symbol; evitare riscrittura intera)",
                  kind="produce", required=True)
+        plan.add("verificare marker/contenuto atteso nel file (verify_file_contains o read_file_slice)",
+                 kind="check", required=False)
         if can_test:
             # La verifica è mostrata in checklist, ma il gate dedicato del
             # Worker resta l'autorità: non duplichiamo i retry.
             plan.add("verificare con la suite (run_test_suite)",
                      kind="verify", required=False)
     if not plan.items:
+        plan.add("analizzare richiesta e definire sotto-passaggi dettagliati",
+                 kind="analyze", required=False)
         plan.add("completare il task", kind="close", required=False)
     return plan
 
