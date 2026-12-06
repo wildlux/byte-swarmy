@@ -105,6 +105,52 @@ def test_write_ripetuta_con_successo_non_attiva_il_breaker(tmp_path):
                    for e in list(memory.short_term))
 
 
+def test_add_docstring_success_counts_as_written_for_fallback(tmp_path):
+    """Se add_docstring scrive con successo ma il modello non fa done,
+    il fallback deve dichiarare COMPLETED (non ERROR max steps)."""
+    project = tmp_path / "project"
+    state = tmp_path / "state"
+    (project / "utils").mkdir(parents=True)
+    (project / "utils" / "greet.py").write_text(
+        "def greet(name):\n    return f'Hi {name}'\n", encoding="utf-8")
+    state.mkdir()
+    cfg = {
+        "paths": {"project_root": str(project), "state_dir": str(state)},
+        "routing": {"max_file_size_readable": 50_000, "timeout_bash": 5},
+        "security": {"enabled": True, "max_output_chars": 5_000,
+                     "max_file_size_write": 200_000,
+                     "max_file_size_bytes": 2_000_000,
+                     "max_memory_mb": 256},
+    }
+    tools = ToolSet(cfg, logger)
+    memory = AgentMemory("doc-fallback", state, None, logger)
+    # add_docstring poi azioni read-only TUTTE DIVERSE (mai done) -> max steps
+    replies = [_reply("add_docstring", "utils/greet.py", "greet", "Saluta per nome.")]
+    for i in range(40):
+        replies.append(_reply("search", f"tok{i}", "."))
+
+    class _NeverDone:
+        def __init__(self, rs): self.rs = list(rs); self.i = 0
+        def call_streaming(self, **kw):
+            if self.rs: return self.rs.pop(0)
+            self.i += 1
+            return _reply("search", f"extra{self.i}", ".")
+
+    worker = Worker("doc-fallback", "worker_coder", tools, memory,
+                    _NeverDone(replies), logger, enable_test_generation=False)
+
+    worker = Worker("doc-fallback", "worker_coder", tools, memory,
+                    _NeverDone(replies), logger, enable_test_generation=False)
+    result = worker.execute({
+        "id": "doc-fallback",
+        "title": "Patch: aggiungi docstring a funzione esistente",
+        "description": "Aggiungi una docstring alla funzione greet in utils/greet.py.",
+        "allow_unverified_done": True,
+    })
+    assert result.startswith("COMPLETED"), result
+    assert "def greet" in (project / "utils" / "greet.py").read_text()
+
+
 def test_meta_tool_hint_disponibile_anche_per_i_plugin(tmp_path):
     # Il percorso del loop intercetta il meta-tool PRIMA della allow-list.
     assert "read_file" in Worker._meta_action_hint("change_approach")
