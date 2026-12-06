@@ -1299,7 +1299,11 @@ class Worker:
                         self.task_plan.replan("tool bloccato: scegli approccio diverso")
                 except Exception:
                     pass
-                allowed_alt = [t for t in sorted(self.ALL_TOOLS)
+                try:
+                    _all = list(self.tools.allowed_tools()) if hasattr(self.tools, "allowed_tools") else []
+                except Exception:
+                    _all = []
+                allowed_alt = [t for t in sorted(_all)
                                if t not in blocked_actions and t != canonical_tool][:8]
                 prompt = (
                     f"ERROR: {reason}\n"
