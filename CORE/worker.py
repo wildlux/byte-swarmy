@@ -1561,9 +1561,18 @@ class Worker:
                 # C2: non incollare output lunghi: solo le righe utili.
                 obs = tool_contract_module.compact_observation(
                     tool_name, tool_result)
+                done_hint = ""
+                if (tool_name in {"write_file", "patch_code", "add_docstring"}
+                        and str(tool_result).startswith("OK:")
+                        and "IMPORT-CHECK WARNING" not in str(tool_result)):
+                    done_hint = (
+                        "Se la modifica richiesta è completa e corretta, "
+                        "rispondi ORA con JSON done=true "
+                        "(non fare altri tool call inutili).\n")
                 prompt = (
                     f"Last action: {tool_name}({args})\n"
                     f"Result:\n{obs}\n\n"
+                    f"{done_hint}"
                     "Next step (JSON only):"
                 )
 
