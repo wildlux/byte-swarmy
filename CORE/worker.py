@@ -1283,6 +1283,16 @@ class Worker:
                     "type": "circuit_breaker_blocked_retry",
                     "content": f"{reason} retry={blocked_retries}/2"})
                 if blocked_retries > 2:
+                    try:
+                        from CORE.failure_log import record_failure
+                        record_failure(kind="blocked_tool_stop", reason=reason,
+                                       task_id=getattr(self, "task_id", None),
+                                       task_title=(self.task or {}).get("title"),
+                                       agent_id=getattr(self, "agent_id", None),
+                                       attempts=blocked_retries,
+                                       context={"tool": canonical_tool})
+                    except Exception:
+                        pass
                     return f"ERROR: {reason}"
                 try:
                     if getattr(self, "task_plan", None) is not None:
@@ -1303,6 +1313,20 @@ class Worker:
             repeated_actions[action_key] = repeated_actions.get(action_key, 0) + 1
             if repeated_actions[action_key] >= 3:
                 read_only = canonical_tool in self.READ_ONLY_TOOLS
+                # log fallimento ripetuto (3 volte) per analisi futura
+                try:
+                    from CORE.failure_log import record_failure
+                    record_failure(
+                        kind="repeated_action",
+                        reason=f"{canonical_tool} repeated {repeated_actions[action_key]}x",
+                        task_id=getattr(self, "task_id", None),
+                        task_title=(self.task or {}).get("title"),
+                        agent_id=getattr(self, "agent_id", None),
+                        attempts=repeated_actions[action_key],
+                        context={"tool": canonical_tool, "args": args, "read_only": read_only},
+                    )
+                except Exception:
+                    pass
                 if not read_only:
                     blocked_actions.add(canonical_tool)
                 forced_pivots += 1
@@ -1312,6 +1336,16 @@ class Worker:
                     self.log.warning(f"[{self.agent_id}] {reason}")
                     self.memory.add_event({
                         "type": "circuit_breaker_stop", "content": reason})
+                    try:
+                        from CORE.failure_log import record_failure
+                        record_failure(kind="circuit_breaker_stop", reason=reason,
+                                       task_id=getattr(self, "task_id", None),
+                                       task_title=(self.task or {}).get("title"),
+                                       agent_id=getattr(self, "agent_id", None),
+                                       attempts=forced_pivots,
+                                       context={"tool": canonical_tool})
+                    except Exception:
+                        pass
                     return f"ERROR: {reason}"
                 # Adattivo: dopo 3 errori ripetuti (primo pivot), replan + più budget
                 if not adaptive_boosted:
