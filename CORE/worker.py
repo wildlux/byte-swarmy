@@ -2616,6 +2616,13 @@ class Worker:
                     self._record_tool_gap(name.strip())
                 return f"ERROR: unknown tool '{name}'"
         except IndexError:
-            return f"ERROR: missing args for {name}"
+            sig = ""
+            try:
+                from CORE.tools import TOOL_SIGNATURES
+                sig = TOOL_SIGNATURES.get(str(name), "")
+            except Exception:
+                sig = ""
+            hint = f" Signature: {sig}" if sig else ""
+            return f"ERROR: missing args for {name}.{hint}"
         except Exception as e:
             return f"ERROR: {e}"
