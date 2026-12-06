@@ -41,6 +41,24 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 CASES = ROOT / "evals" / "cases.json"
+
+def prepare_eval_fixtures(project_root: Path | None = None) -> dict:
+    """Ripristina fixture minime per casi eval (idempotente)."""
+    root = Path(project_root) if project_root else (ROOT / "project")
+    root.mkdir(parents=True, exist_ok=True)
+    utils = root / "utils"
+    utils.mkdir(parents=True, exist_ok=True)
+    (utils / "__init__.py").touch(exist_ok=True)
+
+    greet = utils / "greet.py"
+    greet.write_text('def greet(name):\n    return f"Hello, {name}!"\n', encoding="utf-8")
+
+    math_py = utils / "math.py"
+    if not math_py.exists():
+        math_py.write_text("# math utils\n", encoding="utf-8")
+
+    return {"project_root": str(root), "files": ["utils/greet.py", "utils/__init__.py"]}
+
 DEFAULT_RESULTS = ROOT / "data" / "state" / "eval_live_results.json"
 PROJECT_ROOT = ROOT / "project"
 MAX_TEMP_C = 60.0
@@ -444,6 +462,7 @@ def main(argv=None) -> int:
             print("RIFIUTO: --live va lanciato dalla radice del repository "
                   "(i path della config sono relativi).", file=sys.stderr)
             return 2
+        prepare_eval_fixtures()
         try:
             gate = require_gate(args.fan_file)
         except GateError as exc:
