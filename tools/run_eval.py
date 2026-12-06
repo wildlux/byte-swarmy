@@ -53,9 +53,10 @@ def prepare_eval_fixtures(project_root: Path | None = None) -> dict:
     greet = utils / "greet.py"
     greet.write_text('def greet(name):\n    return f"Hello, {name}!"\n', encoding="utf-8")
 
+    # Reset SEMPRE: un run precedente può aver lasciato "delete" o altro
+    # placeholder, e la fixture deve partire da uno stato noto.
     math_py = utils / "math.py"
-    if not math_py.exists():
-        math_py.write_text("# math utils\n", encoding="utf-8")
+    math_py.write_text("# math utils\n", encoding="utf-8")
 
     return {"project_root": str(root), "files": ["utils/greet.py", "utils/__init__.py"]}
 

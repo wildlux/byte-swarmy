@@ -14,3 +14,16 @@ def test_prepare_eval_fixtures_creates_greet(tmp_path):
     assert p.exists()
     text = p.read_text(encoding="utf-8")
     assert "def greet(name):" in text
+
+
+def test_prepare_eval_fixtures_ripristina_math_contaminato(tmp_path):
+    project = tmp_path / "project"
+    utils = project / "utils"
+    utils.mkdir(parents=True)
+    (utils / "math.py").write_text("delete", encoding="utf-8")
+
+    prepare_eval_fixtures(project_root=project)
+
+    text = (utils / "math.py").read_text(encoding="utf-8")
+    assert "delete" not in text
+    assert text.strip().startswith("#")
