@@ -2211,9 +2211,10 @@ class Worker:
                         skill_block += (
                             "GUI CALL FORMAT (obbligatorio):\n"
                             '{"thought":"create gui","action":"write_file",'
-                            '"args":["main.py","<intero contenuto del template con placeholder sostituiti>"],'
+                            '"args":["main.py","(contenuto COMPLETO del template SKILL sopra, con placeholder sostituiti)"],'
                             '"done":false}\n'
                             "Usa path relativo 'main.py' (mai path finti/assoluti). "
+                            "Non scrivere placeholder/testo breve: copia il template intero e sostituisci solo {{...}}. "
                             "Dopo lint_code OK -> done=true.\n\n"
                         )
             # One-shot generici (compatti) per aumentare aderenza formato/tool.
@@ -2232,7 +2233,7 @@ class Worker:
                 oneshot_block = (
                     "## ONE-SHOT (formato corretto)\n"
                     '{"thought":"scrivo gui","action":"write_file",'
-                    '"args":["main.py","<contenuto completo pyqt6>"],"done":false}\n'
+                    '"args":["main.py","import sys\\nfrom PyQt6.QtCore import pyqtSignal, pyqtSlot\\nfrom PyQt6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QLabel, QPushButton, QLineEdit\\n# ...template completo..."],"done":false}\n'
                     "Dopo lint OK: "
                     '{"thought":"fatto","action":"none","args":[],"done":true,"result":"gui creata"}\n\n'
                 )
@@ -2553,8 +2554,9 @@ class Worker:
                     _c = str(args[1] or "")
                     if _p.endswith(".py") and ("class " not in _c or "QApplication" not in _c):
                         return ("ERROR: GUI PyQt incompleta: il file deve contenere "
-                                "almeno una class e QApplication (usa il template/skill). "
-                                "Scrivi il file completo con write_file(path, content).")
+                                "almeno una class e QApplication. "
+                                "Copia il TEMPLATE della SKILL sopra (intero) e sostituisci solo i {{...}}; "
+                                "poi write_file('main.py', '<contenuto completo>').")
                 return self.tools.write_file(args[0], args[1])
             elif name == "patch_code":
                 return self.tools.patch_code(args[0], args[1], args[2])
