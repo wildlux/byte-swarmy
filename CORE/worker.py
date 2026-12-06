@@ -319,6 +319,23 @@ class Worker:
     # non può essere bloccato per il resto del task: dopo il pivot il
     # modello deve poter cambiare approccio e rileggere. Il blocco duro
     # resta per write/patch/delete/move e per gli altri tool che mutano.
+    # Dopo un pivot i modelli piccoli inventano "meta-tool" che non
+    # esistono. Vanno intercettati PRIMA della allow-list dei plugin,
+    # altrimenti la risposta è un semplice "denied" che non li sblocca.
+    _META_ACTIONS = frozenset({
+        "change_approach", "change_tool", "different_approach",
+        "try_again", "retry", "next_step",
+    })
+
+    @classmethod
+    def _meta_action_hint(cls, name) -> str:
+        if isinstance(name, str) and name.strip().lower() in cls._META_ACTIONS:
+            return ("'%s' non è un tool. Per procedere ora usa un tool "
+                    "concreto: read_file(path) per vedere il file, poi "
+                    "patch_code(path, old, new) o write_file(path, content)."
+                    % name.strip())
+        return ""
+
     READ_ONLY_TOOLS = frozenset({
         "read_file", "read_file_slice", "read_document", "list_files",
         "list_refs", "list_tools", "list_subagents", "get_subagent_report",
@@ -1284,6 +1301,12 @@ class Worker:
             # --- CIRCUIT BREAKER CHECK ---
             canonical_tool = str(self.TOOL_CODE_MAP.get(str(tool_name),
                                                         tool_name))
+            meta_hint = self._meta_action_hint(canonical_tool)
+            if meta_hint:
+                self.memory.add_event({
+                    "type": "meta_action_hint", "content": meta_hint})
+                prompt = f"ERROR: {meta_hint}\n\nNext step (JSON only):"
+                continue
             # A5: allow-list del plugin. Un tool fuori elenco non viene
             # eseguito: il modello riceve i nomi consentiti e cambia passo.
             if (self._plugin_allowlist is not None
@@ -2406,17 +2429,11 @@ class Worker:
         except Exception:
             pass
         # ... (rest of _call_tool) ...
-        # Dopo un pivot i modelli piccoli inventano "meta-tool" che non
-        # esistono. Non basta elencare tutti i tool: diamo UNA via concreta.
-        _META_ACTIONS = {
-            "change_approach", "change_tool", "different_approach",
-            "try_again", "retry", "next_step",
-        }
-        if isinstance(name, str) and name.strip().lower() in _META_ACTIONS:
-            return ("ERROR: '%s' non è un tool. Per procedere ora usa un "
-                    "tool concreto: read_file(path) per vedere il file, poi "
-                    "patch_code(path, old, new) o write_file(path, content)."
-                    % name.strip())
+        # Guardia anche qui: il loop la intercetta prima, ma i test e i
+        # chiamanti diretti devono ottenere lo stesso hint concreto.
+        meta_hint = self._meta_action_hint(name)
+        if meta_hint:
+            return f"ERROR: {meta_hint}"
         if not isinstance(name, str) or name not in self.tools.allowed_tools():
             log_security_event(
                 "unknown_tool",

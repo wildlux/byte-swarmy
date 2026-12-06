@@ -16,6 +16,21 @@ def test_prepare_eval_fixtures_creates_greet(tmp_path):
     assert "def greet(name):" in text
 
 
+def test_prepare_eval_fixtures_ripristina_main_senza_placeholder(tmp_path):
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "main.py").write_text(
+        'class MainWindow:\n    title = "{{ TITLE }}"\n' * 20,
+        encoding="utf-8")
+
+    prepare_eval_fixtures(project_root=project)
+
+    text = (project / "main.py").read_text(encoding="utf-8")
+    assert "{{" not in text
+    assert len(text) < 100
+    assert "def main" in text
+
+
 def test_prepare_eval_fixtures_ripristina_math_contaminato(tmp_path):
     project = tmp_path / "project"
     utils = project / "utils"

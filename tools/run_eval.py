@@ -58,7 +58,14 @@ def prepare_eval_fixtures(project_root: Path | None = None) -> dict:
     math_py = utils / "math.py"
     math_py.write_text("# math utils\n", encoding="utf-8")
 
-    return {"project_root": str(root), "files": ["utils/greet.py", "utils/__init__.py"]}
+    # main.py è il target naturale di GUI/API. Un template con {{ ... }}
+    # da 770 byte fa scattare la guardia anti-shrink e intrappola il worker
+    # in un loop di write_file rifiutate. Baseline piccola e valida.
+    main_py = root / "main.py"
+    main_py.write_text("def main():\n    pass\n", encoding="utf-8")
+
+    return {"project_root": str(root),
+            "files": ["utils/greet.py", "utils/__init__.py", "main.py"]}
 
 DEFAULT_RESULTS = ROOT / "data" / "state" / "eval_live_results.json"
 PROJECT_ROOT = ROOT / "project"

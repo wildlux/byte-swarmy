@@ -84,6 +84,12 @@ def test_breaker_stop_dopo_write_restituisce_completed(tmp_path):
                for e in list(memory.short_term))
 
 
+def test_meta_tool_hint_disponibile_anche_per_i_plugin(tmp_path):
+    # Il percorso del loop intercetta il meta-tool PRIMA della allow-list.
+    assert "read_file" in Worker._meta_action_hint("change_approach")
+    assert Worker._meta_action_hint("write_file") == ""
+
+
 def test_meta_tool_inventato_riceve_hint_concreto(tmp_path):
     worker, _memory = _make_worker(tmp_path, [])
 

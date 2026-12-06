@@ -45,8 +45,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Su un file esistente questo lo distrugge: meglio rifiutare e chiedere
 # il contenuto vero. Solo token corti, mai codice reale multi-riga.
 _PLACEHOLDER_CONTENT = frozenset({
-    "delete", "write", "patch", "none",
-    "docstring_added", "new_content", "code...",
+    "delete", "write", "patch", "none", "docstring",
+    "docstring_added", "new_content", "code...", "a docstring",
 })
 _PLACEHOLDER_RE = re.compile(
     r"^(?:[A-Za-z_][\w.-]*\.py|[A-Za-z_]\w*_added|new_content|code\.\.\.)$",

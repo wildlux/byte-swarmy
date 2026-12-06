@@ -153,7 +153,7 @@ class TestPlaceholderContent(unittest.TestCase):
     def test_placeholder_su_file_esistente_bloccato(self):
         target = self.project / "greet.py"
         original = "def greet(name):\n    return f'Hello, {name}!'\n"
-        for bad in ("delete", "docstring_added", "new_content",
+        for bad in ("delete", "docstring", "docstring_added", "new_content",
                     "code...", "patch_greet.py"):
             target.write_text(original, encoding="utf-8")
             res = self.tools.write_file("greet.py", bad)
