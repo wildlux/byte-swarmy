@@ -151,6 +151,34 @@ def test_add_docstring_success_counts_as_written_for_fallback(tmp_path):
     assert "def greet" in (project / "utils" / "greet.py").read_text()
 
 
+def test_gui_plugin_blocca_write_incompleto(tmp_path):
+    """Plugin py-gui: write_file di main.py senza class/QApplication viene rifiutato."""
+    project = tmp_path / "project"
+    state = tmp_path / "state"
+    project.mkdir(); state.mkdir()
+    cfg = {
+        "paths": {"project_root": str(project), "state_dir": str(state)},
+        "routing": {"max_file_size_readable": 50_000, "timeout_bash": 5},
+        "security": {"enabled": True, "max_output_chars": 5_000,
+                     "max_file_size_write": 200_000,
+                     "max_file_size_bytes": 2_000_000,
+                     "max_memory_mb": 256},
+    }
+    tools = ToolSet(cfg, logger)
+    memory = AgentMemory("gui-guard", state, None, logger)
+    w = Worker("gui-guard", "worker_coder", tools, memory,
+               _ScriptedModel([]), logger, enable_test_generation=False)
+    w._active_plugin = {"id": "py-gui"}
+    w._plugin_allowlist = set(tools.allowed_tools())
+    bad = w._call_tool("write_file", ["main.py", "def on_click(self):\n    print('x')\n"])
+    assert bad.startswith("ERROR:")
+    assert "GUI PyQt incompleta" in bad
+    assert not (project / "main.py").exists()
+    good = "from PyQt6.QtWidgets import QApplication, QMainWindow\nclass W(QMainWindow):\n    pass\napp=QApplication([])\n"
+    ok = w._call_tool("write_file", ["main.py", good])
+    assert ok.startswith("OK:")
+
+
 def test_meta_tool_hint_disponibile_anche_per_i_plugin(tmp_path):
     # Il percorso del loop intercetta il meta-tool PRIMA della allow-list.
     assert "read_file" in Worker._meta_action_hint("change_approach")

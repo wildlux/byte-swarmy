@@ -2521,6 +2521,18 @@ class Worker:
                     args[1] if len(args) > 1 else "",
                     args[2] if len(args) > 2 else False)
             elif name == "write_file":
+                # Guardia GUI: evita stub/placeholder per task PyQt.
+                try:
+                    _plugin = str(((self._active_plugin or {}).get("id")) or "")
+                except Exception:
+                    _plugin = ""
+                if _plugin == "py-gui" and len(args) > 1:
+                    _p = str(args[0]).replace("\\", "/").split("/")[-1].lower()
+                    _c = str(args[1] or "")
+                    if _p.endswith(".py") and ("class " not in _c or "QApplication" not in _c):
+                        return ("ERROR: GUI PyQt incompleta: il file deve contenere "
+                                "almeno una class e QApplication (usa il template/skill). "
+                                "Scrivi il file completo con write_file(path, content).")
                 return self.tools.write_file(args[0], args[1])
             elif name == "patch_code":
                 return self.tools.patch_code(args[0], args[1], args[2])
