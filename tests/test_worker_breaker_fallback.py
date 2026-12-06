@@ -111,6 +111,57 @@ def test_meta_tool_hint_disponibile_anche_per_i_plugin(tmp_path):
     assert Worker._meta_action_hint("write_file") == ""
 
 
+def test_blocked_retry_hint_docstring_punta_ad_add_docstring(tmp_path):
+    """Quando il breaker blocca patch_code su un task docstring, l'hint
+    deve indicare add_docstring con esempio JSON (generico, no nomi hardcoded)."""
+    patch = _reply("patch_code", "utils/greet.py", "def greet(name):", "doc")
+    replies = [patch, patch, patch,  # 3x -> blocca patch_code
+               patch]                 # 4a -> entra nel branch blocked_actions
+    # model che cattura i prompt
+    project = tmp_path / "project"
+    state = tmp_path / "state"
+    project.mkdir()
+    state.mkdir()
+    (project / "utils").mkdir()
+    (project / "utils" / "greet.py").write_text("def greet(name):\n    return f'Hi {name}'\n", encoding="utf-8")
+    cfg = {
+        "paths": {"project_root": str(project), "state_dir": str(state)},
+        "routing": {"max_file_size_readable": 50_000, "timeout_bash": 5},
+        "security": {"enabled": True, "max_output_chars": 5_000,
+                     "max_file_size_write": 200_000,
+                     "max_file_size_bytes": 2_000_000,
+                     "max_memory_mb": 256},
+    }
+    tools = ToolSet(cfg, logger)
+    memory = AgentMemory("breaker-doc", state, None, logger)
+
+    class _Cap:
+        def __init__(self, rs):
+            self.rs = list(rs)
+            self.prompts = []
+        def call_streaming(self, **kw):
+            self.prompts.append(str(kw.get("prompt", "")))
+            if self.rs:
+                return self.rs.pop(0)
+            return json.dumps({"thought":"fine","action":"none","args":[],"done":True,"result":"ok"})
+
+    model = _Cap(replies)
+    worker = Worker("breaker-doc", "worker_coder", tools, memory, model, logger,
+                    enable_test_generation=False)
+    worker.execute({
+        "id": "doc-task",
+        "title": "Patch: aggiungi docstring a funzione esistente",
+        "description": "Aggiungi una docstring alla funzione greet in utils/greet.py.",
+        "allow_unverified_done": True,
+    })
+    blocked_prompts = [p for p in model.prompts if "circuit breaker" in p.lower()]
+    assert blocked_prompts, f"nessun prompt di breaker: {model.prompts[-2:]}"
+    joined = "\n".join(blocked_prompts)
+    assert "add_docstring" in joined
+    assert '"action":"add_docstring"' in joined or '"action": "add_docstring"' in joined
+    assert "function_name" in joined
+
+
 def test_meta_tool_inventato_riceve_hint_concreto(tmp_path):
     worker, _memory = _make_worker(tmp_path, [])
 

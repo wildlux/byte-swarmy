@@ -1371,11 +1371,28 @@ class Worker:
                     _all = []
                 allowed_alt = [t for t in sorted(_all)
                                if t not in blocked_actions and t != canonical_tool][:8]
+                # Hint concreto/generico: se il task chiede una docstring,
+                # suggerisci add_docstring con esempio JSON (evita loop su
+                # patch_code e azioni inventate tipo "none").
+                task_text = (str((task or {}).get("title", "")) + " "
+                             + str((task or {}).get("description", ""))).lower()
+                if "docstring" in task_text and "add_docstring" in set(_all):
+                    hint = (
+                        'Usa add_docstring (NON patch_code). '
+                        'Esempio JSON: {"thought":"add docstring",'
+                        '"action":"add_docstring",'
+                        '"args":["path/file.py","function_name","Breve docstring."],'
+                        '"done":false}'
+                    )
+                else:
+                    hint = (
+                        f"Usa un tool diverso (esempi: {', '.join(allowed_alt)}) "
+                        "oppure cambia strategia."
+                    )
                 prompt = (
                     f"ERROR: {reason}\n"
                     f"Il tool '{canonical_tool}' è BLOCCATO. Non usarlo più.\n"
-                    f"Usa un tool diverso (esempi: {', '.join(allowed_alt)}) "
-                    "oppure cambia strategia.\n\n"
+                    f"{hint}\n\n"
                     "Next step (JSON only):"
                 )
                 continue
