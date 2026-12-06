@@ -385,10 +385,10 @@ def ladder_section(items, x0, x1, top, title, subtitle):
     return "\n".join(parts), y + 8
 
 
-def radar_section(axes, oggi, goal, cx, cy, R, top, title, subtitle):
-    """Grafico a ragnatela: capacità su N assi, oggi vs goal.
+def radar_section(axes, oggi, goal, cx, cy, R, top, title, subtitle, senior=None):
+    """Grafico a ragnatela: capacità su N assi, oggi vs goal vs senior.
 
-    axes: etichette; oggi/goal: valori per asse (0..4).
+    axes: etichette; oggi/goal/senior: valori per asse (0..4).
     """
     import math
     n = len(axes)
@@ -437,6 +437,8 @@ def radar_section(axes, oggi, goal, cx, cy, R, top, title, subtitle):
                 f'fill-opacity="0.25" stroke="{stroke}" stroke-width="{width}"'
                 f'{extra} stroke-opacity="{opacity}"/>')
 
+    if senior is not None:
+        parts.append(poly(senior, C_PURPLE, C_PURPLE, dash="2,3", width="1.5", opacity="0.9"))
     parts.append(poly(goal, C_GREEN, C_GREEN, dash="6,4"))
     parts.append(poly(oggi, C_BLUE, C_BLUE, width="2.5"))
     for k in range(n):
@@ -446,19 +448,27 @@ def radar_section(axes, oggi, goal, cx, cy, R, top, title, subtitle):
 
     # legenda
     ly = cy + R + 52
-    parts.append(f'<rect x="{cx - 120}" y="{ly}" width="12" height="12" '
+    parts.append(f'<rect x="{cx - 200}" y="{ly}" width="12" height="12" '
                  f'rx="2" fill="{C_BLUE}" fill-opacity="0.25" '
                  f'stroke="{C_BLUE}" stroke-width="2"/>')
-    parts.append(f'<text x="{cx - 102}" y="{ly + 10}" font-family="{FONT}" '
+    parts.append(f'<text x="{cx - 182}" y="{ly + 10}" font-family="{FONT}" '
                  f'font-size="11.5" fill="{C_GRAY}">'
                  f'oggi (Cycle {latest_cycle()})</text>')
-    parts.append(f'<rect x="{cx + 10}" y="{ly}" width="12" height="12" '
+    parts.append(f'<rect x="{cx - 40}" y="{ly}" width="12" height="12" '
                  f'rx="2" fill="{C_GREEN}" fill-opacity="0.25" '
                  f'stroke="{C_GREEN}" stroke-width="2" '
                  f'stroke-dasharray="6,4"/>')
-    parts.append(f'<text x="{cx + 28}" y="{ly + 10}" font-family="{FONT}" '
+    parts.append(f'<text x="{cx - 22}" y="{ly + 10}" font-family="{FONT}" '
                  f'font-size="11.5" fill="{C_GRAY}">'
                  f'goal middle senior</text>')
+    if senior is not None:
+        parts.append(f'<rect x="{cx + 118}" y="{ly}" width="12" height="12" '
+                     f'rx="2" fill="{C_PURPLE}" fill-opacity="0.20" '
+                     f'stroke="{C_PURPLE}" stroke-width="1.5" '
+                     f'stroke-dasharray="2,3"/>')
+        parts.append(f'<text x="{cx + 136}" y="{ly + 10}" font-family="{FONT}" '
+                     f'font-size="11.5" fill="{C_GRAY}">'
+                     f'target senior (conoscenze)</text>')
     return "\n".join(parts), ly + 30
 
 
@@ -525,8 +535,8 @@ def build_svg() -> str:
         [3, 3, 3, 4, 4, 4, 3, 2, 4],
         cx=W // 2, cy=y + 205, R=130, top=y,
         title="E. Radar capacità — dove siamo deboli (→ todo.md)",
-        subtitle="Scala 0–4 per asse; i gap verso il poligono verde "
-                 "sono la roadmap prioritaria in todo.md")
+        subtitle="Scala 0–4 per asse; verde = goal middle senior, viola = grandezza target senior (conoscenze).",
+        senior=[4, 4, 4, 4, 4, 4, 4, 4, 4])
     sections.append(s)
 
     y += 24
