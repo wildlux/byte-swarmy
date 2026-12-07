@@ -57,6 +57,18 @@ _PLACEHOLDER_RE = re.compile(
 # contenuto è quasi sempre il nome dell'azione, non codice.
 _SINGLE_IDENT_RE = re.compile(r"^[A-Za-z_]\w*$")
 
+# Frasi segnaposto copiate dai template/prompt: possono stare in un file
+# .py lungo (quindi sfuggire al check "token corto") e far passare per
+# buono uno stub GUI. Mai codice reale.
+_PLACEHOLDER_PHRASES = (
+    "template completo",
+    "contenuto completo del template",
+    "contenuto del template",
+    "sostituisci solo",
+    "placeholder sostituiti",
+    "your code here",
+)
+
 
 def _looks_like_placeholder_content(content: str,
                                      existing: str = "") -> bool:
@@ -647,6 +659,22 @@ class ToolSet:
                     "placeholder, non codice. Leggi il file con read_file e "
                     "scrivi il contenuto completo, oppure usa patch_code / "
                     "add_docstring per una modifica mirata.")
+
+        # Frasi segnaposto copiate da template/prompt dentro file .py lunghi.
+        # Non sono codice: se passano, il marker GUI risulta presente senza
+        # che l'app funzioni (successo falso nell'eval).
+        if str(path).endswith(".py"):
+            _low = str(content).lower()
+            _phrase = next((p for p in _PLACEHOLDER_PHRASES
+                            if p in _low), "")
+            if _phrase:
+                self._audit("blocked_placeholder_phrase",
+                            f'path="{self._q(path)}" phrase="{self._q(_phrase)}"',
+                            "CRITICAL")
+                return ("ERROR: write_file bloccato: il contenuto contiene "
+                        f"la frase placeholder '{_phrase}', non codice vero. "
+                        "Scrivi il file .py completo (niente template da "
+                        "sostituire) oppure usa patch_code / add_docstring.")
 
         # DETERMINISTIC SECURITY CHECK (AST)
         # Prima di scrivere, analizziamo se il contenuto è codice Python

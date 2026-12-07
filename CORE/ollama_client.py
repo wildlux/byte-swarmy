@@ -102,6 +102,11 @@ class ModelClient:
             "options": options,
             "stream": False,
         }
+        # Modelli reasoning (es. deepseek-r1): think=false evita la CoT
+        # lunga e riduce tempo/calore. Solo se configurato esplicitamente.
+        _think = model_cfg.get("think")
+        if _think is not None:
+            payload["think"] = bool(_think)
         # 🆕 A: rispetta [hardware].keep_alive_sec se impostato esplicito
         # (retention del modello in RAM/VRAM tra task stesso-modello).
         ka = self._explicit_keep_alive()
@@ -236,6 +241,10 @@ class ModelClient:
             "options": options,
             "stream": True,  # STREAMING ATTIVO
         }
+        # Vedi call(): think=false per i reasoning model, se configurato.
+        _think = model_cfg.get("think")
+        if _think is not None:
+            payload["think"] = bool(_think)
         # 🆕 A: rispetta [hardware].keep_alive_sec se impostato esplicito
         ka = self._explicit_keep_alive()
         if ka is not None:

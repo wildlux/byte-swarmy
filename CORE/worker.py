@@ -346,6 +346,31 @@ class Worker:
         "show", "verify",
     })
 
+    def _pivot_hint(self, task, canonical_tool: str,
+                    allowed_tools=None) -> str:
+        """Hint concreto per cambiare tool dopo un pivot/breaker.
+
+        Per i task docstring punta ad `add_docstring` con un esempio JSON:
+        i modelli piccoli altrimenti continuano a provare patch_code con
+        `old_text` inventati (fallimenti diversi, stesso tool).
+        """
+        task_text = (str((task or {}).get("title", "")) + " "
+                     + str((task or {}).get("description", ""))).lower()
+        try:
+            names = (list(allowed_tools) if allowed_tools is not None
+                     else list(self.tools.allowed_tools()))
+        except Exception:
+            names = []
+        if "docstring" in task_text and "add_docstring" in set(names):
+            return ('Usa add_docstring (NON patch_code). '
+                    'Esempio JSON: {"thought":"add docstring",'
+                    '"action":"add_docstring",'
+                    '"args":["path/file.py","function_name","Breve docstring."],'
+                    '"done":false}')
+        alts = [t for t in sorted(names) if t != canonical_tool][:8]
+        return (f"Usa un tool diverso (esempi: {', '.join(alts)}) "
+                "oppure cambia strategia.")
+
     MAX_STEPS = 10  # aumentato per dare più chance al modello di scrivere codice (era 6)
 
     def _reset_task_memory(self) -> None:
@@ -590,6 +615,19 @@ class Worker:
             return "granite"
         return "other"
 
+    def _no_think(self) -> bool:
+        """True se il modello è configurato con think=false.
+
+        I reasoning model (es. deepseek-r1) senza CoT devono usare le
+        regole compatte: "Think step by step" li spinge a sprecare token
+        e a superare il first_token_timeout.
+        """
+        try:
+            cfg = self.models.models_cfg.get(self.model_key, {})
+            return cfg.get("think") is False or bool(cfg.get("no_think"))
+        except Exception:
+            return False
+
     def _tool_lines(self, selected: set) -> str:
         """Righe tool comuni a prompt pieno e compatto (una sola fonte)."""
         tool_lines = {
@@ -668,7 +706,8 @@ class Worker:
         selected = self._classify_task_tools(task)
         plugin = self._match_plugin(task)
         plugin_key = f"plugin:{plugin['id']}" if plugin else "plugin:"
-        cache_key = frozenset(selected) | {self._model_family(), plugin_key}
+        cache_key = frozenset(selected) | {self._model_family(), plugin_key,
+                                           f"nothink:{self._no_think()}"}
         cached = self._system_prompt_cache.get(cache_key)
         if cached is not None:
             return cached
@@ -692,7 +731,7 @@ class Worker:
                 "10. When done: "
                 '{"thought":"...","action":"none","args":[],"done":true,"result":"what you did"}.\n'
             )
-        elif family == "deepseek":
+        elif family == "deepseek" and not self._no_think():
             rules = (
                 "RULES (chain-of-thought for DeepSeek):\n"
                 "Think step by step before acting. Then output ONE JSON object.\n"
@@ -899,6 +938,9 @@ class Worker:
         max_forced_pivots = 2
         adaptive_boosts = 0
         blocked_retries = 0
+        # Fallimenti consecutivi per tool (anche con argomenti diversi):
+        # patch_code che sbaglia old_text 3 volte è un loop, non 3 azioni.
+        tool_fail_streak: dict[str, int] = {}
 
         def _breaker_outcome(reason: str) -> str:
             """Stop del breaker: se un file è stato scritto, non è un ERROR.
@@ -1374,26 +1416,10 @@ class Worker:
                     _all = list(self.tools.allowed_tools()) if hasattr(self.tools, "allowed_tools") else []
                 except Exception:
                     _all = []
-                allowed_alt = [t for t in sorted(_all)
-                               if t not in blocked_actions and t != canonical_tool][:8]
                 # Hint concreto/generico: se il task chiede una docstring,
-                # suggerisci add_docstring con esempio JSON (evita loop su
+                # suggerisce add_docstring con esempio JSON (evita loop su
                 # patch_code e azioni inventate tipo "none").
-                task_text = (str((task or {}).get("title", "")) + " "
-                             + str((task or {}).get("description", ""))).lower()
-                if "docstring" in task_text and "add_docstring" in set(_all):
-                    hint = (
-                        'Usa add_docstring (NON patch_code). '
-                        'Esempio JSON: {"thought":"add docstring",'
-                        '"action":"add_docstring",'
-                        '"args":["path/file.py","function_name","Breve docstring."],'
-                        '"done":false}'
-                    )
-                else:
-                    hint = (
-                        f"Usa un tool diverso (esempi: {', '.join(allowed_alt)}) "
-                        "oppure cambia strategia."
-                    )
+                hint = self._pivot_hint(task, canonical_tool, _all)
                 prompt = (
                     f"ERROR: {reason}\n"
                     f"Il tool '{canonical_tool}' è BLOCCATO. Non usarlo più.\n"
@@ -1533,6 +1559,70 @@ class Worker:
             })
             self.log.info(f"[{self.agent_id}] tool {tool_name}({args[:1] if args else ''}) -> {tool_result[:120]}")
 
+            # Breaker #2 — stesso tool, argomenti DIVERSI.
+            # Se patch_code sbaglia old_text 3 volte di fila non sono "3
+            # azioni diverse": è lo stesso approccio rotto. Scatta il pivot
+            # e, per i tool che mutano, il blocco permanente.
+            pivot_triggered = False
+            if tool_result.startswith("ERROR:"):
+                streak = tool_fail_streak.get(canonical_tool, 0) + 1
+                tool_fail_streak[canonical_tool] = streak
+                if streak >= 3:
+                    pivot_triggered = True
+                    is_read_only = canonical_tool in self.READ_ONLY_TOOLS
+                    if not is_read_only:
+                        blocked_actions.add(canonical_tool)
+                    forced_pivots += 1
+                    reason = (f"{canonical_tool} fallito {streak} volte di "
+                              "fila con argomenti diversi")
+                    try:
+                        from CORE.failure_log import record_failure
+                        record_failure(
+                            kind="repeated_tool_failure", reason=reason,
+                            task_id=getattr(self, "task_id", None),
+                            task_title=(self.task or {}).get("title"),
+                            agent_id=getattr(self, "agent_id", None),
+                            attempts=streak,
+                            context={"tool": canonical_tool, "args": args,
+                                     "read_only": is_read_only})
+                    except Exception:
+                        pass
+                    try:
+                        if getattr(self, "task_plan", None) is not None:
+                            self.task_plan.replan(
+                                f"tool {canonical_tool} fallito {streak}x: "
+                                "cambia tool/approccio")
+                    except Exception:
+                        pass
+                    self.memory.add_event({
+                        "type": "repeated_tool_failure",
+                        "content": reason,
+                    })
+                    self.log.warning(
+                        f"[{self.agent_id}] REPEATED TOOL FAILURE: {reason}")
+                    # Reset: il blocco (se mutante) impedisce altri call; se
+                    # read-only resta disponibile ma non deve ri-scattare a
+                    # ogni errore successivo.
+                    tool_fail_streak[canonical_tool] = 0
+                    if forced_pivots > max_forced_pivots:
+                        stop_reason = (f"circuit breaker: {forced_pivots} "
+                                       "pivot forzati senza progresso")
+                        try:
+                            from CORE.failure_log import record_failure
+                            record_failure(
+                                kind="circuit_breaker_stop",
+                                reason=stop_reason,
+                                task_id=getattr(self, "task_id", None),
+                                task_title=(self.task or {}).get("title"),
+                                agent_id=getattr(self, "agent_id", None),
+                                attempts=forced_pivots,
+                                context={"tool": canonical_tool})
+                        except Exception:
+                            pass
+                        return _breaker_outcome(stop_reason)
+            else:
+                tool_fail_streak.pop(canonical_tool, None)
+
             # Aggiungi al prompt per il prossimo step
             if tool_result.startswith("ERROR:"):
                 # C2/C3: osservazione compressa + tassonomia del guasto.
@@ -1552,6 +1642,12 @@ class Worker:
                                  "\nUse ONLY these tool names.\n")
                     except Exception:
                         extra = ""
+                pivot_note = ""
+                if pivot_triggered:
+                    pivot_note = (
+                        f"TOOL BLOCCATO: '{canonical_tool}' ha fallito 3 "
+                        "volte di fila anche con argomenti diversi. "
+                        f"{self._pivot_hint(task, canonical_tool)}\n")
                 obs = tool_contract_module.compact_observation(
                     tool_name, tool_result)
                 prompt = (
@@ -1560,6 +1656,7 @@ class Worker:
                     "The previous tool call failed. Analyze the error and try a different approach. "
                     "Do not repeat the same failing command.\n"
                     f"HINT ({err_kind}): {hint}\n"
+                    f"{pivot_note}"
                     f"{extra}\n"
                     "Next step (JSON only):"
                 )
@@ -2212,10 +2309,11 @@ class Worker:
                         skill_block += (
                             "GUI CALL FORMAT (obbligatorio):\n"
                             '{"thought":"create gui","action":"write_file",'
-                            '"args":["main.py","(contenuto COMPLETO del template SKILL sopra, con placeholder sostituiti)"],'
-                            '"done":false}\n'
+                            '"args":["main.py","<CODICE>"],"done":false}\n'
+                            'Sostituisci "<CODICE>" con TUTTO il template SKILL '
+                            "qui sopra (stringa JSON con \\n). "
                             "Usa path relativo 'main.py' (mai path finti/assoluti). "
-                            "Non scrivere placeholder/testo breve: copia il template intero e sostituisci solo {{...}}. "
+                            "Non scrivere placeholder/testo breve. "
                             "Dopo lint_code OK -> done=true.\n\n"
                         )
             # One-shot generici (compatti) per aumentare aderenza formato/tool.
@@ -2234,7 +2332,9 @@ class Worker:
                 oneshot_block = (
                     "## ONE-SHOT (formato corretto)\n"
                     '{"thought":"scrivo gui","action":"write_file",'
-                    '"args":["main.py","import sys\\nfrom PyQt6.QtCore import pyqtSignal, pyqtSlot\\nfrom PyQt6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QLabel, QPushButton, QLineEdit\\n# ...template completo..."],"done":false}\n'
+                    '"args":["main.py","<CODICE>"],"done":false}\n'
+                    'Sostituisci "<CODICE>" con TUTTO il codice del template '
+                    "(non copiare il segnaposto).\n"
                     "Dopo lint OK: "
                     '{"thought":"fatto","action":"none","args":[],"done":true,"result":"gui creata"}\n\n'
                 )

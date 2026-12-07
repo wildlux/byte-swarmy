@@ -236,6 +236,99 @@ def test_blocked_retry_hint_docstring_punta_ad_add_docstring(tmp_path):
     assert "function_name" in joined
 
 
+def test_breaker_scatta_con_stesso_tool_e_args_diversi(tmp_path):
+    """patch_code fallisce 3 volte con old_text DIVERSI: non è la stessa
+    azione, ma è sempre lo stesso tool che non funziona. Il breaker deve
+    scattare lo stesso e indirizzare verso add_docstring."""
+    project = tmp_path / "project"
+    state = tmp_path / "state"
+    (project / "utils").mkdir(parents=True)
+    (project / "utils" / "greet.py").write_text(
+        "def greet(name):\n    return f'Hi {name}'\n", encoding="utf-8")
+    state.mkdir()
+    cfg = {
+        "paths": {"project_root": str(project), "state_dir": str(state)},
+        "routing": {"max_file_size_readable": 50_000, "timeout_bash": 5},
+        "security": {"enabled": True, "max_output_chars": 5_000,
+                     "max_file_size_write": 200_000,
+                     "max_file_size_bytes": 2_000_000,
+                     "max_memory_mb": 256},
+    }
+    tools = ToolSet(cfg, logger)
+    memory = AgentMemory("breaker-args", state, None, logger)
+    replies = [
+        _reply("patch_code", "utils/greet.py", "old_a", "x"),
+        _reply("patch_code", "utils/greet.py", "old_b", "x"),
+        _reply("patch_code", "utils/greet.py", "old_c", "x"),
+        _reply("patch_code", "utils/greet.py", "old_d", "x"),  # bloccato
+        _reply("add_docstring", "utils/greet.py", "greet",
+               "Saluta la persona per nome."),
+        json.dumps({"thought": "fatto", "action": "none", "args": [],
+                    "done": True, "result": "docstring aggiunta"}),
+    ]
+
+    class _Cap:
+        def __init__(self, rs):
+            self.rs = list(rs)
+            self.prompts = []
+
+        def call_streaming(self, **kw):
+            self.prompts.append(str(kw.get("prompt", "")))
+            if self.rs:
+                return self.rs.pop(0)
+            return json.dumps({"thought": "fine", "action": "none",
+                               "args": [], "done": True, "result": "ok"})
+
+    model = _Cap(replies)
+    worker = Worker("breaker-args", "worker_coder", tools, memory, model,
+                    logger, enable_test_generation=False)
+    result = worker.execute({
+        "id": "breaker-args",
+        "title": "Patch: aggiungi docstring a funzione esistente",
+        "description": "Aggiungi una docstring alla funzione greet in "
+                       "utils/greet.py.",
+        "allow_unverified_done": True,
+    })
+
+    assert not result.startswith("ERROR"), result
+    text = (project / "utils" / "greet.py").read_text()
+    assert '"""' in text or "'''" in text, text
+    joined = "\n".join(model.prompts)
+    assert "3 tentativi" in joined or "3 volte" in joined, joined[-1500:]
+    blocked = [p for p in model.prompts if "circuit breaker" in p.lower()]
+    assert blocked, "il 4° patch_code doveva essere bloccato dal breaker"
+    assert "add_docstring" in "\n".join(blocked)
+
+
+def test_write_file_rifiuta_placeholder_lungo_copiato(tmp_path):
+    """Un file .py lungo ma con la frase segnaposto della SKILL non è
+    codice vero: va rifiutato, altrimenti il marker GUI passa per caso."""
+    project = tmp_path / "project"
+    state = tmp_path / "state"
+    project.mkdir()
+    state.mkdir()
+    cfg = {
+        "paths": {"project_root": str(project), "state_dir": str(state)},
+        "routing": {"max_file_size_readable": 50_000, "timeout_bash": 5},
+        "security": {"enabled": True, "max_output_chars": 5_000,
+                     "max_file_size_write": 200_000,
+                     "max_file_size_bytes": 2_000_000,
+                     "max_memory_mb": 256},
+    }
+    tools = ToolSet(cfg, logger)
+    bad = (
+        "from PyQt6.QtWidgets import QApplication, QMainWindow\n"
+        "class W(QMainWindow):\n"
+        "    pass\n"
+        "# ...template completo...\n"
+        "app = QApplication([])\n"
+    )
+    res = tools.write_file("main.py", bad)
+    assert res.startswith("ERROR:"), res
+    assert "placeholder" in res.lower(), res
+    assert not (project / "main.py").exists()
+
+
 def test_meta_tool_inventato_riceve_hint_concreto(tmp_path):
     worker, _memory = _make_worker(tmp_path, [])
 

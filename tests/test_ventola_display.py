@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from VENTOLA.ventola import (  # noqa: E402
-    FanControl, cpu_core_temp, hottest_zone,
+    FanControl, cpu_core_temp, gpu_temp, hottest_zone,
 )
 
 
@@ -42,6 +42,12 @@ class TestVentolaDisplay(unittest.TestCase):
         self.assertIsInstance(t, float)
         self.assertIsInstance(name, str)
         self.assertGreater(len(name), 0)
+
+    def test_gpu_temp_e_float_non_negativo(self):
+        """gpu_temp() legge nvidia-smi (0.0 = non disponibile)."""
+        t = gpu_temp()
+        self.assertIsInstance(t, float)
+        self.assertGreaterEqual(t, 0.0)
 
     def test_tick_mostra_cpu_primario(self):
         """Il label primario deve contenere 'CPU' (non solo il numero)."""

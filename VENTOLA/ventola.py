@@ -54,6 +54,23 @@ def hottest_zone() -> tuple[float, str]:
     return best
 
 
+def gpu_temp() -> float:
+    """Temp GPU NVIDIA (°C) via nvidia-smi; 0.0 se non disponibile.
+
+    NBFC legge la ventola GPU dai sensori coretemp (nvidia-ml assente su
+    questa macchina): questa lettura è solo informativa, non pilota nbfc.
+    """
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=temperature.gpu",
+             "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=2, check=False).stdout
+        vals = [float(x.strip()) for x in out.splitlines() if x.strip()]
+        return max(vals) if vals else 0.0
+    except Exception:
+        return 0.0
+
+
 def nbfc_fans() -> list[dict]:
     """Legge stato ventole da `nbfc status -a` (best-effort)."""
     try:
@@ -105,6 +122,10 @@ class FanControl(QWidget):
         lay.addWidget(self.zone)
         self.state = self.zone  # compat test/nomi precedenti
 
+        self.gpu = QLabel("GPU: …")
+        self.gpu.setStyleSheet("color: gray;")
+        lay.addWidget(self.gpu)
+
         self.fans_label = QLabel("Ventole: …")
         self.fans_label.setWordWrap(True)
         lay.addWidget(self.fans_label)
@@ -152,16 +173,30 @@ class FanControl(QWidget):
             warn = " — satura (sensore DPTF noto difettoso)"
         self.zone.setText(f"zona più calda: {hot_name} {hot:.1f}°C{warn}")
 
+        gpu = gpu_temp()
+        self.gpu.setText(
+            f"GPU {gpu:.1f}°C (nvidia-smi)" if gpu > 0 else "GPU: n/d")
+
         fans = nbfc_fans()
         if fans:
             lines = []
+            has_gpu_fan = False
             for f in fans:
                 name = f.get("name", "?")
                 tgt = f.get("Target Fan Speed", "?")
                 cur = f.get("Current Fan Speed", "?")
                 auto = f.get("Auto Control Enabled", "?")
-                lines.append(f"{name}: target {tgt}% | lettura {cur}% | auto {auto}")
-            self.fans_label.setText("Ventole:\n" + "\n".join(lines))
+                t = f.get("Temperature")
+                tpart = f" | temp nbfc {t}°C" if t else ""
+                lines.append(f"{name}: target {tgt}% | lettura {cur}% | auto {auto}{tpart}")
+                if "gpu" in str(name).lower():
+                    has_gpu_fan = True
+            note = ""
+            if has_gpu_fan:
+                note = ("\nNota: la fan GPU è pilotata dai sensori CPU "
+                        "(nvidia-ml non disponibile); la temp GPU sopra è "
+                        "solo informativa.")
+            self.fans_label.setText("Ventole:\n" + "\n".join(lines) + note)
         else:
             self.fans_label.setText("Ventole: stato nbfc non disponibile")
 

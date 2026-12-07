@@ -84,6 +84,33 @@ seed = 42
 timeout = 600
 no_tools = false
 
+[models.worker_r1]
+name = "deepseek-r1:7b"
+temperature = 0.1
+top_p = 0.8
+top_k = 20
+repeat_penalty = 1.1
+repeat_last_n = 256
+num_ctx = 4096
+num_predict = 384
+seed = 42
+timeout = 900
+think = false
+no_tools = false
+
+[models.worker_deepseek_coder]
+name = "deepseek-coder:6.7b"
+temperature = 0.1
+top_p = 0.8
+top_k = 20
+repeat_penalty = 1.1
+repeat_last_n = 256
+num_ctx = 4096
+num_predict = 768
+seed = 42
+timeout = 900
+no_tools = false
+
 [models.embedding]
 name = "moondream:latest"
 

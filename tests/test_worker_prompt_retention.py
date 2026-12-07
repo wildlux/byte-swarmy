@@ -25,6 +25,10 @@ class _FakeModels:
     models_cfg = {}
 
 
+class _ThinkModels:
+    models_cfg = {"worker_r1": {"name": "deepseek-r1:7b", "think": False}}
+
+
 class _FakeTools:
     def __init__(self, root: Path):
         self.project_root = root
@@ -153,6 +157,26 @@ def test_ref_esplicito_pyqt_include_pyqtsignal(worker):
 
     assert "pyqtSignal" in block
     assert "QMainWindow" in block
+
+
+def test_deepseek_senza_think_usa_regole_compatte(worker):
+    worker.model_key = "worker_r1"
+    worker.models = _ThinkModels()
+    Worker._system_prompt_cache = {}
+
+    system = worker._build_system(TASK)
+
+    assert "Think step by step" not in system
+    assert "RULES (compact)" in system
+
+
+def test_gui_call_format_non_contiene_template_copiabile(worker):
+    task = {"title": "Finestra con segnali e slot",
+            "description": "Crea una finestra PyQt6 con segnali custom e slot collegati."}
+    prompt = worker._build_initial_prompt(task)
+
+    assert "template completo" not in prompt.lower()
+    assert "...template" not in prompt.lower()
 
 
 def test_task_docstring_espone_tool_deterministici(worker):
