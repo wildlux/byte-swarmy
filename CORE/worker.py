@@ -346,6 +346,11 @@ class Worker:
         "show", "verify",
     })
 
+    # Tool di output: un fallimento ripetuto (contenuto sbagliato) non deve
+    # bloccarli, altrimenti non c'è modo di correggere il file. Restano
+    # disponibili con un hint forte a cambiare contenuto/approccio.
+    _NO_HARD_BLOCK_ON_FAILURE = frozenset({"write_file", "add_docstring"})
+
     def _pivot_hint(self, task, canonical_tool: str,
                     allowed_tools=None) -> str:
         """Hint concreto per cambiare tool dopo un pivot/breaker.
@@ -1570,7 +1575,13 @@ class Worker:
                 if streak >= 3:
                     pivot_triggered = True
                     is_read_only = canonical_tool in self.READ_ONLY_TOOLS
-                    if not is_read_only:
+                    # write_file/add_docstring sono i tool di output: bloccarli
+                    # impedirebbe di correggere il contenuto sbagliato. Restano
+                    # disponibili, ma il prompt impone un cambio di approccio.
+                    hard_block = (not is_read_only
+                                  and canonical_tool not in
+                                  self._NO_HARD_BLOCK_ON_FAILURE)
+                    if hard_block:
                         blocked_actions.add(canonical_tool)
                     forced_pivots += 1
                     reason = (f"{canonical_tool} fallito {streak} volte di "
@@ -1644,10 +1655,17 @@ class Worker:
                         extra = ""
                 pivot_note = ""
                 if pivot_triggered:
-                    pivot_note = (
-                        f"TOOL BLOCCATO: '{canonical_tool}' ha fallito 3 "
-                        "volte di fila anche con argomenti diversi. "
-                        f"{self._pivot_hint(task, canonical_tool)}\n")
+                    if canonical_tool in blocked_actions:
+                        pivot_note = (
+                            f"TOOL BLOCCATO: '{canonical_tool}' ha fallito 3 "
+                            "volte di fila anche con argomenti diversi. "
+                            f"{self._pivot_hint(task, canonical_tool)}\n")
+                    else:
+                        pivot_note = (
+                            f"TOOL FALLITO 3 VOLTE: '{canonical_tool}' resta "
+                            "disponibile, ma non ripetere lo stesso contenuto/"
+                            "approccio. Correggi il file in modo completo. "
+                            f"{self._pivot_hint(task, canonical_tool)}\n")
                 obs = tool_contract_module.compact_observation(
                     tool_name, tool_result)
                 prompt = (

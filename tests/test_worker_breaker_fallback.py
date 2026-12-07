@@ -300,6 +300,32 @@ def test_breaker_scatta_con_stesso_tool_e_args_diversi(tmp_path):
     assert "add_docstring" in "\n".join(blocked)
 
 
+def test_write_file_resta_disponibile_dopo_3_placeholder(tmp_path):
+    """Il breaker non deve bloccare write_file: è l'unico modo per correggere
+    uno stub sbagliato. Dopo 3 placeholder il 4° write valido deve passare."""
+    write_bad1 = _reply("write_file", "calcolo.py", "code...")
+    write_bad2 = _reply("write_file", "calcolo.py", "new_content")
+    write_bad3 = _reply("write_file", "calcolo.py", "docstring_added")
+    write_ok = _reply("write_file", "calcolo.py",
+                      "def add(a, b):\n    return a + b\n")
+    done = json.dumps({"thought": "fatto", "action": "none", "args": [],
+                       "done": True, "result": "fatto"})
+    worker, memory = _make_worker(
+        tmp_path, [write_bad1, write_bad2, write_bad3, write_ok, done])
+
+    result = worker.execute({
+        "id": "write-recovery",
+        "title": "Crea add",
+        "description": "Scrivi add in calcolo.py",
+        "allow_unverified_done": True,
+    })
+
+    assert not result.startswith("ERROR"), result
+    assert "def add" in (tmp_path / "project" / "calcolo.py").read_text()
+    assert not any(e.get("type") == "circuit_breaker_stop"
+                   for e in list(memory.short_term))
+
+
 def test_write_file_rifiuta_placeholder_lungo_copiato(tmp_path):
     """Un file .py lungo ma con la frase segnaposto della SKILL non è
     codice vero: va rifiutato, altrimenti il marker GUI passa per caso."""
