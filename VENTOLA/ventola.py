@@ -1,64 +1,47 @@
 #!/usr/bin/env python3
-"""🌀 Ventole — controllo semplice ventole notebook HP via nbfc + pkexec.
+"""Ventole — controllo ventole notebook via nbfc + pkexec.
 
 Uso:
-    .venv/bin/python tools/fan_control_qt.py
+    .venv/bin/python VENTOLA/ventola.py
 
 - La temperatura è letta dai sensori (nessun permesso richiesto).
-- I comandi root passano da `pkexec`: KDE apre il suo dialog password
-  (polkit). Nessun terminale, nessun sudo pre-configurato.
-- Bottoni: MAX 95% (sicuro) · AUTO (profilo nbfc) · OFF 0% · Stop servizio.
-- Stato best-effort: se il servizio non gira, mostra un messaggio,
-  mai crash.
+- I comandi root passano da `pkexec`: dialog password KDE.
+- Bottoni: MAX 95% (tutte le ventole) · AUTO · OFF 0% · Stop servizio.
+- Stato best-effort: mostra tutte le ventole riportate da nbfc.
 """
 
 import glob
+import subprocess
 import sys
 from pathlib import Path
 
 from PyQt6.QtCore import QProcess, QTimer
 from PyQt6.QtWidgets import (
-    QApplication, QGridLayout, QHBoxLayout, QLabel, QPushButton,
-    QVBoxLayout, QWidget,
+    QApplication, QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
 )
 
 
-def cpu_temp() -> float:
-    """Temp CPU VERA (°C): coretemp (per-core max). B0D4 satura a
-    100.0 e non è usabile come numero primario (vedi hottest_zone)."""
+def _hwmon_temp(name: str) -> list[float]:
     vals = []
     for d in glob.glob("/sys/class/hwmon/hwmon*"):
         try:
-            if Path(d, "name").read_text().strip() != "coretemp":
+            if Path(d, "name").read_text().strip() != name:
                 continue
             for p in glob.glob(f"{d}/temp*_input"):
                 vals.append(float(Path(p).read_text().strip()) / 1000.0)
         except (OSError, ValueError):
             continue
-    return max(vals) if vals else 0.0
+    return vals
 
 
 def cpu_core_temp() -> float:
-    """Temp CPU VERA (°C): max per-core di coretemp (dinamica).
-
-    Cycle 74: B0D4 SATURA a 100.0°C esatti sotto carico (misurato:
-    GPU 38°C, CPU max 63°C, B0D4 100.0) → il numero max-zone sembra
-    bloccato nella GUI. Il numero primario mostrato è questo.
-    """
-    vals = []
-    for d in glob.glob("/sys/class/hwmon/hwmon*"):
-        try:
-            if Path(d, "name").read_text().strip() != "coretemp":
-                continue
-            for p in glob.glob(f"{d}/temp*_input"):
-                vals.append(float(Path(p).read_text().strip()) / 1000.0)
-        except (OSError, ValueError):
-            continue
+    """Temp CPU vera (°C): max per-core coretemp (dinamica)."""
+    vals = _hwmon_temp("coretemp")
     return max(vals) if vals else 0.0
 
 
 def hottest_zone() -> tuple[float, str]:
-    """(temp, nome) della zona termica più calda (per la riga secondaria)."""
+    """(temp, nome) della zona termica più calda."""
     best = (0.0, "?")
     for z in glob.glob("/sys/class/thermal/thermal_zone*"):
         try:
@@ -71,38 +54,66 @@ def hottest_zone() -> tuple[float, str]:
     return best
 
 
-def max_temp() -> float:
-    """Compatibilità: alias di cpu_temp (fonte vera)."""
-    return cpu_temp()
+def nbfc_fans() -> list[dict]:
+    """Legge stato ventole da `nbfc status -a` (best-effort)."""
+    try:
+        out = subprocess.run(
+            ["nbfc", "status", "-a"], capture_output=True, text=True,
+            timeout=2, check=False).stdout
+    except Exception:
+        return []
+    fans = []
+    current = {}
+    for line in out.splitlines():
+        if ":" not in line:
+            continue
+        key, val = line.split(":", 1)
+        key = key.strip()
+        val = val.strip()
+        if key == "Fan Display Name":
+            if current:
+                fans.append(current)
+            current = {"name": val}
+        elif key in ("Target Fan Speed", "Current Fan Speed", "Auto Control Enabled",
+                     "Temperature"):
+            current[key] = val
+    if current and "name" in current:
+        fans.append(current)
+    return fans
 
 
 def root_cmd(sh: str) -> list:
-    """Comando con privilegi via pkexec (dialog password di KDE)."""
+    """Comando con privilegi via pkexec (dialog password KDE)."""
     return ["pkexec", "sh", "-c", sh]
 
 
 class FanControl(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("🌀 Ventole — nbfc")
+        self.setWindowTitle("Ventole — nbfc")
         self._proc: QProcess | None = None
 
         lay = QVBoxLayout(self)
         lay.setSpacing(10)
 
-        self.temp = QLabel("🌡️ …")
+        self.temp = QLabel("CPU: …")
         self.temp.setStyleSheet("font-size: 34px; font-weight: 600;")
         lay.addWidget(self.temp)
 
-        self.state = QLabel("…")
-        self.state.setStyleSheet("color: gray;")
-        lay.addWidget(self.state)
+        self.zone = QLabel("…")
+        self.zone.setStyleSheet("color: gray;")
+        lay.addWidget(self.zone)
+        self.state = self.zone  # compat test/nomi precedenti
+
+        self.fans_label = QLabel("Ventole: …")
+        self.fans_label.setWordWrap(True)
+        lay.addWidget(self.fans_label)
 
         grid = QGridLayout()
-        self.btn_max = QPushButton("🌀 MAX 95%")
-        self.btn_auto = QPushButton("🌙 AUTO")
-        self.btn_off = QPushButton("⛔ OFF 0%")
-        self.btn_stop = QPushButton("🛑 Stop servizio")
+        self.btn_max = QPushButton("MAX 95% (tutte)")
+        self.btn_auto = QPushButton("AUTO")
+        self.btn_off = QPushButton("OFF 0%")
+        self.btn_stop = QPushButton("Stop servizio")
         for b in (self.btn_max, self.btn_auto, self.btn_off, self.btn_stop):
             b.setMinimumHeight(44)
         grid.addWidget(self.btn_max, 0, 0)
@@ -120,32 +131,39 @@ class FanControl(QWidget):
         self.btn_off.clicked.connect(lambda: self._run("start & off", True))
         self.btn_stop.clicked.connect(lambda: self._run("stop", True))
 
-        self.t = QTimer(self)  # UN solo timer (disciplina byte-swarmy)
+        self.t = QTimer(self)  # UN solo timer
         self.t.timeout.connect(self._tick)
         self.t.start(2000)
         self._tick()
 
-    # ------------------------------------------------------------------
     def _tick(self) -> None:
         cpu = cpu_core_temp()
         hot, hot_name = hottest_zone()
-        # Primario: CPU vera (dinamica — B0D4 satura e sembrerebbe bloccato)
-        self.temp.setText(f"🌡️ CPU {cpu:.1f}°C")
+        self.temp.setText(f"CPU {cpu:.1f}°C")
         if cpu >= 80:
-            self.temp.setStyleSheet(
-                "font-size: 34px; font-weight: 600; color: #b91c1c;")
+            self.temp.setStyleSheet("font-size: 34px; font-weight: 600; color: #b91c1c;")
         elif cpu >= 60:
-            self.temp.setStyleSheet(
-                "font-size: 34px; font-weight: 600; color: #b45309;")
+            self.temp.setStyleSheet("font-size: 34px; font-weight: 600; color: #b45309;")
         else:
-            self.temp.setStyleSheet(
-                "font-size: 34px; font-weight: 600; color: #15803d;")
-        # Secondario: la zona più calda (trasparenza, niente nascosto)
+            self.temp.setStyleSheet("font-size: 34px; font-weight: 600; color: #15803d;")
+
         warn = ""
         if hot >= 95.0 and cpu < 80:
-            warn = " — ⚠️ satura (sensore DPTF noto difettoso)"
-        self.state.setText(
-            f"zona più calda: {hot_name} {hot:.1f}°C{warn}")
+            warn = " — satura (sensore DPTF noto difettoso)"
+        self.zone.setText(f"zona più calda: {hot_name} {hot:.1f}°C{warn}")
+
+        fans = nbfc_fans()
+        if fans:
+            lines = []
+            for f in fans:
+                name = f.get("name", "?")
+                tgt = f.get("Target Fan Speed", "?")
+                cur = f.get("Current Fan Speed", "?")
+                auto = f.get("Auto Control Enabled", "?")
+                lines.append(f"{name}: target {tgt}% | lettura {cur}% | auto {auto}")
+            self.fans_label.setText("Ventole:\n" + "\n".join(lines))
+        else:
+            self.fans_label.setText("Ventole: stato nbfc non disponibile")
 
     def _run(self, what: str, _root: bool) -> None:
         cmds = {
@@ -156,34 +174,32 @@ class FanControl(QWidget):
         }
         cmd = root_cmd(cmds[what])
         if self._proc is not None and self._proc.state() != QProcess.ProcessState.NotRunning:
-            self.msg.setText("⏳ Un comando è già in corso…")
+            self.msg.setText("Un comando è già in corso…")
             return
         p = QProcess(self)
-        p.finished.connect(
-            lambda code, _s, w=what: self._done(code, w))
+        p.finished.connect(lambda code, _s, w=what: self._done(code, w))
         self._proc = p
         for b in (self.btn_max, self.btn_auto, self.btn_off, self.btn_stop):
             b.setEnabled(False)
-        self.msg.setText("🔐 Autorizza nel dialog di KDE…")
+        self.msg.setText("Autorizza nel dialog di KDE…")
         p.start(cmd[0], cmd[1:])
 
     def _done(self, code: int, what: str) -> None:
         for b in (self.btn_max, self.btn_auto, self.btn_off, self.btn_stop):
             b.setEnabled(True)
         labels = {
-            "start & set": "Ventole al 95%",
+            "start & set": "Ventole al 95% (tutte)",
             "start & auto": "Controllo automatico",
             "start & off": "Ventole spente",
             "stop": "Servizio nbfc fermato",
         }
         if code == 0:
-            self.msg.setText(f"✅ {labels[what]}")
-            self.state.setText(labels[what])
+            self.msg.setText(f"OK: {labels[what]}")
+            self._tick()
         elif code in (126, 127):
-            self.msg.setText("❌ Autorizzazione annullata o pkexec assente.")
+            self.msg.setText("Autorizzazione annullata o pkexec assente.")
         else:
-            self.msg.setText(f"❌ Comando fallito (exit {code}). "
-                             "Servizio già attivo? Controlla `nbfc status`.")
+            self.msg.setText(f"Comando fallito (exit {code}). Controlla `nbfc status -a`.")
 
 
 if __name__ == "__main__":
