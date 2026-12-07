@@ -63,7 +63,6 @@ _SINGLE_IDENT_RE = re.compile(r"^[A-Za-z_]\w*$")
 _PLACEHOLDER_PHRASES = (
     "template completo",
     "contenuto completo del template",
-    "contenuto del template",
     "sostituisci solo",
     "placeholder sostituiti",
     "your code here",
