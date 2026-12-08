@@ -20,6 +20,11 @@ from PyQt6.QtWidgets import (
     QApplication, QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
 )
 
+# Il 15-cb0xx non ha un profilo nativo nei config NBFC-Linux. Il profilo
+# HP Pavilion 17 usa la stessa interfaccia ACPI del nostro modello
+# (\_TZ.TZ01.FRSP / EC SFAN) ed è quello che controlla davvero le ventole.
+FAN_PROFILE = "HP Pavilion 17 Notebook PC"
+
 
 def _hwmon_temp(name: str) -> list[float]:
     vals = []
@@ -71,17 +76,32 @@ def gpu_temp() -> float:
         return 0.0
 
 
-def nbfc_fans() -> list[dict]:
-    """Legge stato ventole da `nbfc status -a` (best-effort)."""
+def nbfc_status() -> str:
+    """Testo di `nbfc status -a` (stringa vuota se nbfc non risponde)."""
     try:
-        out = subprocess.run(
+        return subprocess.run(
             ["nbfc", "status", "-a"], capture_output=True, text=True,
             timeout=2, check=False).stdout
     except Exception:
-        return []
+        return ""
+
+
+def parse_selected_config(status: str) -> str:
+    """Estrae il nome del profilo NBFC selezionato."""
+    for line in status.splitlines():
+        if ":" not in line:
+            continue
+        key, val = line.split(":", 1)
+        if key.strip() == "Selected Config Name":
+            return val.strip()
+    return ""
+
+
+def parse_fans(status: str) -> list[dict]:
+    """Estrae le ventole dall'output di `nbfc status -a` (best-effort)."""
     fans = []
     current = {}
-    for line in out.splitlines():
+    for line in status.splitlines():
         if ":" not in line:
             continue
         key, val = line.split(":", 1)
@@ -97,6 +117,42 @@ def nbfc_fans() -> list[dict]:
     if current and "name" in current:
         fans.append(current)
     return fans
+
+
+def nbfc_fans() -> list[dict]:
+    """Legge stato ventole da `nbfc status -a` (best-effort)."""
+    return parse_fans(nbfc_status())
+
+
+def _current_text(value: str | None) -> str:
+    """La lettura 0.00 di NBFC su questo HP non è un RPM né un duty."""
+    if value in (None, "", "0", "0.0", "0.00"):
+        return "n/d"
+    return f"{value}%"
+
+
+def build_root_command(what: str) -> str:
+    """Comando shell (da eseguire come root) per un pulsante di VENTOLA.
+
+    Prima di ogni comando di controllo verifica il profilo NBFC: se è
+    quello sbagliato lo corregge e riavvia il servizio. Così il programma
+    continua a funzionare anche dopo un riavvio o un cambio di profilo.
+    """
+    if what == "stop":
+        return "nbfc stop"
+    actions = {
+        "start & set": "nbfc start && nbfc set -s 95",
+        "start & auto": "nbfc start && nbfc set -a",
+        "start & off": "nbfc start && nbfc set -s 0",
+    }
+    action = actions[what]
+    ensure = (
+        'cur=$(nbfc status -a 2>/dev/null | '
+        'sed -n "s/^Selected Config Name *: //p"); '
+        f'if [ "$cur" != "{FAN_PROFILE}" ]; then '
+        f'nbfc config -s "{FAN_PROFILE}" && nbfc restart; sleep 2; fi; '
+    )
+    return ensure + action
 
 
 def root_cmd(sh: str) -> list:
@@ -129,6 +185,11 @@ class FanControl(QWidget):
         self.fans_label = QLabel("Ventole: …")
         self.fans_label.setWordWrap(True)
         lay.addWidget(self.fans_label)
+
+        self.profile_label = QLabel("Profilo NBFC: …")
+        self.profile_label.setWordWrap(True)
+        self.profile_label.setStyleSheet("color: gray;")
+        lay.addWidget(self.profile_label)
 
         grid = QGridLayout()
         self.btn_max = QPushButton("MAX 95% (tutte)")
@@ -177,18 +238,31 @@ class FanControl(QWidget):
         self.gpu.setText(
             f"GPU {gpu:.1f}°C (nvidia-smi)" if gpu > 0 else "GPU: n/d")
 
-        fans = nbfc_fans()
+        status = nbfc_status()
+        fans = parse_fans(status)
+        selected = parse_selected_config(status)
+        if selected == FAN_PROFILE:
+            self.profile_label.setText(f"Profilo NBFC: {selected} (corretto)")
+            self.profile_label.setStyleSheet("color: #15803d;")
+        elif selected:
+            self.profile_label.setText(
+                f"⚠ Profilo NBFC: {selected} — premi MAX 95% per correggerlo")
+            self.profile_label.setStyleSheet("color: #b45309;")
+        else:
+            self.profile_label.setText("Profilo NBFC: n/d")
+            self.profile_label.setStyleSheet("color: gray;")
+
         if fans:
             lines = []
             has_gpu_fan = False
             for f in fans:
                 name = f.get("name", "?")
                 tgt = f.get("Target Fan Speed", "?")
-                cur = f.get("Current Fan Speed", "?")
+                cur = _current_text(f.get("Current Fan Speed"))
                 auto = f.get("Auto Control Enabled", "?")
                 t = f.get("Temperature")
                 tpart = f" | temp nbfc {t}°C" if t else ""
-                lines.append(f"{name}: target {tgt}% | lettura {cur}% | auto {auto}{tpart}")
+                lines.append(f"{name}: target {tgt}% | lettura {cur} | auto {auto}{tpart}")
                 if "gpu" in str(name).lower():
                     has_gpu_fan = True
             note = ""
@@ -196,18 +270,16 @@ class FanControl(QWidget):
                 note = ("\nNota: la fan GPU è pilotata dai sensori CPU "
                         "(nvidia-ml non disponibile); la temp GPU sopra è "
                         "solo informativa.")
+            if any(_current_text(f.get("Current Fan Speed")) == "n/d"
+                   for f in fans):
+                note += ("\nLettura 'n/d': su questo HP NBFC non espone gli RPM; "
+                         "il target viene comunque applicato via EC.")
             self.fans_label.setText("Ventole:\n" + "\n".join(lines) + note)
         else:
             self.fans_label.setText("Ventole: stato nbfc non disponibile")
 
     def _run(self, what: str, _root: bool) -> None:
-        cmds = {
-            "start & set": "nbfc start && nbfc set -s 95",
-            "start & auto": "nbfc start && nbfc set -a",
-            "start & off": "nbfc start && nbfc set -s 0",
-            "stop": "nbfc stop",
-        }
-        cmd = root_cmd(cmds[what])
+        cmd = root_cmd(build_root_command(what))
         if self._proc is not None and self._proc.state() != QProcess.ProcessState.NotRunning:
             self.msg.setText("Un comando è già in corso…")
             return
