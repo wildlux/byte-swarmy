@@ -94,14 +94,14 @@ def test_scan_ordinato_e_report_deterministico(tmp_path):
     assert first == scan(root)
     report = format_report(first, ".")
     assert report == format_report(scan(root), ".")
-    assert "SOLO LETTURA" in report
+    assert "READ-ONLY" in report
     assert "find_references" in report
 
 
 def test_scan_senza_candidati(tmp_path):
     (tmp_path / "ok.py").write_text("def usata():\n    return 1\n\nusata()\n")
     assert scan(tmp_path) == []
-    assert "nessun candidato" in format_report(scan(tmp_path))
+    assert "no candidates" in format_report(scan(tmp_path))
 
 
 def test_tool_e_report_only(tmp_path):
@@ -110,7 +110,7 @@ def test_tool_e_report_only(tmp_path):
     before = _digest(root)
     fake = SimpleNamespace(project_root=str(root))
     out = ToolSet.find_dead_code(fake, ".")
-    assert "CODICE MORTO" in out
+    assert "DEAD CODE" in out
     assert "mai_chiamata" in out
     assert _digest(root) == before
 
@@ -121,7 +121,7 @@ def test_tool_gestisce_input_invalido(tmp_path):
     for probe in ("", "../", "/etc/passwd", None, 1):
         out = ToolSet.find_dead_code(fake, probe)
         assert isinstance(out, str)
-        assert out.startswith("ERROR") or "CODICE MORTO" in out
+        assert out.startswith("ERROR") or "DEAD CODE" in out
 
 
 def test_tool_registrato_in_tutti_i_punti():

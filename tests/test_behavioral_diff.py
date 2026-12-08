@@ -69,7 +69,7 @@ class TestBehavioralDiff(unittest.TestCase):
         p.write_text('print("goodbye")\n', encoding="utf-8")
         ok, diff = verify(p, snap)
         self.assertFalse(ok)
-        self.assertIn("COMPORTAMENTO CAMBIATO", diff)
+        self.assertIn("BEHAVIOR CHANGED", diff)
         self.assertIn("hello", diff)
         self.assertIn("goodbye", diff)
 

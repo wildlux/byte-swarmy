@@ -69,20 +69,20 @@ class TestGenerator:
         """
         p = self._normalize_source_path(file_path)
         if p.suffix != ".py":
-            return "OK: non è un modulo Python, skip"
+            return "OK: not a Python module, skip"
         name = p.name
         if name.startswith("test_") or name.endswith("_test.py"):
-            return "OK: è un file di test, skip"
+            return "OK: it is a test file, skip"
         try:
             rel = p.relative_to(self.project_root)
             if "tests" in rel.parts:
-                return "OK: dentro tests/, skip"
+                return "OK: inside tests/, skip"
         except ValueError:
             pass
 
         funcs = self._extract_public_functions(code)
         if not funcs:
-            return "OK: nessuna funzione pubblica, skip"
+            return "OK: no public function, skip"
 
         test_content = self._generate_test(p, funcs)
         if not test_content or test_content.startswith("ERROR"):
@@ -90,7 +90,7 @@ class TestGenerator:
 
         test_path = self._write_test_file(p, test_content)
         if test_path is None:
-            return "ERROR: impossibile scrivere il file di test"
+            return "ERROR: cannot write the test file"
 
         return self._run_pytest(test_path)
 
@@ -129,22 +129,22 @@ class TestGenerator:
 
         # ── Stadio 1: SCHELETRO (classe/funzioni vuote) ──
         skeleton_prompt = (
-            "Genera SOLO lo SCHELETRO di un file di test pytest per il "
-            f"modulo {rel}.\n"
-            "NIENTE corpi: per ogni funzione elencata crea una funzione "
-            "test_<nome>() vuota con solo `pass`.\n"
-            "Importa le funzioni dal modulo con import relativo corretto.\n"
-            "Rispondi SOLO con il codice Python dello scheletro, niente altro.\n\n"
-            f"Funzioni pubbliche da testare: {', '.join(funcs)}\n"
-            f"Modulo: {rel}\n"
+            "Generate ONLY the SKELETON of a pytest test file for module "
+            f"{rel}.\n"
+            "NO bodies: for each listed function create an empty "
+            "test_<name>() function containing only `pass`.\n"
+            "Import the functions from the module with the correct relative import.\n"
+            "Reply ONLY with the Python skeleton code, nothing else.\n\n"
+            f"Public functions to test: {', '.join(funcs)}\n"
+            f"Module: {rel}\n"
         )
         skeleton = self._call_model(skeleton_prompt, max_tokens=250)
         if not skeleton or skeleton.startswith("ERROR"):
-            return skeleton or "ERROR: test generation failed (scheletro vuoto)"
+            return skeleton or "ERROR: test generation failed (empty skeleton)"
 
         test_path = self._write_test_file(file_path, skeleton)
         if test_path is None:
-            return "ERROR: impossibile scrivere il file di test"
+            return "ERROR: cannot write the test file"
 
         collect_err = self._collect_check(test_path)
         if collect_err:
@@ -152,18 +152,18 @@ class TestGenerator:
                 test_path.unlink(missing_ok=True)
             except Exception:
                 pass
-            return (f"ERROR: scheletro test non valido "
-                    f"(import/struttura): {collect_err}")
+            return (f"ERROR: invalid test skeleton "
+                    f"(import/structure): {collect_err}")
 
         # ── Stadio 2: CORPI (solo assert, struttura intatta) ──
         bodies_prompt = (
-            "Ecco lo scheletro VERIFICATO di un file di test pytest per il "
-            f"modulo {rel}. Riempi SOLO i corpi delle funzioni test_* con "
-            "assert minimi e significativi. NON cambiare gli import né i "
-            "nomi delle funzioni. Rispondi SOLO con il codice Python "
-            "completo del file di test, niente altro.\n\n"
-            f"SCHELETRO:\n{skeleton}\n"
-            f"Modulo: {rel}\n"
+            "Here is the VERIFIED skeleton of a pytest test file for module "
+            f"{rel}. Fill ONLY the bodies of the test_* functions with "
+            "minimal, meaningful asserts. Do NOT change the imports or the "
+            "function names. Reply ONLY with the complete Python test file "
+            "code, nothing else.\n\n"
+            f"SKELETON:\n{skeleton}\n"
+            f"Module: {rel}\n"
         )
         full = self._call_model(bodies_prompt, max_tokens=500)
         if not full or full.startswith("ERROR"):
@@ -171,8 +171,8 @@ class TestGenerator:
                 test_path.unlink(missing_ok=True)
             except Exception:
                 pass
-            return (f"ERROR: stadio 2 (corpi) fallito: "
-                    f"{full or 'risposta vuota'}")
+            return (f"ERROR: stage 2 (bodies) failed: "
+                    f"{full or 'empty response'}")
 
         # Il modello non deve alterare la struttura verificata:
         # stessi nomi di test, stesso ordine.
@@ -181,8 +181,8 @@ class TestGenerator:
                 test_path.unlink(missing_ok=True)
             except Exception:
                 pass
-            return ("ERROR: stadio 2 ha alterato la struttura dello "
-                    "scheletro (nomi test cambiati)")
+            return ("ERROR: stage 2 changed the skeleton structure "
+                    "(test names changed)")
         return full
 
     # ------------------------------------------------------------------

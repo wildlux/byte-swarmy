@@ -74,8 +74,8 @@ def test_ref_assente_blocca():
 
 def test_api_lookup_strict_verifica_costante_reale():
     out = _lookup("csv", "QUOTE_MINIMAL")
-    assert "VERIFICATO via inspect" in out
-    assert "costante:" in out
+    assert "VERIFIED via inspect" in out
+    assert "constant:" in out
     assert not out.startswith("ERROR")
 
 
@@ -83,5 +83,5 @@ def test_report_markdown_deterministico():
     a = ev.markdown(ev.evaluate())
     b = ev.markdown(ev.evaluate())
     assert a == b
-    assert "0 simboli indefiniti" in a
+    assert "0 undefined symbols" in a
     assert "json_api.md" in a

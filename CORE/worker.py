@@ -180,12 +180,12 @@ def suggest_escalation(llm_weight: str) -> str:
         idx = _WEIGHT_ORDER.index(w)
         if idx < len(_WEIGHT_ORDER) - 1:
             nxt = _WEIGHT_ORDER[idx + 1]
-            return (f"💡 Alza la posta: porta l'attore LLM al peso '{nxt}' "
-                    f"(modello suggerito: {weight_default_model('llm', nxt)}) "
-                    "nel pannello Modelli → Attori, poi riavvia il task.")
-    return ("💡 Il LLM è già al peso massimo ('heavy'): prova un modello più "
-            "grande installato (es. qwen2.5:7b o llama3:8b) nel pannello "
-            "Modelli → Attori, o semplifica il task.")
+            return (f"💡 Raise the stakes: set the LLM actor weight to '{nxt}' "
+                    f"(suggested model: {weight_default_model('llm', nxt)}) "
+                    "in the Models → Actors panel, then restart the task.")
+    return ("💡 The LLM is already at the maximum weight ('heavy'): try a "
+            "larger installed model (e.g. qwen2.5:7b or llama3:8b) in the "
+            "Models → Actors panel, or simplify the task.")
 
 
 class Worker:
@@ -204,20 +204,20 @@ class Worker:
         "  delete=delete_file(path)           move=move_file(path,new_path)\n"
         "  list=list_files(path,pattern)      search=search(pattern,glob)\n"
         "  analyze=analyze_project()          refs=find_references(symbol)\n"
-        "  api=api_lookup(module, symbol, strict=True)  # firma verificata\n"
+        "  api=api_lookup(module, symbol, strict=True)  # signature verified\n"
         "  complex=analyze_complexity(path)   graph=get_call_graph(symbol)\n"
-        "  dead=find_dead_code(path)  # report only, NON cancella\n"
+        "  dead=find_dead_code(path)  # report only, deletes nothing\n"
         "  extract=extract_method(path,s,e,name,body)\n"
-        "  rename=rename_symbol(old,new,apply=True)  # default: anteprima\n"
-        "  restore=restore_snapshot(id)  # rollback del rename\n"
-        "  spawn=spawn_subagent(model_key, task)  # figlio, nessun LLM\n"
-        "  subreport=get_subagent_report(id)      # report del figlio\n"
-        "  retrieve=retrieve_similar_task(query,k=3)  # zero LLM, non automatico\n"
+        "  rename=rename_symbol(old,new,apply=True)  # default: preview\n"
+        "  restore=restore_snapshot(id)  # rollback of the rename\n"
+        "  spawn=spawn_subagent(model_key, task)  # child subagent, no LLM\n"
+        "  subreport=get_subagent_report(id)      # child subagent report\n"
+        "  retrieve=retrieve_similar_task(query,k=3)  # zero LLM, not automatic\n"
         "  bash=run_bash(cmd)                 test=run_test_suite()\n"
         "  lint=lint_code(path)\n"
         "  git_status  git_diff(rev)  git_commit(msg)  git_log(n)\n"
         "  git_branch(action,name)  git_merge(branch)\n"
-        "  list_tools()  # se dubbi\n\n"
+        "  list_tools()  # unsure\n\n"
         "RULES (compact):\n"
         "1. Paths in project/. 2. One cmd per bash, no pipes/&&/$().\n"
         "3. write=CREATE, patch=MODIFY. 4. Run test after writing.\n"
@@ -330,9 +330,9 @@ class Worker:
     @classmethod
     def _meta_action_hint(cls, name) -> str:
         if isinstance(name, str) and name.strip().lower() in cls._META_ACTIONS:
-            return ("'%s' non è un tool. Per procedere ora usa un tool "
-                    "concreto: read_file(path) per vedere il file, poi "
-                    "patch_code(path, old, new) o write_file(path, content)."
+            return ("'%s' is not a tool. To move forward use a concrete "
+                    "tool: read_file(path) to inspect the file, then "
+                    "patch_code(path, old, new) or write_file(path, content)."
                     % name.strip())
         return ""
 
@@ -367,14 +367,14 @@ class Worker:
         except Exception:
             names = []
         if "docstring" in task_text and "add_docstring" in set(names):
-            return ('Usa add_docstring (NON patch_code). '
-                    'Esempio JSON: {"thought":"add docstring",'
+            return ('Use add_docstring (NOT patch_code). '
+                    'JSON example: {"thought":"add docstring",'
                     '"action":"add_docstring",'
-                    '"args":["path/file.py","function_name","Breve docstring."],'
+                    '"args":["path/file.py","function_name","One-line docstring."],'
                     '"done":false}')
         alts = [t for t in sorted(names) if t != canonical_tool][:8]
-        return (f"Usa un tool diverso (esempi: {', '.join(alts)}) "
-                "oppure cambia strategia.")
+        return (f"Use a different tool (examples: {', '.join(alts)}) "
+                "or change strategy.")
 
     MAX_STEPS = 10  # aumentato per dare più chance al modello di scrivere codice (era 6)
 
@@ -637,7 +637,7 @@ class Worker:
         """Righe tool comuni a prompt pieno e compatto (una sola fonte)."""
         tool_lines = {
             "read": "  read=read_file(path)",
-            "read_slice": "  read_slice=read_file_slice(path,start,end)  # max 200 righe",
+            "read_slice": "  read_slice=read_file_slice(path,start,end)  # max 200 lines",
             "write": "  write=write_file(path,content)",
             "patch": "  patch=patch_code(path,old,new)",
             "doc": "  doc=add_docstring(path,function,docstring)",
@@ -652,7 +652,7 @@ class Worker:
             "api": "  api=api_lookup(module, symbol, strict=True)",
             "complex": "  complex=analyze_complexity(path)",
             "graph": "  graph=get_call_graph(symbol)",
-            "dead": "  dead=find_dead_code(path)  # solo report, non cancella",
+            "dead": "  dead=find_dead_code(path)  # report only, deletes nothing",
             "extract": "  extract=extract_method(path,s,e,name,body)",
             "rename": "  rename=rename_symbol(old,new,apply=True)",
             "restore": "  restore=restore_snapshot(id)  # rollback",
@@ -663,14 +663,14 @@ class Worker:
             "bash": "  bash=run_bash(cmd)",
             "test": "  test=run_test_suite()",
             "lint": "  lint=lint_code(path)",
-            "diary": "  diary=diary_llm(task_id,content)  # diario di bordo",
+            "diary": "  diary=diary_llm(task_id,content)  # task diary",
             "git_status": "  git_status",
             "git_diff": "  git_diff(rev)",
             "git_commit": "  git_commit(msg)",
             "git_log": "  git_log(n)",
             "git_branch": "  git_branch(action,name)",
             "git_merge": "  git_merge(branch)",
-            "list_tools": "  list_tools()  # se dubbi",
+            "list_tools": "  list_tools()  # unsure",
         }
         tools_str = "\n".join(
             tool_lines[c] for c in sorted(selected) if c in tool_lines
@@ -818,12 +818,12 @@ class Worker:
             if _auto:
                 self.log.info("[auto_tool] suggeriti per il task: %s", _auto)
                 task = dict(task)
-                _suffix = ("\n\nTool suggeriti (auto): "
+                _suffix = ("\n\nSuggested tools (auto): "
                            + ", ".join(_auto))
                 if _doc_task:
-                    _suffix += ("\nREGOLA: usa add_docstring(path, "
-                                "function_name, docstring); NON riscrivere "
-                                "il file con write_file.")
+                    _suffix += ("\nRULE: use add_docstring(path, "
+                                "function_name, docstring); do NOT rewrite "
+                                "the file with write_file.")
                 task["description"] = (
                     str(task.get("description", "")) + _suffix)
         except Exception as _e:
@@ -959,7 +959,7 @@ class Worker:
                     "content": f"breaker: {reason}",
                 })
                 return (f"COMPLETED (fallback): {reason}. "
-                        f"Ultimo risultato tool: {last_tool_result[:160]}")
+                        f"Last tool result: {last_tool_result[:160]}")
             return f"ERROR: {reason}"
         test_fail_retries = 0  # 🆕 Cycle 78: test results → feedback loop
         import_fail_retries = 0  # P1-2: nomi indefiniti → feedback loop
@@ -1163,8 +1163,8 @@ class Worker:
                         correction_reasons.append(prompt)  # A2
                         continue
                     self.log.warning(
-                        f"[{self.agent_id}] done con nomi indefiniti "
-                        f"residui (retry esauriti): {', '.join(pending)}")
+                        f"[{self.agent_id}] done with undefined names left "
+                        f"(retries exhausted): {', '.join(pending)}")
 
                 # TDD gate disabilitato per i modelli piccoli: il worker può
                 # dichiarare done senza test falliti; l'auditor verifica.
@@ -1200,7 +1200,7 @@ class Worker:
                                             or "ERROR" in ln.upper()):
                                         fail_lines.append(ln.strip())
                                 break
-                        fail_text = "\n".join(fail_lines[:6]) or "(vedi report test)"
+                        fail_text = "\n".join(fail_lines[:6]) or "(see test report)"
                         self.log.info(
                             f"[{self.agent_id}] done=true rifiutato: test "
                             f"falliti (retry {test_fail_retries}/2)")
@@ -1260,16 +1260,16 @@ class Worker:
                         })
                         prompt = (
                             "CHECKLIST INCOMPLETE — cannot declare done yet.\n"
-                            f"Obbligatori aperti: {_labels}\n\n"
+                            f"Open required items: {_labels}\n\n"
                             f"{self.task_plan.to_prompt()}\n\n"
-                            "Completa gli item con i tool, poi dichiara done "
-                            "di nuovo. Next step (JSON only):"
+                            "Complete the items with tools, then declare done again. "
+                            "Next step (JSON only):"
                         )
                         correction_reasons.append(prompt)
                         continue
                     self.log.warning(
-                        f"[{self.agent_id}] done con checklist incompleta "
-                        f"(retry esauriti): {_labels}")
+                        f"[{self.agent_id}] done with incomplete checklist "
+                        f"(retries exhausted): {_labels}")
                     self.memory.add_event({
                         "type": "plan_incomplete_allowed",
                         "content": _labels,
@@ -1378,24 +1378,24 @@ class Worker:
                 allowed = ", ".join(sorted(self._plugin_allowlist))
                 plugin_id = str(
                     (self._active_plugin or {}).get("id") or "plugin")
-                msg = (f"tool '{canonical_tool}' non è nella allow-list "
-                       f"del plugin '{plugin_id}'. Tool consentiti: {allowed}")
+                msg = (f"tool '{canonical_tool}' is not in the allow-list "
+                       f"of plugin '{plugin_id}'. Allowed tools: {allowed}")
                 self.log.warning(f"[{self.agent_id}] {msg}")
                 self.memory.add_event({
                     "type": "plugin_denied", "content": msg})
                 prompt = (
                     f"ERROR: {msg}\n"
-                    "Usa solo i tool consentiti; se serve un tool non "
-                    "dichiarato, fermati e spiega quale permesso manca.\n\n"
+                    "Use only allowed tools; if you need an undeclared tool, "
+                    "stop and explain which permission is missing.\n\n"
                     "Next step (JSON only):"
                 )
                 continue
             if canonical_tool in blocked_actions:
                 blocked_retries += 1
                 reason = (
-                    f"circuit breaker: {canonical_tool} bloccato dopo 3 "
-                    "tentativi; il cambio di approccio richiesto non e' "
-                    "stato rispettato")
+                    f"circuit breaker: {canonical_tool} blocked after 3 "
+                    "attempts; the required change of approach was not "
+                    "followed")
                 self.log.warning(f"[{self.agent_id}] {reason} (retry {blocked_retries}/2)")
                 self.memory.add_event({
                     "type": "circuit_breaker_blocked_retry",
@@ -1414,7 +1414,7 @@ class Worker:
                     return _breaker_outcome(reason)
                 try:
                     if getattr(self, "task_plan", None) is not None:
-                        self.task_plan.replan("tool bloccato: scegli approccio diverso")
+                        self.task_plan.replan("tool blocked: choose a different approach")
                 except Exception:
                     pass
                 try:
@@ -1427,7 +1427,7 @@ class Worker:
                 hint = self._pivot_hint(task, canonical_tool, _all)
                 prompt = (
                     f"ERROR: {reason}\n"
-                    f"Il tool '{canonical_tool}' è BLOCCATO. Non usarlo più.\n"
+                    f"Tool '{canonical_tool}' is BLOCKED. Do not use it again.\n"
                     f"{hint}\n\n"
                     "Next step (JSON only):"
                 )
@@ -1454,8 +1454,8 @@ class Worker:
                     blocked_actions.add(canonical_tool)
                 forced_pivots += 1
                 if forced_pivots > max_forced_pivots:
-                    reason = (f"circuit breaker: {forced_pivots} pivot "
-                              "forzati senza progresso")
+                    reason = (f"circuit breaker: {forced_pivots} pivots "
+                              "without progress")
                     self.log.warning(f"[{self.agent_id}] {reason}")
                     self.memory.add_event({
                         "type": "circuit_breaker_stop", "content": reason})
@@ -1479,7 +1479,7 @@ class Worker:
                         if getattr(self, "task_plan", None) is not None:
                             self.task_plan.replan(
                                 f"3 azioni ripetute (boost {adaptive_boosts}/2): "
-                                "dividi in sotto-passaggi più piccoli e cambia approccio")
+                                "split into smaller sub-steps and change approach")
                     except Exception:
                         pass
                     self.log.info(
@@ -1584,8 +1584,8 @@ class Worker:
                     if hard_block:
                         blocked_actions.add(canonical_tool)
                     forced_pivots += 1
-                    reason = (f"{canonical_tool} fallito {streak} volte di "
-                              "fila con argomenti diversi")
+                    reason = (f"{canonical_tool} failed {streak} times in a "
+                              "row with different arguments")
                     try:
                         from CORE.failure_log import record_failure
                         record_failure(
@@ -1601,8 +1601,8 @@ class Worker:
                     try:
                         if getattr(self, "task_plan", None) is not None:
                             self.task_plan.replan(
-                                f"tool {canonical_tool} fallito {streak}x: "
-                                "cambia tool/approccio")
+                                f"tool {canonical_tool} failed {streak}x: "
+                                "change tool/approach")
                     except Exception:
                         pass
                     self.memory.add_event({
@@ -1617,7 +1617,7 @@ class Worker:
                     tool_fail_streak[canonical_tool] = 0
                     if forced_pivots > max_forced_pivots:
                         stop_reason = (f"circuit breaker: {forced_pivots} "
-                                       "pivot forzati senza progresso")
+                                       "pivots without progress")
                         try:
                             from CORE.failure_log import record_failure
                             record_failure(
@@ -1657,14 +1657,14 @@ class Worker:
                 if pivot_triggered:
                     if canonical_tool in blocked_actions:
                         pivot_note = (
-                            f"TOOL BLOCCATO: '{canonical_tool}' ha fallito 3 "
-                            "volte di fila anche con argomenti diversi. "
+                            f"TOOL BLOCKED: '{canonical_tool}' failed 3 "
+                            "times in a row even with different arguments. "
                             f"{self._pivot_hint(task, canonical_tool)}\n")
                     else:
                         pivot_note = (
-                            f"TOOL FALLITO 3 VOLTE: '{canonical_tool}' resta "
-                            "disponibile, ma non ripetere lo stesso contenuto/"
-                            "approccio. Correggi il file in modo completo. "
+                            f"TOOL FAILED 3 TIMES: '{canonical_tool}' is "
+                            "still available, but do not repeat the same "
+                            "content/approach. Fix the file completely. "
                             f"{self._pivot_hint(task, canonical_tool)}\n")
                 obs = tool_contract_module.compact_observation(
                     tool_name, tool_result)
@@ -1687,9 +1687,9 @@ class Worker:
                         and str(tool_result).startswith("OK:")
                         and "IMPORT-CHECK WARNING" not in str(tool_result)):
                     done_hint = (
-                        "Se la modifica richiesta è completa e corretta, "
-                        "rispondi ORA con JSON done=true "
-                        "(non fare altri tool call inutili).\n")
+                        "If the requested change is complete and correct, "
+                        "reply NOW with JSON done=true "
+                        "(do not make more unnecessary tool calls).\n")
                 prompt = (
                     f"Last action: {tool_name}({args})\n"
                     f"Result:\n{obs}\n\n"
@@ -1701,7 +1701,7 @@ class Worker:
         if wrote_file:
             self.log.info(f"[{self.agent_id}] max steps reached but file was written, declaring done")
             self.memory.add_event({"type": "fallback_done", "content": "file written but no explicit done"})
-            return f"COMPLETED (fallback): file scritto. Ultimo risultato tool: {last_tool_result[:200]}"
+            return f"COMPLETED (fallback): file written. Last tool result: {last_tool_result[:200]}"
 
         self.memory.add_event({"type": "max_steps_reached"})
         return "ERROR: max steps reached without completion"
@@ -1867,20 +1867,20 @@ class Worker:
                     from CORE.tool_proposer import propose
                     skeleton = (
                         f"def {name}(*args, **kwargs):\n"
-                        f'    """TODO: implementare {name}.\n\n'
-                        f"    Bozza generata automaticamente dal Worker dopo "
-                        f"{entry['count']} richieste di un tool inesistente.\n"
-                        f"    Raffinare e approvare via:\n"
+                        f'    """TODO: implement {name}.\n\n'
+                        f"    Draft generated automatically by the Worker after "
+                        f"{entry['count']} requests for a missing tool.\n"
+                        f"    Refine and approve via:\n"
                         f"      python -m CORE.tool_proposer gate {name}\n"
                         f"      python -m CORE.tool_proposer approve {name}\n"
                         f'    """\n'
-                        f"    raise NotImplementedError('{name} non implementato')\n"
+                        f"    raise NotImplementedError('{name} not implemented')\n"
                         f"\n__all__ = ['{name}']\n"
                     )
                     propose(name, skeleton)
                     self.log.info(
-                        "[tool_gap] proposta skeleton creata per '%s' "
-                        "(occorrenze=%d)", name, entry["count"])
+                        "[tool_gap] skeleton proposal created for '%s' "
+                        "(occurrences=%d)", name, entry["count"])
                 except Exception as _e:
                     self.log.debug("[tool_gap] propose fallito: %s", _e)
         except Exception as _e:
@@ -1900,13 +1900,13 @@ class Worker:
 
         project_root = str(getattr(self.tools, "project_root", "./project"))
         self.log.info(
-            f"[{self.agent_id}] modalità DIRETTA (senza tool) attiva "
-            f"per il modello '{self.model_key}'")
+            f"[{self.agent_id}] direct mode (no tool) active "
+            f"for model '{self.model_key}'")
         # Segnala il progresso nella GUI (stesso canale dello streaming)
         try:
             sf = Path("state/streaming.txt")
             sf.parent.mkdir(parents=True, exist_ok=True)
-            sf.write_text("[direct mode] generazione con skill in corso…",
+            sf.write_text("[direct mode] generation with skill in progress…",
                           encoding="utf-8")
         except Exception:
             pass
@@ -2057,20 +2057,20 @@ class Worker:
         """Prompt della corsia veloce: variante del prompt naked del
         benchmark (stessa struttura che ha fatto 50% in ~14s/task)."""
         base = (
-            "Sei un programmatore. Ricevi il contenuto di un file e il task "
-            "da applicare. Ritorna SOLO il nuovo contenuto completo del "
-            "file, niente spiegazioni, niente blocchi markdown.\n\n"
+            "You are a programmer. You receive the content of a file and the "
+            "task to apply. Return ONLY the complete new file content, "
+            "no explanations, no markdown blocks.\n\n"
             f"FILE: {rel_path}\n"
             f"TASK: {task.get('title', '')}\n"
-            f"DESCRIZIONE: {task.get('description', '')}\n\n"
-            f"CONTENUTO ATTUALE:\n```python\n{content_before}\n```\n\n"
-            f"NUOVO CONTENUTO:"
+            f"DESCRIPTION: {task.get('description', '')}\n\n"
+            f"CURRENT CONTENT:\n```python\n{content_before}\n```\n\n"
+            f"NEW CONTENT:"
         )
         if error:
             base = (
-                "Il tuo contenuto precedente è stato RIFIUTATO "
-                "dalla verifica di sintassi/sicurezza.\n\n"
-                f"ERRORE:\n{error[:400]}\n\n"
+                "Your previous content was REJECTED by the "
+                "syntax/security check.\n\n"
+                f"ERROR:\n{error[:400]}\n\n"
                 f"{base}"
             )
         return base
@@ -2325,14 +2325,14 @@ class Worker:
                     _skid = str(_sk.get("id", ""))
                     if _skid.startswith("pyqt6"):
                         skill_block += (
-                            "GUI CALL FORMAT (obbligatorio):\n"
+                            "GUI CALL FORMAT (required):\n"
                             '{"thought":"create gui","action":"write_file",'
-                            '"args":["main.py","<CODICE>"],"done":false}\n'
-                            'Sostituisci "<CODICE>" con TUTTO il template SKILL '
-                            "qui sopra (stringa JSON con \\n). "
-                            "Usa path relativo 'main.py' (mai path finti/assoluti). "
-                            "Non scrivere placeholder/testo breve. "
-                            "Dopo lint_code OK -> done=true.\n\n"
+                            '"args":["main.py","<CODE>"],"done":false}\n'
+                            'Replace "<CODE>" with the ENTIRE SKILL template '
+                            "above (JSON string with \\n). "
+                            "Use relative path 'main.py' (never fake/absolute paths). "
+                            "Do not write placeholders or short text. "
+                            "After lint_code OK -> done=true.\n\n"
                         )
             # One-shot generici (compatti) per aumentare aderenza formato/tool.
             _task_text = (str(task.get("title", "")) + " " + str(task.get("description", ""))).lower()
@@ -2340,21 +2340,21 @@ class Worker:
             _has = lambda name: (name in _allowed) or (not _allowed)
             if "docstring" in _task_text and _has("add_docstring"):
                 oneshot_block = (
-                    "## ONE-SHOT (formato corretto)\n"
-                    '{"thought":"aggiungo docstring","action":"add_docstring",'
-                    '"args":["path/file.py","function_name","Breve docstring."],"done":false}\n'
-                    "Dopo OK tool: "
-                    '{"thought":"fatto","action":"none","args":[],"done":true,"result":"docstring aggiunta"}\n\n'
+                    "## ONE-SHOT (correct format)\n"
+                    '{"thought":"add docstring","action":"add_docstring",'
+                    '"args":["path/file.py","function_name","One-line docstring."],"done":false}\n'
+                    "After tool OK: "
+                    '{"thought":"done","action":"none","args":[],"done":true,"result":"docstring added"}\n\n'
                 )
             elif "pyqt" in _task_text and _has("write_file"):
                 oneshot_block = (
-                    "## ONE-SHOT (formato corretto)\n"
-                    '{"thought":"scrivo gui","action":"write_file",'
-                    '"args":["main.py","<CODICE>"],"done":false}\n'
-                    'Sostituisci "<CODICE>" con TUTTO il codice del template '
-                    "(non copiare il segnaposto).\n"
-                    "Dopo lint OK: "
-                    '{"thought":"fatto","action":"none","args":[],"done":true,"result":"gui creata"}\n\n'
+                    "## ONE-SHOT (correct format)\n"
+                    '{"thought":"write gui","action":"write_file",'
+                    '"args":["main.py","<CODE>"],"done":false}\n'
+                    'Replace "<CODE>" with the ENTIRE template code '
+                    "(do not copy the placeholder).\n"
+                    "After lint OK: "
+                    '{"thought":"done","action":"none","args":[],"done":true,"result":"gui created"}\n\n'
                 )
         except Exception:
             skill_block = ""  # fail-open: mai bloccare il worker per le skill
@@ -2402,7 +2402,7 @@ class Worker:
             f"STATE: {self._project_state()} | CTX: {ctx} | "
             f"RULES: {Planner.WORKER_CONSTRAINTS} | SKILL: {skill_block}\n"
             f"{oneshot_block}"
-            f"REFS (API di riferimento — usale, non inventare):\n{refs_block}\n"
+            f"REFS (API reference — use these, do not invent):\n{refs_block}\n"
             f"{code_symbols_block}\n"
             "PLAN: 1.write_file 2.read/lint verify 3.done=true\n"
             f"{correction_block}"
@@ -2554,7 +2554,7 @@ class Worker:
                     break
             chosen = chosen[:3]
             if not chosen:
-                return "(nessuno)"
+                return "(none)"
             parts = []
             for rp in chosen:
                 for base in (self.tools.project_root, repo_root):
@@ -2571,9 +2571,9 @@ class Worker:
                         break
                     except Exception:
                         continue
-            return "\n".join(parts) if parts else "(nessuno)"
+            return "\n".join(parts) if parts else "(none)"
         except Exception:
-            return "(nessuno)"  # fail-open
+            return "(none)"  # fail-open
 
     def _project_state(self) -> str:
         """Snapshot veloce dello stato del progetto (senza shell)."""
@@ -2589,7 +2589,7 @@ class Worker:
             out = "\n".join(files) if files else "(empty project)"
             try:
                 if (root / "GUI" / "refs").is_dir():
-                    out += "\nREFS: cheat sheets disponibili — chiama list_refs()"
+                    out += "\nREFS: cheat sheets available — call list_refs()"
             except Exception:
                 pass
             return out
@@ -2610,9 +2610,9 @@ class Worker:
             try:
                 from GUI.settings_store import get_usb_tools_enabled
                 if not get_usb_tools_enabled():
-                    return "ERROR: tool disabilitato. Gli strumenti USB (inspect_usb_devices, capture_usb_traffic) sono disabilitati. Abilitali in Impostazioni > Strumenti USB."
+                    return "ERROR: tool disabled. The USB tools (inspect_usb_devices, capture_usb_traffic) are disabled. Enable them in Settings > USB Tools."
             except Exception:
-                return "ERROR: tool disabilitato."
+                return "ERROR: tool disabled."
         # T9: normalizza codici brevi → nomi tool completi (guardia: nomi
         # completi passano invariati grazie a TOOL_CODE_MAP aggiornato).
         if isinstance(name, str):
@@ -2672,10 +2672,10 @@ class Worker:
                     _p = str(args[0]).replace("\\", "/").split("/")[-1].lower()
                     _c = str(args[1] or "")
                     if _p.endswith(".py") and ("class " not in _c or "QApplication" not in _c):
-                        return ("ERROR: GUI PyQt incompleta: il file deve contenere "
-                                "almeno una class e QApplication. "
-                                "Copia il TEMPLATE della SKILL sopra (intero) e sostituisci solo i {{...}}; "
-                                "poi write_file('main.py', '<contenuto completo>').")
+                        return ("ERROR: incomplete PyQt GUI: the file must contain at least "
+                                "one class and QApplication. "
+                                "Copy the SKILL TEMPLATE above (in full) and replace only {{...}}; "
+                                "then write_file('main.py', '<complete content>').")
                 return self.tools.write_file(args[0], args[1])
             elif name == "patch_code":
                 return self.tools.patch_code(args[0], args[1], args[2])

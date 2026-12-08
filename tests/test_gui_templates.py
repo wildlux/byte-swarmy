@@ -42,11 +42,11 @@ def test_tutti_i_template_compilano_e_hanno_slot():
 def test_finestra_snapshot(qapp):
     ns = _load("finestra.py.tpl")
     win = ns["build_window"]()
-    assert win.windowTitle() == "Titolo"
+    assert win.windowTitle() == "Title"
     assert (win.width(), win.height()) == (640, 480)
     central = win.centralWidget()
     assert isinstance(central, QLabel)
-    assert central.text() == "Titolo"
+    assert central.text() == "Title"
     win.close()
 
 
@@ -54,9 +54,9 @@ def test_layout_snapshot(qapp):
     ns = _load("layout.py.tpl")
     root = ns["build_layout"]()
     assert isinstance(root.layout(), QVBoxLayout)
-    assert [w.text() for w in root.findChildren(QLabel)] == ["Nome"]
+    assert [w.text() for w in root.findChildren(QLabel)] == ["Name"]
     assert [w.text() for w in root.findChildren(QPushButton)] == [
-        "OK", "Annulla"]
+        "OK", "Cancel"]
     assert len(root.findChildren(QLineEdit)) == 1
     root.close()
 
@@ -97,7 +97,7 @@ def test_simboli_qt_verificati_col_gate_corretto():
                            ("PyQt6.QtCore", "QThread")):
         out = tools.api_lookup(module, symbol)
         assert not out.startswith("ERROR"), out
-        assert "firma: (non disponibile)" in out
+        assert "signature: (not available)" in out
     fake = tools.api_lookup("PyQt6.QtWidgets", "QMainWindowFinto")
     assert fake.startswith("ERROR")
 

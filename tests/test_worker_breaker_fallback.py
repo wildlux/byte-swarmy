@@ -172,7 +172,7 @@ def test_gui_plugin_blocca_write_incompleto(tmp_path):
     w._plugin_allowlist = set(tools.allowed_tools())
     bad = w._call_tool("write_file", ["main.py", "def on_click(self):\n    print('x')\n"])
     assert bad.startswith("ERROR:")
-    assert "GUI PyQt incompleta" in bad
+    assert "incomplete PyQt GUI" in bad
     assert not (project / "main.py").exists()
     good = "from PyQt6.QtWidgets import QApplication, QMainWindow\nclass W(QMainWindow):\n    pass\napp=QApplication([])\n"
     ok = w._call_tool("write_file", ["main.py", good])
@@ -294,7 +294,7 @@ def test_breaker_scatta_con_stesso_tool_e_args_diversi(tmp_path):
     text = (project / "utils" / "greet.py").read_text()
     assert '"""' in text or "'''" in text, text
     joined = "\n".join(model.prompts)
-    assert "3 tentativi" in joined or "3 volte" in joined, joined[-1500:]
+    assert "failed 3 times" in joined or "after 3 attempts" in joined, joined[-1500:]
     blocked = [p for p in model.prompts if "circuit breaker" in p.lower()]
     assert blocked, "il 4° patch_code doveva essere bloccato dal breaker"
     assert "add_docstring" in "\n".join(blocked)

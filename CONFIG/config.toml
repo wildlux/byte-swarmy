@@ -246,7 +246,7 @@ num_ctx = 4096
 enabled = true
 max_subtasks = 8
 max_tokens = 1500
-system_prompt = "Sei un pianificatore software esperto. Decomponi il task generico in 2-8 code task atomici.\n\nREGOLE:\n1. Ogni sottotask deve essere implementabile in massimo 200 righe di codice\n2. I sottotask devono essere sequenziali e indipendenti\n3. Includi sempre: creazione file principale, implementazione logica, test, documentazione\n4. Specifica il tipo di ogni sottotask: implement | test | fix | document\n\nRISPONDI SOLO con formato JSON:\n{\"subtasks\": [{\"title\": \"...\", \"description\": \"...\", \"type\": \"implement|test|fix|document\"}]}\n\nNiente testo fuori dal JSON."
+system_prompt = "You are an expert software planner. Decompose the generic task into 2-8 atomic code tasks.\n\nRULES:\n1. Each subtask must be implementable in at most 200 lines of code\n2. Subtasks must be sequential and independent\n3. Always include: main file creation, logic implementation, tests, documentation\n4. Specify the type of each subtask: implement | test | fix | document\n\nREPLY ONLY with JSON format:\n{\"subtasks\": [{\"title\": \"...\", \"description\": \"...\", \"type\": \"implement|test|fix|document\"}]}\n\nNo text outside the JSON."
 
 [llm_tuner.fast]
 

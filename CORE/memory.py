@@ -169,10 +169,10 @@ class AgentMemory:
         )
 
         prompt = (
-            "Sei un sistema di compattazione memoria. Riassumi in massimo 300 token "
-            "gli eventi seguenti, preservando: decisioni chiave, errori, file modificati, "
-            "risultati. Non aggiungere commenti.\n\n"
-            f"EVENTI:\n{events_text}\n\nRIASSUNTO:"
+            "You are a memory compaction system. Summarize the following events "
+            "in at most 300 tokens, preserving: key decisions, errors, modified "
+            "files, results. Do not add commentary.\n\n"
+            f"EVENTS:\n{events_text}\n\nSUMMARY:"
         )
 
         try:

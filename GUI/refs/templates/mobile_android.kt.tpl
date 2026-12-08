@@ -1,7 +1,7 @@
-// Template Kotlin + Jetpack Compose — schermata Android minima (F1).
-// Copiare e sostituire i valori marcati `# SLOT:`. Nessun timestamp.
-// Verifica strutturale: .venv/bin/python tools/mobile_scaffold_check.py
-// Build NON verificata: serve Android SDK (non presente qui).
+// Kotlin + Jetpack Compose template — minimal Android screen (F1).
+// Copy and replace the values marked `# SLOT:`. No timestamp.
+// Structural check: .venv/bin/python tools/mobile_scaffold_check.py
+// Build NOT verified: requires the Android SDK (not available here).
 
 // SLOT: package dell'app
 package com.example.mobile
@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MobileScreen() {
     // SLOT: testo del pulsante
-    val buttonText = "Continua"
+    val buttonText = "Continue"
     val count = remember { mutableStateOf(0) }
     Column {
         Text(SCREEN_TITLE)

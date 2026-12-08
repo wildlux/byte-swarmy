@@ -382,7 +382,7 @@ def format_issues(issues: Iterable[Issue], limit: int = 8) -> str:
     items = list(issues)
     lines = [str(i) for i in items[:limit]]
     if len(items) > limit:
-        lines.append(f"... e altri {len(items) - limit} errori")
+        lines.append(f"... and {len(items) - limit} more errors")
     return "\n".join(lines)
 
 

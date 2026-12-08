@@ -28,45 +28,45 @@ class TestBehavioralCheck(unittest.TestCase):
 
     def test_behavioral_ok(self):
         # Codice originale che stampa 42
-        self._write('print("RISULTATO=42")\n')
+        self._write('print("RESULT=42")\n')
         # Task che genera lo stesso output
         class FakeClient:
             def call(self, model_key, prompt, system=None):
-                return "```python\nprint('RISULTATO=42')\n```"
-        res = run_direct({"title": "stampa RISULTATO=42"}, str(self.tmp),
+                return "```python\nprint('RESULT=42')\n```"
+        res = run_direct({"title": "stampa RESULT=42"}, str(self.tmp),
                          client=FakeClient(), max_retries=1,
                          behavioral_check=True)
         self.assertTrue(res["ok"])
 
     def test_behavioral_divergenza(self):
         # Codice originale che stampa 42
-        self._write('print("RISULTATO=42")\n')
+        self._write('print("RESULT=42")\n')
         # Task che genera output diverso
         class FakeClient:
             def call(self, model_key, prompt, system=None):
-                return "```python\nprint('RISULTATO=99')\n```"
-        res = run_direct({"title": "stampa RISULTATO=99"}, str(self.tmp),
+                return "```python\nprint('RESULT=99')\n```"
+        res = run_direct({"title": "stampa RESULT=99"}, str(self.tmp),
                          client=FakeClient(), max_retries=1,
                          behavioral_check=True)
         self.assertFalse(res["ok"])
-        self.assertIn("COMPORTAMENTO CAMBIATO", res["error"])
+        self.assertIn("BEHAVIOR CHANGED", res["error"])
 
     def test_behavioral_no_snapshot(self):
         # Nessun file esistente → nessuno snapshot → nessuna verifica
         class FakeClient:
             def call(self, model_key, prompt, system=None):
-                return "```python\nprint('RISULTATO=42')\n```"
-        res = run_direct({"title": "stampa RISULTATO=42"}, str(self.tmp),
+                return "```python\nprint('RESULT=42')\n```"
+        res = run_direct({"title": "stampa RESULT=42"}, str(self.tmp),
                          client=FakeClient(), max_retries=1,
                          behavioral_check=True)
         self.assertTrue(res["ok"])
 
     def test_behavioral_off_by_default(self):
-        self._write('print("RISULTATO=42")\n')
+        self._write('print("RESULT=42")\n')
         class FakeClient:
             def call(self, model_key, prompt, system=None):
-                return "```python\nprint('RISULTATO=99')\n```"
-        res = run_direct({"title": "stampa RISULTATO=99"}, str(self.tmp),
+                return "```python\nprint('RESULT=99')\n```"
+        res = run_direct({"title": "stampa RESULT=99"}, str(self.tmp),
                          client=FakeClient(), max_retries=1)
         # behavioral_check=False di default → non verifica → ok=True
         self.assertTrue(res["ok"])

@@ -35,16 +35,16 @@ MAX_OUTPUT_LINES = 40
 
 def _refs_block(refs: tuple[str, ...]) -> str:
     if not refs:
-        return "- (nessuna ref aggiuntiva; solo i nomi impliciti del tipo)"
+        return "- (no extra refs; only the implicit names of the slot kind)"
     return "\n".join(f"- `{ref}`" for ref in refs)
 
 
 def build_slot_prompt(plan: SlotPlan, index: int) -> str:
     """Uno slot per chiamata: refs e anchor solo dello slot richiesto."""
     if plan.rejected or not plan.ok:
-        raise ValueError(f"piano rifiutato: {plan.reason}")
+        raise ValueError(f"plan rejected: {plan.reason}")
     if not 0 <= index < len(plan.slots):
-        raise ValueError(f"indice slot {index} fuori range (0..{len(plan.slots)-1})")
+        raise ValueError(f"slot index {index} out of range (0..{len(plan.slots)-1})")
     slot = plan.slots[index]
     lines = [
         f"# SLOT {index + 1}/{len(plan.slots)} — {slot.kind}",
@@ -52,21 +52,21 @@ def build_slot_prompt(plan: SlotPlan, index: int) -> str:
         f"Task: {plan.task}",
         f"Template: `{plan.template}`",
         "",
-        "## REF DI QUESTO SLOT SOLO",
+        "## REFS FOR THIS SLOT ONLY",
         _refs_block(slot.refs),
         "",
-        "## ISTRUZIONE",
+        "## INSTRUCTION",
         slot.instruction,
         "",
-        "## ANCHOR (non modificarlo)",
+        "## ANCHOR (do not modify)",
         f"`# SLOT: {slot.marker}`",
         "",
-        "## REGOLE OUTPUT",
-        f"- Rispondi SOLO con il codice di questo slot ({slot.kind}).",
-        f"- Massimo {MAX_OUTPUT_LINES} righe, nessuna spiegazione.",
-        "- Usa SOLO le REF sopra e i nomi impliciti del tipo di slot.",
-        "- Non riscrivere gli altri slot né aggiungere API non dichiarate.",
-        "- Le ref degli altri slot non sono incluse in questo prompt.",
+        "## OUTPUT RULES",
+        f"- Reply ONLY with the code for this slot ({slot.kind}).",
+        f"- At most {MAX_OUTPUT_LINES} lines, no explanation.",
+        "- Use ONLY the REFS above and the implicit names of the slot kind.",
+        "- Do not rewrite other slots or add undeclared APIs.",
+        "- Refs of other slots are not included in this prompt.",
     ]
     return "\n".join(lines) + "\n"
 
@@ -92,13 +92,13 @@ def report(plan: SlotPlan) -> dict:
 
 def markdown(data: dict) -> str:
     lines = [
-        "# SLOT-4 — prompt per slot",
+        "# SLOT-4 — per-slot prompts",
         "",
         f"Task: {data['task']}",
         f"Template: `{data['template']}` — slot: {data['slot_count']}",
         "",
-        "> Struttura deterministica dei prompt. **Nessun modello è stato "
-        "chiamato**: il benchmark con 3 task reali resta 🔒 termico.",
+        "> Deterministic prompt structure. **No model was called**: "
+        "the benchmark with 3 real tasks stays 🔒 thermal.",
         "",
     ]
     for item in data["prompts"]:
@@ -117,7 +117,7 @@ def main(argv=None) -> int:
 
     plan = plan_slots(args.task)
     if not plan.ok:
-        print(f"RIFIUTATO: {plan.reason}", file=sys.stderr)
+        print(f"REJECTED: {plan.reason}", file=sys.stderr)
         return 1
     data = report(plan)
     text = json.dumps(data, indent=2, ensure_ascii=False) if args.json \

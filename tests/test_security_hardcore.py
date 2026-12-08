@@ -604,7 +604,7 @@ class TestFailClosed(unittest.TestCase):
     def test_disk_quota_blocks_writes(self):
         q = _make_tools(self.project, "quota-dev", project_disk_limit_mb=0)
         out = q.write_file("whatever.txt", "x")
-        self.assertIn("quota disco", out.lower())
+        self.assertIn("disk quota", out.lower())
         self.assertFalse((self.project / "whatever.txt").exists())
 
     def test_write_size_cap(self):
@@ -636,7 +636,7 @@ class TestFailClosed(unittest.TestCase):
     def test_output_truncated_never_leaks_stream(self):
         (self.project / "spammer.py").write_text("print('Z' * 200000)\n")
         out = self.tools.run_bash("python spammer.py")
-        self.assertIn("troncato", out.lower())
+        self.assertIn("truncated", out.lower())
         self.assertLess(len(out), 4_000)
 
     def test_timeout_kills_runaway(self):

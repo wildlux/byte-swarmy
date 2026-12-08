@@ -11,15 +11,15 @@ STEPS (follow in order):
 
 TEMPLATE (keep every line that has no {{...}} exactly as-is):
 ```python
-# Variabili del task
+# Task variables
 variabili = {"x": 5, "y": 3}
 
-# Espressione del task
+# Task expression
 espressione = "x * y + 2"
 
-# Valutazione sicura con eval (solo le variabili del dizionario)
+# Safe evaluation with eval (only the dictionary variables)
 risultato = eval(espressione, {"__builtins__": {}}, variabili)
-print(f"RISULTATO={risultato}")
+print(f"RESULT={risultato}")
 
 
 if __name__ == "__main__":
@@ -27,8 +27,8 @@ if __name__ == "__main__":
 ```
 
 RULES:
-- - Usa eval() con __builtins__ disabilitati e il dizionario delle
-  variabili come globals/locals — MAI eval() senza restrizioni.
-- Sostituisci il dizionario e l'espressione con quelli del task.
-- Stampa RISULTATO= con il valore calcolato.
-- Supporta +, -, *, / e le variabili del dizionario.
+- - Use eval() with __builtins__ disabled and the variables dict as
+  globals/locals — NEVER eval() without restrictions.
+- Replace the dict and the expression with the ones from the task.
+- Print RESULT= with the computed value.
+- Support +, -, *, / and the variables in the dict.

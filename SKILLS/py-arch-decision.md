@@ -6,35 +6,35 @@ keywords: architettura, architecture, pattern, design, scelta, trade-off, strutt
 # Recipe: architectural decision (single file)
 
 STEPS (follow in order):
-1. Leggi il task e scegli UN pattern dalla tabella DECISION TREE.
-2. Stampa # PATTERN_SCELTO=<nome> e # TRADEOFF=<motivazione> come prime 2 righe del file.
-3. Create project/main.py using il TEMPLATE generico + il pattern scelto.
+1. Read the task and choose ONE pattern from the DECISION TREE table.
+2. Print # PATTERN_SCELTO=<name> and # TRADEOFF=<reason> as the first 2 lines of the file.
+3. Create project/main.py using the generic TEMPLATE + the chosen pattern.
 4. 5. done=true with a one-line result.
 
-## DECISION TREE (scegli il PRIMO che matcha)
+## DECISION TREE (choose the FIRST match)
 
-| # | Se il task menziona... | Pattern |
+| # | If the task mentions... | Pattern |
 |---|---|---|
-| 1 | file grande, streaming, riga per riga, memoria limitata | GENERATOR |
-| 2 | risorsa da aprire/chiudere, with, cleanup | CONTEXT_MANAGER |
-| 3 | wrappare, misurare, ritentare, loggare, cache | DECORATOR |
-| 4 | thread, concorrenza, producer-consumer, lock | THREADING |
-| 5 | stato condiviso, CRUD, persistenza, dati | CLASS |
-| 6 | CLI, argomenti, flag, sottocomandi | ARGPARSE |
-| 7 | cache, memoize, lru, ottimizzazione, risultato riusabile | CACHE |
-| 8 | retry, backoff, resilienza, riprova, fault tolerance | RETRY |
-| 9 | validazione, input, schema, pydantic, controllo dati | VALIDATION |
-| fallback | nessuno dei precedenti | CLASS |
+| 1 | large file, streaming, line by line, limited memory | GENERATOR |
+| 2 | resource to open/close, with, cleanup | CONTEXT_MANAGER |
+| 3 | wrap, measure, retry, log, cache | DECORATOR |
+| 4 | thread, concurrency, producer-consumer, lock | THREADING |
+| 5 | shared state, CRUD, persistence, data | CLASS |
+| 6 | CLI, arguments, flags, subcommands | ARGPARSE |
+| 7 | cache, memoize, lru, optimization, reusable result | CACHE |
+| 8 | retry, backoff, resilience, fault tolerance | RETRY |
+| 9 | validation, input, schema, pydantic, data checks | VALIDATION |
+| fallback | none of the above | CLASS |
 
 TEMPLATE (keep every line that has no {{...}} exactly as-is):
 ```python
-# PATTERN_SCELTO={{ PATTERN DALLA TABELLA }}
-# TRADEOFF={{ MOTIVAZIONE IN 1 RIGA }}
-# (CACHE: functools.lru_cache; RETRY: backoff esponenziale; VALIDATION: schema check)
+# PATTERN_SCELTO={{ PATTERN FROM THE TABLE }}
+# TRADEOFF={{ ONE-LINE REASON }}
+# (CACHE: functools.lru_cache; RETRY: exponential backoff; VALIDATION: schema check)
 
 
 def main():
-    {{ IMPLEMENTAZIONE DEL PATTERN SCELTO }}
+    {{ IMPLEMENTATION OF THE CHOSEN PATTERN }}
     print(f"{{ MARKER }}={{ VALUE }}")
 
 
@@ -43,7 +43,7 @@ if __name__ == "__main__":
 ```
 
 RULES:
-- - PRIMA di scrivere codice, la prima riga del file DEVE essere: # PATTERN_SCELTO=<nome>
-- La seconda riga DEVE essere: # TRADEOFF=<motivazione in 1 riga>
-- PATTERN_SCELTO è un commento nel CODICE, non un print. Il print() stampa solo i marker del task.
-- - Se il task non rientra in nessuna categoria → usa CLASS (fallback).
+- Before writing code, the first line of the file MUST be: # PATTERN_SCELTO=<name>
+- The second line MUST be: # TRADEOFF=<one-line reason>
+- PATTERN_SCELTO is a CODE comment, not a print. print() only emits the task markers.
+- If the task fits no category -> use CLASS (fallback).

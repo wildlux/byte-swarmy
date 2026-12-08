@@ -87,7 +87,7 @@ def test_comportamento_cambiato_blocca():
         report = check_refactor(before, after)
         assert report.status == "FAIL"
         assert not report.behavior_ok
-        assert "COMPORTAMENTO CAMBIATO" in report.behavior_diff
+        assert "BEHAVIOR CHANGED" in report.behavior_diff
 
 
 def test_api_pubblica_rimossa_blocca():

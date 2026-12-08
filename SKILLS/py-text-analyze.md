@@ -33,7 +33,7 @@ def main():
     frase = "{{ TEXT }}"
     print(f"PALINDROMO={is_palindromo(frase)}")
     counts = conta_parole(frase)
-    # se il task chiede la parola più frequente, stampa:
+    # if the task asks for the most frequent word, print:
     # print(f"PIU_FREQUENTE={max(counts, key=counts.get)}")
 
 

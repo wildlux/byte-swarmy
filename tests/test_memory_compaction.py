@@ -55,7 +55,7 @@ class TestMemoryCompaction(unittest.TestCase):
         pm.record_error("SyntaxError", "expected 'except'")
         pm.record_error("SyntaxError", "expected 'except'")
         ctx = pm.build_context_for_prompt()
-        self.assertIn("ERRORI COMUNI", ctx)
+        self.assertIn("COMMON ERRORS TO AVOID", ctx)
 
 
 if __name__ == "__main__":

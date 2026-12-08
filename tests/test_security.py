@@ -322,7 +322,7 @@ class TestToolSetSecurity(unittest.TestCase):
             self.tools.git_remote("add", "evil", "http://evil/repo.git"),
             self.tools.git_remote("remove", "origin"),
         ):
-            self.assertIn("disabilitato", result.lower())
+            self.assertIn("disabled", result.lower())
         self.assertNotIn("push", self.tools.git_remote("list").lower())
 
     def test_git_ref_injection_blocked(self):
@@ -361,7 +361,7 @@ class TestToolSetSecurity(unittest.TestCase):
     def test_output_is_truncated(self):
         self._write("spam.py", "print('A' * 5000)\n")
         out = self.tools.run_bash("python spam.py")
-        self.assertIn("output troncato", out)
+        self.assertIn("output truncated", out)
         self.assertLess(len(out), 2000)
 
     def test_timeout_kills_process(self):

@@ -114,7 +114,7 @@ def test_validate_schema_minimo():
     assert not ok and "action" in err
     ok, err = tc.validate_action({"done": False, "action": "read_file",
                                   "args": "a.py"})
-    assert not ok and "lista" in err
+    assert not ok and '"args" field must be a list' in err
     assert tc.validate_action({"done": False, "action": "read_file",
                                "args": []}) == (True, "")
     assert tc.validate_action(None)[0] is False

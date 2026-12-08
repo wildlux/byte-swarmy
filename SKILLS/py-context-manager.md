@@ -15,7 +15,7 @@ import time
 
 
 class Timer:
-    """Context manager che misura i ms di un blocco with."""
+    """Context manager that measures the ms of a with block."""
     def __enter__(self):
         self.start = time.perf_counter()
         return self
@@ -38,8 +38,8 @@ if __name__ == "__main__":
 ```
 
 RULES:
-- - `__exit__` signature EXACTLY: `def __exit__(self, exc_type, exc, tb)`.
+- `__exit__` signature EXACTLY: `def __exit__(self, exc_type, exc, tb)`.
 - `__exit__` returns False (propagate errors) unless the task says to suppress.
-- SEMPRE salvare i valori come self.attributo (self.start, self.end, self.elapsed_ms) — mai variabili locali, perché main() li legge fuori dal with tramite cm.attributo.
+- ALWAYS store values as self.attribute (self.start, self.end, self.elapsed_ms) — never local variables, because main() reads them outside the with block via cm.attribute.
 - Acquire in `__enter__`, release in `__exit__` — never leak the resource outside the `with` block.
-- Adatta i nomi (Timer, start, end, elapsed_ms) al task, ma mantieni il pattern self.* in entrambi i metodi.
+- Adapt the names (Timer, start, end, elapsed_ms) to the task, but keep the self.* pattern in both methods.

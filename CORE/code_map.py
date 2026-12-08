@@ -405,9 +405,9 @@ def decompose_module(path: str | Path) -> list[dict]:
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             tasks.append({
-                "title": f"Revisiona la funzione {node.name} in {path.name}",
-                "description": (f"Funzione {node.name} (riga {node.lineno}) "
-                                f"del modulo {path.name}."),
+                "title": f"Review the function {node.name} in {path.name}",
+                "description": (f"Function {node.name} (line {node.lineno}) "
+                                f"in module {path.name}."),
                 "scope": "function",
                 "target_file": str(path),
                 "symbol": node.name,
@@ -415,9 +415,9 @@ def decompose_module(path: str | Path) -> list[dict]:
             })
         elif isinstance(node, ast.ClassDef):
             tasks.append({
-                "title": f"Revisiona la classe {node.name} in {path.name}",
-                "description": (f"Classe {node.name} (riga {node.lineno}) "
-                                f"del modulo {path.name}."),
+                "title": f"Review the class {node.name} in {path.name}",
+                "description": (f"Class {node.name} (line {node.lineno}) "
+                                f"in module {path.name}."),
                 "scope": "class",
                 "target_file": str(path),
                 "symbol": node.name,
@@ -542,9 +542,9 @@ def render_map_section(project_root: str | Path,
             continue
         by_file.setdefault(r["file"], []).append(r)
 
-    lines = ["## PROJECT MAP — simboli già presenti nel progetto",
-             "(RIUSA questi nomi e firme; non reinventare funzioni che "
-             "esistono già)"]
+    lines = ["## PROJECT MAP — symbols already present in the project",
+             "(REUSE these names and signatures; do not reinvent functions "
+             "that already exist)"]
     for f in sorted(by_file):
         lines.append(f"{f}:")
         items = by_file[f]

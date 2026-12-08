@@ -110,46 +110,46 @@ from CORE.tool_registry import TOOL_REGISTRY, register_tool, get_tool, list_tool
 # Estratte a livello modulo così anche la GUI può elencarle senza
 # istanziare un ToolSet (che richiede config e project_root).
 TOOL_SIGNATURES = {
-    "read_file": "read_file(path) -> str: legge un file dentro project/",
-    "read_document": "read_document(path) -> str: legge un documento (.txt/.md/.py/.pdf via pdftotext) e restituisce il testo estratto (troncato)",
-    "list_refs": "list_refs() -> str: elenca i cheat sheet disponibili in GUI/refs/ (PyQt6, ToolSet API, debt ledger). Leggili con read_file per ridurre allucinazioni.",
-    "api_lookup": "api_lookup(module, symbol='', strict=False) -> str: firma reale via introspezione; strict=True blocca se non verificabile.",
-    "read_file_slice": "read_file_slice(path, start_line, end_line) -> str: legge max 200 righe di un file grande (righe 1-based)",
-    "write_file": "write_file(path, content) -> str: scrive atomicamente in project/",
-    "patch_code": "patch_code(path, old_text, new_text) -> str: sostituisce una porzione di testo in un file",
-    "show_symbol": "show_symbol(path, name) -> str: mostra solo il blocco della funzione/classe richiesta",
-    "add_docstring": "add_docstring(path, function_name, docstring) -> str: inserisce docstring in una funzione (deterministico)",
-    "verify_file_contains": "verify_file_contains(path, marker) -> bool/str: verifica se il file contiene il marker",
-    "delete_file": "delete_file(path) -> str: cancella un file singolo dentro project/",
-    "move_file": "move_file(path, new_path) -> str: rinomina o sposta un file dentro project/ (non sovrascrive)",
-    "list_files": "list_files(path='.', pattern='*') -> str: elenca file e cartelle (glob, es. '*.py')",
-    "analyze_project": "analyze_project() -> str: restituisce la mappa di classi e funzioni del progetto",
-    "find_references": "find_references(symbol) -> str: cerca tutte le occorrenze di una funzione/variabile",
-    "lint_code": "lint_code(path) -> str: verifica errori di sintassi e stile in un file",
-    "rename_symbol": "rename_symbol(old, new, apply=False) -> str: anteprima diff; apply=True scrive con snapshot",
-    "restore_snapshot": "restore_snapshot(id) -> str: ripristina i file di un rename precedente (rollback)",
-    "spawn_subagent": "spawn_subagent(model_key, task) -> str: crea un figlio (profondità max 1, max 4); NON esegue LLM",
-    "retrieve_similar_task": "retrieve_similar_task(query, k=3) -> str: recupera task simili chiusi dal corpus/queue (TF-IDF, zero LLM); non viene chiamato automaticamente",
-    "get_subagent_report": "get_subagent_report(agent_id) -> str: esegue (se pending) e restituisce il report del figlio",
-    "list_subagents": "list_subagents() -> str: elenca i subagent con stato e modello",
-    "analyze_complexity": "analyze_complexity(path) -> str: stima la complessità di un file",
-    "get_call_graph": "get_call_graph(symbol) -> str: mappa chi chiama la funzione/classe",
-    "find_dead_code": "find_dead_code(path='.') -> str: report SOLO LETTURA di funzioni/classi/import non referenziati (non cancella nulla)",
-    "extract_method": "extract_method(path, old_block, name, body) -> str: estrae un blocco in una nuova funzione",
-    "run_bash": "run_bash(cmd) -> str: UN comando semplice, senza pipe/redirect",
-    "git_commit": "git_commit(message) -> str: snapshot git locale",
-    "git_diff": "git_diff(rev='HEAD~1') -> str: diff locale",
-    "search": "search(pattern, file_glob='*') -> str: grep ricorsivo nel progetto",
-    "git_status": "git_status() -> str: stato repo (modificati/non tracciati)",
-    "git_log": "git_log(n=10) -> str: ultimi N commit",
+    "read_file": "read_file(path) -> str: reads a file inside project/",
+    "read_document": "read_document(path) -> str: reads a document (.txt/.md/.py/.pdf via pdftotext) and returns the extracted text (truncated)",
+    "list_refs": "list_refs() -> str: lists available cheat sheets in GUI/refs/ (PyQt6, ToolSet API, debt ledger). Read them with read_file to reduce hallucinations.",
+    "api_lookup": "api_lookup(module, symbol='', strict=False) -> str: real signature via introspection; strict=True blocks when it cannot be verified.",
+    "read_file_slice": "read_file_slice(path, start_line, end_line) -> str: reads max 200 lines of a large file (1-based lines)",
+    "write_file": "write_file(path, content) -> str: atomically writes inside project/",
+    "patch_code": "patch_code(path, old_text, new_text) -> str: replaces a text portion in a file",
+    "show_symbol": "show_symbol(path, name) -> str: shows only the requested function/class block",
+    "add_docstring": "add_docstring(path, function_name, docstring) -> str: inserts a docstring into a function (deterministic)",
+    "verify_file_contains": "verify_file_contains(path, marker) -> bool/str: checks whether the file contains the marker",
+    "delete_file": "delete_file(path) -> str: deletes a single file inside project/",
+    "move_file": "move_file(path, new_path) -> str: renames or moves a file inside project/ (no overwrite)",
+    "list_files": "list_files(path='.', pattern='*') -> str: lists files and folders (glob, e.g. '*.py')",
+    "analyze_project": "analyze_project() -> str: returns the project map of classes and functions",
+    "find_references": "find_references(symbol) -> str: finds all occurrences of a function/variable",
+    "lint_code": "lint_code(path) -> str: checks syntax and style errors in a file",
+    "rename_symbol": "rename_symbol(old, new, apply=False) -> str: diff preview; apply=True writes with a snapshot",
+    "restore_snapshot": "restore_snapshot(id) -> str: restores the files of a previous rename (rollback)",
+    "spawn_subagent": "spawn_subagent(model_key, task) -> str: creates a child (max depth 1, max 4); does NOT run an LLM",
+    "retrieve_similar_task": "retrieve_similar_task(query, k=3) -> str: retrieves similar closed tasks from corpus/queue (TF-IDF, zero LLM); not called automatically",
+    "get_subagent_report": "get_subagent_report(agent_id) -> str: runs (if pending) and returns the child report",
+    "list_subagents": "list_subagents() -> str: lists subagents with status and model",
+    "analyze_complexity": "analyze_complexity(path) -> str: estimates the complexity of a file",
+    "get_call_graph": "get_call_graph(symbol) -> str: maps who calls the function/class",
+    "find_dead_code": "find_dead_code(path='.') -> str: READ-ONLY report of unreferenced functions/classes/imports (deletes nothing)",
+    "extract_method": "extract_method(path, old_block, name, body) -> str: extracts a block into a new function",
+    "run_bash": "run_bash(cmd) -> str: ONE simple command, no pipes/redirects",
+    "git_commit": "git_commit(message) -> str: local git snapshot",
+    "git_diff": "git_diff(rev='HEAD~1') -> str: local diff",
+    "search": "search(pattern, file_glob='*') -> str: recursive grep in the project",
+    "git_status": "git_status() -> str: repo status (modified/untracked)",
+    "git_log": "git_log(n=10) -> str: last N commits",
     "git_branch": "git_branch(action='list|create|switch|delete', name='') -> str",
-    "git_merge": "git_merge(branch) -> str: merge --no-ff branch locale",
-    "git_pull": "DISABILITATO per i worker (usa ./sync.sh come utente reale)",
-    "git_push": "DISABILITATO per i worker (usa ./sync.sh come utente reale)",
-    "git_remote": "git_remote(action='list') -> str (add/remove disabilitati)",
-    "run_test_suite": "run_test_suite() -> str: esegue i test del progetto",
-    "list_tools": "list_tools() -> str: elenca i tool disponibili con le loro firme",
-    "run_macro": "run_macro(steps_json) -> str: esegue una pipeline di skill/tool/mcp in sequenza. steps_json: lista di dict {type, ...}.",
+    "git_merge": "git_merge(branch) -> str: merge --no-ff local branch",
+    "git_pull": "DISABLED for workers (use ./sync.sh as the real user)",
+    "git_push": "DISABLED for workers (use ./sync.sh as the real user)",
+    "git_remote": "git_remote(action='list') -> str (add/remove disabled)",
+    "run_test_suite": "run_test_suite() -> str: runs the project tests",
+    "list_tools": "list_tools() -> str: lists available tools with their signatures",
+    "run_macro": "run_macro(steps_json) -> str: runs a skill/tool/mcp pipeline in sequence. steps_json: list of dicts {type, ...}.",
 }
 
 # Re-export storici: tests/test_reuse.py importa questi nomi da CORE.tools.
@@ -221,7 +221,7 @@ GREP_EXCLUDES = (
     "--exclude-dir=.gnupg",
 )
 
-TRUNCATED = "\n...[output troncato]...\n"
+TRUNCATED = "\n...[output truncated]...\n"
 
 
 def _api_signature_line(obj, sym: str, strict: bool) -> str:
@@ -231,13 +231,13 @@ def _api_signature_line(obj, sym: str, strict: bool) -> str:
     non è introspettabile (nessun simbolo inventato passa il gate strict).
     """
     try:
-        return f"  firma: {sym}{inspect.signature(obj)}"
+        return f"  signature: {sym}{inspect.signature(obj)}"
     except (TypeError, ValueError):
         if strict and callable(obj):
-            raise ValueError(f"firma di '{sym}' non introspettabile") from None
+            raise ValueError(f"signature of '{sym}' cannot be introspected") from None
         if strict:
-            return f"  costante: {sym} = {str(obj)[:120]}"
-        return "  firma: (non disponibile)"
+            return f"  constant: {sym} = {str(obj)[:120]}"
+        return "  signature: (not available)"
 
 
 class ToolSet:
@@ -328,8 +328,8 @@ class ToolSet:
             return ""
         self.log.warning(
             f"import-check {path}: {len(issues)} nome/i indefinito/i")
-        return ("IMPORT-CHECK WARNING: nomi indefiniti (il `done` sarà "
-                "rifiutato finché restano):\n"
+        return ("IMPORT-CHECK WARNING: undefined names (the `done` will be "
+                "rejected while they remain):\n"
                 + format_issues(issues, limit=5))
 
     def pending_import_issues(self) -> dict[str, list]:
@@ -401,13 +401,13 @@ class ToolSet:
         backups_root = Path(self.cfg["paths"].get("backups_dir", "./backups"))
         src = backups_root / f"prewrite-{ts}" / path
         if not src.exists() or not src.is_file():
-            return f"ERROR: backup non trovato per {path} (sessione {ts})"
+            return f"ERROR: backup not found for {path} (session {ts})"
         try:
             full.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, full)
-            return f"OK: ripristinato {path} da backup prewrite-{ts}"
+            return f"OK: restored {path} from prewrite-{ts} backup"
         except Exception as e:
-            return f"ERROR: restore fallito: {e}"
+            return f"ERROR: restore failed: {e}"
 
     def _prune_prewrite_backups(self) -> None:
         backups_root = Path(self.cfg["paths"].get("backups_dir", "./backups"))
@@ -441,13 +441,13 @@ class ToolSet:
             return r.format_results(results)
         except Exception as e:
             self.log.warning(f"retrieve_similar_task fallito: {e}")
-            return f"ERROR: retrieval fallito: {e}"
+            return f"ERROR: retrieval failed: {e}"
 
     # ----- subagent: creazione/rendicontazione figli (no LLM in spawn) -----
     def spawn_subagent(self, model_key: str, task: str) -> str:
         """Crea un subagent con ruolo modello esistente. Non lo esegue."""
         if self.subagents is None:
-            return "ERROR: registry subagent non inizializzata."
+            return "ERROR: subagent registry not initialized."
         return self.subagents.spawn(
             self.worker, model_key, task,
             depth=getattr(self, "subagent_depth", 0))
@@ -455,13 +455,13 @@ class ToolSet:
     def get_subagent_report(self, agent_id: str) -> str:
         """Report del figlio; se pending applica i gate e lo esegue."""
         if self.subagents is None:
-            return "ERROR: registry subagent non inizializzata."
+            return "ERROR: subagent registry not initialized."
         return self.subagents.get_report(agent_id)
 
     def list_subagents(self) -> str:
         """Elenco dei figli creati in questa sessione."""
         if self.subagents is None:
-            return "ERROR: registry subagent non inizializzata."
+            return "ERROR: subagent registry not initialized."
         return self.subagents.list_agents()
 
     def allowed_tools(self) -> set[str]:
@@ -541,8 +541,8 @@ class ToolSet:
             if suffix == ".pdf":
                 import shutil, subprocess
                 if not shutil.which("pdftotext"):
-                    return ("ERROR: pdftotext non installato. "
-                            "Installa poppler-utils (apt install poppler-utils).")
+                    return ("ERROR: pdftotext not installed. "
+                            "Install poppler-utils (apt install poppler-utils).")
                 proc = subprocess.run(
                     ["pdftotext", "-layout", str(full), "-"],
                     capture_output=True, text=True, timeout=60,
@@ -553,15 +553,15 @@ class ToolSet:
             elif suffix in text_exts:
                 text = full.read_text(encoding="utf-8", errors="replace")
             else:
-                return ("ERROR: formato non supportato '%s'. "
-                        "Supportati: %s, .pdf" % (suffix, ", ".join(sorted(text_exts))))
+                return ("ERROR: unsupported format '%s'. "
+                        "Supported: %s, .pdf" % (suffix, ", ".join(sorted(text_exts))))
         except Exception as e:
             return "ERROR reading document %s: %s" % (path, e)
 
         size = len(text)
         if size > self.cfg["routing"]["max_file_size_readable"]:
             text = text[:self.cfg["routing"]["max_file_size_readable"]]
-            text += "\n\n[... troncato a %d byte]" % self.cfg["routing"]["max_file_size_readable"]
+            text += "\n\n[... truncated to %d bytes]" % self.cfg["routing"]["max_file_size_readable"]
         return text
 
     # ----- 1c. list_refs — elenco dei cheat sheet in GUI/refs/ -----
@@ -574,12 +574,12 @@ class ToolSet:
         except SecurityError as exc:
             return "ERROR: %s" % exc
         if not refs_dir.exists() or not refs_dir.is_dir():
-            return "Nessun ref disponibile (cartella GUI/refs/ assente)."
+            return "No refs available (GUI/refs/ folder missing)."
         files = sorted(p.name for p in refs_dir.iterdir()
                        if p.is_file() and p.suffix in (".md", ".txt", ".py"))
         if not files:
-            return "Nessun ref disponibile."
-        return "REFS DISPONIBILI (leggi con read_file):\n" + "\n".join(
+            return "No refs available."
+        return "AVAILABLE REFS (read with read_file):\n" + "\n".join(
             "  - GUI/refs/%s" % f for f in files)
 
     # ----- api_lookup: introspezione runtime di un pacchetto installato -----
@@ -599,25 +599,25 @@ class ToolSet:
 
         def blocked(msg: str) -> str:
             if strict:
-                return (f"ERROR: {msg} — API NON VERIFICATA (strict): "
-                        "generazione bloccata.")
+                return (f"ERROR: {msg} — API NOT VERIFIED (strict): "
+                        "generation blocked.")
             return f"ERROR: {msg}"
 
         if not isinstance(module, str) or not module.strip():
-            return blocked("module richiesto (es. 'json', 'pathlib').")
+            return blocked("module required (e.g. 'json', 'pathlib').")
         try:
             mod = importlib.import_module(module.strip())
         except Exception as e:
-            return blocked(f"impossibile importare '{module}': {e}")
+            return blocked(f"cannot import '{module}': {e}")
 
         if not symbol or not str(symbol).strip():
             if strict:
                 return blocked(
-                    "elenco pubblico non verifica una firma: specificare un simbolo.")
+                    "a public listing does not verify a signature: specify a symbol.")
             names = [n for n in dir(mod) if not n.startswith("_")]
-            return ("SIMBODI PUBBLICI di %s (%d):\n" % (module, len(names)) +
+            return ("PUBLIC SYMBOLS of %s (%d):\n" % (module, len(names)) +
                     ", ".join(names[:80]) +
-                    ("\n... (troncato)" if len(names) > 80 else ""))
+                    ("\n... (truncated)" if len(names) > 80 else ""))
 
         sym = str(symbol).strip()
         # Supporta "module.sub" o "Class.method"
@@ -625,8 +625,8 @@ class ToolSet:
         for part in sym.split("."):
             if not hasattr(obj, part):
                 return blocked(
-                    f"simbolo '{sym}' non trovato in '{module}'. "
-                    f"Usa api_lookup('{module}') per l'elenco.")
+                    f"symbol '{sym}' not found in '{module}'. "
+                    f"Use api_lookup('{module}') to list symbols.")
             obj = getattr(obj, part)
 
         lines = [f"{module}.{sym}"]
@@ -638,7 +638,7 @@ class ToolSet:
         if doc:
             lines.append("  doc: " + doc.splitlines()[0][:200])
         if strict:
-            lines.append(f"  stato: VERIFICATO via inspect su {module}")
+            lines.append(f"  status: VERIFIED via inspect on {module}")
         return "\n".join(lines)
 
     # ----- 2. write_file (transazionale: tmp nella stessa dir, poi rename) -----
@@ -654,10 +654,10 @@ class ToolSet:
         if (str(content).strip().lower() in _PLACEHOLDER_CONTENT):
             self._audit("blocked_placeholder_content",
                         f'path="{self._q(path)}"', "CRITICAL")
-            return ("ERROR: write_file bloccato: il contenuto sembra un "
-                    "placeholder, non codice. Leggi il file con read_file e "
-                    "scrivi il contenuto completo, oppure usa patch_code / "
-                    "add_docstring per una modifica mirata.")
+            return ("ERROR: write_file blocked: the content looks like a "
+                    "placeholder, not code. Read the file with read_file and "
+                    "write the complete content, or use patch_code / "
+                    "add_docstring for a targeted change.")
 
         # Frasi segnaposto copiate da template/prompt dentro file .py lunghi.
         # Non sono codice: se passano, il marker GUI risulta presente senza
@@ -670,10 +670,10 @@ class ToolSet:
                 self._audit("blocked_placeholder_phrase",
                             f'path="{self._q(path)}" phrase="{self._q(_phrase)}"',
                             "CRITICAL")
-                return ("ERROR: write_file bloccato: il contenuto contiene "
-                        f"la frase placeholder '{_phrase}', non codice vero. "
-                        "Scrivi il file .py completo (niente template da "
-                        "sostituire) oppure usa patch_code / add_docstring.")
+                return ("ERROR: write_file blocked: the content contains the "
+                        f"placeholder phrase '{_phrase}', not real code. "
+                        "Write the complete .py file (no template to "
+                        "fill in) or use patch_code / add_docstring.")
 
         # DETERMINISTIC SECURITY CHECK (AST)
         # Prima di scrivere, analizziamo se il contenuto è codice Python
@@ -709,9 +709,9 @@ class ToolSet:
         if any(norm.startswith(p) for p in PROTECTED_PATH_PREFIXES):
             self._audit("blocked_protected_ref",
                         f'path="{self._q(path)}"', "CRITICAL")
-            return ("ERROR: write_file bloccato: '%s' e' in una cartella di "
-                    "riferimento curata (GUI/refs, SKILLS, .opencode/skill). "
-                    "I ref sono read-only." % path)
+            return ("ERROR: write_file blocked: '%s' is inside a curated "
+                    "reference folder (GUI/refs, SKILLS, .opencode/skill). "
+                    "Refs are read-only." % path)
 
         # 🆕 Cycle 79: file di infrastruttura critica — mai sovrascrivibili
         # con write_file (il danno a requirements.txt: 203 righe -> 9 byte).
@@ -720,9 +720,9 @@ class ToolSet:
         if os.path.basename(path).lower() in PROTECTED_FILES and full.exists():
             self._audit("blocked_protected_write",
                         f'path="{self._q(path)}"', "CRITICAL")
-            return ("ERROR: write_file bloccato: '%s' e' un file di "
-                    "infrastruttura critica (protetto). Usa patch_code per "
-                    "modifiche mirate, oppure modifica il file a mano." % path)
+            return ("ERROR: write_file blocked: '%s' is a critical "
+                    "infrastructure file (protected). Use patch_code for "
+                    "targeted changes, or edit the file manually." % path)
 
         # 🆕 Cycle 79: guardia anti-shrink sospetto. Se un file esistente
         # e' grande (>500 byte) e il nuovo contenuto e' <20% delle
@@ -736,10 +736,10 @@ class ToolSet:
                     self._audit("blocked_suspicious_shrink",
                                 f'path="{self._q(path)}" old={old_size} '
                                 f'new={len(content)}', "CRITICAL")
-                    return ("ERROR: write_file bloccato: shrink sospetto "
-                            "(%d byte -> %d byte, <20%% dell'originale). "
-                            "Se intendi davvero ridurre il file, usa "
-                            "patch_code o modifica a mano." % (old_size, len(content)))
+                    return ("ERROR: write_file blocked: suspicious shrink "
+                            "(%d bytes -> %d bytes, <20%% of the original). "
+                            "If you really mean to reduce the file, use "
+                            "patch_code or edit it manually." % (old_size, len(content)))
         except OSError:
             pass
 
@@ -756,10 +756,10 @@ class ToolSet:
                 content, _existing):
             self._audit("blocked_placeholder_content",
                         f'path="{self._q(path)}"', "CRITICAL")
-            return ("ERROR: write_file bloccato: il contenuto sembra un "
-                    "placeholder, non codice. Leggi il file con read_file e "
-                    "scrivi il contenuto completo, oppure usa patch_code / "
-                    "add_docstring per una modifica mirata.")
+            return ("ERROR: write_file blocked: the content looks like a "
+                    "placeholder, not code. Read the file with read_file and "
+                    "write the complete content, or use patch_code / "
+                    "add_docstring for a targeted change.")
 
         # M7: quota disco — non permettere scritture con project/ già saturo.
         guard = self._disk_guard()
@@ -945,8 +945,8 @@ class ToolSet:
         if os.path.basename(path).lower() in PROTECTED_FILES:
             self._audit("blocked_protected_delete",
                         f'path="{self._q(path)}"', "CRITICAL")
-            return ("ERROR: delete_file bloccato: '%s' e' un file di "
-                    "infrastruttura critica (protetto)." % path)
+            return ("ERROR: delete_file blocked: '%s' is a critical "
+                    "infrastructure file (protected)." % path)
 
         size = full.stat().st_size
         try:
@@ -979,8 +979,8 @@ class ToolSet:
         if os.path.basename(new_path).lower() in PROTECTED_FILES and dst.exists():
             self._audit("blocked_protected_move",
                         f'"{self._q(path)}"->"{self._q(new_path)}"', "CRITICAL")
-            return ("ERROR: move_file bloccato: la destinazione '%s' e' un "
-                    "file di infrastruttura critica (protetto)." % new_path)
+            return ("ERROR: move_file blocked: destination '%s' is a "
+                    "critical infrastructure file (protected)." % new_path)
         if dst.exists():
             return f"ERROR: '{new_path}' already exists: choose another name."
         if src == dst:
@@ -1114,10 +1114,10 @@ class ToolSet:
                 return self._run(["git", "branch", "-a"],
                                  timeout=10, cwd=self.project_root)
             if action not in ("create", "switch", "delete"):
-                return f"ERROR: azione '{action}' non valida (list|create|switch|delete)"
+                return f"ERROR: invalid action '{action}' (list|create|switch|delete)"
 
             if self._safe_ref(name) is None:
-                return "ERROR: nome branch non valido"
+                return "ERROR: invalid branch name"
 
             if action == "delete":
                 if name in PROTECTED_BRANCHES:
@@ -1143,7 +1143,7 @@ class ToolSet:
     def git_merge(self, branch: str) -> str:
         """Merge di un branch locale nel branch corrente."""
         if self._safe_ref(branch) is None:
-            return "ERROR: nome branch non valido"
+            return "ERROR: invalid branch name"
         try:
             r = self._run(
                 ["git", "merge", "--no-ff", branch, "-m", f"Merge branch '{branch}'"],
@@ -1199,9 +1199,9 @@ class ToolSet:
             else:
                 steps = list(steps_json)
         except Exception as e:
-            return f"ERROR: steps_json non valido: {e}"
+            return f"ERROR: invalid steps_json: {e}"
         if not isinstance(steps, list) or not steps:
-            return "ERROR: steps deve essere una lista non vuota"
+            return "ERROR: steps must be a non-empty list"
 
         # tool_caller: chiama i tool di questo ToolSet
         def _tool_caller(name, args):
@@ -1225,14 +1225,14 @@ class ToolSet:
                 skill_executor=skill_exec, tool_caller=_tool_caller,
                 mcp_client=mcp_client, stop_on_error=False)
         except Exception as e:
-            return f"ERROR: macro fallita: {e}"
+            return f"ERROR: macro failed: {e}"
 
-        lines = [f"Macro: {len(result.steps)} passi, ok={result.ok}"]
+        lines = [f"Macro: {len(result.steps)} steps, ok={result.ok}"]
         for i, st in enumerate(result.steps, 1):
             status = "OK" if st.ok else "FAIL"
             out = (st.result or "")[:200]
             lines.append(f"  {i}. [{st.type}] {status}: {out}")
-        lines.append(f"Output finale: {result.final_output[:300]}")
+        lines.append(f"Final output: {result.final_output[:300]}")
         return "\n".join(lines)
 
     # ------------------------------------------------------------------
@@ -1251,9 +1251,9 @@ class ToolSet:
         self._audit("blocked_tool", f'tool={tool} reason="disabled for workers"',
                     "WARNING")
         return (
-            f"ERROR: {tool} è disabilitato per i worker (sicurezza).\n"
-            "Il remote git si gestisce a mano come utente reale: ./sync.sh "
-            "oppure ./sync.sh --pull."
+            f"ERROR: {tool} is disabled for workers (security).\n"
+            "Git remote is handled manually as the real user: ./sync.sh "
+            "or ./sync.sh --pull."
         )
 
     # ----- 19. rename_symbol -----
@@ -1335,23 +1335,23 @@ class ToolSet:
                     or not isinstance(new_symbol, str)
                     or not valid.match(old_symbol)
                     or not valid.match(new_symbol)):
-                return "ERROR: simboli non validi ([A-Za-z_][A-Za-z0-9_]*)."
+                return "ERROR: invalid symbols ([A-Za-z_][A-Za-z0-9_]*)."
             if old_symbol == new_symbol:
-                return "ERROR: old e new sono uguali."
+                return "ERROR: old and new are identical."
             apply = _as_bool(apply)
 
             plan = self._rename_plan(old_symbol, new_symbol)
             code_hits = sum(p["hits"] for p in plan)
             text_hits = sum(p["text_hits"] for p in plan)
             header = (f"RENAME {old_symbol} -> {new_symbol}\n"
-                      f"File: {len(plan)} | occorrenze codice: {code_hits} | "
-                      f"in stringhe/commenti (non toccate): {text_hits}")
+                      f"Files: {len(plan)} | code occurrences: {code_hits} | "
+                      f"in strings/comments (not touched): {text_hits}")
             if not plan:
-                return header + "\nNessuna occorrenza: nessuna modifica."
+                return header + "\nNo occurrences: no changes."
 
             if not apply:
-                lines = ["RENAME — ANTEPRIMA (nessun file modificato)", header,
-                         "Per applicare: rename_symbol(old, new, apply=True)"]
+                lines = ["RENAME — PREVIEW (no files modified)", header,
+                         "To apply: rename_symbol(old, new, apply=True)"]
                 lines.extend(self._format_rename_diff(plan))
                 return "\n".join(lines)
 
@@ -1372,7 +1372,7 @@ class ToolSet:
                 tmp = item["path"].parent / _tmp_name(item["path"].name, ".rename")
                 tmp.write_text(item["new"], encoding="utf-8")
                 os.replace(tmp, item["path"])
-            return (f"OK: {code_hits} occorrenze in {len(plan)} file. "
+            return (f"OK: {code_hits} occurrences in {len(plan)} files. "
                     f"Snapshot '{sid}' — rollback: restore_snapshot('{sid}')")
         except Exception as e:
             return f"ERROR renaming symbol: {e}"
@@ -1382,25 +1382,25 @@ class ToolSet:
         try:
             sid = str(snapshot_id).strip()
             if not re.fullmatch(r"[A-Za-z0-9_-]+", sid):
-                return "ERROR: snapshot_id non valido."
+                return "ERROR: invalid snapshot_id."
             root = Path(self.project_root).resolve()
             base = root / "state" / "refactor_snapshots" / sid
             manifest_path = base / "manifest.json"
             if not manifest_path.is_file():
-                return f"ERROR: snapshot '{sid}' non trovato."
+                return f"ERROR: snapshot '{sid}' not found."
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             restored = 0
             for rel in manifest.get("files", []):
                 source = (base / rel).resolve()
                 dest = (root / rel).resolve()
                 if not str(dest).startswith(str(root) + os.sep):
-                    return "ERROR: percorso snapshot fuori dal progetto."
+                    return "ERROR: snapshot path outside the project."
                 if not source.is_file():
                     continue
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, dest)
                 restored += 1
-            return f"OK: ripristinati {restored} file dallo snapshot '{sid}'."
+            return f"OK: restored {restored} files from snapshot '{sid}'."
         except Exception as e:
             return f"ERROR restore snapshot: {e}"
 
@@ -1479,7 +1479,7 @@ class ToolSet:
 
             content = full.read_text(encoding="utf-8", errors="replace")
             if old_block not in content:
-                return "ERROR: blocco di codice non trovato nel file."
+                return "ERROR: code block not found in the file."
 
             # 1. Sostituisci il blocco con la chiamata
             new_content = content.replace(old_block, f"{new_method_name}()")
@@ -1489,7 +1489,7 @@ class ToolSet:
             new_content += f"\n\ndef {new_method_name}():\n    {new_method_body}\n"
 
             if len(new_content) > self.max_write_bytes:
-                return "ERROR: file risultante troppo grande."
+                return "ERROR: resulting file too large."
 
             tmp = full.parent / _tmp_name(full.name, ".extract")
             tmp.write_text(new_content, encoding="utf-8")
@@ -1547,7 +1547,7 @@ class ToolSet:
                         matches.append(f"{rel_path}:{i} -> {line.strip()}")
 
             if not matches:
-                return f"Nessuna occorrenza di '{symbol}' trovata."
+                return f"No occurrences of '{symbol}' found."
             return "\n".join(matches)
         except Exception as e:
             return f"ERROR finding references: {e}"
@@ -1630,8 +1630,8 @@ class ToolSet:
             # 3. Nessuna suite nel progetto
             return (
                 "ERROR: no tests/ directory in project "
-                f"({root.name}). Crea tests/ prima di chiedere "
-                "l'esecuzione della suite."
+                f"({root.name}). Create tests/ before requesting "
+                "the test suite run."
             )
         except Exception as e:
             return f"ERROR running test suite: {e}"
@@ -1667,8 +1667,8 @@ class ToolSet:
                 )
                 if "No module named bandit" in r:
                     report.append(
-                        "BANDIT: non installato (pip install bandit). "
-                        "Gate statico parziale: ieri puro py_compile."
+                        "BANDIT: not installed (pip install bandit). "
+                        "Partial static gate: py_compile only."
                     )
                 elif "No issues identified." in r or "Total issues: 0" in r:
                     report.append("BANDIT OK: no security issues.")
@@ -1676,7 +1676,7 @@ class ToolSet:
                     snippet = r.strip()[:800]
                     report.append(f"BANDIT ISSUES:\n{snippet}")
             except Exception as e:
-                report.append(f"BANDIT: errore esecuzione: {e}")
+                report.append(f"BANDIT: execution error: {e}")
 
             # 3. Mypy (tipi statici, best-effort)
             try:
@@ -1687,16 +1687,16 @@ class ToolSet:
                 )
                 if "No module named mypy" in r:
                     report.append(
-                        "MYPY: non installato (pip install mypy). "
-                        "Type check non eseguito."
+                        "MYPY: not installed (pip install mypy). "
+                        "Type check not run."
                     )
                 elif "Success: no issues found" in r or r.strip().endswith("exit_code=0"):
-                    report.append("MYPY OK: nessun errore di tipo.")
+                    report.append("MYPY OK: no type errors.")
                 else:
                     snippet = r.strip()[:800]
                     report.append(f"MYPY ISSUES:\n{snippet}")
             except Exception as e:
-                report.append(f"MYPY: errore esecuzione: {e}")
+                report.append(f"MYPY: execution error: {e}")
 
             return "\n".join(report)
         except Exception as e:
@@ -1712,7 +1712,7 @@ class ToolSet:
         """
         try:
             if not isinstance(content, str) or len(content) > self.max_output:
-                return (f"ERROR: diario troppo lungo ({len(content) if isinstance(content, str) else 0} chars)."
+                return (f"ERROR: diary entry too long ({len(content) if isinstance(content, str) else 0} chars)."
                         f" Max {self.max_output}.")
             task_id_safe = "".join(
                 c for c in str(task_id) if c.isalnum() or c in "-_"
@@ -1721,13 +1721,13 @@ class ToolSet:
             diary_dir.mkdir(parents=True, exist_ok=True)
             p = diary_dir / f"{task_id_safe}.md"
             p.write_text(
-                f"# Diario LLM — task {task_id_safe}\n\n{content}\n",
+                f"# LLM diary — task {task_id_safe}\n\n{content}\n",
                 encoding="utf-8",
             )
-            self.log.info(f"diary_llm: task {task_id_safe} salvato in {p}")
-            return f"OK: diario salvato in {p}"
+            self.log.info(f"diary_llm: task {task_id_safe} saved to {p}")
+            return f"OK: diary saved to {p}"
         except Exception as e:
-            return f"ERROR: diario_llm failed: {e}"
+            return f"ERROR: diary_llm failed: {e}"
 
     # ----- 14. patch_code -----
 
@@ -1843,13 +1843,13 @@ class ToolSet:
 
             content = full.read_text(encoding="utf-8", errors="replace")
             if old_text not in content:
-                return ("ERROR: testo originale non trovato nel file. "
-                        "Assicurati di copiare esattamente il blocco di codice.")
+                return ("ERROR: original text not found in the file. "
+                        "Make sure you copy the code block exactly.")
 
             new_content = content.replace(old_text, new_text, 1)
 
             if len(new_content) > self.max_write_bytes:
-                return "ERROR: file risultante troppo grande."
+                return "ERROR: resulting file too large."
 
             # GATE ANTI-CORRUZIONE (todo 9c/M1): una patch su un file Python
             # deve lasciare il file ancora compilabile e senza codice vietato.
@@ -1863,8 +1863,8 @@ class ToolSet:
                         f'path="{self._q(path)}" reason="{self._q(reason)}"',
                         "CRITICAL",
                     )
-                    return (f"ERROR: patch rifiutata (il file `{path}` risulterebbe "
-                            f"invalido o insicuro): {reason}")
+                    return (f"ERROR: patch rejected (file `{path}` would be "
+                            f"invalid or unsafe): {reason}")
 
             # Gate anti-corruzione (todo 9c/M1): artefatti di escape su
             # qualunque file di testo, non solo .py.
@@ -1874,9 +1874,9 @@ class ToolSet:
                     f'path="{self._q(path)}"',
                     "CRITICAL",
                 )
-                return ("ERROR: patch rifiutata: contiene artefatti di escape. "
-                        "NON usare patch_code per correggere: riscrivi l'intero "
-                        "file pulito con write_file.")
+                return ("ERROR: patch rejected: it contains escape artifacts. "
+                        "Do NOT use patch_code to fix it: rewrite the whole "
+                        "clean file with write_file.")
 
             # Robustezza #2: snapshot pre-write.
             self.snapshot_before_write(path)
@@ -2000,10 +2000,10 @@ class ToolSet:
                 "CRITICAL",
             )
             return (
-                "ERROR: sandbox non disponibile, comando NON eseguito "
+                "ERROR: sandbox not available, command NOT executed "
                 "(fail closed).\n"
-                f"Dettaglio: {exc}\n"
-                "Installa bubblewrap con: sudo apt install bubblewrap"
+                f"Detail: {exc}\n"
+                "Install bubblewrap with: sudo apt install bubblewrap"
             )
 
         try:
@@ -2021,9 +2021,9 @@ class ToolSet:
                 preexec_fn=self._preexec(timeout),
             )
         except FileNotFoundError:
-            return f"ERROR: comando non trovato: {argv[0]} (o bwrap assente)"
+            return f"ERROR: command not found: {argv[0]} (or bwrap missing)"
         except Exception as e:
-            return f"ERROR: impossibile eseguire {argv[0]}: {e}"
+            return f"ERROR: cannot execute {argv[0]}: {e}"
 
         try:
             stdout, stderr = proc.communicate(timeout=timeout)
@@ -2038,7 +2038,7 @@ class ToolSet:
                 stdout, stderr = "", ""
             self._audit("resource_limit", f'limit=timeout value={timeout}s',
                         "WARNING")
-            return f"ERROR: timeout dopo {timeout}s (processo terminato)"
+            return f"ERROR: timeout after {timeout}s (process terminated)"
 
         stdout = self._truncate(stdout or "")
         stderr = self._truncate(stderr or "")
@@ -2052,9 +2052,9 @@ class ToolSet:
                     missing = line.split("execvp", 1)[1].strip().rstrip(":")
                     break
             return (
-                f"ERROR: comando non disponibile nel sandbox: {missing}\n"
-                "Controlla il nome (es. 'python3', 'gcc') e riprova con un "
-                "singolo comando semplice."
+                f"ERROR: command not available in the sandbox: {missing}\n"
+                "Check the name (e.g. 'python3', 'gcc') and retry with a "
+                "single simple command."
             )
 
         return (
@@ -2092,9 +2092,9 @@ class ToolSet:
                 "WARNING",
             )
             return (
-                f"ERROR: quota disco project/ superata "
-                f"({used} MB >= limite {self.max_project_mb} MB). "
-                "Elimina i file temporanei grandi in project/ e riprova."
+                f"ERROR: project/ disk quota exceeded "
+                f"({used} MB >= limit {self.max_project_mb} MB). "
+                "Delete large temporary files in project/ and retry."
             )
         return ""
 

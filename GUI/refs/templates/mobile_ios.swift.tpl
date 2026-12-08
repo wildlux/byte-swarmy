@@ -1,12 +1,12 @@
-// Template SwiftUI — schermata iOS minima (F1 / mobile-scaffold).
-// Copiare e sostituire i valori marcati `# SLOT:`. Nessun timestamp.
-// Verifica strutturale: .venv/bin/python tools/mobile_scaffold_check.py
-// Build NON verificata: serve Xcode/iOS SDK (non presenti qui).
+// SwiftUI template — minimal iOS screen (F1 / mobile-scaffold).
+// Copy and replace the values marked `# SLOT:`. No timestamp.
+// Structural check: .venv/bin/python tools/mobile_scaffold_check.py
+// Build NOT verified: requires Xcode/iOS SDK (not available here).
 
 // SLOT: titolo della schermata
 private let screenTitle = "Hello iOS"
 // SLOT: testo del pulsante
-private let buttonTitle = "Continua"
+private let buttonTitle = "Continue"
 
 import SwiftUI
 

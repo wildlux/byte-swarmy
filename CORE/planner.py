@@ -49,9 +49,9 @@ class Planner:
     def decompose(self, task: dict) -> list:
         prompt = (
             f"TASK: {task.get('title', '')}\n\n"
-            f"DESCRIZIONE: {task.get('description', '')}\n\n"
-            f"CONTESTO PROGETTO: {task.get('context', 'nuovo progetto')}\n\n"
-            "Decomponi in sottotask:"
+            f"DESCRIPTION: {task.get('description', '')}\n\n"
+            f"PROJECT CONTEXT: {task.get('context', 'new project')}\n\n"
+            "Decompose into subtasks:"
         )
 
         try:

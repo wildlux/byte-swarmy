@@ -45,7 +45,7 @@ def test_plan_code_task_ha_produce_obbligatorio():
     assert [i.kind for i in missing] == ["produce"]
     assert any(i.kind == "verify" for i in plan.items)
     assert "CHECKLIST" in plan.to_prompt()
-    assert "produrre la modifica" in plan.to_prompt()
+    assert "produce the change" in plan.to_prompt()
 
 
 def test_plan_analisi_non_blocca_il_done():
@@ -86,7 +86,7 @@ def test_replan_dedup_per_classe_errore():
 
     recover = [i for i in plan.items if i.kind.startswith("recover:")]
     assert len(recover) == 2
-    assert "recuperare errore api" in plan.to_prompt()
+    assert "recover from api error" in plan.to_prompt()
     # gli item di recupero non sono obbligatori: non bloccano il done
     assert all(not i.required for i in recover)
 

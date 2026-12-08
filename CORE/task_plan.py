@@ -135,12 +135,12 @@ class TaskPlan:
                 target = ""
                 if isinstance(args, (list, tuple)) and args:
                     target = str(args[0])[:120]
-                self.complete("produce", evidence=target or "file scritto")
+                self.complete("produce", evidence=target or "file written")
             else:
                 self.fail("produce", evidence=result)
         elif name in TEST_TOOLS:
             if _tests_passed(result):
-                self.complete("verify", evidence="suite verde")
+                self.complete("verify", evidence="tests green")
             else:
                 self.fail("verify", evidence=result)
 
@@ -154,7 +154,7 @@ class TaskPlan:
         if kind in self.recovery_kinds:
             return False
         self.recovery_kinds.add(kind)
-        self.add(f"recuperare errore {kind}: {str(detail)[:80]}",
+        self.add(f"recover from {kind} error: {str(detail)[:80]}",
                  kind=f"recover:{kind}", required=False,
                  evidence=str(detail)[:200])
         self.revision += 1
@@ -182,15 +182,15 @@ class TaskPlan:
                  "skipped": "-", "pending": " "}
         for item in self.items[:10]:
             mark = marks.get(item.status, " ")
-            req = "" if item.required else " (opzionale)"
+            req = "" if item.required else " (optional)"
             ev = f" — {item.evidence[:60]}" if item.evidence else ""
             lines.append(f"- [{mark}] {item.text}{req}{ev}")
         missing = self.missing()
         if missing:
             lines.append(
-                "Item obbligatori aperti: non dichiarare done finché non "
-                "sono completati; se un'azione fallisce, replan con un "
-                "approccio diverso.")
+                "Open required items: do not declare done until they are "
+                "complete; if an action fails, replan with a different "
+                "approach.")
         return "\n".join(lines)
 
     def to_dict(self) -> dict:
@@ -216,21 +216,21 @@ def build_task_plan(task, tools=None) -> TaskPlan:
     can_test = bool(available & TEST_TOOLS) if available else False
 
     if code_task and can_write:
-        plan.add("analizzare target: leggere file/simbolo e definire cambiamento minimo",
+        plan.add("analyze target: read the file/symbol and define the minimal change",
                  kind="analyze", required=False)
-        plan.add("produrre la modifica (preferire patch mirata/add_docstring/show_symbol; evitare riscrittura intera)",
+        plan.add("produce the change (prefer targeted patch/add_docstring/show_symbol; avoid rewriting the whole file)",
                  kind="produce", required=True)
-        plan.add("verificare marker/contenuto atteso nel file (verify_file_contains o read_file_slice)",
+        plan.add("verify expected marker/content in the file (verify_file_contains or read_file_slice)",
                  kind="check", required=False)
         if can_test:
             # La verifica è mostrata in checklist, ma il gate dedicato del
             # Worker resta l'autorità: non duplichiamo i retry.
-            plan.add("verificare con la suite (run_test_suite)",
+            plan.add("verify with the test suite (run_test_suite)",
                      kind="verify", required=False)
     if not plan.items:
-        plan.add("analizzare richiesta e definire sotto-passaggi dettagliati",
+        plan.add("analyze the request and define detailed sub-steps",
                  kind="analyze", required=False)
-        plan.add("completare il task", kind="close", required=False)
+        plan.add("complete the task", kind="close", required=False)
     return plan
 
 

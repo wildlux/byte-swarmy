@@ -54,9 +54,9 @@ class GenericTaskPlanner:
         if not model_cfg:
             return None
         model_name = model_cfg.get("name", "tev1:4b")
-        system = ('Sei un validatore di task. Rispondi SOLO con JSON '
-                  'compatto: {"valid": true} oppure '
-                  '{"valid": false, "reason": "<motivo breve>"}')
+        system = ('You are a task validator. Reply ONLY with compact JSON: '
+                  '{"valid": true} or '
+                  '{"valid": false, "reason": "<short reason>"}')
         try:
             raw = self._call_decision_model(
                 model_name, prompt, system,
@@ -65,7 +65,7 @@ class GenericTaskPlanner:
                 max_tokens=64,
             )
         except Exception as e:
-            log.warning(f"[preflight] decision model non raggiungibile: {e}")
+            log.warning(f"[preflight] decision model unreachable: {e}")
             return None
         m = _REGEX.search("json_object", raw)
         if not m:

@@ -90,7 +90,7 @@ def test_markdown_e_json_sono_deterministici():
     assert plan.to_dict()["rejected"] is False
 
     rejected = SlotPlan("x", None, (), True, "motivo")
-    assert "RIFIUTATO" in rejected.to_markdown()
+    assert "REJECTED" in rejected.to_markdown()
     assert rejected.to_dict()["slots"] == []
 
 

@@ -44,7 +44,7 @@ def {{ FUNCTION NAME }}({{ PARAMETERS }}):
 
 def main():
     result = {{ FUNCTION NAME }}({{ ARGUMENTS }})
-    print(f"RISULTATO={result}")
+    print(f"RESULT={result}")
 
 
 if __name__ == "__main__":
@@ -52,9 +52,9 @@ if __name__ == "__main__":
 ```
 
 RULES:
-- - Il decorator retry MUST essere definito e applicato con @ alla funzione.
-- Stampare TENTATIVO=n ad OGNI tentativo (incluso l'ultimo riuscito).
-- La funzione target deve fallire le prime 2 volte e riuscire la 3a.
-- Usare un contatore esterno (_chiamate) per simulare il fallimento.
-- Use the EXACT quantity from the task per il risultato finale.
+- The retry decorator MUST be defined and applied with @ to the function.
+- Print TENTATIVO=n on EVERY attempt (including the last successful one).
+- The target function must fail the first 2 times and succeed on the 3rd.
+- Use an external counter (_chiamate) to simulate the failure.
+- Use the EXACT quantity from the task for the final result.
 - Adjust the final print marker to the one the task requests.

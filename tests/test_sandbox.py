@@ -221,7 +221,7 @@ class TestToolsetFailClosed(unittest.TestCase):
         finally:
             sandbox._available, sandbox._probe_error, sandbox.BWRAP = saved
 
-        self.assertIn("sandbox non disponibile", out.lower())
+        self.assertIn("sandbox not available", out.lower())
         self.assertIn("fail closed", out.lower())
         self.assertFalse(marker.exists(), "il comando è stato eseguito sull'host")
 

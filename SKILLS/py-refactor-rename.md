@@ -6,23 +6,23 @@ keywords: rinomina, rename, rinominare, classe, tutto il progetto, referenzia, r
 # Recipe: rename symbol across files (multi-file)
 
 STEPS (follow in order):
-1. Identifica il simbolo da rinominare (classe/funzione) e la sua
-   DEFINIZIONE: cerca `class {{OLD NAME}}` o `def {{OLD NAME}}` nel
-   file dove è definito.
-2. Trova TUTTI i file che lo referenziano: definizione, import,
-   uscite `{{OLD NAME}}(...)` e `import {{OLD NAME}}` nei moduli
-   citati nel task (es. utils.py, app.py) e nei loro test
-   (es. test_app.py). NON toccare altre parti.
-3. Rinomina con lo stesso nome in OGNI file referenziato, definizione
-   compresa: la classe/funzione mantiene IDENTICA firma e comportamento.
-   Aggiorna anche le stringhe-di-errori e i commenti che citano
-   esplicitamente il vecchio nome.
-4. NON modificare la logica: solo il nome. Nessuna riformattazione
-   del resto del codice, nessun spostamento di funzioni tra file.
-5. done=true con una riga: simbolo rinominato in N file (elenco).
+1. Identify the symbol to rename (class/function) and its DEFINITION:
+   look for `class {{OLD NAME}}` or `def {{OLD NAME}}` in the file
+   where it is defined.
+2. Find ALL files that reference it: definition, imports, call sites
+   `{{OLD NAME}}(...)` and `import {{OLD NAME}}` in the modules named
+   in the task (e.g. utils.py, app.py) and in their tests
+   (e.g. test_app.py). Do NOT touch other parts.
+3. Rename it to the same name in EVERY referenced file, including the
+   definition: the class/function keeps the SAME signature and behavior.
+   Also update error strings and comments that explicitly mention the
+   old name.
+4. Do NOT change the logic: only the name. No reformatting of the rest
+   of the code, no moving functions between files.
+5. done=true with one line: symbol renamed in N files (list).
 
-REGOLE:
-- Rinomina TUTTE le referenze trovate, non solo la definizione:
-  un simbolo rinominato solo nella definizione rompe gli import.
-- Non rinominare simboli omofoni in moduli NON coinvolti dal task.
-- Non aggiungere file nuovi se il task non lo chiede.
+RULES:
+- Rename ALL references found, not only the definition: a symbol renamed
+  only in the definition breaks imports.
+- Do not rename homonymous symbols in modules NOT involved in the task.
+- Do not add new files unless the task asks for it.

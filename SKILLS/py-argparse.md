@@ -18,12 +18,12 @@ def main():
     parser = argparse.ArgumentParser(description="{{ PURPOSE }}")
     subparsers = parser.add_subparsers(dest="command")
 
-    add_parser = subparsers.add_parser("add", help="Aggiungi un numero")
-    add_parser.add_argument("numero", type=int, help="Numero da aggiungere")
+    add_parser = subparsers.add_parser("add", help="Add a number")
+    add_parser.add_argument("numero", type=int, help="Number to add")
 
-    sum_parser = subparsers.add_parser("sum", help="Somma la lista")
+    sum_parser = subparsers.add_parser("sum", help="Sum the list")
 
-    # Simulazione: add 5, add 3, add 2, poi sum
+    # Simulation: add 5, add 3, add 2, then sum
     numbers = []
     for num in [5, 3, 2]:
         numbers = numbers + [num]

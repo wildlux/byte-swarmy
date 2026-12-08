@@ -174,7 +174,7 @@ class TestFastLaneExecute(unittest.TestCase):
         # Il prompt è la variante naked: struttura FILE/TASK/DESCRIZIONE
         p = client.calls[0]["prompt"]
         self.assertIn("FILE: main.py", p)
-        self.assertIn("NUOVO CONTENUTO:", p)
+        self.assertIn("NEW CONTENT:", p)
         # Le difese non si disattivano: niente retry inutili
         self.assertEqual(len(client.calls), 1)
 
@@ -188,7 +188,7 @@ class TestFastLaneExecute(unittest.TestCase):
         written = (Path(self.tmp.name) / "project" / "main.py").read_text()
         self.assertEqual(written, good)
         # Il secondo prompt contiene l'errore specifico (non generico)
-        self.assertIn("ERRORE", client.calls[1]["prompt"])
+        self.assertIn("ERROR", client.calls[1]["prompt"])
 
     def test_fallimento_dopo_tutti_i_tentativi(self):
         bad = "def rotta(a, b\n    return a + b\n"

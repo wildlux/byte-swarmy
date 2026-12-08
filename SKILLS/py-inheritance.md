@@ -34,8 +34,8 @@ if __name__ == "__main__":
 
 RULES:
 - - Replace EVERY {{...}} placeholder with real code. Example: `{{ MARKER }}`
-  becomes `RISULTATO={child.metodo()}` so the line reads
-  print(f"RISULTATO={child.metodo()}") — use the EXACT name and value
+  becomes `RESULT={child.metodo()}` so the line reads
+  print(f"RESULT={child.metodo()}") — use the EXACT name and value
   the task requests.
 - The child class MUST inherit: `class Child(Base)`.
 - To extend a method, call `super().method()` FIRST, then add.

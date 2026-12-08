@@ -100,9 +100,9 @@ def handle_execute_task(task: dict,
     steps = parse_execute_commands(desc)
     if not steps:
         return (
-            "ERROR: nessun comando riconosciuto per type=execute. "
-            "La descrizione deve contenere un comando esplicito, es: "
-            "'gcc project/main.c -o project/main' o 'python3 project/script.py"
+            "ERROR: no recognized command for type=execute. "
+            "The description must contain an explicit command, e.g. "
+            "'gcc project/main.c -o project/main' or 'python3 project/script.py"
         )
 
     parts: List[str] = []
@@ -112,7 +112,7 @@ def handle_execute_task(task: dict,
         out = run_cmd(step["cmd"])
         out_text = str(out or "")
         if out_text.startswith("ERROR"):
-            return f"ERROR: {step['label']} fallita: {out_text}"
+            return f"ERROR: {step['label']} failed: {out_text}"
         parts.append(f"[{step['kind']}] {step['label']} -> OK")
         body = out_text.strip()
         if body:

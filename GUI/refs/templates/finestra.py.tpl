@@ -1,11 +1,11 @@
-"""Template PyQt6 — finestra minima (E3 / py-gui-scaffold).
+"""PyQt6 template — minimal window (E3 / py-gui-scaffold).
 
-Copiare e sostituire i valori marcati `# SLOT:`. Non inventare nuove API:
-verificare ogni simbolo con `api_lookup('PyQt6.QtWidgets', simbolo,
-strict=True)` prima di usarlo. Nessun timestamp: il template è deterministico.
+Copy and replace the values marked `# SLOT:`. Do not invent new APIs:
+verify every symbol with `api_lookup('PyQt6.QtWidgets', symbol,
+strict=True)` before using it. No timestamp: the template is deterministic.
 """
 # SLOT: titolo della finestra
-TITLE = "Titolo"
+TITLE = "Title"
 # SLOT: dimensioni iniziali (larghezza, altezza)
 WIDTH, HEIGHT = 640, 480
 
@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import QApplication, QLabel, QMainWindow
 
 
 def build_window():
-    """Costruisce la finestra senza mostrarla (testabile offscreen)."""
+    """Build the window without showing it (offscreen-testable)."""
     win = QMainWindow()
     win.setWindowTitle(TITLE)
     win.resize(WIDTH, HEIGHT)

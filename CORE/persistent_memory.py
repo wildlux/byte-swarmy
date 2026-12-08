@@ -235,8 +235,8 @@ def build_context_for_prompt(task_title: str = "", task_description: str = "",
     # File esistenti (retrieval-based: priorita' ai file rilevanti al task)
     existing = mem["project_context"]["existing_files"]
     if existing:
-        lines.append("## FILE ESISTENTI NEL PROGETTO")
-        lines.append("(NON ricreare questi file, usa patch_code per modificarli)")
+        lines.append("## EXISTING PROJECT FILES")
+        lines.append("(Do NOT recreate these files; use patch_code to modify them)")
         task_text = (task_title + " " + task_description).lower()
         task_tokens = set(task_text.split())
         if task_tokens:
@@ -266,7 +266,7 @@ def build_context_for_prompt(task_title: str = "", task_description: str = "",
         # Solo errori visti più di una volta
         recurring = [e for e in errors if e.get("count", 0) >= 2]
         if recurring:
-            lines.append("## ERRORI COMUNI DA EVITARE")
+            lines.append("## COMMON ERRORS TO AVOID")
             for e in recurring[-3:]:
                 lines.append(f"  - [{e['type']}] {e['message'][:80]}")
             lines.append("")
@@ -277,12 +277,12 @@ def build_context_for_prompt(task_title: str = "", task_description: str = "",
         history = [t for t in history
                    if str(t.get("case_id") or t.get("task_id") or "") == case_id]
     if history:
-        lines.append("## ULTIMI TASK COMPLETATI")
+        lines.append("## RECENT COMPLETED TASKS")
         for t in history[-3:]:
             lines.append(f"  - {t['title']}")
         lines.append("")
 
-    return "\n".join(lines) if lines else "(nessun contesto persistente)"
+    return "\n".join(lines) if lines else "(no persistent context)"
 
 
 def update_project_context() -> None:

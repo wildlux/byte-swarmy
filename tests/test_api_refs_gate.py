@@ -96,28 +96,28 @@ def _lookup(module, symbol, strict):
 
 def test_api_lookup_strict_verifica_firma_reale():
     out = _lookup("json", "dumps", True)
-    assert "firma: dumps" in out
-    assert "VERIFICATO via inspect" in out
+    assert "signature: dumps" in out
+    assert "VERIFIED via inspect" in out
 
 
 def test_api_lookup_strict_blocca_simbolo_inesistente():
     out = _lookup("json", "dumps_finto", True)
     assert out.startswith("ERROR")
-    assert "API NON VERIFICATA" in out
+    assert "API NOT VERIFIED" in out
 
 
 def test_api_lookup_strict_rifiuta_elenco_generico():
     out = _lookup("json", "", True)
     assert out.startswith("ERROR")
-    assert "specificare un simbolo" in out
+    assert "specify a symbol" in out
 
 
 def test_api_lookup_normale_resta_fail_open():
     """Senza strict il comportamento storico (elenco pubblico) resta."""
     out = _lookup("json", "", False)
-    assert out.startswith("SIMBODI PUBBLICI")
+    assert out.startswith("PUBLIC SYMBOLS")
     out = _lookup("modulo_inesistente_xyz", "foo", False)
-    assert out.startswith("ERROR") and "NON VERIFICATA" not in out
+    assert out.startswith("ERROR") and "NOT VERIFIED" not in out
 
 
 def test_api_lookup_strict_registrato_nel_worker():

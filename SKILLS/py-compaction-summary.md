@@ -3,7 +3,7 @@ id: py-compaction-summary
 title: Python compattazione/riassunto testo (single file)
 keywords: compattazione, compact, riassunto, summary, sintesi, condensare, comprimere, testo lungo, log, file grande, ridurre, riassumi, sintetizza, comprimi, riduci, condensa, output lungo, testo grande
 ---
-# Recipe: compattazione/riassunto testo (single file)
+# Recipe: text compaction/summarization (single file)
 
 STEPS (follow in order):
 1. Create project/main.py using the TEMPLATE below.
@@ -17,16 +17,16 @@ from collections import Counter
 
 
 def compact_text(text: str, max_lines: int = 10) -> str:
-    """Compatta il testo: rimuove righe vuote, deduplica, tiene le piu informative."""
+    """Compact the text: remove blank lines, deduplicate, keep the most informative lines."""
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-    # Deduplica mantenendo l'ordine
+    # Deduplicate keeping the order
     seen = set()
     unique = []
     for ln in lines:
         if ln not in seen:
             seen.add(ln)
             unique.append(ln)
-    # Se troppo lungo, tieni le prime e le ultime + le righe con keyword
+    # If too long, keep the first and last lines + lines with keywords
     if len(unique) <= max_lines:
         return "\n".join(unique)
     keywords = ["error", "warn", "fail", "def ", "class ", "import", "TODO", "FIXME"]
@@ -45,7 +45,7 @@ def compact_text(text: str, max_lines: int = 10) -> str:
 
 
 def word_freq(text: str, top: int = 5) -> list:
-    """Frequenza parole (esclude stop words comuni)."""
+    """Word frequency (excludes common stop words)."""
     stop = {"the", "a", "an", "is", "are", "was", "were", "to", "of",
             "in", "on", "at", "for", "with", "and", "or", "but", "il",
             "la", "le", "lo", "i", "gli", "di", "da", "in", "a", "per",
@@ -56,7 +56,7 @@ def word_freq(text: str, top: int = 5) -> list:
 
 
 def main():
-    # Leggi testo da stdin o da file
+    # Read text from stdin or from a file
     if len(sys.argv) > 1:
         with open(sys.argv[1], "r", encoding="utf-8", errors="replace") as f:
             text = f.read()
@@ -75,7 +75,7 @@ if __name__ == "__main__":
 ```
 
 RULES:
-- Usa compact_text() per ridurre testo lungo prima di inserirlo nel prompt.
-- word_freq() aiuta a identificare i temi dominanti.
-- Stampa il marker RISULTATO=... con il numero di righe compattate.
-- Non modificare il testo originale: solo produrre una sintesi.
+- Use compact_text() to shrink long text before putting it in the prompt.
+- word_freq() helps identify the dominant topics.
+- Print the marker RESULT=... with the number of compacted lines.
+- Do not modify the original text: only produce a summary.

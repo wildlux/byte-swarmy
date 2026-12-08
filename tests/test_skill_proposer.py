@@ -145,14 +145,14 @@ class TestSkillProposer(unittest.TestCase):
         self.assertTrue(data["gate_reports"][prop["id"]]["ok"])
         report = sp.gate_report(prop["id"])
         self.assertTrue(report.ok)
-        self.assertIn("VERDE", report.markdown())
+        self.assertIn("GREEN", report.markdown())
         self.assertEqual(sp.pending_proposals(), [])
 
     def test_gate_rosso_mantiene_bozza_e_scrive_report(self):
         prop = self._draft()
         path = Path(prop["path"])
         path.write_text(path.read_text(encoding="utf-8").replace(
-            "## Template concreto", "## Template rimosso"), encoding="utf-8")
+            "## Concrete template", "## Template removed"), encoding="utf-8")
         base_before = (sp.SKILLS_DIR / "py-cli-script.md").read_text(
             encoding="utf-8")
 
@@ -167,12 +167,12 @@ class TestSkillProposer(unittest.TestCase):
             encoding="utf-8"), base_before)  # nessuna sovrascrittura
         report = sp.gate_report(prop["id"])
         self.assertFalse(report.ok)
-        self.assertTrue(any(r.startswith("sezioni:") for r in report.reasons()))
-        self.assertIn("ROSSO", report.markdown())
+        self.assertTrue(any(r.startswith("sections:") for r in report.reasons()))
+        self.assertIn("RED", report.markdown())
 
     def test_gate_rifiuta_codice_pericoloso_e_sintassi_invalida(self):
-        good = ("# REGOLA APPRESA\n\n## Regola\n"
-                + "x" * 60 + "\n\n## Template concreto\n\n"
+        good = ("# LEARNED RULE\n\n## Rule\n"
+                + "x" * 60 + "\n\n## Concrete template\n\n"
                 "```python\nprint('ok')\n```\n")
         bad_eval = good.replace("print('ok')", "eval(input('x'))")
         bad_syntax = good.replace("print('ok')", "def x(:")
@@ -182,15 +182,15 @@ class TestSkillProposer(unittest.TestCase):
         self.assertTrue(sp.gate_proposal(str(p)).ok)
         p.write_text(bad_eval, encoding="utf-8")
         reasons = sp.gate_proposal(str(p)).reasons()
-        self.assertTrue(any("chiamata vietata" in r for r in reasons))
+        self.assertTrue(any("forbidden call" in r for r in reasons))
         p.write_text(bad_syntax, encoding="utf-8")
         reasons = sp.gate_proposal(str(p)).reasons()
-        self.assertTrue(any("sintassi non valida" in r for r in reasons))
+        self.assertTrue(any("invalid syntax" in r for r in reasons))
 
     def test_gate_file_mancante_e_fail_open(self):
         report = sp.gate_proposal(str(self.tmp / "inesistente.md"))
         self.assertFalse(report.ok)
-        self.assertIn("mancante", report.reasons()[0])
+        self.assertIn("missing", report.reasons()[0])
         self.assertIsNone(sp.gate_report("id-mai-valutato"))
 
     def test_fallimento_blocca_autoapprovazione(self):
@@ -213,7 +213,7 @@ class TestSkillProposer(unittest.TestCase):
             with contextlib.redirect_stdout(buf):
                 code = sp._cli()
         self.assertEqual(code, 0)
-        self.assertIn("VERDE", buf.getvalue())
+        self.assertIn("GREEN", buf.getvalue())
 
 
 if __name__ == "__main__":

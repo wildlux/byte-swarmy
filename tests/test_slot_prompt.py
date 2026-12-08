@@ -27,17 +27,17 @@ def test_un_prompt_per_slot_con_refs_isolate():
     assert len(prompts) == 2
     assert "`TITLE`" in prompts[0] and "`WIDTH`" not in prompts[0]
     assert "`WIDTH`" in prompts[1] and "`TITLE`" not in prompts[1]
-    assert "impostare il titolo della finestra" in prompts[0]
-    assert "impostare larghezza e altezza iniziali" in prompts[1]
+    assert "set the window title" in prompts[0]
+    assert "set initial width and height" in prompts[1]
 
 
 def test_anchor_reale_e_regole_output_piccolo():
     plan = plan_slots("finestra con titolo")
     text = sp.build_slot_prompt(plan, 0)
     assert "# SLOT: titolo della finestra" in text
-    assert "Massimo 40 righe, nessuna spiegazione" in text
-    assert "Rispondi SOLO con il codice di questo slot (statement)" in text
-    assert "Le ref degli altri slot non sono incluse" in text
+    assert "At most 40 lines, no explanation" in text
+    assert "Reply ONLY with the code for this slot (statement)" in text
+    assert "Refs of other slots are not included" in text
     assert "`WIDTH`" not in text  # nessuna ref di altri slot, nemmeno in nota
 
 
@@ -46,14 +46,14 @@ def test_piano_rifiutato_non_genera_prompt():
     assert plan.rejected
     with pytest.raises(ValueError) as exc:
         sp.build_slot_prompt(plan, 0)
-    assert "piano rifiutato" in str(exc.value)
+    assert "plan rejected" in str(exc.value)
 
 
 def test_indice_fuori_range():
     plan = plan_slots("thread in background")
     with pytest.raises(ValueError) as exc:
         sp.build_slot_prompt(plan, 5)
-    assert "fuori range" in str(exc.value)
+    assert "out of range" in str(exc.value)
 
 
 def test_determinismo_e_report():
@@ -68,8 +68,8 @@ def test_determinismo_e_report():
 def test_markdown_dichiara_benchmark_bloccato(tmp_path):
     data = sp.report(plan_slots("finestra con titolo"))
     text = sp.markdown(data)
-    assert "Nessun modello è stato chiamato" in text
-    assert "benchmark con 3 task reali resta 🔒 termico" in text
+    assert "No model was called" in text
+    assert "benchmark with 3 real tasks stays 🔒 thermal" in text
     assert "## Prompt 1" in text and "## Prompt 2" in text
     assert "```text" in text
 
@@ -81,7 +81,7 @@ def test_cli_json_e_rifiuto(capsys):
     assert len(payload["prompts"]) == 2
 
     assert sp.main(["--task", "fai qualcosa con layout e finestra"]) == 1
-    assert "RIFIUTATO" in capsys.readouterr().err
+    assert "REJECTED" in capsys.readouterr().err
 
 
 def test_cli_scrive_file(tmp_path, capsys):

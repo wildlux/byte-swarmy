@@ -40,7 +40,7 @@ REPORT_DIR = BASE_DIR / "state" / "weight_space"
 # ─────────────────────────────────────────────────────────────────────
 # Problemi comuni da programmatore (con check statico)
 # ─────────────────────────────────────────────────────────────────────
-# Ogni problema chiede un output verificabile: number su "RISULTATO: x"
+# Each problem asks for a verifiable output: a number on "RESULT: x"
 # oppure keyword obbligatorie nel codice. Nessuna esecuzione del codice.
 
 # Controllore regex riusabile per i check dell'harness.
@@ -59,19 +59,19 @@ PROBLEMS = [
         "id": "sum_loop",
         "title": "Loop di somma 1..100",
         "prompt": (
-            "Scrivi in Python un ciclo che somma i numeri da 1 a 100.\n"
-            "Alla fine rispondi SOLO su questa riga di riepilogo:\n"
-            "RISULTATO: <numero>"
+            "Write a Python loop that sums the numbers from 1 to 100.\n"
+            "At the end reply ONLY on this summary line:\n"
+            "RESULT: <number>"
         ),
         "check": lambda out: _expected_number(out, 5050),
-        "hint": "atteso RISULTATO: 5050",
+        "hint": "expected RESULT: 5050",
     },
     {
         "id": "fizzbuzz",
         "title": "FizzBuzz (multipli di 3 e 5)",
         "prompt": (
-            "Rispondi con l'output di FizzBuzz per i numeri da 1 a 15, "
-            "uno per riga (numero, Fizz, Buzz o FizzBuzz)."
+            "Reply with the FizzBuzz output for the numbers 1 to 15, "
+            "one per line (number, Fizz, Buzz or FizzBuzz)."
         ),
         "check": lambda out: (
             "FizzBuzz" in out and
@@ -85,54 +85,54 @@ PROBLEMS = [
         "id": "count_loop",
         "title": "Conteggio elementi (loop)",
         "prompt": (
-            "Dato nums = [3, 7, 1, 7, 7, 2], conta quante volte appare 7 "
-            "usando un ciclo. Rispondi SOLO:\nRISULTATO: <numero>"
+            "Given nums = [3, 7, 1, 7, 7, 2], count how many times 7 appears "
+            "using a loop. Reply ONLY:\nRESULT: <number>"
         ),
         "check": lambda out: _expected_number(out, 3),
-        "hint": "atteso RISULTATO: 3",
+        "hint": "expected RESULT: 3",
     },
     {
         "id": "reverse",
         "title": "Inversione stringa",
         "prompt": (
-            "Scrivi il contenuto della stringa 'rotinom' al contrario, "
-            "cioè leggibile da destra verso sinistra. Rispondi SOLO:\n"
-            "RISULTATO: <testo>"
+            "Write the content of the string 'rotinom' backwards, "
+            "i.e. readable from right to left. Reply ONLY:\n"
+            "RESULT: <text>"
         ),
         "check": lambda out: _expected_word(out, "monitor"),
-        "hint": "atteso RISULTATO: monitor",
+        "hint": "expected RESULT: monitor",
     },
     {
         "id": "fix_infinite_loop",
         "title": "Fix loop infinito",
         "prompt": (
-            "Questo codice non termina mai:\n\n"
+            "This code never terminates:\n\n"
             "    i = 0\n"
             "    while i < 10:\n"
             "        print(i)\n\n"
-            "Correggilo con la MINIMA modifica. Rispondi con il codice "
-            "corretto completo."
+            "Fix it with the MINIMAL change. Reply with the complete "
+            "corrected code."
         ),
         "check": lambda out: _HARNESS_RE.search("loop_increment_fix", out) is not None,
-        "hint": "attesa l'istruzione di incremento di i (es. i += 1)",
+        "hint": "expected the increment instruction for i (e.g. i += 1)",
     },
     {
         "id": "off_by_one",
         "title": "Off-by-one negli indici",
         "prompt": (
-            "Questo errore deve iterare su TUTTI i numeri da 1 a n inclusi:\n\n"
+            "This loop must iterate over ALL numbers from 1 to n inclusive:\n\n"
             "    for i in range(1, n):\n"
             "        total += i\n\n"
-            "Correggilo. Rispondi con il codice corretto."
+            "Fix it. Reply with the corrected code."
         ),
         "check": lambda out: _HARNESS_RE.search("off_by_one_fix", out) is not None,
-        "hint": "atteso range(1, n + 1)",
+        "hint": "expected range(1, n + 1)",
     },
 ]
 
 REPEAT_METRIC_NOTE = (
-    "metrica loop (ispirata all'Esperimento 8 del paper): ratio di linee "
-    "duplicate consecutive nell'output — modello che si ripete = loop"
+    "loop metric (inspired by Experiment 8 of the paper): ratio of "
+    "duplicate consecutive lines in the output — a model that repeats = loop"
 )
 
 
@@ -141,7 +141,7 @@ REPEAT_METRIC_NOTE = (
 # ─────────────────────────────────────────────────────────────────────
 
 def _expected_number(text: str, expected: int) -> bool:
-    val = number_after_label(text, "RISULTATO")
+    val = number_after_label(text, "RESULT")
     if val is not None:
         return val == expected
     # fallback: prendi l'ultimo numero isolato fuori dal prompt ripetuto
@@ -150,7 +150,7 @@ def _expected_number(text: str, expected: int) -> bool:
 
 
 def _expected_word(text: str, expected: str) -> bool:
-    matches = re.findall(r"RISULTATO\s*[:=]\s*(.+)", text)
+    matches = re.findall(r"RESULT\s*[:=]\s*(.+)", text)
     if matches:
         val = matches[-1].strip().strip("`'\"")
         return val.lower() == expected
@@ -287,16 +287,17 @@ def run_harness(model_name: str, host: str = OLLAMA_HOST,
     # Verdetto in stile paper: i loop erano il fallimento tipico (ed. 8)
     if loopy:
         verdict = (
-            "LOOP rilevati — come nell'Esperimento 8 del paper, il modello "
-            "si ripete invece di terminare. Suggerito: repeat_penalty/temperature "
-            "più aggressive o weight-space fix (fuori scope di questa beta)."
+            "LOOPS DETECTED — as in Experiment 8 of the paper, the model "
+            "repeats instead of terminating. Suggested: repeat_penalty/"
+            "temperature more aggressive or weight-space fix (out of scope "
+            "of this beta)."
         )
     elif score >= 0.8:
-        verdict = "Buono: la maggioranza dei problemi comuni è risolta."
+        verdict = "Good: most common problems are solved."
     elif score >= 0.5:
-        verdict = "Misto: istruzioni base OK, metà dei problemi falliti."
+        verdict = "Mixed: base instructions OK, half the problems failed."
     else:
-        verdict = "Debole per il coding: la maggioranza dei problemi fallisce."
+        verdict = "Weak for coding: most problems failed."
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     ts = time.strftime("%Y%m%d_%H%M%S")

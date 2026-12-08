@@ -23,15 +23,15 @@ class TestLogicDiagnosis(unittest.TestCase):
 
     def test_valore_doppio(self):
         fix = diagnose_logic_error("[5,3,2]", "10", "20")
-        self.assertIn("doppio", fix)
+        self.assertIn("double", fix)
 
     def test_output_vuoto(self):
         fix = diagnose_logic_error("[1,2,3]", "6", "")
-        self.assertIn("vuoto", fix)
+        self.assertIn("empty", fix)
 
     def test_generico(self):
         fix = diagnose_logic_error("x", "y", "z")
-        self.assertIn("verifica la logica", fix)
+        self.assertIn("check the logic", fix)
 
     def test_fail_open(self):
         # Non deve sollevare mai

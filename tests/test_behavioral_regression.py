@@ -50,7 +50,7 @@ class TestBehavioralRegression(unittest.TestCase):
         p.write_text('print("goodbye")\n', encoding="utf-8")
         ok, diff = check_refactor_regression(p, inputs=[""])
         self.assertFalse(ok)
-        self.assertIn("COMPORTAMENTO CAMBIATO", diff)
+        self.assertIn("BEHAVIOR CHANGED", diff)
 
     def test_file_inesistente(self):
         p = self.tmp / "nope.py"

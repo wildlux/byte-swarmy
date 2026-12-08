@@ -202,7 +202,7 @@ def scan(path: str | Path = ".", *, include_imports: bool = True) -> list[dict]:
                 "kind": kind,
                 "file": rel,
                 "line": line,
-                "message": f"Import '{name}' non referenziato (possibile re-export)",
+                "message": f"Import '{name}' unreferenced (possible re-export)",
             })
     findings.sort(key=lambda f: (f["file"], f["line"], f["name"]))
     return findings
@@ -211,21 +211,21 @@ def scan(path: str | Path = ".", *, include_imports: bool = True) -> list[dict]:
 def format_report(findings: list[dict], path: str = ".", limit: int = 60) -> str:
     """Formatta il report per il tool: testo stabile, nessuna modifica."""
     if not findings:
-        return f"CODICE MORTO — {path}: nessun candidato rilevato."
+        return f"DEAD CODE — {path}: no candidates found."
     lines = [
-        f"CODICE MORTO — report SOLO LETTURA per {path}",
-        f"Candidati: {len(findings)} (mostrati: {min(limit, len(findings))})",
+        f"DEAD CODE — READ-ONLY report for {path}",
+        f"Candidates: {len(findings)} (shown: {min(limit, len(findings))})",
     ]
     for item in findings[:limit]:
         lines.append(
             f"- [{item['kind']}] {item['file']}:{item['line']} "
             f"{item['name']} — {item['message']}")
     if len(findings) > limit:
-        lines.append(f"... altri {len(findings) - limit} candidati (non mostrati)")
+        lines.append(f"... {len(findings) - limit} more candidates (not shown)")
     lines.append(
-        "Verifica con find_references(symbol) prima di rimuovere: "
-        "dynamic dispatch/hook possono dare falsi positivi. "
-        "Questo tool NON cancella nulla.")
+        "Verify with find_references(symbol) before removing: "
+        "dynamic dispatch/hooks can produce false positives. "
+        "This tool deletes NOTHING.")
     return "\n".join(lines)
 
 

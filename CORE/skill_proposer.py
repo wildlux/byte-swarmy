@@ -45,7 +45,7 @@ THRESHOLD = 3
 
 # B2 (2026-11-22): gate deterministico per l'auto-approvazione.
 MAX_PROPOSAL_CHARS = 20000
-REQUIRED_SECTIONS = ("# REGOLA APPRESA", "## Regola", "## Template concreto")
+REQUIRED_SECTIONS = ("# LEARNED RULE", "## Rule", "## Concrete template")
 MIN_RULE_CHARS = 40
 # Chiamate vietate nei template delle bozze (rilevate via AST, non per testo:
 # un commento che dice "MAI usare input()" non deve bloccare la bozza).
@@ -86,13 +86,13 @@ class GateReport:
 
     def markdown(self) -> str:
         lines = [f"### Gate skill `{self.proposal_id}` — "
-                 f"{'✅ VERDE' if self.ok else '🔴 ROSSO'}", "",
-                 "| Check | Esito | Dettaglio |", "|---|---|---|"]
+                 f"{'✅ GREEN' if self.ok else '🔴 RED'}", "",
+                 "| Check | Result | Detail |", "|---|---|---|"]
         for c in self.checks:
             lines.append(f"| {c.name} | {'OK' if c.ok else 'FAIL'} | "
                          f"{c.detail or '-'} |")
         if self.reasons():
-            lines += ["", "Motivi:", ""]
+            lines += ["", "Reasons:", ""]
             lines += [f"- {r}" for r in self.reasons()]
         return "\n".join(lines)
 
@@ -100,71 +100,69 @@ class GateReport:
 # Firma → (etichetta, skill base da cui partire, regola appresa)
 SIGNATURES: dict[str, dict] = {
     "prosa_senza_fence": {
-        "label": "Prosa prima del codice (niente fence ```python)",
+        "label": "Prose before the code (no ```python fence)",
         "base": "py-cli-script.md",
-        "rule": ("Il modello apre con testo libero ('Okay, let's tackle…') "
-                 "senza il fence ```python in prima riga. La risposta DEVE "
-                 "iniziare direttamente con ```python e contenere solo codice."),
+        "rule": ("The model opens with free text ('Okay, let's tackle…') "
+                 "without a ```python fence on the first line. The response "
+                 "MUST start directly with ```python and contain only code."),
     },
     "placeholder_copiato": {
-        "label": "Placeholder {{...}} copiato letteralmente",
+        "label": "{{...}} placeholder copied literally",
         "base": "py-text-analyze.md",
-        "rule": ("Un segnaposto {{...}} è rimasto nel codice → errore di "
-                 "sintassi. Sostituire TUTTI i placeholder con codice reale; "
-                 "i commenti `# HINT` sono solo suggerimenti, vanno attivati "
-                 "se il task lo richiede."),
+        "rule": ("A {{...}} placeholder remained in the code -> syntax "
+                 "error. Replace ALL placeholders with real code; `# HINT` "
+                 "comments are only suggestions and must be activated if the "
+                 "task requires them."),
     },
     "try_senza_except": {
-        "label": "try: senza except/finally",
+        "label": "try: without except/finally",
         "base": "py-class-module.md",
-        "rule": ("Ogni `try:` aperto DEVE avere il suo `except` (o "
-                 "`finally`). Mai cancellare un blocco except. Per eccezioni "
-                 "personalizzate: `class NomeError(Exception)`."),
+        "rule": ("Every open `try:` MUST have its `except` (or `finally`). "
+                 "Never delete an except block. For custom exceptions: "
+                 "`class NameError(Exception)`."),
     },
     "input_interattivo": {
-        "label": "Uso di input()/stdin (script non interattivo)",
+        "label": "Use of input()/stdin (non-interactive script)",
         "base": "py-cli-script.md",
-        "rule": ("Lo script gira non-interattivamente (stdin vuoto). MAI "
-                 "usare input(): hard-codificare i valori d'esempio del "
-                 "task e stampare il risultato."),
+        "rule": ("The script runs non-interactively (empty stdin). NEVER use "
+                 "input(): hard-code the task example values and print the "
+                 "result."),
     },
     "marker_mancante": {
-        "label": "Marker atteso non stampato (LEN=, SOMMA=, …)",
+        "label": "Expected marker not printed (LEN=, SOMMA=, …)",
         "base": "py-class-module.md",
-        "rule": ("Stampare TUTTI i marker che il task richiede, con il "
-                 "valore LETTERALE scritto nel task (ok, True, 42…), mai il "
-                 "messaggio dell'eccezione. Leggere il task riga per riga."),
+        "rule": ("Print ALL markers the task requests, with the LITERAL "
+                 "value written in the task (ok, True, 42…), never the "
+                 "exception message. Read the task line by line."),
     },
     "classe_senza_istanza": {
-        "label": "Metodo chiamato sulla classe invece che su un'istanza",
+        "label": "Method called on the class instead of an instance",
         "base": "py-class-module.md",
-        "rule": ("Se il PROJECT MAP mostra una classe, usare un'ISTANZA: "
-                 "`obj = Class(); obj.method()`. Mai `Class.method()`."),
+        "rule": ("If the PROJECT MAP shows a class, use an INSTANCE: "
+                 "`obj = Class(); obj.method()`. Never `Class.method()`."),
     },
     "nome_inedito": {
-        "label": "NameError: nome usato ma mai definito/importato",
+        "label": "NameError: name used but never defined/imported",
         "base": "py-cli-script.md",
-        "rule": ("Ogni nome usato deve essere definito o importato. "
-                 "Riutilizzare i simboli del PROJECT MAP invece di "
-                 "allucinare API."),
+        "rule": ("Every name used must be defined or imported. Reuse the "
+                 "PROJECT MAP symbols instead of hallucinating APIs."),
     },
     "loop_infinito": {
-        "label": "Loop infinito (iteratore ricreato nel while)",
+        "label": "Infinite loop (iterator recreated inside while)",
         "base": "py-class-module.md",
-        "rule": ("Drain: creare l'iteratore UNA SOLA VOLTA fuori dal "
-                 "loop (`it = iter(coll)`), poi `next(it)` dentro; "
-                 "`next(iter(x))` nel loop crea un iteratore fresco a "
-                 "ogni giro → mai StopIteration. Il drain più sicuro è "
+        "rule": ("Drain: create the iterator ONCE outside the loop "
+                 "(`it = iter(coll)`), then `next(it)` inside; "
+                 "`next(iter(x))` in the loop creates a fresh iterator on "
+                 "every pass -> never StopIteration. The safest drain is "
                  "`for item in coll: print(item)`."),
     },
     "generico": {
-        "label": "Fallimento generico (nessuna firma riconosciuta)",
+        "label": "Generic failure (no recognized signature)",
         "base": "py-cli-script.md",
-        "rule": ("Verificare che il codice compili, giri e stampi i "
-                 "marker attesi prima di dichiarare ok."),
+        "rule": ("Verify that the code compiles, runs and prints the "
+                 "expected markers before declaring ok."),
     },
 }
-
 
 def classify_failure(error: str, code: str = "") -> str:
     """Classifica un errore di run_direct in una firma riconosciuta."""
@@ -176,7 +174,7 @@ def classify_failure(error: str, code: str = "") -> str:
         return "placeholder_copiato"
     if "expected 'except' or 'finally'" in e or "expected \"except\"" in e:
         return "try_senza_except"
-    if "output atteso mancante" in e:
+    if "missing expected output" in e or "output atteso mancante" in e:
         return "marker_mancante"
     if "no attribute" in e or "function' object" in e or "has no attribute" in e:
         return "classe_senza_istanza"
@@ -216,7 +214,7 @@ def _fence_errors(text: str) -> list[str]:
     fences = re.findall(r"```python[ \t]*\n(.*?)```", text,
                         flags=re.DOTALL | re.IGNORECASE)
     if not fences:
-        return ["nessun blocco python concreto"]
+        return ["no concrete python block"]
     for idx, code in enumerate(fences, 1):
         # I segnaposto {{ ... }} sono template, non codice: sostituirli
         # con None rende il blocco analizzabile senza cambiare la semantica.
@@ -224,17 +222,17 @@ def _fence_errors(text: str) -> list[str]:
         try:
             tree = ast.parse(src)
         except SyntaxError as e:
-            errors.append(f"blocco {idx}: sintassi non valida "
-                          f"({e.msg}, riga {e.lineno})")
+            errors.append(f"block {idx}: invalid syntax "
+                          f"({e.msg}, line {e.lineno})")
             continue
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
             fn = node.func
             if isinstance(fn, ast.Name) and fn.id in _FORBIDDEN_CALLS:
-                errors.append(f"blocco {idx}: chiamata vietata {fn.id}()")
+                errors.append(f"block {idx}: forbidden call {fn.id}()")
             if isinstance(fn, ast.Attribute) and fn.attr in _FORBIDDEN_ATTRS:
-                errors.append(f"blocco {idx}: chiamata vietata .{fn.attr}()")
+                errors.append(f"block {idx}: forbidden call .{fn.attr}()")
     return errors
 
 
@@ -252,7 +250,7 @@ def gate_proposal(proposal_path: str, signature: str = "",
     path = Path(proposal_path)
 
     if not path.is_file():
-        return GateReport(prop_id, (GateCheck("file", False, "mancante"),))
+        return GateReport(prop_id, (GateCheck("file", False, "missing"),))
 
     try:
         text = path.read_text(encoding="utf-8")
@@ -260,24 +258,24 @@ def gate_proposal(proposal_path: str, signature: str = "",
         return GateReport(prop_id, (GateCheck("file", False, str(e)[:120]),))
 
     checks.append(GateCheck(
-        "dimensione", 0 < len(text) <= MAX_PROPOSAL_CHARS,
-        f"{len(text)} caratteri (max {MAX_PROPOSAL_CHARS})"))
+        "size", 0 < len(text) <= MAX_PROPOSAL_CHARS,
+        f"{len(text)} chars (max {MAX_PROPOSAL_CHARS})"))
 
     missing = [s for s in REQUIRED_SECTIONS if s not in text]
-    checks.append(GateCheck("sezioni", not missing,
-                            "mancano: " + ", ".join(missing) if missing else
-                            "tutte presenti"))
+    checks.append(GateCheck("sections", not missing,
+                            "missing: " + ", ".join(missing) if missing else
+                            "all present"))
 
     rule = ""
-    if "## Regola" in text:
-        tail = text.split("## Regola", 1)[1]
-        rule = tail.split("## Template concreto", 1)[0].strip()
-    checks.append(GateCheck("regola", len(rule) >= MIN_RULE_CHARS,
-                            f"{len(rule)} caratteri (min {MIN_RULE_CHARS})"))
+    if "## Rule" in text:
+        tail = text.split("## Rule", 1)[1]
+        rule = tail.split("## Concrete template", 1)[0].strip()
+    checks.append(GateCheck("rule", len(rule) >= MIN_RULE_CHARS,
+                            f"{len(rule)} chars (min {MIN_RULE_CHARS})"))
 
     errors = _fence_errors(text)
     checks.append(GateCheck("template_python", not errors,
-                            "; ".join(errors[:3]) if errors else "valido"))
+                            "; ".join(errors[:3]) if errors else "valid"))
 
     return GateReport(prop_id, tuple(checks))
 
@@ -373,20 +371,20 @@ def _create_proposal(signature: str, task_title: str, error: str,
                 "    except StopIteration:\n"
                 "        break\n"),
         }
-        template = templates.get(signature, "# {{ IMPLEMENTAZIONE }}\n")
+        template = templates.get(signature, "# {{ IMPLEMENTATION }}\n")
 
         learned = (
-            "\n\n---\n# REGOLA APPRESA (bozza — da approvare)\n\n"
-            f"Firma fallimento: `{signature}` ({info['label']})\n"
-            f"Occorrenze osservate: {count}\n"
-            f"Ultimo task: {task_title[:120]}\n"
-            f"Ultimo errore: {error[:200]}\n\n"
-            "## Regola\n"
+            "\n\n---\n# LEARNED RULE (draft — to be approved)\n\n"
+            f"Failure signature: `{signature}` ({info['label']})\n"
+            f"Observed occurrences: {count}\n"
+            f"Last task: {task_title[:120]}\n"
+            f"Last error: {error[:200]}\n\n"
+            "## Rule\n"
             f"{info['rule']}\n\n"
-            "## Template concreto\n"
+            "## Concrete template\n"
             f"```python\n{template}```\n\n"
-            "## Azione richiesta\n"
-            "Rivedi questa bozza, modificala se necessario, poi approva con:\n"
+            "## Required action\n"
+            "Review this draft, edit it if needed, then approve with:\n"
             f"  python -m CORE.skill_proposer --approve {prop_id}\n"
             "oppure rifiuta con:\n"
             f"  python -m CORE.skill_proposer --reject {prop_id}\n"
@@ -571,11 +569,11 @@ def _cli() -> int:
         return 0
     if args.approve:
         ok = approve_proposal(args.approve)
-        _emit("APPROVATA" if ok else "NON TROVATA / già gestita")
+        _emit("APPROVED" if ok else "NOT FOUND / already handled")
         return 0 if ok else 1
     if args.reject:
         ok = reject_proposal(args.reject)
-        _emit("RIFIUTATA" if ok else "NON TROVATA / già gestita")
+        _emit("REJECTED" if ok else "NOT FOUND / already handled")
         return 0 if ok else 1
     if args.gate:
         report = gate_report(args.gate)

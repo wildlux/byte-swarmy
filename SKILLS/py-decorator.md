@@ -16,7 +16,7 @@ from functools import wraps
 
 
 def misura_tempo(func):
-    """Stampa i millisecondi di esecuzione di func."""
+    """Print the execution time of func in milliseconds."""
     @wraps(func)
     def wrapper(*args, **kwargs):
         start = time.perf_counter()

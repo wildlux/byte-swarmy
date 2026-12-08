@@ -67,9 +67,9 @@ def test_anteprima_non_modifica_nulla(tmp_path):
     fake = _project(tmp_path)
     before = _digest(tmp_path)
     out = ToolSet.rename_symbol(fake, "old_name", "new_name")
-    assert "ANTEPRIMA" in out
-    assert "nessun file modificato" in out
-    assert "in stringhe/commenti (non toccate): 2" in out
+    assert "PREVIEW" in out
+    assert "no files modified" in out
+    assert "in strings/comments (not touched): 2" in out
     assert _digest(tmp_path) == before
 
 

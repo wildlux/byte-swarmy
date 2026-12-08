@@ -321,14 +321,14 @@ def validate_action(action) -> tuple[bool, str]:
     args lista (lista vuota ammessa).
     """
     if not isinstance(action, dict):
-        return False, "azione non è un oggetto JSON"
+        return False, "action is not a JSON object"
     if action.get("done") is True:
         return True, ""
     name = action.get("action")
     if not isinstance(name, str) or not name.strip():
-        return False, 'campo "action" mancante o vuoto'
+        return False, 'missing or empty "action" field'
     if "args" in action and not isinstance(action.get("args"), list):
-        return False, 'campo "args" deve essere una lista'
+        return False, '"args" field must be a list'
     return True, ""
 
 
@@ -395,15 +395,15 @@ def classify_error(result: str) -> str:
     if any(k in low for k in (
             "unknown tool", "modulenotfounderror", "importerror",
             "attributeerror", "nameerror", "has no attribute",
-            "cannot import", "api inesistente", "tool sconosciuto")):
+            "cannot import", "api not found", "tool unknown")):
         return "api"
     if any(k in low for k in (
-            "blocked", "denied", "non consentito", "security",
+            "blocked", "denied", "not permitted", "security",
             "gate", "sandbox", "forbidden", "permission")):
         return "gate"
     if any(k in low for k in (
             "traceback", "runtimeerror", "exception", "failed",
-            "error", "errore")):
+            "error", "failed")):
         return "runtime"
     return "unknown"
 
@@ -411,16 +411,16 @@ def classify_error(result: str) -> str:
 def recovery_hint(kind: str) -> str:
     """Suggerimento di recovery specifico per classe d'errore."""
     hints = {
-        "syntax": ("Controlla la sintassi del file e correggi con patch_code; "
-                   "non riscrivere tutto se basta una patch."),
-        "runtime": ("Leggi il traceback, individua la riga e applica una "
-                    "correzione mirata; poi esegui i test."),
-        "api": ("L'API/tool non esiste o ha un nome sbagliato. Usa solo i "
-                "nomi nella lista TOOLS o le firme nelle refs."),
-        "gate": ("Il gate di sicurezza ha bloccato l'azione. Non riprovare "
-                 "la stessa cosa: cambia approccio o percorso."),
-        "unknown": ("Analizza l'errore e prova un approccio diverso; non "
-                    "ripetere la stessa azione."),
+        "syntax": ("Check the file syntax and fix it with patch_code; "
+                   "do not rewrite everything if a patch is enough."),
+        "runtime": ("Read the traceback, locate the line and apply a "
+                    "targeted fix; then run the tests."),
+        "api": ("The API/tool does not exist or has a wrong name. Use only "
+                "the names in the TOOLS list or the signatures in the refs."),
+        "gate": ("The security gate blocked the action. Do not retry the "
+                 "same thing: change approach or path."),
+        "unknown": ("Analyze the error and try a different approach; do not "
+                    "repeat the same action."),
     }
     return hints.get(str(kind), hints["unknown"])
 

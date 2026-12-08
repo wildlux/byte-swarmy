@@ -77,7 +77,7 @@ def test_prefix_project_normalizzato_nel_prompt(tmp_path):
                                  mod.read_text(encoding="utf-8"))
 
     assert res.startswith("ERROR")
-    assert "Modulo: calcolo.py" in models.prompts[0]
+    assert "Module: calcolo.py" in models.prompts[0]
     assert "Modulo: project/calcolo.py" not in models.prompts[0]
 
 
@@ -90,7 +90,7 @@ def test_path_assoluto_normalizzato_relativo_alla_root(tmp_path):
     res = tg.generate_and_verify(str(mod), mod.read_text(encoding="utf-8"))
 
     assert res.startswith("ERROR")
-    assert "Modulo: calcolo.py" in models.prompts[0]
+    assert "Module: calcolo.py" in models.prompts[0]
     assert str(tmp_path) not in models.prompts[0]
 
 
@@ -109,10 +109,10 @@ def test_stadio1_scheletro_poi_stadio2_corpi(tmp_path):
     # 2 stadi = 2 chiamate LLM brevi (mai 1 generazione monolitica)
     assert len(models.prompts) == 2, f"chiamate: {len(models.prompts)}"
     # Stadio 1 chiede lo scheletro vuoto
-    assert "SCHELETRO" in models.prompts[0]
-    assert "NIENTE corpi" in models.prompts[0]
+    assert "SKELETON" in models.prompts[0]
+    assert "NO bodies" in models.prompts[0]
     # Stadio 2 riceve lo scheletro verificato
-    assert "SCHELETRO:" in models.prompts[1]
+    assert "SKELETON:" in models.prompts[1]
     assert "def test_somma" in models.prompts[1]
     # Il file finale contiene i corpi (non lo scheletro)
     tf = tmp_path / "tests" / "test_calcolo_regression.py"
@@ -134,7 +134,7 @@ def test_collect_check_scova_import_rotto_allo_stadio_1(tmp_path):
     res = tg.generate_and_verify(str(mod), mod.read_text(encoding="utf-8"))
 
     assert res.startswith("ERROR"), f"atteso ERROR, ottenuto: {res}"
-    assert "scheletro test non valido" in res
+    assert "invalid test skeleton" in res
     # SOLO 1 chiamata LLM: lo stadio 2 non è mai partito
     assert len(models.prompts) == 1, f"chiamate: {len(models.prompts)}"
     # Il file di test rotto non resta nel progetto utente
@@ -154,7 +154,7 @@ def test_stadio2_altera_struttura_rifiutato(tmp_path):
     res = tg.generate_and_verify(str(mod), mod.read_text(encoding="utf-8"))
 
     assert res.startswith("ERROR"), res
-    assert "alterato la struttura" in res
+    assert "changed the skeleton structure" in res
     assert not (tmp_path / "tests" / "test_calcolo_regression.py").exists()
 
 
@@ -179,7 +179,7 @@ def test_stadio2_fallito_file_rimosso(tmp_path):
     res = tg.generate_and_verify(str(mod), mod.read_text(encoding="utf-8"))
 
     assert res.startswith("ERROR"), res
-    assert "stadio 2" in res
+    assert "stage 2" in res
     assert not (tmp_path / "tests" / "test_calcolo_regression.py").exists()
 
 
@@ -192,7 +192,7 @@ def test_scheletro_vuoto_errore_immediato(tmp_path):
     res = tg.generate_and_verify(str(mod), mod.read_text(encoding="utf-8"))
 
     assert res.startswith("ERROR"), res
-    assert "scheletro vuoto" in res
+    assert "empty skeleton" in res
     assert len(models.prompts) == 1
 
 

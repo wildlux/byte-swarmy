@@ -15,17 +15,17 @@ import unittest
 
 
 def somma(a, b):
-    """Restituisce la somma di due numeri."""
+    """Returns the sum of two numbers."""
     return a + b
 
 
 def sottrazione(a, b):
-    """Restituisce la differenza tra due numeri."""
+    """Returns the difference of two numbers."""
     return a - b
 
 
 def moltiplicazione(a, b):
-    """Restituisce il prodotto di due numeri."""
+    """Returns the product of two numbers."""
     return a * b
 
 
@@ -41,7 +41,7 @@ class TestFunzioni(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    # Esegui i test e conta quelli passati
+    # Run the tests and count the passing ones
     suite = unittest.TestLoader().loadTestsFromTestCase(TestFunzioni)
     result = unittest.TextTestRunner(verbosity=0).run(suite)
     passed = result.testsRun - len(result.failures) - len(result.errors)

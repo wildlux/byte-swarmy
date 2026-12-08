@@ -79,8 +79,8 @@ SYSTEM_DIRECT = (
     "4. Palindromes: strip ALL punctuation AND spaces, lowercase.\n"
     "   Word counting: strip punctuation and lowercase, then split on "
     "spaces — NEVER join the words into one string.\n"
-    "5. Searching a name means SUBSTRING match (Mario matches Mario "
-    "Rossi) unless the task says exact equality.\n"
+    "5. Searching a name means SUBSTRING match (e.g. 'Mario' matches "
+    "'Mario Rossi') unless the task says exact equality.\n"
     "6. print() exactly the markers the task requests. If the task writes "
     "MARKER=value (e.g. OVERFLOW=ok), print that LITERAL value: the word "
     "written in the task (ok, True, 42…), never the exception message or "
@@ -192,26 +192,26 @@ def suggest_fix_for_marker(missing_marker: str, code: str = "") -> str:
     name = missing_marker.split("=", 1)[0].strip().upper()
     # Suggerimenti per marker comuni
     suggestions = {
-        "LEN": "print(f'LEN={len(coll)}')  # dopo le add()",
-        "HAS": "print(f'HAS={\"b\" in coll}')  # dopo le add()",
-        "SOMMA": "print(f'SOMMA={result}')  # dopo il calcolo",
-        "MEDIANA": "print(f'MEDIANA={mediana}')  # dopo il calcolo",
-        "MEDIA": "print(f'MEDIA={media}')  # dopo il calcolo",
-        "COUNT": "print(f'COUNT={count}')  # dopo il conteggio",
-        "TOTALE": "print(f'TOTALE={total}')  # dopo la somma",
-        "RISULTATO": "print(f'RISULTATO={result}')  # dopo il calcolo",
-        "VALORE": "print(f'VALORE={valore}')  # dopo l'operazione",
-        "OVERFLOW": "print('OVERFLOW=ok')  # nel blocco except",
-        "UNDERFLOW": "print('UNDERFLOW=ok')  # nel blocco except",
+        "LEN": "print(f'LEN={len(coll)}')  # after add()",
+        "HAS": "print(f'HAS={\"b\" in coll}')  # after add()",
+        "SOMMA": "print(f'SOMMA={result}')  # after the computation",
+        "MEDIANA": "print(f'MEDIANA={mediana}')  # after the computation",
+        "MEDIA": "print(f'MEDIA={media}')  # after the computation",
+        "COUNT": "print(f'COUNT={count}')  # after counting",
+        "TOTALE": "print(f'TOTALE={total}')  # after summing",
+        "RESULT": "print(f'RISULT={result}')  # after the computation",
+        "VALORE": "print(f'VALORE={valore}')  # after the operation",
+        "OVERFLOW": "print('OVERFLOW=ok')  # in the except block",
+        "UNDERFLOW": "print('UNDERFLOW=ok')  # in the except block",
         "PALINDROMO": "print(f'PALINDROMO={is_palindromo(frase)}')",
-        "TROVATO": "print(f'TROVATO={numero}')  # dopo la ricerca",
-        "TEMPO": "print(f'TEMPO={elapsed_ms}')  # dopo la misura",
-        "TEST_PASSATI": "print(f'TEST_PASSATI={passed}')  # dopo i test",
+        "TROVATO": "print(f'TROVATO={numero}')  # after the search",
+        "TEMPO": "print(f'TEMPO={elapsed_ms}')  # after measuring",
+        "TEST_PASSATI": "print(f'TEST_PASSATI={passed}')  # after the tests",
     }
     if name in suggestions:
-        return f"Aggiungi: {suggestions[name]}"
+        return f"Add: {suggestions[name]}"
     # Marker generico: suggerisci un print con il nome del marker
-    return f"Aggiungi: print(f'{name}={{valore}}')  # con il valore atteso"
+    return f"Add: print(f'{name}={{value}}')  # with the expected value"
 
 
 def diagnose_logic_error(inp: str, expected: str, actual: str) -> str:
@@ -232,16 +232,16 @@ def diagnose_logic_error(inp: str, expected: str, actual: str) -> str:
             a_val = float(actual)
             if abs(e_val - a_val) == 1:
                 suggestions.append(
-                    "probabile errore off-by-one: controlla i bound del "
-                    "range (usa range(1, n+1) per 1..n)")
+                    "probable off-by-one error: check the range bounds "
+                    "(use range(1, n+1) for 1..n)")
         except (ValueError, TypeError):
             pass
 
         # Lista vuota: expected non vuoto, actual vuoto
         if expected and not actual:
             suggestions.append(
-                "output vuoto: il programma non stampa nulla — verifica "
-                "che i print() siano presenti e non condizionati")
+                "empty output: the program prints nothing — verify "
+                "that print() calls exist and are not conditional")
 
         # Valore troppo grande: somma doppia
         try:
@@ -249,23 +249,23 @@ def diagnose_logic_error(inp: str, expected: str, actual: str) -> str:
             a_val = float(actual)
             if a_val == e_val * 2 or a_val == e_val + e_val:
                 suggestions.append(
-                    "valore doppio: probabile doppio conteggio — verifica "
-                    "che non si aggiungano elementi duplicati")
+                    "double value: probable double counting — verify "
+                    "that duplicate elements are not added")
         except (ValueError, TypeError):
             pass
 
         # Stringa invece di numero
         if expected.isdigit() if expected else False and not (actual or "").isdigit():
             suggestions.append(
-                "tipo sbagliato: atteso numero, ottenuto stringa — "
-                "converti con int()/float()")
+                "wrong type: expected a number, got a string — "
+                "convert with int()/float()")
 
     except Exception:
         pass
 
     if suggestions:
         return " | ".join(suggestions)
-    return ("verifica la logica: input=%s, atteso=%s, ottenuto=%s"
+    return ("check the logic: input=%s, expected=%s, got=%s"
             % (inp[:60], expected[:60], actual[:60]))
 
 
@@ -309,10 +309,10 @@ def verify_runtime(code: str, out_path: Path,
     except subprocess.TimeoutExpired:
         if is_gui:
             return None, ""  # entrato nel loop eventi: successo
-        return (f"RUNTIME ERROR: timeout dopo {timeout}s "
-                "(loop infinito o attesa input?)"), ""
+        return (f"RUNTIME ERROR: timeout after {timeout}s "
+                "(infinite loop or waiting for input?)"), ""
     except Exception as e:  # permessi, interprete mancante, ...
-        return f"RUNTIME ERROR: esecuzione impossibile: {e}", ""
+        return f"RUNTIME ERROR: execution failed: {e}", ""
 
     stdout = proc.stdout or ""
     stderr = proc.stderr or ""
@@ -341,22 +341,22 @@ def verify_runtime(code: str, out_path: Path,
             elif f"{n}={v}" not in norm:
                 missing.append(f"{n}={v}")
         if missing:
-            got = _normalize_eq(stdout)[:200] or "(vuoto)"
+            got = _normalize_eq(stdout)[:200] or "(empty)"
             fixes = [suggest_fix_for_marker(m, code) for m in missing]
             fix_hint = " | ".join(fixes)
-            return ("RUNTIME ERROR: output atteso mancante: "
-                    f"{', '.join(missing)}. Output ottenuto: {got}. "
-                    f"Suggerimento: {fix_hint}"), stdout
+            return ("RUNTIME ERROR: missing expected output: "
+                    f"{', '.join(missing)}. Got: {got}. "
+                    f"Hint: {fix_hint}"), stdout
     # A1 — Oracle checks: sottostringhe che DEVONO apparire nel stdout
     # (es. valori attesi non in formato marker, o condizioni specifiche).
     # Ogni check è una stringa; se manca → reject con messaggio mirato.
     for check in (oracle_checks or []):
         if check not in (stdout or ""):
-            got = _normalize_eq(stdout)[:200] or "(vuoto)"
+            got = _normalize_eq(stdout)[:200] or "(empty)"
             fix = suggest_fix_for_marker(check, code)
-            return (f"RUNTIME ERROR: output atteso mancante: {check}. "
-                    f"Output ottenuto: {got}. "
-                    f"Suggerimento: {fix}"), stdout
+            return (f"RUNTIME ERROR: missing expected output: {check}. "
+                    f"Got: {got}. "
+                    f"Hint: {fix}"), stdout
     return None, stdout
 
 
@@ -606,10 +606,10 @@ def run_direct(task: dict, project_root: str,
                              f"{', '.join(names[:12])}.")
             except Exception:
                 pass
-            error = ("STATIC CHECK: nomi usati ma mai definiti/importati: "
-                     + ", ".join(f"{n} (riga {ln})" for n, ln in unknown)
+            error = ("STATIC CHECK: names used but never defined/imported: "
+                     + ", ".join(f"{n} (line {ln})" for n, ln in unknown)
                      + "." + avail
-                     + " Definiscili o correggi il nome.")
+                     + " Define them or fix the name.")
             continue
         # Gate RUNTIME (Fase 3): il programma viene ESEGUITO. Vedra' i
         # crash rimasti e l'output sbagliato che py_compile non vede.
@@ -667,7 +667,7 @@ if __name__ == "__main__":
     import json
 
     ap = argparse.ArgumentParser(
-        description="Generazione diretta con skill (LLM senza tool)")
+        description="Direct generation with skill (LLM without tool)")
     ap.add_argument("task", help="Titolo/descrizione del task")
     ap.add_argument("--project", default="project/PR_TEST_progetto",
                     help="Cartella progetto di destinazione")

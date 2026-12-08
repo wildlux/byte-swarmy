@@ -140,12 +140,12 @@ class TaskRetriever:
     def format_results(self, results: list[tuple[str, float, str]],
                        max_chars: int = 1200) -> str:
         if not results:
-            return "Nessun task simile trovato."
+            return "No similar task found."
         blocks = []
         for tid, score, sol in results:
             sol = (sol or "").strip()
             if len(sol) > max_chars:
-                sol = sol[:max_chars] + "\n... (troncato)"
+                sol = sol[:max_chars] + "\n... (truncated)"
             blocks.append(f"--- task {tid} (score {score}) ---\n{sol}")
         return "\n\n".join(blocks)
 
@@ -324,7 +324,7 @@ def format_code_symbols(symbols: list[dict], max_chars: int = 800) -> str:
     """Formatta i simboli recuperati per il prompt."""
     if not symbols:
         return ""
-    lines = ["## SIMBOLI RILEVANTI (retrieval)", "(usa questi, non reinventare)"]
+    lines = ["## RELEVANT SYMBOLS (retrieval)", "(use these, do not reinvent)"]
     for s in symbols:
         sig = s.get("signature", "") or ""
         lines.append(f"  - {s['file']}:{s['line']} {s['kind']} {s['name']} {sig}")

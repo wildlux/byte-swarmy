@@ -60,7 +60,7 @@ class TestProtectedFiles(unittest.TestCase):
             "numpy==1.0\n" * 50, encoding="utf-8")
         res = self.tools.write_file("requirements.txt", "junk")
         self.assertTrue(res.startswith("ERROR"))
-        self.assertIn("protetto", res.lower())
+        self.assertIn("protected", res.lower())
         # file intatto
         self.assertEqual(
             (self.project / "requirements.txt").read_text().count("numpy"), 50)

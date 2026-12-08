@@ -71,16 +71,16 @@ class SubagentRegistry:
               depth: int = 0) -> str:
         """Crea un figlio senza eseguirlo. Ritorna il suo agent_id."""
         if not isinstance(parent_id, str) or not SAFE_ID.fullmatch(parent_id):
-            return "ERROR: parent_id non valido ([A-Za-z0-9_-], 1-64 caratteri)."
+            return "ERROR: invalid parent_id ([A-Za-z0-9_-], 1-64 chars)."
         if not isinstance(model_key, str) or model_key not in self.model_keys():
             valid = ", ".join(sorted(self.model_keys()))
-            return f"ERROR: modello '{model_key}' non valido. Disponibili: {valid}."
+            return f"ERROR: invalid model '{model_key}'. Available: {valid}."
         if not isinstance(task, str) or not task.strip():
-            return "ERROR: task del subagent vuoto."
+            return "ERROR: empty subagent task."
         if len(task) > MAX_TASK_CHARS:
             return f"ERROR: task troppo lungo (>{MAX_TASK_CHARS} caratteri)."
         if not isinstance(depth, int) or isinstance(depth, bool) or depth < 0:
-            return "ERROR: profondità non valida."
+            return "ERROR: invalid depth."
         if depth >= MAX_DEPTH:
             return f"ERROR: annidamento vietato (profondità max {MAX_DEPTH})."
         if len(self._children.get(parent_id, [])) >= MAX_CHILDREN:
@@ -101,10 +101,10 @@ class SubagentRegistry:
             "created": time.strftime("%Y%m%d-%H%M%S"),
         }
         self._children.setdefault(parent_id, []).append(agent_id)
-        return (f"OK: subagent '{agent_id}' creato (modello {model_key}, "
-                f"profondità {depth}). "
-                f"Usa get_subagent_report('{agent_id}') per eseguirlo e "
-                f"ottenere il report.")
+        return (f"OK: subagent '{agent_id}' created (model {model_key}, "
+                f"depth {depth}). "
+                f"Use get_subagent_report('{agent_id}') to run it and "
+                f"get the report.")
 
     def _build_worker(self, agent_id: str, model_key: str,
                       depth: int = 0):
@@ -134,9 +134,9 @@ class SubagentRegistry:
         try:
             temp = self.temp_fn()
         except Exception as e:
-            return f"BLOCKED: temperatura non verificata ({e})."
+            return f"BLOCKED: temperature not verified ({e})."
         if temp is None:
-            return "BLOCKED: temperatura non rilevata, run subagent sospeso."
+            return "BLOCKED: temperature not detected, subagent run suspended."
         if temp > TEMP_LIMIT:
             return (f"BLOCKED: {temp:.1f}°C supera il limite di "
                     f"{TEMP_LIMIT:.0f}°C.")
@@ -184,7 +184,7 @@ class SubagentRegistry:
         """Esegue un figlio creato, rispettando i gate. Idempotente su done/failed."""
         record = self._records.get(str(agent_id).strip())
         if record is None:
-            return f"ERROR: subagent '{agent_id}' non trovato."
+            return f"ERROR: subagent '{agent_id}' not found."
         if record["status"] in ("done", "failed"):
             return record["report"]
         blocked = self._gate()
@@ -201,7 +201,7 @@ class SubagentRegistry:
         """Report del figlio; se pending lo esegue prima di rispondere."""
         record = self._records.get(str(agent_id).strip())
         if record is None:
-            return f"ERROR: subagent '{agent_id}' non trovato."
+            return f"ERROR: subagent '{agent_id}' not found."
         if record["status"] == "pending":
             return self.run(agent_id)
         return record["report"]
@@ -209,7 +209,7 @@ class SubagentRegistry:
     def list_agents(self) -> str:
         """Elenco testuale dei figli con stato e modello."""
         if not self._records:
-            return "Nessun subagent creato."
+            return "No subagent created."
         lines = [f"SUBAGENT ({len(self._records)}):"]
         for agent_id, rec in sorted(self._records.items()):
             lines.append(f"  {agent_id} · {rec['model_key']} · "

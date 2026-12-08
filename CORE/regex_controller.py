@@ -2,7 +2,7 @@
 regex_controller.py — Controllore centralizzato delle regex del progetto.
 
 Motivazione: nel progetto ci sono decine di usi di `re.` sparsi (parsing
-JSON da output LLM, estrazioni "RISULTATO: <num>", nomi def/class Python,
+JSON from LLM output, extractions "RESULT: <num>", def/class Python names,
 path, blocchi markdown, …). Questo modulo offre:
 
 1. Un REGISTRO di pattern precompilati per nome ("json_object",
@@ -87,9 +87,9 @@ class RegexController:
 
     Usage:
         rc = RegexController()
-        rc.add("risultati", r"RISULTATO\\s*[:=]\\s*(-?\\d+)")
-        m = rc.search("risultati", "RISULTATO: 42")
-        rc.findall("risultati", text)
+        rc.add("results", r"RESULT\\s*[:=]\\s*(-?\\d+)")
+        m = rc.search("results", "RESULT: 42")
+        rc.findall("results", text)
     """
 
     def __init__(self, patterns: Optional[dict[str, str]] = None):
@@ -183,8 +183,8 @@ class RegexController:
 # Helper statici riusabili (casi d'uso reali del progetto)
 # ═══════════════════════════════════════════════════════════════════
 
-def number_after_label(text: str, label: str = "RISULTATO") -> Optional[int]:
-    """Ultimo numero dopo `label:` / `label=` (es. 'RISULTATO: 5050' → 5050)."""
+def number_after_label(text: str, label: str = "RESULT") -> Optional[int]:
+    """Last number after `label:` / `label=` (e.g. 'RESULT: 5050' → 5050)."""
     if not text or not label:
         return None
     pattern = re.escape(label) + r"\s*[:=]\s*(-?\d+)"

@@ -65,9 +65,9 @@ class TestRegexController:
         assert "py_def" in DEFAULT_PATTERNS
 
     def test_helpers(self):
-        assert number_after_label("RISULTATO: 5050", "RISULTATO") == 5050
-        assert number_after_label("RISULTATO: 5049", "RISULTATO") == 5049
-        assert number_after_label("niente qui", "RISULTATO") is None
+        assert number_after_label("RESULT: 5050", "RESULT") == 5050
+        assert number_after_label("RESULT: 5049", "RESULT") == 5049
+        assert number_after_label("niente qui", "RESULT") is None
         assert last_number("a=1 b=2 c=42") == 42
         assert last_number("niente") is None
         assert json_block('testo {"a":1} altro') == '{"a":1}'

@@ -90,7 +90,7 @@ def evaluate(cases=None, refs: bool = True) -> dict:
         verified, undefined = [], []
         for sym in symbols:
             out = _lookup(module, sym)
-            (verified if "VERIFICATO via inspect" in out else undefined).append(
+            (verified if "VERIFIED via inspect" in out else undefined).append(
                 sym if not out.startswith("ERROR") else f"{sym}: {out[:100]}")
         results.append({
             "id": cid, "module": module, "symbols": symbols,
@@ -134,7 +134,7 @@ def markdown(report: dict) -> str:
         "# 🔬 API Fidelity Eval (E2)",
         "",
         f"**Verdetto**: {'✅ PASS' if report['ok'] else '❌ FAIL'} — "
-        f"{report['undefined_total']} simboli indefiniti, "
+        f"{report['undefined_total']} undefined symbols, "
         f"{report['bad_refs']} ref non validi. Zero LLM, zero rete.",
         "",
         "| Caso | Modulo | Simboli | Verificati | Indefiniti | Esito |",

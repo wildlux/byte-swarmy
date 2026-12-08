@@ -102,7 +102,7 @@ class TestMutuaEsclusioneFamiglieQt:
         assert "GUI/refs/toolset_api.md" in refs
 
     def test_no_crash_su_task_vuoto(self):
-        assert self.w._build_refs_block(task("", "")) == "(nessuno)"
+        assert self.w._build_refs_block(task("", "")) == "(none)"
 
 
 class TestClarifierGui:

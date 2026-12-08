@@ -134,15 +134,15 @@ def verify(target: str | Path, snap: dict,
             diff_lines = []
             for j, (e, g) in enumerate(zip(exp_lines, got_lines)):
                 if e != g:
-                    diff_lines.append(f"  riga {j+1}: atteso '{e}' → ottenuto '{g}'")
+                    diff_lines.append(f"  line {j+1}: expected '{e}' → got '{g}'")
             if len(exp_lines) != len(got_lines):
                 diff_lines.append(
-                    f"  numero righe: atteso {len(exp_lines)}, "
-                    f"ottenuto {len(got_lines)}")
+                    f"  line count: expected {len(exp_lines)}, "
+                    f"got {len(got_lines)}")
             diffs.append(
                 f"input #{i+1} ({inp!r}):\n" + "\n".join(diff_lines))
     if diffs:
-        return False, "COMPORTAMENTO CAMBIATO:\n" + "\n---\n".join(diffs)
+        return False, "BEHAVIOR CHANGED:\n" + "\n---\n".join(diffs)
     return True, ""
 
 

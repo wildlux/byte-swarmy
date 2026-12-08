@@ -1,8 +1,8 @@
-"""Template PyQt6 — worker in QThread con chiusura pulita (E3 / py-gui-scaffold).
+"""PyQt6 template — worker in QThread with clean shutdown (E3 / py-gui-scaffold).
 
-Copiare e sostituire i valori marcati `# SLOT:`. Regola: il worker è un
-QObject spostato nel thread; il segnale di fine ferma il thread e aggiorna
-la GUI solo tramite segnale (mai toccare widget dal thread di lavoro).
+Copy and replace the values marked `# SLOT:`. Rule: the worker is a QObject
+moved into the thread; the done signal stops the thread and updates the GUI
+only through a signal (never touch widgets from the worker thread).
 """
 from PyQt6.QtCore import QObject, QThread, Qt, pyqtSignal
 
@@ -11,7 +11,7 @@ DONE_MESSAGE = "ok"
 
 
 class Worker(QObject):
-    """Lavoro CPU: nessun widget, solo segnali."""
+    """CPU work: no widgets, signals only."""
 
     done = pyqtSignal(str)
 
@@ -20,7 +20,7 @@ class Worker(QObject):
 
 
 class Controller(QObject):
-    """Avvia il worker e riporta il risultato via segnale."""
+    """Start the worker and report the result via signal."""
 
     finished = pyqtSignal(str)
 
@@ -30,8 +30,8 @@ class Controller(QObject):
         self.worker.moveToThread(self.thread)
         self.thread.started.connect(self.worker.run)
         self.worker.done.connect(self.finished.emit)
-        # DirectConnection: quit() deve girare nel thread worker, altrimenti
-        # resta in coda al main loop e wait() non termina mai.
+        # DirectConnection: quit() must run in the worker thread, otherwise
+        # it stays queued in the main loop and wait() never finishes.
         self.worker.done.connect(
             self.thread.quit, Qt.ConnectionType.DirectConnection)
         self.thread.start()

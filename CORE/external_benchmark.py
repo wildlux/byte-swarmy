@@ -57,11 +57,11 @@ BENCH_TARGET_DIR = ROOT / "bench_target"
 BENCH_TASKS = [
     {
         "id": "ext-01",
-        "title": "Aggiungi type hints a tutte le funzioni pubbliche di utils.py",
+        "title": "Add type hints to all public functions in utils.py",
         "description": (
-            "Aggiungi type hints a tutte le funzioni pubbliche di "
+            "Add type hints to all public functions in "
             "bench_target/utils.py (parse_email, slugify, is_valid_password, "
-            "format_currency). Non cambiare la logica, solo le signature."
+            "format_currency). Do not change the logic, only the signatures."
         ),
         "file": "utils.py",
         "check": (
@@ -73,12 +73,12 @@ BENCH_TASKS = [
     },
     {
         "id": "ext-02",
-        "title": "Estrai la logica di parsing in una funzione pura in validator.py",
+        "title": "Extract the parsing logic into a pure function in validator.py",
         "description": (
-            "In bench_target/core/validator.py, estrai la logica di validazione "
-            "dell'email in una funzione pura chiamata _email_pattern() che "
-            "ritorna la regex usata, e usala in validate_email. Non cambiare il "
-            "comportamento pubblico di validate_email."
+            "In bench_target/core/validator.py, extract the email validation "
+            "logic into a pure function called _email_pattern() that returns "
+            "the used regex, and use it in validate_email. Do not change "
+            "validate_email's public behavior."
         ),
         "file": "core/validator.py",
         "check": (
@@ -89,10 +89,10 @@ BENCH_TASKS = [
     },
     {
         "id": "ext-03",
-        "title": "Sostituisci print con logging in core/processor.py",
+        "title": "Replace print with logging in core/processor.py",
         "description": (
-            "In bench_target/core/processor.py, sostituisci ogni eventuale "
-            "uso di print con il modulo logging (import logging + logger = "
+            "In bench_target/core/processor.py, replace every use of print "
+            "with the logging module (import logging + logger = "
             "logging.getLogger(__name__))."
         ),
         "file": "core/processor.py",
@@ -103,9 +103,9 @@ BENCH_TASKS = [
     },
     {
         "id": "ext-04",
-        "title": "Aggiungi docstring a tutte le funzioni pubbliche di models/user.py",
+        "title": "Add docstrings to all public functions in models/user.py",
         "description": (
-            "Aggiungi docstring a tutte le funzioni/metodi pubblici di "
+            "Add docstrings to all public functions/methods of "
             "bench_target/models/user.py (__init__, is_admin, can_edit, "
             "to_dict)."
         ),
@@ -117,10 +117,10 @@ BENCH_TASKS = [
     },
     {
         "id": "ext-05",
-        "title": "Rendi filter_active una list comprehension in core/processor.py",
+        "title": "Turn filter_active into a list comprehension in core/processor.py",
         "description": (
-            "Riscrivi filter_active in bench_target/core/processor.py usando "
-            "una list comprehension invece del ciclo for con append."
+            "Rewrite filter_active in bench_target/core/processor.py using "
+            "a list comprehension instead of the for loop with append."
         ),
         "file": "core/processor.py",
         "check": (
@@ -129,11 +129,11 @@ BENCH_TASKS = [
     },
     {
         "id": "ext-06",
-        "title": "Aggiungi validazione lunghezza minima password in validator.py",
+        "title": "Add minimum password length validation in validator.py",
         "description": (
-            "In bench_target/core/validator.py, estendi is_valid_password per "
-            "verificare anche che la password abbia almeno 10 caratteri "
-            "(oltre a maiuscola e 8 char)."
+            "In bench_target/core/validator.py, extend is_valid_password to "
+            "also validate that the password has at least 10 characters "
+            "(plus uppercase and 8 chars)."
         ),
         "file": "core/validator.py",
         "check": (
@@ -143,10 +143,10 @@ BENCH_TASKS = [
     },
     {
         "id": "ext-07",
-        "title": "Aggiungi supporto simboli negativi a format_currency in utils.py",
+        "title": "Add negative symbol support to format_currency in utils.py",
         "description": (
-            "In bench_target/utils.py, modifica format_currency per gestire "
-            "importi negativi (mostrare il segno meno prima del simbolo)."
+            "In bench_target/utils.py, modify format_currency to handle "
+            "negative amounts (show the minus sign before the symbol)."
         ),
         "file": "utils.py",
         "check": (
@@ -156,11 +156,11 @@ BENCH_TASKS = [
     },
     {
         "id": "ext-08",
-        "title": "Estrai group_by_category come funzione generica in core/processor.py",
+        "title": "Extract group_by_category as a generic function in core/processor.py",
         "description": (
-            "Estrai la logica di group_by_category in una funzione generica "
-            "_group_by(items, key_func) in bench_target/core/processor.py e "
-            "fai chiamare group_by_category a _group_by con lambda."
+            "Extract group_by_category logic into a generic function "
+            "_group_by(items, key_func) in bench_target/core/processor.py and "
+            "have group_by_category call _group_by with a lambda."
         ),
         "file": "core/processor.py",
         "check": (
@@ -305,9 +305,9 @@ class ExternalBenchmark:
                 while attempts < max_retries:
                     attempts += 1
                     bench_task["description"] += (
-                        f"\n\n⚠️ TENTATIVO {attempts}: il refactoring non e' "
-                        f"stato applicato correttamente. Riprova applicando "
-                        f"esattamente quanto richiesto."
+                        f"\n\n⚠️ ATTEMPT {attempts}: the refactoring was not "
+                        f"applied correctly. Retry by applying "
+                        f"exactly what was requested."
                     )
                     worker.execute(bench_task)
                     content_after = self._read_target_file(
@@ -358,15 +358,14 @@ class ExternalBenchmark:
         content_before = self._read_target_file(sandbox_dir, rel_path)
 
         prompt = (
-            "Sei un programmatore Python. Ricevi il contenuto di un file e "
-            "devi applicare una modifica di refactoring. Ritorna SOLO il "
-            "nuovo contenuto completo del file, niente spiegazioni, niente "
-            "blocchi markdown.\n\n"
+            "You are a Python programmer. You receive the content of a file "
+            "and must apply a refactoring change. Return ONLY the complete "
+            "new file content, no explanations, no markdown blocks.\n\n"
             f"FILE: {rel_path}\n"
             f"TASK: {task['title']}\n"
-            f"DESCRIZIONE: {task['description']}\n\n"
-            f"CONTENUTO ATTUALE:\n```python\n{content_before}\n```\n\n"
-            f"NUOVO CONTENUTO:"
+            f"DESCRIPTION: {task['description']}\n\n"
+            f"CURRENT CONTENT:\n```python\n{content_before}\n```\n\n"
+            f"NEW CONTENT:"
         )
 
         # 🆕 Cycle 66: temperatura prima/dopo la fase (quale parte scalda)
@@ -476,7 +475,7 @@ class ExternalBenchmark:
                     "title": task["title"],
                     "mode": "harness",
                     "file": task["file"],
-                    "skipped": "no worker_factory (Ollama non disponibile)",
+                    "skipped": "no worker_factory (Ollama not available)",
                 })
 
             # --- naked ---

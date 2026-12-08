@@ -126,7 +126,7 @@ def test_tool_sconosciuto_replan_senza_duplicati(tmp_path):
                if i.kind.startswith("recover:")]
     assert len(recover) == 1
     # Il prompt di recovery contiene il suggerimento specifico.
-    assert any("L'API/tool non esiste" in c["prompt"] for c in model.calls)
+    assert any("The API/tool does not exist" in c["prompt"] for c in model.calls)
 
 
 def test_codice_breve_write_completa_la_checklist(tmp_path):

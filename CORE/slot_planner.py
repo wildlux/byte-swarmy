@@ -80,14 +80,14 @@ class SlotPlan:
         }
 
     def to_markdown(self) -> str:
-        lines = [f"# Piano SLOT — {self.task}", ""]
+        lines = [f"# SLOT plan — {self.task}", ""]
         if self.rejected:
-            lines += [f"**RIFIUTATO**: {self.reason}", ""]
+            lines += [f"**REJECTED**: {self.reason}", ""]
             return "\n".join(lines)
         lines += [
             f"Template: `{self.template}`",
             "",
-            "| Slot | Tipo | Refs | Test |",
+            "| Slot | Kind | Refs | Test |",
             "|---|---|---|---|",
         ]
         for slot in self.slots:
@@ -97,8 +97,8 @@ class SlotPlan:
                 f"{refs} | `{slot.test}` |")
         lines += [
             "",
-            "Regola: un solo slot per turno, max 40 righe, gate per-slot "
-            "prima dell'assemblaggio. Nessuna API fuori dalle refs.",
+            "Rule: one slot per turn, max 40 lines, per-slot gate "
+            "before assembly. No API outside the refs.",
             "",
         ]
         return "\n".join(lines)
@@ -112,9 +112,9 @@ _TEMPLATES: dict[str, dict] = {
         "test": "test_finestra_snapshot",
         "slots": (
             ("titolo", "statement", "TITLE",
-             "impostare il titolo della finestra"),
+             "set the window title"),
             ("dimensioni", "statement", "WIDTH",
-             "impostare larghezza e altezza iniziali"),
+             "set initial width and height"),
         ),
     },
     "layout.py.tpl": {
@@ -122,9 +122,9 @@ _TEMPLATES: dict[str, dict] = {
         "test": "test_layout_snapshot",
         "slots": (
             ("etichetta", "statement", "FIELD_LABEL",
-             "impostare l'etichetta del campo"),
+             "set the field label"),
             ("pulsanti", "statement", "OK_TEXT",
-             "impostare i testi dei pulsanti"),
+             "set the button texts"),
         ),
     },
     "segnali.py.tpl": {

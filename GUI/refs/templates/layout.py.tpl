@@ -1,24 +1,24 @@
-"""Template PyQt6 — layout annidato (E3 / py-gui-scaffold).
+"""PyQt6 template — nested layout (E3 / py-gui-scaffold).
 
-Copiare e sostituire i valori marcati `# SLOT:`. Struttura: QVBoxLayout
-radice, QFormLayout per i campi, QHBoxLayout per i pulsanti.
+Copy and replace the values marked `# SLOT:`. Structure: root QVBoxLayout,
+QFormLayout for the fields, QHBoxLayout for the buttons.
 """
 from PyQt6.QtWidgets import (
     QFormLayout, QHBoxLayout, QLineEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
 # SLOT: etichetta del campo
-FIELD_LABEL = "Nome"
+FIELD_LABEL = "Name"
 # SLOT: testi dei pulsanti
-OK_TEXT, CANCEL_TEXT = "OK", "Annulla"
+OK_TEXT, CANCEL_TEXT = "OK", "Cancel"
 
 
 def build_layout():
-    """Restituisce un QWidget con la gerarchia di layout completa."""
+    """Return a QWidget with the complete layout hierarchy."""
     root = QWidget()
     main = QVBoxLayout(root)
 
-    # QFormLayout crea la QLabel di FIELD_LABEL: non duplicarla.
+    # QFormLayout creates the QLabel for FIELD_LABEL: do not duplicate it.
     form = QFormLayout()
     form.addRow(FIELD_LABEL, QLineEdit())
     main.addLayout(form)

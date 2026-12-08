@@ -344,7 +344,8 @@ class TestSmallModelFixes(unittest.TestCase):
         a = Worker._parse_action(None, raw)
         self.assertIsNotNone(a, "dict Python-style deve essere accettato")
         self.assertEqual(a["action"], "write_file")
-        self.assertEqual(a["args"][0], "project/main.py")
+        # _clean_path normalizza via prefisso "project/" → path interno.
+        self.assertEqual(a["args"][0], "main.py")
 
     def test_parse_action_json_still_works(self):
         from CORE.orchestrator import Worker
@@ -545,7 +546,7 @@ class TestRunGeneratedCodeAndEscalation(unittest.TestCase):
         self.assertIn("heavy", suggest_escalation("medium"))
         self.assertIn(weight_default_model("llm", "heavy"),
                       suggest_escalation("medium"))
-        self.assertIn("peso massimo", suggest_escalation("heavy"))
+        self.assertIn("maximum weight", suggest_escalation("heavy"))
 
 
 class TestTaskFileJunkFilter(unittest.TestCase):

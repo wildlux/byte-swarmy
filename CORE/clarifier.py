@@ -326,10 +326,12 @@ def clarify_loop(task_title: str, task_description: str = "",
             enriched_title=task_title,
             enriched_description=task_description)
 
-    # Annullato dall'utente (dialog chiuso o risposta None/vuota)
+    # Nessuna risposta disponibile (bridge GUI scaduto o modalità headless):
+    # fail-open, il task procede senza chiarimento. La cancellazione esplicita
+    # resta gestita da EOF/KeyboardInterrupt.
     if answer is None or str(answer).strip() == "":
         return ClarificationResult(
-            questions=questions, is_clear=False, cancelled=True,
+            questions=questions, is_clear=False, cancelled=False,
             enriched_title=task_title,
             enriched_description=task_description)
 

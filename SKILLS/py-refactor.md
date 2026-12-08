@@ -6,19 +6,19 @@ keywords: refactoring, rinomina, rename, estrai, extract, type hints, annotazion
 # Recipe: refactoring (single file)
 
 STEPS (follow in order):
-1. Leggi il task e scegli UNA operazione dalla tabella DECISION TREE.
-2. Create project/main.py using the TEMPLATE dell'operazione scelta.
+1. Read the task and choose ONE operation from the DECISION TREE table.
+2. Create project/main.py using the TEMPLATE of the chosen operation.
 3. 4. done=true with a one-line result.
 
 ## DECISION TREE
 
-| Se il task menziona... | Operazione | Template |
+| If the task mentions... | Operation | Template |
 |---|---|---|
-| rinomina, rename, simbodo | RENAME | A |
-| estrai, extract, metodo | EXTRACT | B |
-| type hints, annotazioni, tipi | TYPEHINTS | C |
-| async, await, asincrono | ASYNC | D |
-| modularize, separa, split, moduli | MODULARIZE | E |
+| rinomina, rename, symbol | RENAME | A |
+| estrai, extract, method | EXTRACT | B |
+| type hints, annotations, types | TYPEHINTS | C |
+| async, await, asynchronous | ASYNC | D |
+| modularize, separate, split, modules | MODULARIZE | E |
 
 ## TEMPLATE A — RENAME
 ```python
@@ -71,7 +71,7 @@ if __name__ == "__main__":
 import asyncio
 
 async def {{ NAME }}({{ PARAMS }}):
-    """{{ WHAT }} (asincrona)."""
+    """{{ WHAT }} (async)."""
     await asyncio.sleep(0)
     return {{ RESULT }}
 
@@ -85,12 +85,12 @@ if __name__ == "__main__":
 
 ## TEMPLATE E — MODULARIZE
 ```python
-# Responsabilità 1
+# Responsibility 1
 def {{ FUNC1 }}({{ PARAMS1 }}):
     """{{ WHAT1 }}"""
     return {{ RESULT1 }}
 
-# Responsabilità 2
+# Responsibility 2
 def {{ FUNC2 }}({{ PARAMS2 }}):
     """{{ WHAT2 }}"""
     return {{ RESULT2 }}
@@ -106,5 +106,5 @@ if __name__ == "__main__":
 ```
 
 RULES:
-- Scegli il PRIMO template che matcha. Usa SOLO quello.
+- Pick the FIRST template that matches. Use ONLY that one.
 - - Do NOT change the output of the program.

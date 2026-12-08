@@ -97,9 +97,9 @@ class TestHarnessChecks:
     from CORE import weight_space_harness as h
 
     def test_expected_number(self):
-        assert self.h._expected_number("RISULTATO: 5050", 5050)
-        assert not self.h._expected_number("RISULTATO: 5049", 5050)
-        assert self.h._expected_number("RISULTATO: 5050\nRISULTATO: 5051", 5051)
+        assert self.h._expected_number("RESULT: 5050", 5050)
+        assert not self.h._expected_number("RESULT: 5049", 5050)
+        assert self.h._expected_number("RESULT: 5050\nRESULT: 5051", 5051)
 
     def test_fizzbuzz_check(self):
         prob = self.h.PROBLEMS[1]
@@ -119,8 +119,8 @@ class TestHarnessChecks:
         self.h.REPORT_DIR = tmp_path
 
         def fake(prompt):
-            if "1 a 100" in prompt:
-                return "for i in ... \nRISULTATO: 5050"
+            if "from 1 to 100" in prompt:
+                return "for i in ... \nRESULT: 5050"
             return "\n".join(["linea unica"] * 25)  # simula loop
 
         report = self.h.run_harness("fake:1b", generate_fn=fake)
@@ -132,6 +132,6 @@ class TestHarnessChecks:
 
     def test_format_report(self, tmp_path):
         self.h.REPORT_DIR = tmp_path
-        report = self.h.run_harness("demo", generate_fn=lambda p: "RISULTATO: 5050")
+        report = self.h.run_harness("demo", generate_fn=lambda p: "RESULT: 5050")
         txt = self.h.format_report(report)
         assert "MODELLO:" in txt and "VERDETTO:" in txt

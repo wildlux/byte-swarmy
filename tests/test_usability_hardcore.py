@@ -514,22 +514,23 @@ class TestHappyWorkflowE2E(unittest.TestCase):
         self.assertEqual(result, "DONE-OK")
         # e NON deveARE andare in loop infinito (MAX_STEPS fa bound)
 
-    def test_circuit_breaker_blocca_scritture_dopo_pivot(self):
-        # Le scritture restano bloccate dopo il pivot: non possono
-        # consumare tutti gli step inutilmente.
-        memory = AgentMemory("cb-block", self.tmp / "state", None, logger)
+    def test_circuit_breaker_write_non_bloccata_dopo_pivot(self):
+        # write_file/add_docstring NON sono hard-block: sono strumenti di
+        # correzione. Il guardiano dei pivot li lascia passare; il loop resta
+        # sotto MAX_STEPS (nessun blocco permanente dei tool di output).
+        memory = AgentMemory("cb-write", self.tmp / "state", None, logger)
         plan = [
             {"thought": "scrivo", "action": "write",
-             "args": ["nota.py", "x = 1\n"], "done": False}
-            for _ in range(4)
+             "args": ["nota.py", "x = 1\n"], "done": False},
+            {"thought": "correggo", "action": "write",
+             "args": ["nota.py", "x = 2\n"], "done": True},
         ]
-        worker = Worker("cb-block", "worker_coder", self.tools, memory,
+        worker = Worker("cb-write", "worker_coder", self.tools, memory,
                         _ScriptedModel(plan), logger)
         result = worker.execute({
-            "id": "cb-block-1", "title": "breaker bloccato",
-            "description": "nessun progresso dopo il pivot"})
-        self.assertTrue(result.startswith("ERROR: circuit breaker"), result)
-        self.assertIn("write_file", result)
+            "id": "cb-write-1", "title": "breaker write",
+            "description": "scrittura correttiva dopo pivot"})
+        self.assertEqual(result, "DONE-OK")
         self.assertNotIn("max steps reached", result)
 
     def test_circuit_breaker_read_only_non_blocca_dopo_pivot(self):
@@ -560,7 +561,7 @@ class TestHappyWorkflowE2E(unittest.TestCase):
             "id": "cb-loop-1", "title": "breaker loop",
             "description": "troppi pivot forzati senza progresso"})
         self.assertTrue(result.startswith("ERROR: circuit breaker"), result)
-        self.assertIn("pivot forzati", result)
+        self.assertIn("pivots without progress", result)
 
     def test_injection_envelope_ships_properly(self):
         # Modelli piccoli emettono "path, content": l'envelope deve raffrontare → write_file

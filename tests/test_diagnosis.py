@@ -46,14 +46,14 @@ class TestDiagnosis(unittest.TestCase):
     def test_suggest_generico(self):
         fix = suggest_fix_for_marker("FOO=bar")
         self.assertIn("FOO=", fix)
-        self.assertIn("Aggiungi", fix)
+        self.assertIn("Add", fix)
 
     def test_verify_runtime_include_suggerimento(self):
         p = self._write('print("hello")\n')
         err, _ = verify_runtime("print('hello')", p,
                                 oracle_checks=["SOMMA=15"])
         self.assertIsNotNone(err)
-        self.assertIn("Suggerimento", err)
+        self.assertIn("Hint", err)
         self.assertIn("SOMMA=", err)
 
     def test_verify_runtime_no_suggerimento_se_ok(self):
