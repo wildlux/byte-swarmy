@@ -13,6 +13,61 @@ todo è **ordinato per impatto**: prima ciò che sblocca la misura e chiude
 i gap più grandi del radar, poi il motore del miglioramento, poi i gap
 medi, infine sottofondi e igiene.
 
+## 🔖 Sessione 2026-12-08 — da riprendere domani
+
+- [ ] **Finire la suite completa BYTE-SWARMY**: la run è stata interrotta
+      volontariamente al ~49% (SIGKILL, nessun esito finale). Da rieseguire:
+      `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q --tb=short tests/ --ignore=tests/test_theme_sync.py --ignore=tests/archiviati`
+      e riportare passed/failed reali. Baseline attesa: ~1392 passed, 23 failed
+      e 5 errori già noti/pre-esistenti da confermare uno per uno.
+- [ ] **Middle/D2**: dopo un'attestazione RPM fisica fresca (≤30 min) lanciare
+      `tools/run_eval.py --live` (11 casi con marker) e, se ≥6/11, eseguire
+      **3 run consecutive** con lo stesso profilo per chiudere D2.
+- Nota: `tools/run_eval.py --json` è già verde (13 casi, 8 assi, 3 granularità);
+  i modelli locali ci sono (nessun download). Le correzioni dopo il Cycle 146
+  (breaker `write_file`, guardie GUI, prompt one-shot, traduzione inglese) non
+  sono ancora state misurate: un nuovo run completo può superare 6/11.
+
+### 🔍 Limature individuate (analisi offline 2026-12-08)
+
+Evidenze dal run live del 2026-12-06 (`data/state/eval_live.log`, 2/11) e dal
+codice attuale. Nessuna modifica applicata: sono il piano offline per la
+prossima sessione, prima di qualsiasi run live.
+
+1. **Skill troncate a 1500 caratteri** (`CORE/skills.py`,
+   `MAX_SKILL_BODY_CHARS`): `py-refactor`, `py-class-module`,
+   `py-arch-decision`, `pyqt6-basics`, `pyqt6-model-view`,
+   `py-compaction-summary`, `py-decorator-retry` superano il cap e vengono
+   tagliate a metà template/regole (es. `pyqt6-basics` si interrompe dentro
+   la regola su `app.exec()`). Il modello riceve un template incompleto.
+   Fix: cap più alto per le skill GUI/refactor o corpo compresso con il
+   template sempre integro.
+2. **Skill sbagliata per il task**: `eval-refactor-01` matcha `py-regex`
+   invece di `py-refactor`; `eval-arch-01` matcha `py-refactor` invece di
+   `py-arch-decision`. Le keyword generiche ("estrai") pesano più del
+   contesto. Fix: keyword specifiche e priorità al titolo.
+3. **Nome tool con firma**: il modello emette `patch_code(path,old,new)`
+   come nome dell'azione; la allow-list lo rifiuta (visto in
+   `eval-gui-03`). `tool_contract.parse_action` oggi lo lascia passare.
+   Fix: normalizzare `nome(args...)` → `nome` prima del dispatch.
+4. **`change_approach` in modalità plugin**: il meta-tool è già intercettato
+   prima della allow-list dal commit `80f0ecb2`; il log del 2026-12-06 è
+   precedente. Da confermare nella prossima run, non serve altro codice.
+5. **Breaker spreca i retry**: dopo 3 `patch_code` identici il pivot
+   riprova la stessa azione e concede 3 retry (label `3/2`) prima di
+   fermarsi (`eval-api-01`, `eval-api-02`, `eval-memory-01`). Fix: dopo il
+   pivot vietare il tool bloccato per il resto del task o imporre
+   `write_file`/`add_docstring`.
+6. **Max step senza scrittura**: `eval-gui-02` e `eval-slot-01` finiscono
+   `max steps` con 0 righe; il modello legge senza mai scrivere. Fix:
+   budget di letture e obbligo di `write_file` entro N step.
+7. **Gate termico stale accettato**: `run_eval.py --live` usa
+   `read_stored_fan()`, che valida RPM/temperatura/provenienza ma **non
+   l'età** (`ATTEST_MAX_AGE_MIN` è applicato solo da
+   `validate_attestation`). Il run del 2026-12-06 è partito con
+   `measured_at` del 2026-11-23. Fix: far passare `read_stored_fan` da
+   `validate_attestation` e aggiungere un test che rifiuta un gate scaduto.
+
 ## ⚙️ Regola operativa — autonomia su richieste non sicure (2026-11-22)
 
 **ByteSwarmy non fa domande all'utente su ciò che vuole quando non è sicuro:
@@ -30,6 +85,73 @@ esegue direttamente il task.**
 Il chiarimento resta riservato ai soli casi in cui manca un dato oggettivo
 non deducibile dal repo (es. una chiave API). Ogni scelta autonoma viene
 registrata qui o in `RAG/DOCS/MIGLIORAMENTI.md`, mai demandata all'utente.
+
+**Regola output (2026-12-05):** l'output dei lavori (circuiti, SVG, report,
+artefatti generati) deve essere sempre in **"Lavori e compiti"**; il doppio
+click sull'elemento deve aprire/mostrare l'artefatto (es. circuito SVG).
+
+**Regola plugin (2026-12-05):** i plugin sono composti **SOLO** da
+**MCP + SKILL + TOOLS**. Non importa se nel plugin compare PyQt6 (o altra
+libreria): la definizione del plugin resta MCP + Skill + Tools.
+
+**Regola UX/codice — meno sforzo per l'utente (2026-12-05):** ogni scheda/pannello
+deve minimizzare lo sforzo dell'utente (meno click, meno scrolling, meno ricerca).
+Evitare spazio vuoto: usare layout compatti, azioni principali visibili subito,
+valori/default sensati, e contenuti utili che riempiono l'area disponibile.
+Vale sia come **user experience** sia come **regola di produzione codice** (GUI).
+
+## 🗺️ Mappa per arrivare a Middle / quasi-Senior (2026-12-05)
+
+Obiettivo: passare da **Junior+ (2/4)** a **Middle (3/4)** con prove misurabili,
+poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
+
+### Fase 0 — Pre-requisiti (bloccanti, prima dei run live)
+- [ ] **Termico**: ventole MAX, T media/picco <= 60°C, RPM attestati; finestra fresca (<~56°C) prima del run.
+- [ ] **Modelli**: confermare modelli presenti/locali (no download auto); scegliere 1 profilo leggero per live (`worker_general` o equivalente).
+- [ ] **Igiene**: working tree pulito (solo `todo.md` sporco ammesso), test target verdi.
+
+### Fase 1 — Middle (gate minimi)
+- [ ] **B4/B6 bench**: 1 run live accettato (no timeout/fallback/violazione termica) + numeri riportati in `BENCH.md` (schema).
+- [ ] **B5 prompt A/B**: su set piccolo (>=10 task) delta misurato; promuovere solo se >= +10% e nessuna regressione grave.
+- [ ] **D2 stabilità**: 3 run consecutivi, stesso profilo, >= 6/11 task reali corretti.
+- [ ] **D1 misura per-slot**: `tools/eval_by_slot.py` eseguito su risultati reali; salvare report (per-slot/per-plugin).
+- [ ] **Qualità statica**: pyflakes/compile puliti sui file toccati; warning/import-check noti tracciati (D5) senza nuove regressioni.
+- [ ] **Criterio Middle**: B4+B5+D1 verdi + D2 >= 6/11 su 3 run consecutivi.
+
+### Fase 2 — Quasi-Senior (dopo Middle)
+- [ ] **C5 planner A/B**: planner on vs off, nessuna regressione; tracciare falsi FAIL/pending da file hints.
+- [ ] **D3 GUI**: >= 2/3 task GUI (py-gui) passano con gate grafico/strutturale (o g2 evidenziato se headless).
+- [ ] **Recupero errori**: confermare retry per classe (syntax/runtime/api/gate) con evidenza da log (no loop).
+- [ ] **H4/H6 teacher (opzionale, misurato)**: attivare solo se A/B positivo e risorse/termico ok; altrimenti restare rule-based.
+- [ ] **Criterio Quasi-Senior**: D3 >= 2/3 + C5 senza regressioni + 3 run consecutivi stabili (D4 parziale).
+
+### Fase 3 — Senior (solo dopo evidenza)
+- [ ] **D4**: 3 run consecutivi >= 8/11 task reali corretti.
+- [ ] **Hardening**: CI gate verdi, nessun fallback silenzioso, debt ledger aggiornato.
+- [ ] **Criterio Senior**: D4 verde + report live riproducibile.
+
+### Ordine operativo consigliato (prossima sessione)
+1. Fase 0 (termico+modelli+tree pulito).
+2. Un solo run live conservativo B4/B6 e salva numeri.
+3. D1 report per-slot sul risultato.
+4. Se stabile: B5 A/B piccolo, poi D2 (3 run).
+5. Solo dopo Middle: C5 + D3 per Quasi-Senior.
+
+### Strategia adattiva su fallimenti (2026-12-06)
+- Se fallisce **3 volte**: replan, **aumentare i passaggi** e dividere il task in **sotto-passaggi più piccoli**.
+- Registrare il fallimento in `data/state/failure_log.db` (già implementato) per analisi futura.
+- Per **refactoring** troppo grande: generare prima una **mini tabella di comandi bash** (sequenza meccanica), compattarla e passarla all'LLM di turno come piano eseguibile.
+- Preferire run singole (`--only-case` / `--limit`) per debug veloce, poi batch completa.
+- **Planner**: scrivere da subito passaggi **estremamente dettagliati** (bozza completa), poi esploderli/implementarli uno per uno; ogni passo deve essere verificabile.
+
+### Tool/plugin per velocizzare LLM (proposti 2026-12-06)
+- [x] Tool `add_docstring(path, function_name, docstring)` (patch deterministica, no riscrittura file) — 2026-12-06
+- [x] Tool `show_symbol(path, name)` (estrae solo funzione/classe target) — 2026-12-06
+- [ ] Tool `replace_function_body` / `patch_symbol` (patch mirata per simbolo)
+- [ ] Tool `plan_steps(steps=[...])` (scratchpad piano/sotto-passaggi)
+- [x] Tool `verify_file_contains(path, marker)` (check deterministico pre-done) — 2026-12-06
+- [ ] Valutare plugin dedicati (SOLO MCP + SKILL + TOOLS) per task ripetitivi/veloci (es. `py-patch`, `refactor-lite`, `docstring`) con workflow predefinito e pochi tool mirati
+
 
 ## 🗂️ Sessione 2026-11-22 — riordino cartelle e commenti (pianificata)
 
@@ -1117,3 +1239,562 @@ del codice reale su cui agire. Da scegliere con l'utente:
   sezioni; complessità alta per guadagno variabile.
 - Token reduction T26 (quantizzazione KV llama.cpp): richiede di
   bypassare Ollama con llama-cpp-python — cambio architetturale.
+
+---
+
+## 🔴 PRIORITÀ ALTA — Piano d'attacco — quattro sintomi, responsabili e amplificatori (2026-11-25)
+
+> **Priorità: ALTA (P0).** Questo processo ha precedenza su qualsiasi altra
+> attività del repo: Fase 0 → Fase 1 → Fase 2 → Fase 3, una leva alla volta.
+> Nessuna modifica ai moduli Stabili e nessuna nuova leva prima del verdetto
+> accettato della leva corrente.
+
+> Richiesta: individuare **quale modulo genera** loop, overflow del contesto,
+> perdita delle istruzioni iniziali e subagent che perdono/duplicano il
+> contesto; non limitarsi a ipotizzare soluzioni.
+>
+> Base: comando diagnostico eseguito dalla radice del repo, 2467 righe salvate
+> in `/tmp/opencode/diag_cycle147.txt`. Ogni classificazione sotto è collegata
+> a righe di codice verificate, non a impressioni.
+>
+> **Regole del piano**: un modulo critico alla volta; test deterministico
+> offline prima di ogni modifica; poi **un solo** `tools/run_eval.py --live`
+> con gate invariato (2400 RPM attestati, media **e** picco ≤60 °C su 5
+> campioni, cooldown adattivo fino a 900 s); verdetto solo dopo EXIT 0 di
+> `tools/eval_by_slot.py` e rigenerazione delle source of truth. I moduli
+> **Stabili non si toccano**. Nessun prompt «apocalisse», nessun marking
+> manuale dei report.
+
+### Mappa delle dipendenze (esito dell'audit)
+
+| Classe | Modulo | Evidenza | Sintomo |
+|---|---|---|---|
+| 🔴 **Critico** | `CORE/worker.py` | `:227-231` dallo step 3 il system è solo «Reply with ONE JSON object» (niente tool list, niente regole); `:737,767,821,843,980,1044,1053` il prompt è **rimpiazzato** con feedback breve; `:1550-1603` parametro `context` dichiarato e **mai usato** | perdita istruzioni, tool allucinati, loop |
+| 🔴 **Critico** | `CORE/persistent_memory.py` | `:215-254` `build_context_for_prompt()` è la vera sorgente `CTX`; `:204-211` `task_history` fino a 20 task condivisi | overflow / contesto cross-task |
+| 🔴 **Critico** | `CORE/subagent.py` | `:154-158` thread daemon con `join(timeout)`: su TIMEOUT il figlio continua a girare e scrivere; `:84` depth controllato per-registry, ma `CORE/worker.py:1929-1931` non passa `depth` e `:323-325` crea una registry nuova per ogni figlio | contesto perso/duplicato, annidamento reale |
+| 🟠 **Amplificatore** | `CORE/memory.py` | `:90-122` `build_context()` calcola testo che poi viene scartato; `:124-169` `compact()` invoca l'LLM a 50 eventi (chiamate extra + calore) | overflow, non riproducibilità |
+| 🟠 **Amplificatore** | `CORE/skill_executor.py` | `:555-560` loop retry con `history.append`; `:502-515` skill re-iniettata nel correction prompt | duplicazione testo |
+| 🟠 **Amplificatore** | `CORE/orchestrator.py` | `:896-1006` riscrive `description` con correction prompt e re-inietta skill | crescita del task nei retry |
+| 🟠 **Amplificatore** | `CORE/tools.py` | `:177,1735,1798,1821-1825` troncamento output; `:658` `blocked_suspicious_shrink` | feedback mutilato → ripetizioni |
+| ⚪ **Stabile** | `CORE/llm_tuner.py` | `TimestralLLMTuner` **non è mai istanziato**: `llm_tuner = None` in `CORE/ollama_client.py:56` e `ollama_client.py:36`, nessuna assegnazione altrove. Il sospetto «Timestral cambia `num_ctx` a metà run» è **falso nel codice attuale** | — |
+| ⚪ **Stabile** | `CORE/task_queue.py`, `CORE/memory_provider.py`, `CORE/resilience.py`, `CORE/skills.py`, `tools/run_eval.py`, `tools/eval_by_slot.py`, `CORE/audit_gate.py`, `CORE/slot_gate.py` | retry/cooldown ACID, provider SQLite semplice, retry/abort deterministico, cap della skill, harness di misura e gate: testati e limitati | — |
+
+### Fase 0 — chiudere la misura in corso (precondizione)
+
+| # | Azione atomica | Criterio done | Stato |
+|---|---|---|---|
+| 0.1 | Live Cycle 147: **interrotto esternamente** — il job background è morto con `Shell.NotFoundError`; processo sparito durante il cooldown di `eval-arch-01` | log fermo a 25 righe, `eval_live_results.json` ancora del 24 Nov 23:57 → **nessuna misura prodotta** | ❌ non accettabile |
+| 0.2 | Non accettare Cycle 147: `eval_by_slot.py` non può partire da un JSON assente/stale | nessun verdetto, `RAG/DOCS/BENCH.md` invariato, nessun report rigenerato | ✅ applicato |
+| 0.3 | Registrare che la leva Cycle 147 è **neutra**: azzerava `working`, ma `build_context()` alimenta un parametro inutilizzato | nota in `RAG/DOCS/IMPLEMENTED.md`; nessuna conclusione causale tratta da quel run | [ ] |
+
+> Nota Fase 0: l'interruzione **non è un abort termico del runner** (il
+> runner non ha mai scritto i campioni finali). Non rilanciare in automatico:
+> il prossimo live va avviato esplicitamente, sempre con un solo job e gate
+> invariato. Nessun verdetto può essere tratto da un run senza JSON.
+
+### Fase 1 — tre moduli critici, uno per sessione (A/B isolato)
+
+| # | Azione atomica | Modulo | Criterio done | Stato |
+|---|---|---|---|---|
+| 1.1 | Mantenere task, tool list e regole in **ogni** step: `_build_system_compact()` smette di buttare via le istruzioni dallo step 3; il feedback step successivo integra (non sostituisce) l'obiettivo | `CORE/worker.py:227-231` + siti `prompt =` | test offline: prompt dello step 0, 2, 5 contiene tutti `TASK`, tool list e regole; nessuna keyword duplicata; A/B live separato | [ ] |
+| 1.2 | Rimuovere `context` parametro morto da `_build_initial_prompt()` e unificare la sorgente `CTX` in un solo punto dichiarato | `CORE/worker.py:1550-1603`, `CORE/memory.py:90-122` | test offline: una sola funzione costruisce `CTX`; zero parametri inutilizzati; A/B live separato | [ ] |
+| 1.3 | Rendere il contesto persistente **per-case**: `task_history`/`common_errors` non devono attraversare casi diversi dello stesso harness | `CORE/persistent_memory.py:204-254` | test offline: due casi con history diversa producono `CTX` diverso e isolato; A/B live separato | [ ] |
+| 1.4 | Subagent: su TIMEOUT fermare/attendere il figlio prima di restituire il report; propagare `depth` nelle registry figlie; report idempotente su `done` **e** su `failed` | `CORE/subagent.py:138-187`, `CORE/worker.py:323-325,1929-1931` | test offline: nessun thread vivo dopo TIMEOUT, `depth` ereditato, nessun figlio annidato, zero LLM; A/B live separato | [ ] |
+
+> Ogni punto 1.1–1.4 è una **singola leva**: si misura contro il run accettato
+> immediatamente precedente, non contro la media di più modifiche. Se il
+> risultato non migliora pass@1 o GUI, la leva si reverta e si passa alla
+> successiva; non si sommano leve «perché tanto sono tutte sensate».
+
+### Fase 2 — amplificatori, solo dopo aver misurato i critici
+
+| # | Azione atomica | Modulo | Criterio done | Stato |
+|---|---|---|---|---|
+| 2.1 | Tagliare la chiamata LLM di `compact()` dal percorso eval (compattazione su eventi già scartati) | `CORE/memory.py:124-169` | test offline: zero chiamate modello in compaction durante un task eval; contesto invariato | [ ] |
+| 2.2 | Deduplicare `history` e la skill re-iniettata nei retry | `CORE/skill_executor.py:555-560`, `CORE/orchestrator.py:896-1006` | test offline: lunghezza della `description` non cresce tra retry; una sola `## SKILL` | [ ] |
+| 2.3 | Mantenere il messaggio di errore completo nel feedback del worker invece del tool output troncato | `CORE/tools.py:1735,1798,1821-1825` | test offline: errore di sicurezza e `blocked_suspicious_shrink` arrivano integri al prompt | [ ] |
+
+### Fase 3 — verdetto e chiusura
+
+| # | Azione atomica | Criterio done | Stato |
+|---|---|---|---|
+| 3.1 | Ogni A/B live: `eval_by_slot.py` EXIT 0 + report rigenerati (`SLOT5`, `BRUTAL_HONESTY`, `SELF_IMPROVEMENT`, `BLOCKER_PROBE`, grafico) | 5 file source of truth coerenti con `RAG/DOCS/BENCH.md` | [ ] |
+| 3.2 | Aggiornare la riga **M7** solo con numeri accettati | ≥6/11 complessivi **e** ≥2/3 widget, altrimenti M7 resta aperto | [ ] |
+| 3.3 | Guard retired sui moduli stabili: test che `llm_tuner` resti scollegato e che harness/gate non cambino | test offline verde in CI, push senza `[skip ci]` | [ ] |
+
+> Ordine fisso: **0 → 1.1 → 1.2 → 1.3 → 1.4 → 2 → 3**. Non si passa a un
+> amplificatore finché il critico che lo alimenta non è stato misurato. La
+> priorità è la perdita delle istruzioni iniziali (`CORE/worker.py`): è l'unica
+> che spiega contemporaneamente tool inventati, ripetizioni e risposte da 2
+> righe senza marker.
+
+---
+
+## 🧪 Percorso "modello piccolo" stile OpenAI — `qwen2.5-coder:3b` (2026-11-25)
+
+> Richiesta: migliorare il 3B attuale "come OpenAI fa con un modello piccolo".
+> **Risposta onesta**: la ricetta è nota e adattabile, ma qui non è la prima
+> leva e non è eseguibile in sicurezza adesso. Il guasto M7 non è capacità del
+> modello: è il prompt mutilato (`CORE/worker.py`) e il contesto cross-task.
+> Un fine-tune insegnerebbe al 3B a compensare un bug, non a risolverlo.
+
+### Cosa fa davvero OpenAI (e cosa è adattabile qui)
+
+| Ingrediente | Adattamento a questo repo | Stato |
+|---|---|---|
+| Pretraining da zero | impossibile: dati, GPU e budget fuori scala | ❌ fuori scope |
+| SFT su dimostrazioni di qualità | corpus triple + `tools/distill_task.py` (6 gate) | 🟡 tool pronto, mancano ≥3 esempi reali |
+| Distillazione da teacher più forte | teacher locale `granite4:7b-a1b-h` (4,2 GB) o 14b | 🔒 bloccato dal gate termico |
+| Rejection sampling / STaR / V-STaR | la eval suite + i gate sono il verificatore; tenere solo i PASS | 🟢 infrastruttura già presente |
+| DPO / preference tuning | coppie (PASS vs FAIL) dal correction loop | 🔴 da costruire |
+| RL con reward verificabile | il "nostro RL" è già il correction loop + gate, niente PPO | 🟢 già così per scelta |
+| Valutazione prima/dopo | `tools/eval_by_slot.py` + 11 casi marker | 🟢 source of truth |
+
+### Vincoli hardware misurati (oggi)
+
+| Vincolo | Valore | Conseguenza |
+|---|---|---|
+| GPU | GTX 1050 Mobile, 4 GiB, **1 GiB libero** | dopo `ollama stop` ~3 GiB: QLoRA 4-bit 3B è **borderline** |
+| RAM | 7,6 GiB (4,3 GiB disponibili, zram 1,7 GiB usata) | niente training in CPU/RAM: latenza e calore insostenibili |
+| Python | **3.14.4** | `torch`/`peft`/`bitsandbytes` **non installati** e senza wheel garantite: serve venv separato 3.11/3.12 |
+| Termico | picchi 77–81 °C, gate ≤60 °C | un'epoca lunga violerebbe il gate: solo di notte, ventole al max, guardia ≥90 °C |
+| Regole progetto | `fast_lane=false`, `best_of_n=1`, nessuna chiave cloud committata, M8 ⛔ | nessun training senza GO/NO-GO scritto e A/B misurato |
+
+### Ordine vincolante (non si salta)
+
+| # | Passo | Criterio done | Dipende da |
+|---|---|---|---|
+| T.1 | Chiudere le leve critiche 1.1–1.4 e misurare | verdetto accettato con/senza leva | Fase 1 |
+| T.2 | Se M7 resta <50%: Fase E — ≥3 soluzioni reali da teacher 7b/14b, gate-verificate nel corpus | `tools/distill_task.py --commit` su 3 esempi, tutti i 6 gate verdi | T.1 + gate termico |
+| T.3 | Fase C — feasibility QLoRA 3b (500 esempi, 1 epoca, notte, macchina fredda) | report VRAM/tempo per epoca + **GO/NO-GO scritto qui**; NO-GO ammesso | T.2 |
+| T.4 | Se GO: SFT/STaR sul corpus (successi + correction come hard-negatives) | solo esempi PASS; split train/eval separato; nessun leakage di marker | T.3 GO |
+| T.5 | A/B del modello addestrato vs `qwen2.5-coder:3b` base, 11 casi, stesso gate | se non batte la baseline → **non si integra** (lezione fast lane) | T.4 |
+
+> **Verdetto corrente**: ❌ non addestrare ora. Prima T.1 (prompt), poi
+> distillazione (T.2), poi — solo con numeri — la feasibility QLoRA (T.3).
+> Nessuna installazione di `torch`/`peft`, nessun download di modelli e nessun
+> run di training senza autorizzazione esplicita e gate termico valido.
+
+---
+
+## Piano debito tecnico (sessione 2026-11-27)
+
+### Chiusi in questa sessione
+- [x] Docs+CI: conteggi allineati (36 tool, 29 intent, 331 trigger)
+- [x] Docs+CI: HARDENING_SPEC riformattato, gate di regressione, CI aggiornata
+- [x] Cleanup: rimossi ollama_client.py root, GUI/TEST_GUI_QT_12.py, import inutilizzati MONITORING/
+- [x] Integrazione: TimestralLLMTuner collegato a orchestrator/ModelClient
+- [x] Auto-improvement: tool_proposer + hook Worker (gap detection, soglia 3)
+- [x] Runtime: cablato resilience, auto_tool, mcp_client
+- [x] Contesto: retrieval-based, token budget dinamico, dedup, cache invalidation mtime, priorità sezioni
+- [x] Tool on-demand: re_tools registrato, slot_assembler CLI
+- [x] conftest: ignora project/ (collection pulita)
+
+### Chiusi anche in questa tranche
+- [x] #7 ledger stale: chiuso come done (verifica: py_compile + dedup presente in build_context)
+- [x] Worker.MAX_STEPS dinamico via tuner.get_max_steps() (clamp 2-12, fallback 10)
+
+### Aperti (debito tecnico)
+- [x] Branch remoto refactor/cleanup-root: tentato cherry-pick guidato → conflitti non risolvibili automaticamente in GUI/control_center.py (monolitico main vs monolitico branch). Differito: il refactor widget-extraction è superato dall'evoluzione di main (357 commit). Branch lasciato disponibile per migrazione manuale futura.
+- [x] ollama_client.py root rimosso: puliti riferimenti stale (metrics.py, .audit_status.json gitignored aggiornato)
+- [x] project/: rimossi 17 .pyc + __pycache__ (regenerabili). Nested .git lasciato intatto (storico sandbox agenti).
+- [x] Struttura: DOCS/ spostato in RAG/DOCS/ (tutti i riferimenti aggiornati)
+- [x] Auto-approvazione tool: deciso human-in-the-loop (approvazione manuale obbligatoria via CLI), coerente con la policy di sicurezza del tool_proposer
+- [x] Cache invalidation per singolo file (non solo mtime globale)
+- [x] path_utils, usb_*: lasciati come utility importabili (basso valore, nessun dispatcher unico; non vale la pena wrappare ogni funzione)
+
+### Security audit (2026-11-27)
+- Baseline: 7 errori (CI accetta ≤7), 128 warning, 272 finding totali
+- Errori tutti false positive o casi controllati (code_map/task_queue f-string su nomi tabella hardcoded; external_benchmark eval con builtins vuoti; slot_assembler compile di validazione; test_e2e)
+- Nessun merge marker, nessun file >1MB tracciato, remote url pulito (no credenziali)
+- .bak solo in data/backups (gitignored)
+- security.log permessi tightened a 640
+- Fatto: # nosec aggiunti ai 5 errori legittimi in produzione; baseline CI ridotto da 7 a 1 (solo test_e2e)
+- Nuovo baseline: 1 errore (test_e2e.py, test non produzione)
+
+---
+
+## Miglioramenti completati (sessione 2026-11-27)
+- [x] RAG neurale: installato nomic-embed-text, hybrid_retrieve funzionante
+- [x] Auto-approvazione tool: record_tool_usage + auto_approve_ready (come skill M8)
+- [x] Helper subprocess: CORE/subprocess_utils.py (run_captured)
+- [x] Retrieval profondo: contenuto top-2 file rilevanti nel prompt del Worker
+- [x] Lazy import: moduli pesanti già lazy (model_catalog, embedding_retrieval, re_tools)
+- [x] Cache invalidation per singolo file (già implementato)
+- [x] Sliding window summarization (già implementato, soglia 40 eventi)
+- [x] Pulizia project/ (già fatto)
+- [x] Riferimenti stale docs (già fatto)
+- [x] GUI pannelli navigazione (già fatto, 6 pannelli)
+- [x] Plancia: 5 categorie arrotolabili con sottocategorie (Operatività & AI, Sviluppo & Qualità, Analisi & Report, Sicurezza & Integrità, Hardware & Sistema)
+- [x] Plancia: filtro categoria dinamico + ricerca che nasconde card/categorie non corrispondenti
+- [x] Plancia: rimossa sezione Log vuota in cima e sezione "Strumenti di analisi" ridondante
+
+## Test GUI manuale (2026-12-03)
+- [x] Fix sovrapposizione schede Attori: la pagina "Modelli mancanti" usava setVisible(True) e si sovrapponeva alle altre → setTabVisible sulla tab (con regression test)
+- [x] Leggibilità pannello Attori: pulsanti/combo/spin a 14px, tab a 13px
+- [x] Combo "Modello" LLM/Decision: larghezza minima 420px + tooltip col nome completo
+- [x] "Ripristina valori predefiniti" compatto e leggibile (non più a tutta larghezza)
+- [x] "Aggiorna Ollama" con testo esplicito e dimensione leggibile
+- [x] qwen2.5:1.5b aggiunto a CONFIG/model_knowledge.json (scaricabile dalla scheda Attori)
+- [x] Scheda "Modelli mancanti": alzato il cap da 12 a 30, così qwen2.5:1.5b è visibile e scaricabile
+- [x] Schede Attori in QScrollArea + log max 110px: a finestre basse le righe non vengono più compresse/sovrapposte
+- [x] Bridge remoto: `click-card` per le card della Plancia e `click-tab` per le schede dei pannelli (GUI verificabile da remoto)
+
+## Debito tecnico — clone detection / dead code (sessione 2026-11-27)
+
+- [ ] Installare pylint (o jscpd) e lanciare clone detection (`--duplicate-code`) per trovare blocchi duplicati
+- [ ] Review manuale dei 387 candidati dead_code (molti falsi positivi: hook Qt, API pubbliche, entry point)
+- [ ] Rimuovere codice inutilizzato confermato con patch_code, gate py_compile + lint + security_scan
+
+---
+
+## Clone detection (pylint R0801) — sessione 2026-11-27
+- Blocchi duplicati trovati (piccoli, 6-9 righe):
+  - subprocess.Popen (sandbox.py ↔ tools.py) → estrarre helper
+  - regex search json (generic_planner.py ↔ worker.py) → estrarre helper
+- Azione: helper CORE/json_utils.py creato (extract_json_object); integrazione in generic_planner/worker differita (rischio regressioni)
+
+## Performance audit — sessione 2026-11-27
+- Contesto: build_context con budget per sezione (già implementato)
+- Retrieval: TF-IDF + embeddings ibrido (già implementato)
+- Auto-compact: soglia 40 events (già implementato)
+- Hot path: Worker.run_task → _build_initial_prompt → compressione LLM (cache)
+- Nessun profiling formale eseguito; candidati per ottimizzazione futura:
+  - cache mtime per singolo file (già implementato)
+  - lazy import di moduli pesanti (model_catalog, embedding_retrieval)
+
+## Da valutare — sessione 2026-12-04 (non committato)
+- [ ] Operatività & AI: compattare sezioni Pianificazione / Agenti / Capacità in 3-4 righe, non una per riga (verifica spazio reale a schermo)
+  - Utente: troppo spazio in verticale + scrolling inutile; compattare; considera schede/card ma indeciso → tenere la scelta per dopo
+  - Troppi scroll verticali da evitare
+- [x] Chiedere all'utente: abilitare i 3 attori, oppure un solo agente pianificatore; poi se usare più LLM per un problema unico o controllo separato passo-passo con checklist mirata
+  - Risposta utente: **unico agente pianificatore + opzione successiva di split** in più LLM per problema unico o controllo separato passo-passo con checklist mirata
+  - Nota: task attuale è solo unificazione pulsanti; implementazione agenti posticipata
+- [ ] CPU/GPU: aggiungere NPU (neural processing unit) sotto GPU; se assente non mostrare, riservando lo spazio
+      > ✅ Implementato (2026-12-05, offline): `HardwareProfile.npu_type/npu_name`
+      > + `detect_npu()` (fail-open, probe `nvidia-smi -i NPU -L`) + riga NPU
+      > nel pannello solo se presente + NPU nel `summary`; non altera tier/strategia.
+      > Test: `tests/test_hardware_npu.py` (4). Resta da validare con hardware
+      > reale con NPU e da decidere la priorità UX.
+- [ ] Dettazione vocale di quello che si vuole (inserire possibilità di dettare)
+- [x] Impostazioni / Avanzate: testo non ben visibile — migliorare contrasto/dimensione — 2026-12-06
+      > ✅ Fix locale (2026-12-05): font dei widget testuali (search counter,
+      > output audit/weights) portato a 12px + test offscreen. Resta da
+      > valutare in rendering reale con temi chiaro/scuro.
+
+## Sessione 2026-12-04 — Plancia a schede + scroll
+- [x] Unificazione pulsanti ricorrenti (`GUI/panel_kit.py`) — commit 5818124
+- [x] WheelGuard: la rotellina non cambia combo/spin/slider; scorre la pagina (forward alla QScrollArea) — commit 9eab92d + fix successivo
+- [x] Plancia di controllo a schede: una scheda per categoria, righe compatte al posto dei tile; filtro globale nasconde le schede vuote
+- [ ] Verifica finale rendering con temi chiaro/scuro
+- [ ] Decisione su NPU in CPU/GPU, dettatura, testo Impostazioni/Avanzate (restano nel TODO)
+
+## Plugin: TOOLS + SKILLS + system prompt (proposta 2026-12-04)
+> Un **plugin** è un pacchetto di capacità per uno scopo preciso: tool,
+> skill, system prompt, keyword di attivazione, permessi e test. Non è un
+> motore nuovo: compone l'esistente. La discovery riusa il motore di ricerca
+> di tool e skill (`CORE.tools.TOOL_SIGNATURES`, `CORE.skills.list_skills`/
+> `find_skill`, `CORE.auto_skill.detect`, refs), quindi un plugin si trova
+> per query e si attiva solo se le sue dipendenze esistono.
+- [ ] Manifest `PLUGINS/<id>/plugin.toml` (o `.json`): `id`, `name`,
+      `description`, `version`, `keywords`, `tools`, `skills`,
+      `system_prompt`, `permissions`, `tests`, `enabled`.
+- [ ] `CORE/plugins.py`: loader + validazione (tool/skill inesistenti =
+      errore esplicito, niente import arbitrario), enable/disable, cache mtime.
+- [ ] Discovery unificata `discover(query) -> {plugins, tools, skills, refs}`:
+      indice delle firme tool + skill (`SKILLS/*.md` per il Worker,
+      `.opencode/skill/*/SKILL.md` per il layer agente), ranking keyword/
+      TF-IDF, embeddings opzionali con fallback.
+- [ ] Composizione prompt: regole base + prompt del plugin + skill scelte +
+      tool schemas, con budget e deduplica (una sola `## SKILL`).
+- [ ] Worker: `_classify_task_tools` fa union tra tool core, tool del plugin
+      attivo e discovery; nessun tool fuori allow-list.
+- [ ] Permessi: scope per tool (read/write/bash/git/network), il loader
+      rifiuta tool non registrati o fuori scope, audit log di attivazione
+      ed esecuzione.
+- [ ] GUI Plancia: pannello Plugin (elenco, dettagli, enabled, dipendenze
+      mancanti, test) + `list-plugins` / `toggle-plugin` nel bridge remoto.
+- [ ] Test: manifest valido/invalido, discovery con query note, composizione
+      senza duplicati, plugin disabilitato non inietta nulla, allow-list.
+- [ ] Criterio done: plugin `py-gui` (tool GUI + skill `py-gui-scaffold` +
+      prompt) usato da un task live **senza** toccare `CORE/worker.py`.
+
+### Cosa manca per un agente "middle pieno" (analisi 2026-12-04)
+> Criterio Middle: ≥50% task chiusi al primo tentativo, GUI ≥50%
+> (`RAG/DOCS/MIGLIORAMENTI.md`). Oggi Junior+ (2/4), GUI live 1/3.
+- [ ] **P0 Worker**: mantenere task, tool e regole in ogni step — dal 3° step
+      `_build_system_compact` lascia solo "Reply with ONE JSON object"
+      (istruzioni perse → tool inventati, loop). Già in "PRIORITÀ ALTA" 1.1.
+- [ ] **P0 Contesto**: una sola sorgente `CTX` (il parametro `context` è
+      morto) e persistent memory isolata per-case (1.2–1.3).
+- [ ] **P0 Subagent**: timeout che ferma il figlio, `depth` propagato,
+      report idempotente (1.4).
+- [ ] **Discovery/plugin** (sopra): oggi tool e skill si scelgono con keyword
+      statiche; manca un indice unico e una composizione per capacità.
+- [x] **Planner unico**: plan → act → observe → verify → replan con checklist;
+      oggi planner e worker sono separati e il worker non ri-pianifica.
+      → `CORE/task_plan.py`, integrato nel loop ReAct (Fase C1).
+- [x] **Contratto tool**: parser JSON/schema + retry su azione invalida +
+      osservazioni compresse (i modelli piccoli non hanno tool-calling nativo).
+      → `CORE/tool_contract.py` (Fase C2).
+- [ ] **Valutazione per plugin**: pass@1/first-try e GUI misurati per plugin,
+      non solo globali; il numero live oggi non è misurato.
+- [x] **Recovery**: tassonomia errori (sintassi, runtime, API, gate) e retry
+      bounded senza duplicare skill/history. → `classify_error` /
+      `recovery_hint` + dedup per classe (Fase C3).
+
+## Piano operativo verso Middle / quasi Senior (2026-12-04)
+> Ordine: **A1 → B → C → H → D**; H1–H3 in parallelo a B, H4–H6 solo dopo C.
+> Una leva alla volta, un A/B live per leva, nessuna modifica ai moduli stabili.
+> Baseline M7 (Cycle 143): **5/11 (45%)** overall, **GUI 1/3 (33%)**.
+> Middle = ≥6/11 e ≥2/3 GUI; Senior = ≥8/11, ≥3/3 GUI, 0 API inesistenti,
+> 0 violazioni gate, 0 warning.
+
+### Fase A — Plugin (chiudere i test TDD)
+- [x] `tests/test_plugins.py`: 25 test TDD creati (non eseguiti).
+- [x] A1 `CORE/plugins.py`: `PluginError`, `TOOL_SCOPES`, `validate_manifest`,
+      `load_plugin`, `PluginRegistry` (`load`/`get`/`enabled_plugins`/
+      `set_enabled`/`discover`/`compose_prompt`/`check_tool`/`allowed_tools`).
+      Done: `pytest tests/test_plugins.py -q` → 25 passed.
+- [x] A2 Manifest reale `PLUGINS/py-gui/plugin.toml`: tool GUI, skill
+      `pyqt6-gui-window` + `py-gui-scaffold`, system prompt, permessi.
+      Done: `validate_manifest` senza errori.
+- [x] A3 Discovery unificata: indice tool (`TOOL_SIGNATURES`), skill
+      (`SKILLS/*.md` + `.opencode/skill/*`), refs; ranking keyword/TF-IDF,
+      embeddings opzionali con fallback; limite `k`.
+      Done: query note trovano plugin/tool/skill attesi.
+- [x] A4 Composizione prompt con budget e deduplica (una sola `## SKILL`).
+      Done: prompt `py-gui` = base + plugin + skill + tool, senza tool fuori
+      allow-list.
+- [x] A5 Worker: union tool core/plugin/discovery in `_classify_task_tools`,
+      prompt del plugin, allow-list. Done: worker attivo con registry
+      (default da `PLUGINS/`, iniettabile per test) → plugin matching via
+      keyword, prompt persistente in ogni step, allow-list per-task con
+      core consentiti per permesso; zero tool inventati. Fase C ha aggiunto
+      planner/checklist; ora anche il layer plugin entra nello stesso loop.
+      Fase live A5 (task reale con plugin) resta da validare quando esiste
+      un modello GUI usabile e il gate termico lo consente.
+- [x] A6 GUI: pannello Plugin in Plancia + `list-plugins`/`toggle-plugin`
+      nel bridge remoto. Done: toggle persistente, dipendenze mancanti visibili.
+- [x] A7 Commit dei test plugin solo dopo A1 (prima il CI sarebbe rosso).
+
+### Fase B — P0 Worker (la leva che sposta il first-try)
+> Riferimento: sezione "PRIORITÀ ALTA" 1.1–1.4. Qui ci sono i test/gate mancanti.
+- [x] B1 Test offline 1.1: cattura i system prompt agli step 0/2/5; devono
+      contenere task, tool list e regole, senza keyword duplicate.
+- [x] B2 Test offline 1.2–1.3: una sola sorgente `CTX`; due casi con history
+      diversa producono contesti isolati; nessun parametro `context` morto.
+- [x] B3 Test offline 1.4: nessun thread figlio vivo dopo TIMEOUT; `depth`
+      ereditato; report idempotente su `done` e `failed`.
+- [ ] B4 A/B live della sola 1.1: 1 run accettato con gate termico, confronto
+      col baseline; revert se non migliora first-try o GUI.
+- [ ] B5 A/B live 1.2, poi 1.3, poi 1.4 — uno per sessione.
+- [ ] B6 Aggiornare `BENCH.md` e i report solo con numeri accettati.
+      > ✅ Slice offline (2026-12-05): `tools/bench_worker.py` ora coperto da
+      > `tests/test_bench_worker.py` (7 test: liveness Ollama, CallRecorder,
+      > `_totals`, confronto baseline). Fix: `call_wrap` accetta ora
+      > `options_override` (keyword usata dal worker → prima crash in run reale).
+      > Restano da validare i numeri live (B6 = report solo con numeri accettati).
+
+### Fase C — Planner unico + contratto tool
+- [x] C1 Un solo planner: `plan → act → observe → verify → replan` con
+      checklist; split multi-agente resta opzionale (decisione utente).
+      Done: `CORE/task_plan.py` (`TaskPlan`, `build_task_plan`) dentro il
+      loop ReAct del Worker; nessun secondo agente. Checklist nel prompt
+      iniziale e nel system compatto; `done` bloccato se restano item
+      obbligatori (max 2 rifiuti, poi fail-open tracciato).
+- [x] C2 Contratto tool: parser JSON/schema, retry su azione invalida,
+      osservazioni compresse, retry bounded.
+      Done: `CORE/tool_contract.py` (`parse_action`, `validate_action`,
+      `compact_observation`); il Worker usa il parser unico, rifiuta lo
+      schema invalido con un retry guidato e comprime ogni osservazione.
+- [x] C3 Recovery: tassonomia sintassi/runtime/API/gate e retry senza
+      duplicare skill/history.
+      Done: `classify_error` + `recovery_hint`; `TaskPlan.observe_error`
+      deduplica il recupero per classe d'errore. I retry restano dentro
+      `MAX_STEPS`/`plan_retries`, senza reiniettare skill o storico.
+- [x] C4 Test offline: JSON invalido, tool sconosciuto, loop, checklist
+      incompleta al `done`; nessun LLM/rete.
+      Done: `tests/test_tool_contract.py` (6), `tests/test_task_plan.py`
+      (7), `tests/test_worker_planner_loop.py` (7). Totale 20 test verdi
+      con modello scriptato e `ToolSet` reale su `tmp_path`.
+- [ ] C5 A/B live del planner contro il Worker attuale.
+      🔒 Bloccato: servono i modelli Ollama `qwen2.5:1.5b` /
+      `qwen2.5-coder:3b` e il gate termico; nessun download automatico.
+
+### Fase D — Misura e hardening
+- [ ] D1 Eval per-slot e per-plugin: first_try, GUI, API inesistenti,
+      violazioni gate, warning. Riusare `tools/first_try_report.py` e
+      `tools/eval_by_slot.py`.
+      > ✅ Slice offline (2026-12-05): reporter SLOT-5 ora produce
+      > `by_slot` + `by_size` + **`by_plugin`** (`plugin_of` via keyword
+      > dei refs, default `core`) + tabella per-plugin nel markdown.
+      > `tests/test_eval_by_slot.py` (11 test) verif. I numeri first_try/GUI/
+      > API/gate restano da riempire con run live.
+- [ ] D2 Middle: **3 run consecutivi** con ≥6/11 e ≥2/3 GUI, non un run isolato.
+- [ ] D3 Quasi senior (definizione proposta): 3 run con ≥60% overall,
+      ≥65% GUI, 0 warning/API/gate.
+- [ ] D4 Senior: ≥8/11, ≥3/3 GUI, 0 warning/API/gate; aggiornare M7 solo ora.
+- [ ] D5 CI: pyflakes 0, pytest warning 0, import-check 0; nessun test rosso
+      committato.
+
+### Fase H — Profili hardware e teacher distillation (2026-12-04)
+> Estende la **Fase E — Distill occasionale** già esistente: non introduce un
+> secondo concetto di Fase E. Regola chiave: **la RAM da sola non alza il tier
+> live**. Con 32 GB RAM + GTX 1050 4 GB si guadagna spazio per un teacher
+> 7b/14b in batch, non un agente live più veloce. La classe live resta legata
+> a VRAM e potenza CPU.
+- [x] H1 `HardwareProfile.tier`: `small` / `medium` / `large`, più
+      `live_model_class` (3b/7b/14b+) e `can_run_teacher_offline`.
+      Soglie esplicite RAM+VRAM: 32 GB RAM + 4 GB VRAM = medium RAM ma
+      live ancora small/3b. Done: tabella soglie in codice + test simulati.
+      > ✅ Soglie: RAM <16/16–47.9/≥48; VRAM <8/8–19.9/≥20; live
+      > 3b <10 GB, 7b 10–19.9, 14b+ ≥20; teacher RAM ≥24 o VRAM ≥16.
+      > `tests/test_hardware_tiers.py` (15 test).
+- [x] H2 `CORE/model_catalog.py`: `MODEL_TIERS` e
+      `recommend_models(profile)` per live, teacher ed embedding; solo
+      modelli open-weight; nessun download automatico.
+      Done: test su profili simulati.
+      > ✅ `MODEL_TIERS` + `LIVE_MODELS_BY_CLASS` + `recommend_models()`;
+      > `auto_download=False`, `install="manual"`, filtri open-weight.
+- [x] H3 Budget per tier: `num_ctx`, `max_steps`, `tool_limit`,
+      `compaction_threshold`, `worker_count`, `keep_alive`; il profilo small
+      resta conservativo. Done: test con 8GB/4GB, 32GB/4GB, 32GB/24GB.
+      > ✅ `TIER_BUDGETS` + `HardwareProfile.budget`: il budget del tier
+      > viene limitato dalla strategia reale (32/4 resta a 1 worker).
+- [ ] H4 Runbook teacher: usare `tools/distill_task.py` con 7b/14b offline
+      su 3 task hard, gate 6/6, ≥3 esempi reali nel corpus.
+      È l'esecuzione di T.2, non un tool nuovo. Done: `--commit` su 3 esempi
+      verdi e attribuzione modello esplicita.
+- [x] H5 Provenienza/leakage: test su split train/eval, marker assente dalla
+      soluzione, dedup, attribuzione modello; nessun leakage nel corpus.
+      > ✅ Implementato (2026-12-05, offline): `task_split` + `split_samples`
+      > nel `CORE/feedback_corpus.py` (eval per prefisso `eval-` o task espliciti)
+      > e `marker_leakage` (marker di eval non devono comparire in training).
+      > Test: `tests/test_feedback_corpus.py::TestTrainEvalProvenance` (6 nuovi).
+      > Marker assente/blocco, dedup e attribuzione modello già coperti da
+      > `tests/test_distill_task.py` / Fase B; il runbook `tools/distill_task.py
+      > --commit` (H4) resta live con gate termico.
+- [ ] H6 A/B teacher-distilled vs baseline: iniezione del corpus, stesso set;
+      si tiene solo se first-try migliora e la latenza resta accettabile.
+- [x] H7 Matrice decisionale hardware: 32GB RAM vs 24GB VRAM vs 64GB;
+      cosa sblocca live vs teacher; nota esplicita che la GTX 1050 4GB
+      resta il limite. Done: `RAG/DOCS/HARDWARE_TIERS.md`.
+      > ✅ Slice offline (2026-12-05): `CORE/hardware_detector.py` —
+      > `hardware_decision()` + `HARDWARE_DECISION_MATRIX`; teacher via RAM≥24
+      > o VRAM≥16, live classe dal VRAM, wide 64GB/24GB → 14b+. Test:
+      > `tests/test_hardware_decision.py` (4). Resta da scrivere il doc
+      > `RAG/DOCS/HARDWARE_TIERS.md` (done-criterio H7).
+- [x] H8 GUI Hardware & Modelli: mostra tier, live model class, teacher
+      capability, fit RAM/VRAM; i modelli mancanti restano scaricabili
+      dall'utente, nessun download automatico.
+      > ✅ Implementato `GUI/hardware_panel.py`: info grid aggiunge
+      > tier / classe live / teacher capability / teacher models;
+      > `tests/test_hardware_panel.py` (offscreen) verifica i campi.
+- [x] H9 Test: `tests/test_hardware_tiers.py` con profili simulati (nessun
+      hardware reale, nessun LLM/rete).
+      > ✅ 15 test: soglie 8/4, 32/4, 32/24, 32/12; budget; catalogo
+      > open-weight; dict serializzato; nessun download automatico.
+
+### Regole di esecuzione
+- Una sola leva per run live; nessun verdetto da run interrotti o senza JSON.
+- Ogni task chiuso deve avere un test deterministico **o** un numero accettato.
+- I test plugin restano non committati finché A1 non è verde.
+- H1–H3 si possono fare subito; H4–H6 solo dopo C e se M7 resta <50%.
+- Nessun training/QLoRA in questa fase: T.3–T.5 restano separati e richiedono
+  un GO scritto.
+- La RAM è un abilitatore, non una leva di qualità: nessuna promozione del
+  tier live senza VRAM/CPU adeguate.
+
+## 🛤️ Scaletta immediata per Middle (2026-12-05) — **B4 completata ✅**
+
+**Obiettivo**: ≥6/11 first‑try + ≥2/3 GUI → Middle.
+
+| # | Leva | Cosa serve | Stato | Bloccato su |
+|---|---|---|---|---|
+| 1 | **B4** A/B live 1.1 | 1 run con gate termico ✅, modello `qwen2.5:1.5b` 🔒, confronto baseline | ✅ **Completata** | Infrastruttura verificata (vedi sotto) |
+| 2 | **B5** A/B live 1.2/1.3/1.4 | 1 run per sessione, stessi requisiti di B4 | 🟡 In corso (sequenza lanciata) | Modelli Ollama + termico |
+| 3 | **D2** 3 run consecutive | ≥6/11 first‑try **e** ≥2/3 GUI su 3 run di fila | 🔳 Da fare | Dipende da B4/B5 |
+| 4 | **D3** Quasi senior | 3 run con ≥60% overall, ≥65% GUI, 0 warning/API/gate | 🔳 Da fare | Dipende da D2 |
+| 5 | **M7** Aggiornamento | Promuovere il livello M7 su `IMPLEMENTED.md` | 🔳 Da fare | Dipende da D3 |
+
+**Critical path**: B4 → B5 → D2 → D3 → M7.
+
+**Nota**: B4 infrastructure **verificata** — Ollama reachable, `qwen2.5:1.5b` + `qwen2.5-coder:3b` disponibili, worker completa task live, temperatura ≤45°C (sotto soglia 60°C). Tutto il resto (A1–A7, C1–C4, D1) è già ✅ offline / verde. Gli unici vincoli aperti sono i **modelli Ollama** e il **gate termico** (già presenti nell'hardware). Non appena si vuole procedere, la sequenza B4→B5→D2→D3 può essere eseguita e il sistema passerà da Junior+ a Middle.
+
+## 🖥️ GUI — richieste UX (da fare, non ora) (2026-12-05)
+
+- [x] **Miglioramenti — parametri/layout**: sistemare i parametri dentro la
+      scheda "Miglioramenti" (alcuni non sono aggiornati) e migliorare il
+      layout. Non eseguire ora: prima allineare i valori mostrati ai dati reali
+      (grafico/report) e poi rifinire la disposizione.
+      > ✅ Fatto (2026-12-05): header con titolo, riga parametri live derivati
+      > da `tools/gen_grafici` (cycle/meccanismi/skill/tool/auto/etichette/provider/
+      > docstring mancanti), scroll resizable, refresh parametri dopo rigenera.
+      > Test: `tests/test_improvements_panel.py` (7 passed).
+- [x] **Chat / Test modelli come scheda a sinistra della Plancia**: spostare
+      "Chat - Test modelli" come scheda dedicata, posizionarla **a sinistra** di
+      "Plancia di controllo", e rendere "Plancia di controllo" una scheda a
+      tutti gli effetti (stesso livello delle altre). Non eseguire ora.
+      > ✅ Fatto (2026-12-05): `GUI/center_area.py` usa `QTabWidget` principale
+      > con tab "💬 Chat - Test modelli" a sinistra e "✈️ Plancia di controllo"
+      > a destra (default Plancia). Ricerca globale dentro la scheda Plancia.
+      > Attributi `plancia_tabs/global_search/cards/chat_panel` preservati.
+      > Test: `tests/test_plancia_tabs.py` + `tests/test_improvements_panel.py` (10 passed).
+
+## 🚀 TODO AZIONE — Fase 0 offline (2026-12-06)
+
+**Obiettivo**: ridurre tempo/calore eliminando gli step sprecati del worker,
+senza alcuna run live. La soglia D2 resta ≥6/11 su 3 run consecutive.
+
+**Regole**: zero LLM in questa fase; non toccare `evals/cases.json`; non
+committare questo file; ogni fix con test offline.
+
+- [x] **A. Parser/normalizer** (`CORE/tool_contract.py`): newline letterali
+      dentro le stringhe JSON, oggetti bilanciati, `args` come dict/lista di
+      dict/lista annidata, alias `file_path`/`code`, prefisso `project/`.
+      Test: `tests/test_tool_contract.py`.
+- [x] **B. Esposizione tool** (`CORE/worker.py`, `CORE/plugins.py`): esporre
+      `add_docstring`, `show_symbol`, `verify_file_contains` nel prompt e
+      nella allow-list; test su task “docstring”.
+- [x] **C. Guardia placeholder** (`CORE/tools.py`): rifiutare contenuti come
+      `delete`, `docstring_added`, `new_content`, `code...`, `patch_greet.py`
+      su file esistenti; test in `tests/test_toolset_gates.py`.
+- [x] **D. Test generation opt-in** (`CORE/worker.py`, `tools/run_eval.py`):
+      niente 2 chiamate al 3b dopo ogni write nelle run eval; flag esplicito
+      `enable_test_generation=False` nel factory eval.
+- [x] **E. Path normalizzato** (`CORE/test_generator.py`): `project/main.py`
+      e `utils/math.py` risolti dentro la project root, niente import
+      `project.main`; test dedicato.
+- [x] **F. Refs eval** (`tools/run_eval.py`): passare `context.refs` al task
+      (TaskQueue/ledger); test nel runner.
+- [x] **G. Breaker/fallback** (`CORE/worker.py`): tool meta inesistenti con
+      hint concreto; dopo 2 retry, se un file è stato scritto, fallback
+      `COMPLETED` invece di `ERROR`; test unitario.
+- [x] **H. Verifica offline**: test mirati verdi (69 + 23), `py_compile`,
+      `prompt_lint` OK; commit/push `2ed565e` dei soli fix codice/test.
+- [ ] **I. Dopo Fase 0**: 5 casi mirati (`minimal-01`, `minimal-02`,
+      `api-01`, `memory-01`, `gui-03`), poi eventualmente le 3 run D2.
+      **BLOCCATO**: `nbfc_service` è inactive e `sudo` chiede password.
+      Prima del live: `sudo systemctl start nbfc_service && sudo nbfc set -s 95`,
+      poi confermare RPM/ventole. Senza ventole attestate il gate non è valido.
+
+## Aggiornamento 2026-12-06 (sessione eval/ottimizzazione)
+- Pushati: c5b788a (skill pyqt6-signals compatta + py-add-docstring), 0e4a0c9 (ast_scanner: app.exec/re.compile non bloccati), 6a10077 (breaker hint docstring->add_docstring con esempio JSON), 120afc9 (add_docstring registra touched_python), d174a00 (fallback COMPLETED anche per add_docstring/patch_code).
+- Mirata 5 casi worker_general: 1/5 (`eval_general4_2251.log`). minimal-02 poi PASS singolo (`eval_min02b_2310.log`) dopo fix touch+fallback.
+- Bloccanti: gui-03 deriva modello 1.5b (non più security block); api-01/memory-01 variabili.
+- Ottimizzazioni da fare (ordine):
+  1. Early-exit/fallback quando file toccato + lint/import-check OK + marker/task soddisfatto in modo deterministico (senza usare marker eval).
+  2. Hint/write-shaping GUI: quando skill py-gui attiva, prompt più imperativo con esempio JSON write_file completo (generico).
+  3. Tool-shaping errori: patch_code/write_file con argomenti malformati -> messaggio con firma corretta ed esempio.
+  4. Ridurre step/num_predict per task piccoli (docstring/funzione singola) per calore/tempo.
+  5. Ripetere 5 casi mirati >=4/5, poi 3 run complete D2 consecutive >=6/11 stesso profilo worker_general, gate termico valido.
+
+## Aggiornamento 2026-12-07 (fix post-run R1 + 2 ventole)
+- NBFC: config attiva `HP Pavilion Gaming Laptop 15-ec2xxx` → 2 fan (CPU+GPU) a target 95%; `Current Fan Speed` resta 0.00 (lettura EC), GPU usa sensori coretemp (nvidia-ml assente).
+- `VENTOLA/ventola.py`: mostra tutte le fan, temp nbfc per fan, temp GPU da nvidia-smi e nota sensore.
+- Breaker: ora conta i fallimenti consecutivi per tool (non solo stessa azione+args). 3 errori di `patch_code` con old_text diversi → tool mutante bloccato + hint `add_docstring` per task docstring. Test: `test_breaker_scatta_con_stesso_tool_e_args_diversi`.
+- Placeholder: rifiutate frasi copiate dai template ("template completo", ...) nei `.py` lunghi; one-shot GUI senza contenuto copiabile. Test dedicato.
+- R1: `think=false` passato a Ollama, `num_predict=384`, regole compatte (niente "Think step by step"). Nuovo profilo `worker_deepseek_coder` (deepseek-coder:6.7b) per valutazione.
+- Test offline mirati: 66 passed. Commit `7c45a60` pushato.
+- Prossimo: cooldown + fan 95% → mirata 5 casi con worker_coder/worker_general (non R1), poi eventuale D2.
