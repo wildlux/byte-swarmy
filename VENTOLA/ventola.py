@@ -150,7 +150,9 @@ def build_root_command(what: str) -> str:
         'cur=$(nbfc status -a 2>/dev/null | '
         'sed -n "s/^Selected Config Name *: //p"); '
         f'if [ "$cur" != "{FAN_PROFILE}" ]; then '
-        f'nbfc config -s "{FAN_PROFILE}" && nbfc restart; sleep 2; fi; '
+        f'nbfc config -s "{FAN_PROFILE}" && '
+        'systemctl restart nbfc_service 2>/dev/null || nbfc restart; '
+        'sleep 2; fi; '
     )
     return ensure + action
 
