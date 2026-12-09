@@ -74,5 +74,62 @@ class TestMatchLegittimi(unittest.TestCase):
         self.assertEqual(sk["id"], "py-cli-script")
 
 
+class TestEvalCases(unittest.TestCase):
+    """Titoli/descrizioni reali della eval: la skill deve essere quella giusta.
+
+    Non leggiamo evals/cases.json qui: il test blocca il matching sui casi
+    che storicamente sbagliavano, senza accoppiarsi al file della suite.
+    """
+
+    def test_eval_refactor_01_matcha_py_refactor(self):
+        sk = find_skill(
+            "Estrai metodo da funzione lunga",
+            "Refactor: estrai la logica di validazione in una funzione "
+            "separata validate_input.")
+        self.assertIsNotNone(sk)
+        self.assertEqual(sk["id"], "py-refactor")
+
+    def test_eval_arch_01_matcha_py_arch_decision(self):
+        sk = find_skill(
+            "Refactoring architetturale single file",
+            "Refactorizza il modulo per usare il pattern CLASS con stato "
+            "condiviso.")
+        self.assertIsNotNone(sk)
+        self.assertEqual(sk["id"], "py-arch-decision")
+
+    def test_task_regex_resta_py_regex(self):
+        sk = find_skill(
+            "Estrai le email con regex",
+            "Usa re.findall con un pattern raw per estrarre le email.")
+        self.assertIsNotNone(sk)
+        self.assertEqual(sk["id"], "py-regex")
+
+    def test_eval_api_01_non_matcha_skill_sbagliata(self):
+        """'coda' nel task TaskQueue non deve iniettare threading/class."""
+        sk = find_skill(
+            "Usa TaskQueue.add correttamente",
+            "Scrivi codice che usa TaskQueue per aggiungere un task alla coda.")
+        self.assertNotIn(sk["id"] if sk else None,
+                         {"py-threading", "py-class-module"})
+
+    def test_eval_slot_01_non_matcha_pyqt6_signals(self):
+        """'slot' qui è un segnaposto di template, non un Qt slot."""
+        sk = find_skill(
+            "Riempi uno slot function in un template",
+            "Dato un template con # @@slot: greet, riempi lo slot con una "
+            "funzione greet.")
+        self.assertNotEqual(sk["id"] if sk else None, "pyqt6-signals")
+
+    def test_eval_gui_02_matcha_pyqt6_basics_con_lineedit(self):
+        sk = find_skill(
+            "Widget con layout verticale e segnali",
+            "Crea un widget PyQt6 con QVBoxLayout, un QLineEdit e un "
+            "QPushButton che aggiorna una QLabel.")
+        self.assertIsNotNone(sk)
+        self.assertEqual(sk["id"], "pyqt6-basics")
+        self.assertIn("QLineEdit", sk["body"])
+        self.assertIn("QVBoxLayout", sk["body"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

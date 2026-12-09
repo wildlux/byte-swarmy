@@ -1,7 +1,7 @@
 ---
 id: py-class-module
 title: Python class module with dunder methods (single file)
-keywords: classe, class, __len__, __contains__, __iter__, __str__, dunder, protocollo, collezione, collection, stack, pila, coda, metodi, methods, eccezioni, exceptions
+keywords: classe, class, __len__, __contains__, __iter__, __str__, dunder, protocollo, collezione, collection, stack, pila, metodi, methods, eccezioni, exceptions
 ---
 # Recipe: Python class module (single file)
 

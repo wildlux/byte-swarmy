@@ -134,7 +134,8 @@ def test_temperatura_resta_live_e_duty_non_e_prova(tmp_path, monkeypatch,
 
 
 def test_gate_scritto_con_provenienza_esplicita(tmp_path, live_temp):
-    att = bp.load_rpm_attestation(_receipt(tmp_path), now=NOW)
+    fresh = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    att = bp.load_rpm_attestation(_receipt(tmp_path, measured_at=fresh))
     out = tmp_path / "fan_verified.json"
     path = bp.write_fan_verification(bp.attested_rpm_snapshot(att, tmp_path),
                                      out)
@@ -146,6 +147,42 @@ def test_gate_scritto_con_provenienza_esplicita(tmp_path, live_temp):
     assert data["attestation"]["operator"] == "wildlux"
     assert data["fan_duty_pct_context_only"] == 20.0
     assert bp.read_stored_fan(path)["valid"] is True
+
+
+def test_gate_vecchio_non_e_valido(tmp_path):
+    """Un gate di 31 minuti fa non è più valido per una run live."""
+    path = tmp_path / "fan_verified.json"
+    path.write_text(json.dumps({
+        "fan_rpm": 1800,
+        "temp_c": 53.0,
+        "measured_at": "2026-11-22T11:55:00+00:00",
+        "sources": {"temperature": "fixture", "fan_rpm": "fixture"},
+    }), encoding="utf-8")
+    later = datetime(2026, 11, 22, 12, 40, tzinfo=timezone.utc)
+    result = bp.read_stored_fan(path, now=later)
+    assert result["valid"] is False
+    assert result["checks"]["misura_fresca"] is False
+
+
+def test_gate_con_attestation_vecchia_non_e_valido(tmp_path):
+    """Il timestamp top-level fresco non salva un'attestazione RPM vecchia."""
+    path = tmp_path / "fan_verified.json"
+    path.write_text(json.dumps({
+        "fan_rpm": 1800,
+        "temp_c": 53.0,
+        "measured_at": "2026-11-22T12:00:00+00:00",
+        "sources": {"temperature": "fixture", "fan_rpm": "fixture"},
+        "attestation": {
+            "fan_rpm": 1800,
+            "instrument": "tachometro",
+            "method": "ottica",
+            "operator": "wildlux",
+            "measured_at": "2026-11-22T10:00:00+00:00",
+        },
+    }), encoding="utf-8")
+    result = bp.read_stored_fan(path, now=NOW)
+    assert result["valid"] is False
+    assert result["checks"]["misura_fresca"] is False
 
 
 def test_cli_attest_rpm_happy_path_e_rifiuti(tmp_path, monkeypatch, capsys,

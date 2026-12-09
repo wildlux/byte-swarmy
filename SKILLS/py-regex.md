@@ -1,7 +1,7 @@
 ---
 id: py-regex
 title: Python regex text extraction (single file)
-keywords: regex, regular expression, espressioni regolari, pattern, match, findall, estrai, cerca pattern
+keywords: regex, regular expression, espressioni regolari, pattern, match, findall, re.findall, re.search, estrazione con regex
 ---
 # Recipe: regex extraction (single file)
 

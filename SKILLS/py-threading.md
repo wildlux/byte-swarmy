@@ -1,7 +1,7 @@
 ---
 id: py-threading
 title: Python threading with join and Lock (single file)
-keywords: thread, threading, concorrente, parallelo, parallel, lock, mutex, join, coda, queue, multiprocessing
+keywords: thread, threading, concorrente, parallelo, parallel, lock, mutex, join, queue, multiprocessing
 ---
 # Recipe: threading with join and Lock (single file)
 

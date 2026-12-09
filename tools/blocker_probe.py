@@ -309,8 +309,47 @@ def write_fan_verification(snapshot: dict, out: Path | None = None) -> Path:
     return out
 
 
-def read_stored_fan(path: Path | None = None) -> dict:
-    """Valida un gate già scritto: valori + provenienza, non solo esistenza."""
+def _freshness(data: dict, now: datetime | None = None) -> tuple[bool, float | None]:
+    """Età della misura nel gate: controlla sia il timestamp top-level sia
+    quello dell'attestazione RPM, se presente.
+
+    Il gate viene scritto con ``measured_at`` = adesso, ma un'attestazione
+    copiata/vecchia può restare dentro ``attestation.measured_at``. Il gate
+    è valido solo se ENTRAMBI sono freschi (max ``ATTEST_MAX_AGE_MIN``).
+    """
+    now = now or datetime.now(timezone.utc)
+    stamps: list[str] = []
+    top = data.get("measured_at")
+    if top:
+        stamps.append(str(top))
+    att = data.get("attestation")
+    if isinstance(att, dict) and att.get("measured_at"):
+        stamps.append(str(att["measured_at"]))
+    if not stamps:
+        return False, None
+    ages: list[float] = []
+    for raw in stamps:
+        try:
+            stamp = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+        except ValueError:
+            return False, None
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        ages.append((now - stamp).total_seconds() / 60)
+    oldest = max(ages)
+    ok = all(-ATTEST_MAX_SKEW_MIN <= age <= ATTEST_MAX_AGE_MIN
+             for age in ages)
+    return ok, oldest
+
+
+def read_stored_fan(path: Path | None = None,
+                    now: datetime | None = None) -> dict:
+    """Valida un gate già scritto: valori, provenienza e freschezza.
+
+    Un gate vecchio non è valido: senza questo controllo ``run_eval --live``
+    poteva partire con un'attestazione RPM di giorni prima (visto il
+    2026-12-06 con il gate del 2026-11-23).
+    """
     path = path or FAN_FILE  # risolto a runtime: niente default congelato
     if not path.is_file():
         return {"present": False, "valid": False, "reason": "file assente"}
@@ -318,12 +357,14 @@ def read_stored_fan(path: Path | None = None) -> dict:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         return {"present": True, "valid": False, "reason": f"JSON non valido: {exc}"}
+    fresh, age_min = _freshness(data, now)
     checks = {
         "fan_rpm>0": isinstance(data.get("fan_rpm"), (int, float))
         and data["fan_rpm"] > 0,
         "temp_c<=60": isinstance(data.get("temp_c"), (int, float))
         and 0 < data["temp_c"] <= MAX_TEMP_C,
         "provenienza": bool(data.get("sources") and data.get("measured_at")),
+        "misura_fresca": fresh,
     }
     return {
         "present": True,
@@ -332,6 +373,7 @@ def read_stored_fan(path: Path | None = None) -> dict:
         "fan_rpm": data.get("fan_rpm"),
         "temp_c": data.get("temp_c"),
         "measured_at": data.get("measured_at"),
+        "age_min": round(age_min, 1) if age_min is not None else None,
     }
 
 

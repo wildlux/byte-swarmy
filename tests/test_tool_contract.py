@@ -39,6 +39,26 @@ def test_parse_args_inlineati_nell_action():
     assert b["args"] == []
 
 
+def test_parse_firma_tool_con_args_separati():
+    """Il modello copia la firma dal prompt: patch_code(path,old,new)."""
+    a = tc.parse_action('{"action":"patch_code(path,old,new)",'
+                        '"args":["a.py","x","y"],"done":false}')
+    assert a["action"] == "patch_code"
+    assert a["args"] == ["a.py", "x", "y"]
+
+    b = tc.parse_action('{"action":"write_file(path, content)",'
+                        '"args":["a.py","x = 1"]}')
+    assert b["action"] == "write_file"
+    assert b["args"] == ["a.py", "x = 1"]
+
+
+def test_parse_firma_tool_senza_args_non_inventa_argomenti():
+    a = tc.parse_action('{"action":"patch_code(path,old,new)",'
+                        '"done":false}')
+    assert a["action"] == "patch_code"
+    assert a["args"] == []
+
+
 def test_parse_rifiuta_non_json_e_liste():
     assert tc.parse_action("nessun json qui") is None
     assert tc.parse_action('["non","un","oggetto"]') is None

@@ -1,7 +1,7 @@
 ---
 id: pyqt6-signals
 title: PyQt6 window with custom signals and slots (single file)
-keywords: segnali, segnale, signal, signals, pyqtsignal, slot, slots, custom signal, segnali custom, finestra con segnali
+keywords: segnali, segnale, signal, signals, pyqtsignal, custom signal, segnali custom, finestra con segnali
 ---
 # Recipe: PyQt6 custom signals and slots
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -53,7 +54,7 @@ def gate(tmp_path, rpm=1800):
     path.write_text(json.dumps({
         "fan_rpm": rpm,
         "temp_c": 45.0,
-        "measured_at": "2026-11-23T00:00:00+00:00",
+        "measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "sources": {"temperature": "coretemp", "fan_rpm": "tachometro"},
     }), encoding="utf-8")
     return path
@@ -126,6 +127,20 @@ def test_run_live_produce_records_live_e_wiring_con_eval_by_slot(tmp_path):
     loaded, live = es.load_results(out, es.load_cases())
     assert live is True
     assert loaded["source"] == "live"
+
+
+def test_run_live_registra_model_key(tmp_path):
+    """Il risultato deve dire QUALE profilo ha prodotto i numeri."""
+    cases = [c for c in reval.load_cases() if c["id"] == "eval-minimal-02"]
+    out = tmp_path / "results.json"
+    g = reval.require_gate(gate(tmp_path), temp_fn=lambda: 44, interval=0)
+
+    data = reval.run_live(cases, g, fake_factory(tmp_path),
+                          temp_fn=lambda: 46, out_path=out, interval=0,
+                          model_key="worker_deepseek_coder")
+    assert data["model_key"] == "worker_deepseek_coder"
+    saved = json.loads(out.read_text(encoding="utf-8"))
+    assert saved["model_key"] == "worker_deepseek_coder"
 
 
 def test_fallimento_worker_e_error_non_diventa_pass(tmp_path):

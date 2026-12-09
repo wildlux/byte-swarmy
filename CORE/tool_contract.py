@@ -270,34 +270,54 @@ def parse_action(raw: str) -> Optional[dict]:
     if not isinstance(data, dict):
         return None
 
-    # Se il modello ha messo args inlineati in "action", estrai nome + args.
-    #   "patch_code('a','b','c')" → action="patch_code", args=[...]
+    # Se il modello ha messo una firma o args inlineati in "action":
+    #   "patch_code('a','b','c')"   → action="patch_code", args=[...]
+    #   "patch_code(path,old,new)"  → action="patch_code", args separati
     #   "tool(['analyze_project'])" → action="analyze_project", args=[]
+    # La firma con identificatori NON è una lista di argomenti: i modelli
+    # piccoli copiano "patch_code(path,old,new)" dal prompt e, senza questa
+    # normalizzazione, la allow-list rifiuta il tool perché il nome include
+    # la parentesi (visto in eval-gui-03).
     action = data.get("action", "")
     args = data.get("args", [])
-    if isinstance(action, str) and "(" in action and not args:
+    if isinstance(action, str) and "(" in action:
         m2 = re.match(r"^(\w+)\s*\((.*)\)\s*$", action)
         if m2:
             func_name = m2.group(1)
             args_str = m2.group(2).strip()
-            if args_str.startswith("[") and args_str.endswith("]"):
+            is_signature = bool(args_str) and re.fullmatch(
+                r"[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*\s*,?",
+                args_str) is not None
+            if is_signature:
+                # Firma del tool, non valori: conserva gli args separati.
+                data["action"] = func_name
+                data["args"] = args
+            elif args_str.startswith("[") and args_str.endswith("]"):
                 try:
-                    args = json.loads(args_str)
+                    parsed = json.loads(args_str)
                 except json.JSONDecodeError:
                     try:
-                        args = ast.literal_eval(args_str)
+                        parsed = ast.literal_eval(args_str)
                     except (ValueError, SyntaxError):
-                        args = []
-            elif args_str:
-                parts = [p.strip().strip("'\"")
-                         for p in args_str.split(",")]
-                args = [p for p in parts if p]
+                        parsed = []
+                if func_name == "tool" and parsed and isinstance(parsed[0], str):
+                    data["action"] = parsed[0]
+                    data["args"] = parsed[1:]
+                else:
+                    data["action"] = func_name
+                    data["args"] = parsed
+            elif not args:
+                if args_str:
+                    parts = [p.strip().strip("'\"")
+                             for p in args_str.split(",")]
+                    args = [p for p in parts if p]
+                else:
+                    args = []
+                data["action"] = func_name
+                data["args"] = args
             else:
-                args = []
-            if func_name == "tool" and args and isinstance(args[0], str):
-                data["action"] = args[0]
-                data["args"] = args[1:]
-            else:
+                # Args già separati e contenuto non-signature: il nome è
+                # comunque il tool prima della parentesi.
                 data["action"] = func_name
                 data["args"] = args
 

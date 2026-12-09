@@ -265,6 +265,7 @@ def verify_case(case: dict, worker, result: str,
 def run_live(cases: list[dict], gate: dict, worker_factory,
              temp_fn=None, out_path: Path = DEFAULT_RESULTS,
              project_root: Path = PROJECT_ROOT, *,
+             model_key: str | None = None,
              samples: int = TEMP_SAMPLES, interval: float = TEMP_INTERVAL_S,
              sleep_fn=None, cooldown_max_s: float = COOLDOWN_MAX_S,
              cooldown_poll_s: float = COOLDOWN_POLL_S) -> dict:
@@ -363,6 +364,7 @@ def run_live(cases: list[dict], gate: dict, worker_factory,
         data_abort = None
     data = {
         "source": "live",
+        "model_key": model_key,
         "thermal": thermal,
         "records": records,
         "excluded_cases": excluded,
@@ -481,7 +483,7 @@ def main(argv=None) -> int:
                   file=sys.stderr)
             return 2
         data = run_live(cases, gate, build_default_worker_factory(args.model_key),
-                        out_path=args.results)
+                        out_path=args.results, model_key=args.model_key)
         print(json.dumps(data, indent=2, ensure_ascii=False) if args.json
               else _live_text(data, args.results))
         return 3 if data["aborted"] else 0
