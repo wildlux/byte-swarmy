@@ -457,6 +457,30 @@ def test_write_first_blocca_letture_e_forza_write(tmp_path):
                for e in memory.short_term)
 
 
+def test_write_first_refactor_suggerisce_patch_code(tmp_path):
+    """Task di refactor: il write-first deve puntare a patch_code, non a
+    write_file, perché il task modifica un file esistente."""
+    replies = [_reply("read_file", f"r{i}.py") for i in range(1, 4)]
+    replies.append(_reply("read_file", "r4.py"))
+    worker, memory = _make_worker(tmp_path, replies)
+    project = tmp_path / "project"
+    for i in range(1, 5):
+        (project / f"r{i}.py").write_text("x = 1\n", encoding="utf-8")
+
+    result = worker.execute({
+        "id": "write-first-refactor",
+        "title": "Estrai metodo da funzione lunga",
+        "description": "Refactor: estrai la logica di validazione in una funzione "
+                        "separata validate_input.",
+        "allow_unverified_done": True,
+    })
+
+    assert not result.startswith("ERROR"), result
+    prompts = "\n".join(worker.models.prompts)
+    assert "patch_code" in prompts, prompts[-1200:]
+    assert "create the complete file with write_file" not in prompts
+
+
 def test_write_first_non_scatta_dopo_una_scrittura(tmp_path):
     """Dopo una scrittura riuscita le letture sono di nuovo libere."""
     replies = [_reply("write_file", "main.py", "def main():\n    return 1\n")]

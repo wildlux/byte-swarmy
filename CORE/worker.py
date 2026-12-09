@@ -369,8 +369,37 @@ class Worker:
         match = self._TASK_PATH_RE.search(text)
         return match.group(0) if match else "main.py"
 
+    def _task_write_action(self, task) -> str:
+        """Tool di scrittura appropriato per l'intento del task."""
+        text = (str((task or {}).get("title", "")) + " "
+                + str((task or {}).get("description", ""))).lower()
+        if "docstring" in text:
+            return "add_docstring"
+        if any(k in text for k in (
+                "refactor", "modify", "modifica", "implement",
+                "update", "replace", "rewrite", "estrai", "estrarare")):
+            return "patch_code"
+        return "write_file"
+
     def _write_first_hint(self, task, reason: str) -> str:
-        """Istruzione deterministica: crea il file completo, non leggere."""
+        """Istruzione deterministica: scrivi/patch il file, non leggere."""
+        action = self._task_write_action(task)
+        if action == "patch_code":
+            return (
+                "WRITE FIRST — no file has been written yet "
+                f"({reason}). Stop reading and apply the change to the "
+                "existing file with patch_code.\n"
+                'JSON example: {"thought":"patch the file","action":"patch_code",'
+                '"args":["<path>","<old text>","<new text>"],"done":false}}'
+            )
+        if action == "add_docstring":
+            return (
+                "WRITE FIRST — no file has been written yet "
+                f"({reason}). Stop reading and add the docstring with "
+                "add_docstring.\n"
+                'JSON example: {"thought":"add docstring","action":"add_docstring",'
+                '"args":["<path>","<function_name>","<docstring>"],"done":false}}'
+            )
         path = self._task_file_hint(task)
         return (
             "WRITE FIRST — no file has been written yet "
