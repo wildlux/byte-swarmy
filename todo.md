@@ -1906,3 +1906,61 @@ committare questo file; ogni fix con test offline.
   successiva e con i commit `8e382c8`, `4035714`, `7367473`.
 - Gate corrente in repo: **solo temperatura** per `run_eval`; nessuna
   richiesta RPM per la live `run_eval`. Verifica `0 < media e picco <= 60`.
+
+## Sessione 2026-12-10 — linee guida per Senior
+
+- Creato `RAG/DOCS/SENIOR_GUIDELINES.md`, collegato da
+  `RAG/DOCS/MIGLIORAMENTI.md`.
+- Criteri Senior ripresi dal repo, non inventati: **D4** 3 run consecutive
+  **≥8/11**, GUI 3/3, 0 API inesistenti, 0 violazioni gate, 0 warning,
+  CI verde, no fallback silenzioso, debt ledger, report live riproducibile;
+  Middle D2 **3 run consecutive ≥6/11**, GUI ≥2/3, B4/B5/D1 + qualità;
+  Quasi-Senior C5 + D3.
+- Checklist pratica: diagnostica per case, `eval-refactor-01`, `eval-memory`,
+  `eval-arch`, GUI, `eval-slot`, API, breaker/write-first, scaffold,
+  `patch_code`, `add_docstring`, `write_file`, skill, refs, verify marker,
+  `import-check`, `lint`, test, sicurezza, temperatura, timing, commit/push,
+  diario, debito.
+- Regole: una leva per run, TDD, A/B, no nuove regressioni, no soglie
+  modificate, no `evals/cases.json`, no `passed` sintetici, no valori inventati,
+  no test rossi, no test senza evidenza, same profile per run consecutive,
+  `worker_coder`, `worker_deepseek` valutato con dati, scaffold complete,
+  workspace per case, no contaminazione `project/`, `fallback` tracciato,
+  honest reporting.
+- Timing citati: `started_at`, `finished_at`, `elapsed_s`,
+  `cooldown_waited_s`, `attempts`, per run e per case.
+- Temperatura `run_eval`: solo `0 < temp_c <= 60`, `temp_max_c <= 60`,
+  cooldown; no `fan_rpm` per `run_eval`, no alzare a 65, no alzare soglia;
+  altri tool `fan_rpm` verificati separatamente; `Risparmio energia`,
+  `Bilanciato`, no `Prestazioni`.
+- Verifica `tests/test_docs_consistency`, `tests/test_skill_budget`: 14 passed.
+- **Full test sweep**: baseline pesante registrata con pre-esistenti; questa
+  sessione docs-only non richiede nuovo full sweep prima del commit, ma i
+  test docs + skill sono verdi. **A/B test mirati `worker_coder`, i 6 case
+  baseline falliti**, output `/tmp/opencode/eval_failed6_worker_coder.json`:
+  - Run: `started_at=2026-12-09T23:47:35+00:00`,
+    `finished_at=2026-12-09T23:53:46+00:00`, `elapsed_s=371.1`,
+    `temp_c=56.2`, `temp_max_c=60.0`, `cooldown_waited_s=50.0`.
+  - **2/6 ora passati** (era 0/6 in questo subset; baseline full era 5/11).
+  - Passati:
+    `eval-gui-02` (`output_lines=37`, `elapsed_s=44.0`, `QVBoxLayout`);
+    `eval-arch-01` (`output_lines=51`, `elapsed_s=95.2`, `class `).
+  - Ancora falliti:
+    `eval-refactor-01`, `eval-memory-01`, `eval-gui-03`, `eval-slot-01`.
+  - `eval-refactor-01`: `write-first`, `elapsed_s=77.4`, `output_lines=0`;
+    `eval-memory-01`: `write-first`, `elapsed_s=40.5`, `output_lines=0`;
+    `eval-gui-03`: `marker_found=false`, `output_lines=6`, `elapsed_s=69.1`,
+    log `install` / `none` disallowed, no error testo;
+    `eval-slot-01`: `marker_found=false`, `output_lines=2`, `elapsed_s=44.9`.
+  - Case già verdi di baseline **non re-inclusi**; no claim “no regressioni”
+    senza full run; no D2; no promozione Senior.
+- **Leva misurata per Senior:** `_task_write_action` + `_write_first_hint`
+  hanno aiutato GUI/arch; resta da correggere la logica `WRITE_FIRST`, non
+  solo il testo: per `patch_code`, non contare letture prima di contenuto
+  pertinente; forzare read+patch con esempio reale; pivot `write_file`;
+  stop alternativo; scaffold per `eval-gui-03`, `eval-slot-01`.
+- Questa sessione aggiorna docs, non cambia codice eval/soglie.
+
+**Regola output:** l'output dei lavori (circuiti, SVG, report,
+artefatti generati) deve essere sempre in **"Lavori e compiti"**; il doppio
+click sull'elemento deve aprire/mostrare l'artefatto (es. circuito SVG).

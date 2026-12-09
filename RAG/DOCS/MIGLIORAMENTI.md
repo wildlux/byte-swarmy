@@ -15,6 +15,9 @@ PyQt6). Il goal dichiarato è che il **SISTEMA** (modello + gate +
 executor deterministico + refs + clarifier + test) operi **almeno a
 livello middle senior, o quanto più vicino possibile**.
 
+**Linee guida operative per Senior**, con criteri D2/D3/D4, checklist per
+case, fix, test, sicurezza e performance: [`SENIOR_GUIDELINES.md`](SENIOR_GUIDELINES.md).
+
 Scala (grafico D, criteri misurabili):
 
 | Livello | Criterio | Stato |
