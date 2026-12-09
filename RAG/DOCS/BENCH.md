@@ -469,7 +469,7 @@ prompt viene promosso finché non arriva un esperimento reale con gate termico.
 | Casi classificati | 11 con `expected_marker`; 2 casi gate/chiarimento esclusi (pass@1 non applicabile) |
 | Tipi slot | `function`, `method`, `handler`, `widget`, `import`, `class`, `statement` |
 | Dimensioni | small 0-40, medium 41-120, large 121+ righe |
-| Accettazione risultati live | Richiede `source: "live"` **e** `fan_rpm > 0`, `temp_c ≤ 60`; altrimenti exit 2 |
+| Accettazione risultati live | Richiede `source: "live"` **e** `0 < temp_c <= 60` (`temp_max_c`, quando presente, `<= 60`); **non** `fan_rpm`; altrimenti exit 2 |
 | Esito dry-run | tabelle per slot e per dimensione da hash del `case_id` — **simulazione, non misura** |
 | Report | `RAG/DOCS/SLOT5_EVAL_REPORT.md` (rigenerato dal tool) |
 | Criterio done | ✅ misurato il 2026-11-24: 11 casi con worker reale; ❌ soglia Middle non raggiunta |

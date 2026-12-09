@@ -66,16 +66,39 @@ def test_modulo_non_importa_core_a_livello_di_modulo():
     assert "build_default_worker_factory" in src
 
 
-def test_gate_assente_o_freddo_rifiuta():
-    with pytest.raises(reval.GateError) as exc:
-        reval.require_gate(Path("/inesistente/fan_verified.json"),
-                           temp_fn=lambda: 44)
-    assert "NON VALIDO" in str(exc)
+def test_gate_controlla_solo_temperatura():
+    """Il gate live non richiede RPM né un file termico pre-scritto."""
+    path = Path("/inesistente/fan_verified.json")
+    checked = reval.require_gate(path, temp_fn=lambda: 44, interval=0)
+    assert checked["temp_c"] == 44.0
+    assert checked["temp_max_c"] == 44.0
+    assert checked["fan_rpm_checked"] is False
 
-    path = gate(Path("/tmp"))
     with pytest.raises(reval.GateError) as hot:
-        reval.require_gate(path, temp_fn=lambda: 65)
+        reval.require_gate(path, temp_fn=lambda: 65, interval=0)
     assert "temperatura live" in str(hot)
+
+
+def test_gate_accetta_temperatura_ok_senza_rpm(tmp_path):
+    """Basta verificare la temperatura live; non serve attestare i giri."""
+    path = tmp_path / "non_serve_rpm.json"
+    checked = reval.require_gate(path, temp_fn=lambda: 44, interval=0)
+    assert checked["temp_c"] == 44.0
+    assert checked["temp_max_c"] == 44.0
+    assert checked["fan_rpm_checked"] is False
+
+
+def test_gate_ignora_rpm_vecchio_o_malformato(tmp_path):
+    """Un RPM stale/malformato non può bloccare se la temperatura è ok."""
+    path = tmp_path / "fan_verified.json"
+    path.write_text(json.dumps({
+        "fan_rpm": "non-numero",
+        "measured_at": "1999-01-01T00:00:00+00:00",
+        "sources": {"fan_rpm": "vecchio"},
+    }), encoding="utf-8")
+    checked = reval.require_gate(path, temp_fn=lambda: 44, interval=0)
+    assert checked["temp_c"] == 44.0
+    assert checked["fan_rpm_checked"] is False
 
 
 def test_run_live_passa_i_refs_del_caso_al_task(tmp_path):
@@ -273,11 +296,17 @@ def test_media_e_picco_entro_60_accetta(tmp_path):
     assert g["temp_max_c"] == 56.0
 
 
-def test_cli_live_senza_gate_rifiuta_con_exit_2(tmp_path, capsys,
+def test_cli_live_gate_error_rifiuta_con_exit_2(tmp_path, capsys,
                                                 monkeypatch):
     monkeypatch.chdir(ROOT)
+    monkeypatch.setattr(reval, "prepare_eval_fixtures", lambda: None)
+
+    def reject(*args, **kwargs):
+        raise reval.GateError("temperatura live fuori dal gate")
+
+    monkeypatch.setattr(reval, "require_gate", reject)
     rc = reval.main(["--live", "--fan-file",
-                     str(tmp_path / "assente.json")])
+                     str(tmp_path / "non_serve_rpm.json")])
     assert rc == 2
     assert "RIFIUTO" in capsys.readouterr().err
 

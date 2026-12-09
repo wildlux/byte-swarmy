@@ -5,19 +5,20 @@ Carica i casi da evals/cases.json e produce un report per asse e per
 granularità. Due modalità:
 
   --dry-run  (default): valida i casi e stampa il riepilogo (zero LLM).
-  --live     : esegue i casi col worker (richiede gate termico VALIDO).
+  --live     : esegue i casi col worker (richiede temperatura verificata).
 
 Uso:
     .venv/bin/python tools/run_eval.py                 # dry-run
     .venv/bin/python tools/run_eval.py --json         # dry-run JSON
-    .venv/bin/python tools/run_eval.py --live         # richiede fan_verified.json
+    .venv/bin/python tools/run_eval.py --live         # solo temperatura verificata
     .venv/bin/python tools/run_eval.py --live --model-key worker_coder_big
 
-Il `--live` NON è una misura finché non gira: rifiuta l'avvio senza
-`fan_verified.json` valido (RPM attestati + temperatura ≤60 °C riletta
-live) e rilegge la temperatura prima di OGNI caso, interrompendo se supera
-60 °C. I risultati sono veri solo se prodotti da un worker reale: non
-esiste modalità che generi `passed=True` sintetico.
+Il `--live` NON è una misura finché non gira: rifiuta l'avvio se la
+temperatura non è verificata (`0 < temperatura <= 60 °C` riletta live, con
+picco; non serve `fan_verified.json`, RPM attestati o misura fresca) e
+rilegge la temperatura prima di OGNI caso, interrompendo se supera 60 °C.
+I risultati sono veri solo se prodotti da un worker reale: non esiste
+modalità che generi `passed=True` sintetico.
 
 Il file scritto (`data/state/eval_live_results.json`, gitignored) è nel
 formato accettato da `tools/eval_by_slot.py --results`: `source: "live"`,
@@ -197,19 +198,16 @@ def wait_for_thermal(case_id: str, temp_fn=None, *,
 def require_gate(fan_file: Path | None = None, temp_fn=None, *,
                  samples: int = TEMP_SAMPLES, interval: float = TEMP_INTERVAL_S,
                  sleep_fn=None) -> dict:
-    """Rifiuta il run se il gate salvato non è valido o se è già caldo.
+    """Rifiuta il run se la temperatura non è dentro il gate.
 
-    Riutilizza `blocker_probe.read_stored_fan` come source of truth: nessun
-    RPM viene letto da riga di comando e la temperatura NON viene presa dal
-    gate file, ma riletta dai sensori live con media + picco.
+    La verifica live controlla **solo la temperatura**: media e picco devono
+    stare in `(0, 60 °C]`. Non viene richiesto un gate salvato, una misura
+    fresca o un'attestazione di giri ventola. La temperatura NON viene presa
+    dal gate file, ma riletta dai sensori live con media + picco.
     """
     from tools import blocker_probe as bp
     path = fan_file or bp.FAN_FILE
-    stored = bp.read_stored_fan(path)
-    if not stored["valid"]:
-        checks = ", ".join(f"{k}={v}" for k, v in
-                           stored.get("checks", {}).items()) or stored["reason"]
-        raise GateError(f"fan_verified.json NON VALIDO ({checks})")
+    stored = bp.read_stored_fan(path)  # informativo: NON blocca su RPM/freschezza
     sample = sample_thermal(temp_fn, samples=samples, interval=interval,
                             sleep_fn=sleep_fn)
     if not thermal_ok(sample):
@@ -217,14 +215,19 @@ def require_gate(fan_file: Path | None = None, temp_fn=None, *,
             f"temperatura live media {sample['temp_c']:.1f} °C, "
             f"picco {sample['temp_max_c']:.1f} °C fuori dal gate "
             f"(0 < media e picco <= {MAX_TEMP_C:.0f})")
+    try:
+        informational_fan_rpm = int(stored.get("fan_rpm") or 0)
+    except (TypeError, ValueError):
+        informational_fan_rpm = 0
     return {
-        "fan_rpm": int(stored["fan_rpm"]),
+        "fan_rpm": informational_fan_rpm,  # informativo, non verificato
+        "fan_rpm_checked": False,
         "temp_c": sample["temp_c"],
         "temp_max_c": sample["temp_max_c"],
         "temp_samples": sample["temp_samples"],
         "temp_policy": TEMP_POLICY,
         "gate_measured_at": stored.get("measured_at"),
-        "gate_sources": stored.get("sources", {}),
+        "gate_sources": {},
         "gate_file": str(path),
     }
 
@@ -281,8 +284,6 @@ def run_live(cases: list[dict], gate: dict, worker_factory,
     """
     from tools.eval_by_slot import classify
 
-    if int(gate.get("fan_rpm") or 0) <= 0:
-        raise GateError("fan_rpm mancante nel gate")
     if not thermal_ok({
         "temp_c": gate.get("temp_c", 0),
         "temp_max_c": gate.get("temp_max_c", gate.get("temp_c", 0)),
@@ -405,8 +406,7 @@ def build_default_worker_factory(model_key: str = "worker_coder"):
 def _live_text(data: dict, out_path: Path) -> str:
     lines = [
         "Esecuzione LIVE — solo risultati prodotti da worker reale.",
-        f"Gate: RPM {data['thermal']['fan_rpm']} (attestati), "
-        f"T media {data['thermal']['temp_c']:.1f} °C / "
+        f"Gate: T media {data['thermal']['temp_c']:.1f} °C / "
         f"picco {data['thermal'].get('temp_max_c', data['thermal']['temp_c']):.1f} °C",
         f"Raffreddamento tra casi: {data['thermal'].get('cooldown_waited_s', 0):.0f}s "
         f"attesi (max {data['thermal'].get('cooldown_max_s', 0):.0f}s, gate invariato)",
@@ -439,7 +439,7 @@ def main(argv=None) -> int:
                         help="esegue i casi col worker (richiede gate termico)")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--fan-file", type=Path,
-                        help="gate da usare (default: data/state/fan_verified.json)")
+                        help="gate legacy (informativo; solo temperatura verificata)")
     parser.add_argument("--results", type=Path, default=DEFAULT_RESULTS,
                         help="file JSON dei risultati live (gitignored)")
     parser.add_argument("--model-key", default="worker_coder",

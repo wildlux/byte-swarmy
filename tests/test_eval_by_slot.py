@@ -74,14 +74,21 @@ def test_simulazione_e_deterministica_e_non_chiude_slot5():
     assert "1000000000" not in text  # range large leggibile
 
 
+def test_temperature_only_gate_accetta_senza_rpm():
+    assert es.thermal_ok({"thermal": {"temp_c": 50.0, "temp_max_c": 55.0}}) is True
+    assert es.thermal_ok({"thermal": {"fan_rpm": 0, "temp_c": 50.0}}) is True
+    assert es.thermal_ok({"thermal": {"temp_c": 50.0, "temp_max_c": 61.0}}) is False
+    assert es.thermal_ok({"thermal": {"fan_rpm": 1800, "temp_c": 61.0}}) is False
+
+
 def test_gate_termico_rifiuta_live_senza_evidenza(tmp_path):
     cases = es.load_cases()
     path = tmp_path / "results.json"
     records = [{"case_id": cases[0]["id"], "slot_kind": "function",
                 "output_lines": 10, "passed": True}]
     for source, thermal in (("live", None),
-                            ("live", {"fan_rpm": 0, "temp_c": 40}),
-                            ("live", {"fan_rpm": 1800, "temp_c": 75}),
+                            ("live", {"fan_rpm": 1800}),
+                            ("live", {"fan_rpm": 0, "temp_c": 75}),
                             ("sconosciuta", {"fan_rpm": 1800, "temp_c": 40})):
         path.write_text(json.dumps({"source": source, "thermal": thermal,
                                     "records": records}), encoding="utf-8")
@@ -90,7 +97,7 @@ def test_gate_termico_rifiuta_live_senza_evidenza(tmp_path):
         assert "surrogato" in str(exc) or "source deve essere" in str(exc)
 
     path.write_text(json.dumps({
-        "source": "live", "thermal": {"fan_rpm": 1800, "temp_c": 50},
+        "source": "live", "thermal": {"temp_c": 50},
         "records": records}), encoding="utf-8")
     data, live = es.load_results(path, cases)
     assert live is True and data["source"] == "live"

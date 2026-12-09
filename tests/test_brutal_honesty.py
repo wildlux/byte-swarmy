@@ -68,6 +68,7 @@ def test_modulo_non_importa_client_llm():
 
 
 def _live_file(tmp_path: Path, *, fan_rpm: int = 2400,
+               temp_c: float = 58.3,
                aborted: bool = False) -> Path:
     from tools import eval_by_slot as es
 
@@ -80,8 +81,8 @@ def _live_file(tmp_path: Path, *, fan_rpm: int = 2400,
     } for i, c in enumerate(cases)]
     payload = {
         "source": "live",
-        "thermal": {"fan_rpm": fan_rpm, "temp_c": 58.3,
-                    "temp_max_c": 60.0},
+        "thermal": {"fan_rpm": fan_rpm, "temp_c": temp_c,
+                    "temp_max_c": max(temp_c, 60.0)},
         "records": records,
         "aborted": aborted,
     }
@@ -97,7 +98,8 @@ def test_live_snapshot_accetta_solo_evidenza_termica(tmp_path):
     assert ok["cases"] >= 10
     assert ok["passed"] > 0
 
-    rejected = bh.live_snapshot(_live_file(tmp_path / "sub", fan_rpm=0))
+    rejected = bh.live_snapshot(
+        _live_file(tmp_path / "sub", temp_c=75.0))
     assert rejected["accepted"] is False
     assert "nessun surrogato" in rejected["reason"]
 
@@ -115,6 +117,6 @@ def test_report_racconta_live_misurato_o_non_misurato(tmp_path):
     assert "Il task GUI live è **misurato**" in text
     assert "E3 live è misurato" in text
 
-    snap["live"] = bh.live_snapshot(_live_file(tmp_path / "sub", fan_rpm=0))
+    snap["live"] = bh.live_snapshot(_live_file(tmp_path / "sub", temp_c=75.0))
     text = bh.markdown(snap)
     assert "Il task GUI live resta 🔒 non misurato." in text

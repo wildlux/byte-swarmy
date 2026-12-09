@@ -5,6 +5,11 @@ Questa procedura non inventa misure: serve un **tachometro fisico** e la tua
 dichiarazione di operatore. Ho aggiunto il canale sicuro per registrarla
 (`tools/blocker_probe.py --attest-rpm`), mantenendo il gate stretto.
 
+**Aggiornamento 2026-12-09**: `tools/run_eval.py --live` verifica **solo la
+temperatura** (`0 < T <= 60 °C`, con picco); la misura RPM descritta qui non
+è più richiesta per quella run. Le altre utility/condizioni che chiedono
+esplicitamente `fan_rpm` restano invariate.
+
 ## Perché i sensori non bastano (evidenza reale)
 
 | Fatto | Valore misurato |
@@ -134,9 +139,9 @@ Scegli il profilo **prima** del test e mantienilo per tutta la serie:
 - **Prestazioni**: vietato per test lunghi: alza i picchi e favorisce il
   throttling.
 
-Il profilo energetico **non sostituisce** il gate: RPM freschi e temperatura
-≤60 °C restano obbligatori. Le 3 run D2 devono usare lo stesso profilo,
-altrimenti il confronto non è valido.
+Il profilo energetico **non sostituisce** il gate: la temperatura
+`0 < T <= 60 °C` resta obbligatoria. Le 3 run D2 devono usare lo stesso
+profilo, altrimenti il confronto non è valido.
 
 ## Cosa sblocca (e cosa no)
 

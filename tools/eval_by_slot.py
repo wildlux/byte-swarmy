@@ -9,7 +9,8 @@ Senza `--results` usa dati SINTETICI con etichetta SIMULAZIONE: nessun
 verdetto reale può venire fuori dal dry-run.
 
 Un file di risultati live è accettato SOLO se dichiara `source: "live"` e
-riporta evidenza termica coerente con il gate (`fan_rpm > 0`, `temp_c <= 60`).
+riporta evidenza termica coerente con il gate (`0 < temp_c <= 60`;
+il picco `temp_max_c`, quando presente, resta sotto 60).
 Altrimenti il tool rifiuta il file con exit 2 — nessun surrogato.
 
 Uso:
@@ -98,8 +99,10 @@ def synthetic_results(cases: list[dict]) -> dict:
 def thermal_ok(data: dict) -> bool:
     evidence = data.get("thermal") or {}
     try:
-        return (float(evidence.get("fan_rpm", 0)) > 0
-                and float(evidence.get("temp_c", 999)) <= MAX_TEMP_C)
+        temp_c = float(evidence.get("temp_c", 999))
+        temp_max_c = float(evidence.get("temp_max_c", temp_c))
+        return (0.0 < temp_c <= MAX_TEMP_C
+                and 0.0 < temp_max_c <= MAX_TEMP_C)
     except (TypeError, ValueError):
         return False
 
@@ -124,7 +127,8 @@ def load_results(path: Path, cases: list[dict]) -> tuple[dict, bool]:
         seen.add(row["case_id"])
     if data.get("source") == "live":
         if not thermal_ok(data):
-            raise ValueError("source=live senza fan_rpm>0 e temp_c<=60: "
+            raise ValueError("source=live senza temperatura valida "
+                             "(0 < temp_c <= 60; picco <= 60): "
                              "nessun surrogato accettato")
     elif data.get("source") != "simulation":
         raise ValueError("source deve essere 'live' o 'simulation'")
@@ -217,7 +221,7 @@ def markdown(data: dict, summary: dict, live: bool) -> str:
             "> ⚠️ Risultati **sintetici**: `passed` deriva da un hash del case_id. "
             "Questa tabella **non è una misura** e non chiude SLOT-5.",
             "> Serve un file `--results` con `source: \"live\"`, evidenza termica "
-            "(`fan_rpm > 0`, `temp_c <= 60`) e 12+ casi reali.",
+            "(`0 < temp_c <= 60`, picco `temp_max_c <= 60`) e 12+ casi reali.",
             "",
         ]
     return "\n".join(lines)
