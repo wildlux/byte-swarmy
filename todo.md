@@ -1808,3 +1808,101 @@ committare questo file; ogni fix con test offline.
 - R1: `think=false` passato a Ollama, `num_predict=384`, regole compatte (niente "Think step by step"). Nuovo profilo `worker_deepseek_coder` (deepseek-coder:6.7b) per valutazione.
 - Test offline mirati: 66 passed. Commit `7c45a60` pushato.
 - Prossimo: cooldown + fan 95% → mirata 5 casi con worker_coder/worker_general (non R1), poi eventuale D2.
+
+## Sessione 2026-12-10 — diario di bordo
+
+### Fix implementati e pushati
+- **Write-first task-aware** (`7367473`, `CORE/worker.py`): il hint `WRITE FIRST`
+  non impone sempre `write_file`; per task di refactor/modifica punta a
+  `patch_code`, per docstring ad `add_docstring`, per creazione a `write_file`.
+  Test mirati `68 passed + 17 subtests`; combinati `100 passed + 17 subtests`.
+- **Skill BP** (`32d98a6`, `e70985b`): `BP_QT6`, `BP_ANDROID_IOS`, `BP_RETI`,
+  `BP_SICUREZZA`; tutte le 25 skill sotto cap 1500, con gate
+  `tools/skill_budget.py` e test `tests/test_bp_skills.py`, `tests/test_skill_budget.py`.
+- **Skill `skill-compressor`** (`.opencode/skill/skill-compressor`, `e70985b`);
+  skill `py-class-module`, `pyqt6-model-view`, `py-compaction-summary`,
+  `py-decorator-retry` compresse senza perdere template regole.
+- **Docs tool count** (`4d4e16a`): 37 → 40 tool; **skill budget** (`e70985b`);
+  **profilo energetico** (`118603b`): test pesanti su `Risparmio energia`,
+  `Bilanciato` se contano i tempi, mai `Prestazioni`; stesso profilo per le
+  3 run D2.
+- **Gate live temperature-only** (`4035714`, utente chiede di rimuovere il
+  check giri inutili): `tools/run_eval.py --live` e `eval_by_slot.py`
+  verificano solo `0 < temp_c <= 60 °C`, con `temp_max_c <= 60` quando presente,
+  campioni e raffreddamento; **non** richiedono `fan_verified.json`, `fan_rpm`,
+  RPM attestati o `misura_fresca`. `fan_rpm` resta informativo,
+  `fan_rpm_checked=false`. `blocker_probe`, `attest_rpm`, `memory_ab`,
+  `eval_prompt_variants`, `quality_judge`, `distill_task`, `blocker_probe`
+  standalone restano invariati. Soglia **non** alzata a 65; resta **60 °C**;
+  stop calore a **84 °C** resta fuori da questo gate senza essere modificato.
+  Aggiornati `README`, `RAG/DOCS/BENCH`, `RPM_MEASUREMENT_PROCEDURE`.
+- **Timing per confronto** (`8e382c8`, `tools/run_eval.py`): run completa
+  `started_at`, `finished_at`, `elapsed_s`; per case `started_at`, `finished_at`,
+  `elapsed_s`, `cooldown_waited_s`; stampa `Inizio run`, `Fine run`, `Tempo
+  totale`. Timestamp UTC ISO-8601. Test `39 passed`.
+
+### Suite pesante offline (run `worker_coder` suite, baseline sessione)
+- Comando su `tests/` escludendo `tests/archiviati`, output `/tmp/opencode/full_suite.log`.
+- Esito: **1474 passed, 6 failed, 5 errors, 3 skipped, 1 xfailed,
+  1060 subtests passed**; **48 min 34 s**; picco `74 °C`; watchdog `84 °C`
+  non scattato. (Raccolta iniziale senza escludere `tests/archiviati`
+  aveva poisoned `sys.modules`; escludendolo: 1489 test raccolti.)
+- Failed noti in quella run: `test_attest_rpm`, `test_cycle47_furbate`,
+  `test_cycle57_test_generation`, `test_keys`, `test_user_workflow`,
+  `test_validate_refs`, `test_gui_templates`, `test_labels_delete_sort`.
+  `test_attest_rpm::test_attest_scrive_ricevuta_e_gate_valido` è pre-esistente
+  (timestamp fisso scaduto); `5 error` Qt `qapp` assente; `test_docs_consistency`
+  era stato corretto separatamente per conteggio tool 40.
+- Regressioni pre-esistenti non toccate: `test_docs_consistency` conteggio
+  tool era stata sistemata; altri test falliti ricontrollati e ricondotti a
+  problemi non introdotti dalle modifiche di questa sessione. Nessun test
+  evals/cases.json toccato; soglie non alterate.
+
+### Run live misurate
+- **`worker_coder` full 11**, run precedente al fix `7367473`, dopo write-first:
+  **5/11 pass@1**; falliti `eval-gui-02`, `eval-refactor-01`, `eval-arch-01`,
+  `eval-memory-01`, `eval-gui-03`, `eval-slot-01`; passati `eval-gui-01`,
+  `eval-minimal-01`, `eval-minimal-02`, `eval-api-01`, `eval-api-02`.
+  I due `write-first` blocchi erano `eval-refactor-01`, `eval-memory-01`.
+- **`worker_deepseek_coder` full 11**, modello `deepseek-coder:6.7b`, contesto
+  4096, predict 768, con fix `7367473` + gate temperature-only `4035714`:
+  run avviata, **nessun case completato**; `eval-gui-01` case 1/11 in corso
+  oltre **~1 h 36** con `CIRCUIT BREAKER read_document repeated 3x`; output
+  non finale; results file vedeva run precedente. Fermata dall'utente per
+  lentezza. Timing `8e382c8` era stato aggiunto **durante** questa run, quindi
+  non la modifica; sarà attivo dalla prossima.
+  In esecuzione prima di fermare, case1 log aveva `read_document` ripetuto 3x;
+  temperature run iniziale ok, poi `~61–63 °C`, sotto/sopra singoli momenti
+  ma gate si applica tra case; no result `started_at` in questa run.
+- **`worker_coder` mirato `eval-gui-01`**, con timing `8e382c8`, output
+  `/tmp/opencode/eval_gui01_worker_coder.json`:
+  `Inizio run 2026-12-09T23:38:39+00:00`,
+  `Fine run 2026-12-09T23:39:52+00:00`, **Tempo totale 73.0 s**;
+  case `eval-gui-01` **✅ passed**, `output_lines=36`, `marker_found=true`,
+  `attempts=1`, `error=null`; `cooldown_waited_s=0`;
+  Gate `T media 57.8 °C / picco 59.0 °C`, `Casi 1/1`.
+  `import-check hello_qt.py: 1 nome/i indefinito/i` non fa fallire il check
+  del marker; non è verdetto sulla compilazione del file generato.
+
+### Fatto ora / prossimo
+- Fatto: fix testati, committati, pushati; diario di bordo aggiornato.
+- **Non** chiudere D2: nessuna full `worker_coder`, nessuna
+  `worker_deepseek_coder`, nessuna serie 3 run D2 ≥6/11, nessun verdetto
+  Middle. `eval-gui-01` targeted con `worker_coder` è un sanity check + timing,
+  non una misura D2.
+- Consiglio pratico: non usare `worker_deepseek_coder` per full 11 su questa
+  macchina se case1 non scende; usare `worker_coder`, `--only-case`,
+  `--limit`, `tests` targeted; poi, se `worker_coder` targeted è stabile,
+  scegliere run mirata sui falliti. Usare i nuovi `elapsed_s`, `started_at`,
+  `finished_at`, `cooldown_waited_s`, `attempts`, `error`, eventi breaker per
+  ridurre **step LLM sprecati** (letture ripetute, retry, hint poco concreti,
+  `num_predict`, `num_ctx`), non per alzare la soglia termica.
+- Per riprodurre test mirati:
+  `.venv/bin/python tools/run_eval.py --live --model-key worker_coder
+   --only-case eval-gui-01`.
+- Per full run `worker_coder`, se si sceglie: `.venv/bin/python
+  tools/run_eval.py --live --model-key worker_coder`. Confrontare `elapsed_s`
+  per run/case, `cooldown_waited_s`, `started_at`/`finished_at` con la run
+  successiva e con i commit `8e382c8`, `4035714`, `7367473`.
+- Gate corrente in repo: **solo temperatura** per `run_eval`; nessuna
+  richiesta RPM per la live `run_eval`. Verifica `0 < media e picco <= 60`.
