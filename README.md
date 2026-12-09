@@ -663,6 +663,20 @@ aggiornamento delle dipendenze.
 
 ---
 
+### Profilo energetico prima dei test pesanti
+
+Scegli il profilo **prima** di partire e non cambiarlo a metà test:
+
+| Profilo | Dissipazione | Quando usarlo |
+|---|---|---|
+| **Risparmio energia** | minima, picchi più bassi | default per run live e test lunghi |
+| **Bilanciato** | media | suite offline quando i tempi contano |
+| **Prestazioni** | massima | mai per test lunghi |
+
+Il profilo energetico **non sostituisce** il gate: RPM freschi e temperatura
+≤60 °C restano obbligatori per la live. Per una serie D2 usa lo stesso
+profilo in tutte e 3 le run, altrimenti i risultati non sono confrontabili.
+
 ### Gestione termica (leva cpupower — P3-9)
 
 Il limite termico duro del progetto è **60 °C** (ventole al max come

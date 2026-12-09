@@ -123,6 +123,21 @@ L'evidenza registra `cooldown_waited_s` e `cooldown_max_s`.
 Se la CPU è sopra 60 °C al momento della registrazione, il tool rifiuta e
 non scrive nulla: in quel caso attendi il raffreddamento e ripeti la misura.
 
+### Profilo energetico (regola permanente)
+
+Scegli il profilo **prima** del test e mantienilo per tutta la serie:
+
+- **Risparmio energia**: default consigliato per run live e test lunghi.
+  Riduce la potenza di picco (e quindi il calore), a costo di tempi maggiori.
+- **Bilanciato**: accettabile per suite offline quando i tempi contano;
+  monitora comunque media e picco della CPU.
+- **Prestazioni**: vietato per test lunghi: alza i picchi e favorisce il
+  throttling.
+
+Il profilo energetico **non sostituisce** il gate: RPM freschi e temperatura
+≤60 °C restano obbligatori. Le 3 run D2 devono usare lo stesso profilo,
+altrimenti il confronto non è valido.
+
 ## Cosa sblocca (e cosa no)
 
 Con il gate valido si sbloccano: C3, M7, SLOT-4/5, Fase C/F/G/H, D-16, P2-4,
