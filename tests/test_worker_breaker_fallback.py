@@ -27,8 +27,10 @@ logger.addHandler(logging.NullHandler())
 class _ScriptedModel:
     def __init__(self, replies):
         self.replies = list(replies)
+        self.prompts = []
 
-    def call_streaming(self, **_kwargs):
+    def call_streaming(self, **kwargs):
+        self.prompts.append(str(kwargs.get("prompt", "")))
         if self.replies:
             return self.replies.pop(0)
         return json.dumps({"thought": "fine", "action": "none", "args": [],
@@ -377,3 +379,125 @@ def test_breaker_stop_senza_write_resta_error(tmp_path):
     })
 
     assert result.startswith("ERROR"), result
+
+
+def test_tool_bloccato_concede_un_solo_retry(tmp_path):
+    """Dopo il blocco duro non si concedono 3 retry: il secondo tentativo
+    sullo stesso tool chiude subito con un esito chiaro."""
+    patch = _reply("patch_code", "calcolo.py", "manca", "x")
+    replies = [patch, patch, patch, patch, patch, patch]
+    worker, memory = _make_worker(tmp_path, replies)
+
+    result = worker.execute({
+        "id": "breaker-one-retry",
+        "title": "Patch impossibile",
+        "description": "Applica una patch che non esiste.",
+    })
+
+    assert result.startswith("ERROR"), result
+    blocked = [e for e in memory.short_term
+               if e.get("type") == "circuit_breaker_blocked_retry"]
+    assert len(blocked) == 1, blocked
+    prompts = "\n".join(worker.models.prompts).replace(" ", "")
+    assert '"action":"write_file"' in prompts, prompts[-1200:]
+
+
+def test_patch_su_file_inesistente_suggerisce_write_file(tmp_path):
+    """patch_code su un file che non esiste non deve far spendere step:
+    il modello riceve l'ordine di creare il file con write_file."""
+    done = json.dumps({"thought": "fatto", "action": "none", "args": [],
+                       "done": True, "result": "creato"})
+    replies = [
+        _reply("patch_code", "nuovo.py", "vecchio", "nuovo"),
+        _reply("write_file", "nuovo.py", "def f():\n    return 1\n"),
+        done,
+    ]
+    worker, memory = _make_worker(tmp_path, replies)
+
+    result = worker.execute({
+        "id": "patch-missing",
+        "title": "Crea modulo nuovo.py",
+        "description": "Crea il file nuovo.py con la funzione f.",
+        "allow_unverified_done": True,
+    })
+
+    assert not result.startswith("ERROR"), result
+    assert (tmp_path / "project" / "nuovo.py").is_file()
+    prompts = "\n".join(worker.models.prompts)
+    assert "WRITE FIRST" in prompts, prompts[-1200:]
+    assert '"action":"write_file"' in prompts.replace(" ", "")
+
+
+def test_write_first_blocca_letture_e_forza_write(tmp_path):
+    """Dopo 3 letture senza scrittura il worker nega le successive e
+    chiede write_file, invece di arrivare a max steps con 0 righe."""
+    replies = [_reply("read_file", f"a{i}.py") for i in range(1, 6)]
+    replies.append(_reply("write_file", "main.py",
+                          "def main():\n    return 1\n"))
+    replies.append(json.dumps({"thought": "fatto", "action": "none",
+                               "args": [], "done": True,
+                               "result": "creato"}))
+    worker, memory = _make_worker(tmp_path, replies)
+    project = tmp_path / "project"
+    for i in range(1, 6):
+        (project / f"a{i}.py").write_text("x = 1\n", encoding="utf-8")
+
+    result = worker.execute({
+        "id": "write-first",
+        "title": "Crea main.py",
+        "description": "Crea il file main.py con la funzione main.",
+        "allow_unverified_done": True,
+    })
+
+    assert not result.startswith("ERROR"), result
+    assert (project / "main.py").is_file()
+    prompts = "\n".join(worker.models.prompts)
+    assert "WRITE FIRST" in prompts, prompts[-1200:]
+    assert any(e.get("type") == "write_first_block"
+               for e in memory.short_term)
+
+
+def test_write_first_non_scatta_dopo_una_scrittura(tmp_path):
+    """Dopo una scrittura riuscita le letture sono di nuovo libere."""
+    replies = [_reply("write_file", "main.py", "def main():\n    return 1\n")]
+    replies += [_reply("read_file", f"c{i}.py") for i in range(1, 6)]
+    replies.append(json.dumps({"thought": "fatto", "action": "none",
+                               "args": [], "done": True,
+                               "result": "creato"}))
+    worker, memory = _make_worker(tmp_path, replies)
+    project = tmp_path / "project"
+    for i in range(1, 6):
+        (project / f"c{i}.py").write_text("x = 1\n", encoding="utf-8")
+
+    result = worker.execute({
+        "id": "write-first-reset",
+        "title": "Crea main.py",
+        "description": "Crea il file main.py con la funzione main.",
+        "allow_unverified_done": True,
+    })
+
+    assert not result.startswith("ERROR"), result
+    assert not any(e.get("type") == "write_first_block"
+                   for e in memory.short_term)
+
+
+def test_write_first_chiude_dopo_due_letture_bloccate(tmp_path):
+    """Se il modello insiste solo con letture, il worker chiude con un
+    errore esplicito: niente max steps anonimo."""
+    replies = [_reply("read_file", f"b{i}.py") for i in range(1, 8)]
+    worker, memory = _make_worker(tmp_path, replies)
+    project = tmp_path / "project"
+    for i in range(1, 8):
+        (project / f"b{i}.py").write_text("x = 1\n", encoding="utf-8")
+
+    result = worker.execute({
+        "id": "write-first-stop",
+        "title": "Crea main.py",
+        "description": "Crea il file main.py con la funzione main.",
+    })
+
+    assert result.startswith("ERROR"), result
+    assert "write-first" in result.lower(), result
+    blocked = [e for e in memory.short_term
+               if e.get("type") == "write_first_block"]
+    assert len(blocked) == 2, blocked

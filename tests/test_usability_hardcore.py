@@ -549,7 +549,9 @@ class TestHappyWorkflowE2E(unittest.TestCase):
         self.assertEqual(result, "DONE-OK")
 
     def test_circuit_breaker_read_only_ferma_i_loop_persistenti(self):
-        # Niente blocco del tool, ma il guardiano dei pivot ferma i loop.
+        # Niente blocco del tool: il loop viene fermato dal guardiano dei
+        # pivot oppure, se non è stato scritto nulla, dal gate write-first
+        # che chiude con una diagnosi esplicita.
         memory = AgentMemory("cb-loop", self.tmp / "state", None, logger)
         plan = [
             {"thought": "analizzo", "action": "analyze", "args": [], "done": False}
@@ -560,8 +562,9 @@ class TestHappyWorkflowE2E(unittest.TestCase):
         result = worker.execute({
             "id": "cb-loop-1", "title": "breaker loop",
             "description": "troppi pivot forzati senza progresso"})
-        self.assertTrue(result.startswith("ERROR: circuit breaker"), result)
-        self.assertIn("pivots without progress", result)
+        self.assertTrue(result.startswith("ERROR: "), result)
+        self.assertTrue("pivots without progress" in result
+                        or "write-first" in result.lower(), result)
 
     def test_injection_envelope_ships_properly(self):
         # Modelli piccoli emettono "path, content": l'envelope deve raffrontare → write_file

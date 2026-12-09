@@ -31,8 +31,11 @@ medi, infine sottofondi e igiene.
 ### 🔍 Limature individuate (analisi offline 2026-12-08)
 
 Evidenze dal run live del 2026-12-06 (`data/state/eval_live.log`, 2/11) e dal
-codice attuale. Nessuna modifica applicata: sono il piano offline per la
-prossima sessione, prima di qualsiasi run live.
+codice attuale. **Aggiornamento 2026-12-09**: i punti 1-7 sono stati
+applicati offline e coperti da test mirati. I punti 1-4 e 7 sono nel commit
+`98826f4` (skill integre/routing, firma tool, gate fresco); i punti 5-6 sono
+in questa sessione (breaker a un solo retry, gate write-first). Restano da
+misurare con una run live valida: il gate RPM attuale è scaduto.
 
 1. **Skill troncate a 1500 caratteri** (`CORE/skills.py`,
    `MAX_SKILL_BODY_CHARS`): `py-refactor`, `py-class-module`,
@@ -58,9 +61,13 @@ prossima sessione, prima di qualsiasi run live.
    fermarsi (`eval-api-01`, `eval-api-02`, `eval-memory-01`). Fix: dopo il
    pivot vietare il tool bloccato per il resto del task o imporre
    `write_file`/`add_docstring`.
+   ✅ **Fatto 2026-12-09**: un solo retry per tool bloccato; se non è stato
+   scritto nulla, l'hint impone `write_file` con esempio JSON.
 6. **Max step senza scrittura**: `eval-gui-02` e `eval-slot-01` finiscono
    `max steps` con 0 righe; il modello legge senza mai scrivere. Fix:
    budget di letture e obbligo di `write_file` entro N step.
+   ✅ **Fatto 2026-12-09**: gate write-first (hint dopo 2 letture, quarta
+   lettura negata, stop esplicito dopo 2 rifiuti; reset dopo una scrittura).
 7. **Gate termico stale accettato**: `run_eval.py --live` usa
    `read_stored_fan()`, che valida RPM/temperatura/provenienza ma **non
    l'età** (`ATTEST_MAX_AGE_MIN` è applicato solo da

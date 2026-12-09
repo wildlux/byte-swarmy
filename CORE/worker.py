@@ -351,13 +351,44 @@ class Worker:
     # disponibili con un hint forte a cambiare contenuto/approccio.
     _NO_HARD_BLOCK_ON_FAILURE = frozenset({"write_file", "add_docstring"})
 
+    # Write-first: un task senza alcuna scrittura non può bruciare tutti gli
+    # step in letture (eval-gui-02/eval-slot-01 finivano a max steps con 0
+    # righe). Dopo WRITE_FIRST_WARN_AFTER letture il prompt ordina di
+    # scrivere; dopo WRITE_FIRST_BLOCK_AFTER il worker NEGA le letture.
+    # Due rifiuti sono il margine per correggere, il terzo chiude il task.
+    WRITE_FIRST_WARN_AFTER = 2
+    WRITE_FIRST_BLOCK_AFTER = 3
+    WRITE_FIRST_MAX_BLOCKS = 2
+
+    _TASK_PATH_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_./-]*\.py")
+
+    def _task_file_hint(self, task) -> str:
+        """Path .py citato nel task, altrimenti main.py (solo per l'esempio)."""
+        text = (str((task or {}).get("title", "")) + " "
+                + str((task or {}).get("description", "")))
+        match = self._TASK_PATH_RE.search(text)
+        return match.group(0) if match else "main.py"
+
+    def _write_first_hint(self, task, reason: str) -> str:
+        """Istruzione deterministica: crea il file completo, non leggere."""
+        path = self._task_file_hint(task)
+        return (
+            "WRITE FIRST — no file has been written yet "
+            f"({reason}). Stop reading and create the complete file with "
+            "write_file.\n"
+            'JSON example: {"thought":"write the file","action":"write_file",'
+            f'"args":["{path}","<complete file content>"],"done":false}}'
+        )
+
     def _pivot_hint(self, task, canonical_tool: str,
-                    allowed_tools=None) -> str:
+                    allowed_tools=None, *, wrote_file: bool = True) -> str:
         """Hint concreto per cambiare tool dopo un pivot/breaker.
 
         Per i task docstring punta ad `add_docstring` con un esempio JSON:
         i modelli piccoli altrimenti continuano a provare patch_code con
-        `old_text` inventati (fallimenti diversi, stesso tool).
+        `old_text` inventati (fallimenti diversi, stesso tool). Se non è
+        stato scritto nulla, il primo consiglio è creare il file completo
+        con write_file invece di insistere con una patch impossibile.
         """
         task_text = (str((task or {}).get("title", "")) + " "
                      + str((task or {}).get("description", ""))).lower()
@@ -372,6 +403,13 @@ class Worker:
                     '"action":"add_docstring",'
                     '"args":["path/file.py","function_name","One-line docstring."],'
                     '"done":false}')
+        if not wrote_file and "write_file" in set(names):
+            path = self._task_file_hint(task)
+            return ('No file has been written yet: create the complete file '
+                    'with write_file (do not patch a file that does not '
+                    'exist). JSON example: {"thought":"write the file",'
+                    '"action":"write_file",'
+                    f'"args":["{path}","<complete file content>"],"done":false}}')
         alts = [t for t in sorted(names) if t != canonical_tool][:8]
         return (f"Use a different tool (examples: {', '.join(alts)}) "
                 "or change strategy.")
@@ -930,6 +968,8 @@ class Worker:
                 f"{len(self.task_plan.missing())} item obbligatori")
 
         wrote_file = False
+        readonly_steps = 0       # letture consecutive senza alcuna scrittura
+        write_first_blocks = 0   # letture negate dal gate write-first
         last_tool_result = ""
         self.last_code = ""      # ultimo codice scritto (feedback loop T2)
         # --- CIRCUIT BREAKER STATE ---
@@ -942,7 +982,10 @@ class Worker:
         forced_pivots = 0
         max_forced_pivots = 2
         adaptive_boosts = 0
-        blocked_retries = 0
+        # Retry concessi DOPO un blocco duro, per tool: uno solo. Il secondo
+        # tentativo sullo stesso tool chiude il task con una diagnosi chiara
+        # invece di bruciare altri step (label storica "3/2").
+        blocked_retries: dict[str, int] = {}
         # Fallimenti consecutivi per tool (anche con argomenti diversi):
         # patch_code che sbaglia old_text 3 volte è un loop, non 3 azioni.
         tool_fail_streak: dict[str, int] = {}
@@ -1391,27 +1434,32 @@ class Worker:
                 )
                 continue
             if canonical_tool in blocked_actions:
-                blocked_retries += 1
+                attempt = blocked_retries.get(canonical_tool, 0) + 1
+                blocked_retries[canonical_tool] = attempt
                 reason = (
                     f"circuit breaker: {canonical_tool} blocked after 3 "
                     "attempts; the required change of approach was not "
                     "followed")
-                self.log.warning(f"[{self.agent_id}] {reason} (retry {blocked_retries}/2)")
-                self.memory.add_event({
-                    "type": "circuit_breaker_blocked_retry",
-                    "content": f"{reason} retry={blocked_retries}/2"})
-                if blocked_retries > 2:
+                self.log.warning(
+                    f"[{self.agent_id}] {reason} (retry {attempt}/1)")
+                if attempt > 1:
+                    self.memory.add_event({
+                        "type": "circuit_breaker_stop",
+                        "content": f"{reason} (retry {attempt}/1)"})
                     try:
                         from CORE.failure_log import record_failure
                         record_failure(kind="blocked_tool_stop", reason=reason,
                                        task_id=getattr(self, "task_id", None),
                                        task_title=(self.task or {}).get("title"),
                                        agent_id=getattr(self, "agent_id", None),
-                                       attempts=blocked_retries,
+                                       attempts=attempt,
                                        context={"tool": canonical_tool})
                     except Exception:
                         pass
                     return _breaker_outcome(reason)
+                self.memory.add_event({
+                    "type": "circuit_breaker_blocked_retry",
+                    "content": f"{reason} retry={attempt}/1"})
                 try:
                     if getattr(self, "task_plan", None) is not None:
                         self.task_plan.replan("tool blocked: choose a different approach")
@@ -1424,7 +1472,8 @@ class Worker:
                 # Hint concreto/generico: se il task chiede una docstring,
                 # suggerisce add_docstring con esempio JSON (evita loop su
                 # patch_code e azioni inventate tipo "none").
-                hint = self._pivot_hint(task, canonical_tool, _all)
+                hint = self._pivot_hint(task, canonical_tool, _all,
+                                        wrote_file=wrote_file)
                 prompt = (
                     f"ERROR: {reason}\n"
                     f"Tool '{canonical_tool}' is BLOCKED. Do not use it again.\n"
@@ -1432,6 +1481,47 @@ class Worker:
                     "Next step (JSON only):"
                 )
                 continue
+
+            # Write-first: se non è stato scritto nulla, le letture non
+            # possono consumare l'intero budget. Dopo le prime N il prompt
+            # ordina di scrivere; superata la soglia il worker nega la
+            # lettura e, se il modello insiste, chiude con una diagnosi.
+            if not wrote_file and canonical_tool in self.READ_ONLY_TOOLS:
+                if readonly_steps >= self.WRITE_FIRST_BLOCK_AFTER:
+                    write_first_blocks += 1
+                    reason = (f"write-first: {readonly_steps} read-only "
+                              "actions and no file written")
+                    self.log.warning(
+                        f"[{self.agent_id}] WRITE FIRST: {canonical_tool} "
+                        f"denied ({write_first_blocks}/"
+                        f"{self.WRITE_FIRST_MAX_BLOCKS})")
+                    if write_first_blocks > self.WRITE_FIRST_MAX_BLOCKS:
+                        self.memory.add_event({
+                            "type": "write_first_stop",
+                            "content": reason})
+                        try:
+                            from CORE.failure_log import record_failure
+                            record_failure(
+                                kind="write_first_stop", reason=reason,
+                                task_id=getattr(self, "task_id", None),
+                                task_title=(self.task or {}).get("title"),
+                                agent_id=getattr(self, "agent_id", None),
+                                attempts=write_first_blocks,
+                                context={"tool": canonical_tool})
+                        except Exception:
+                            pass
+                        return _breaker_outcome(reason)
+                    self.memory.add_event({
+                        "type": "write_first_block",
+                        "content": f"{canonical_tool} denied "
+                                   f"({write_first_blocks}/"
+                                   f"{self.WRITE_FIRST_MAX_BLOCKS})"})
+                    prompt = (
+                        self._write_first_hint(
+                            task, f"{readonly_steps} read-only actions")
+                        + "\n\nNext step (JSON only):")
+                    continue
+
             action_key = f"{canonical_tool}:{json.dumps(args)}"
             repeated_actions[action_key] = repeated_actions.get(action_key, 0) + 1
             if repeated_actions[action_key] >= 3:
@@ -1516,10 +1606,17 @@ class Worker:
             except Exception:
                 pass
 
+            # Write-first: conta le AZIONI read-only eseguite (anche fallite:
+            # un file assente letto 3 volte è comunque tempo sprecato).
+            if canonical_tool in self.READ_ONLY_TOOLS:
+                readonly_steps += 1
+
             _WRITE_OK_TOOLS = {"write_file", "patch_code", "add_docstring"}
             _tool_for_write = str(canonical_tool or tool_name)
             if _tool_for_write in _WRITE_OK_TOOLS and tool_result.startswith("OK:"):
                 wrote_file = True
+                readonly_steps = 0
+                write_first_blocks = 0
                 # memoria per il feedback loop T2 (prompt di correzione)
                 if args and len(args) > 1:
                     self.last_code = str(args[1])[:2000]
@@ -1659,13 +1756,26 @@ class Worker:
                         pivot_note = (
                             f"TOOL BLOCKED: '{canonical_tool}' failed 3 "
                             "times in a row even with different arguments. "
-                            f"{self._pivot_hint(task, canonical_tool)}\n")
+                            f"{self._pivot_hint(task, canonical_tool, wrote_file=wrote_file)}\n")
                     else:
                         pivot_note = (
                             f"TOOL FAILED 3 TIMES: '{canonical_tool}' is "
                             "still available, but do not repeat the same "
                             "content/approach. Fix the file completely. "
-                            f"{self._pivot_hint(task, canonical_tool)}\n")
+                            f"{self._pivot_hint(task, canonical_tool, wrote_file=wrote_file)}\n")
+                write_first_note = ""
+                if (canonical_tool == "patch_code"
+                        and "file not found" in tool_result.lower()
+                        and not wrote_file):
+                    write_first_note = (
+                        "\n" + self._write_first_hint(
+                            task, "the patch target does not exist") + "\n")
+                elif (not wrote_file
+                      and readonly_steps >= self.WRITE_FIRST_WARN_AFTER):
+                    write_first_note = (
+                        "\n" + self._write_first_hint(
+                            task, f"{readonly_steps} read-only actions "
+                                  "without a write") + "\n")
                 obs = tool_contract_module.compact_observation(
                     tool_name, tool_result)
                 prompt = (
@@ -1675,6 +1785,7 @@ class Worker:
                     "Do not repeat the same failing command.\n"
                     f"HINT ({err_kind}): {hint}\n"
                     f"{pivot_note}"
+                    f"{write_first_note}"
                     f"{extra}\n"
                     "Next step (JSON only):"
                 )
@@ -1690,10 +1801,18 @@ class Worker:
                         "If the requested change is complete and correct, "
                         "reply NOW with JSON done=true "
                         "(do not make more unnecessary tool calls).\n")
+                write_first_note = ""
+                if (not wrote_file
+                        and readonly_steps >= self.WRITE_FIRST_WARN_AFTER):
+                    write_first_note = (
+                        self._write_first_hint(
+                            task, f"{readonly_steps} read-only actions "
+                                  "without a write") + "\n\n")
                 prompt = (
                     f"Last action: {tool_name}({args})\n"
                     f"Result:\n{obs}\n\n"
                     f"{done_hint}"
+                    f"{write_first_note}"
                     "Next step (JSON only):"
                 )
 
