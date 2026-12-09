@@ -35,6 +35,7 @@ import json
 import sys
 import time
 from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,6 +43,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 CASES = ROOT / "evals" / "cases.json"
+
+
+def _utc_now_iso() -> str:
+    """Timestamp UTC ISO-8601 per confrontare inizio/fine e tempi run."""
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
 
 def prepare_eval_fixtures(project_root: Path | None = None) -> dict:
     """Ripristina fixture minime per casi eval (idempotente)."""
@@ -290,6 +297,8 @@ def run_live(cases: list[dict], gate: dict, worker_factory,
     }):
         raise GateError("temperatura iniziale fuori dal gate")
 
+    run_started_at = _utc_now_iso()
+    run_started_mono = time.monotonic()
     marker_cases = [c for c in cases if c.get("expected_marker")]
     excluded = [{"case_id": c["id"],
                  "reason": "nessun expected_marker: pass@1 non applicabile"}
@@ -303,6 +312,8 @@ def run_live(cases: list[dict], gate: dict, worker_factory,
     cooldown_total = 0.0
 
     for case in marker_cases:
+        case_started_at = _utc_now_iso()
+        case_started_mono = time.monotonic()
         sample, waited = wait_for_thermal(
             case["id"], temp_fn, samples=samples, interval=interval,
             sleep_fn=sleep_fn, max_wait_s=cooldown_max_s, poll_s=cooldown_poll_s)
@@ -344,6 +355,12 @@ def run_live(cases: list[dict], gate: dict, worker_factory,
             verdict.update(verify_case(case, worker, result, project_root))
         except Exception as exc:  # un errore è un FALLIMENTO, mai un pass
             verdict["error"] = f"{type(exc).__name__}: {exc}"[:300]
+        verdict.update({
+            "started_at": case_started_at,
+            "finished_at": _utc_now_iso(),
+            "elapsed_s": round(time.monotonic() - case_started_mono, 3),
+            "cooldown_waited_s": round(waited, 3),
+        })
         records.append(verdict)
 
     thermal = dict(gate)
@@ -363,9 +380,14 @@ def run_live(cases: list[dict], gate: dict, worker_factory,
         }
     else:
         data_abort = None
+    run_finished_at = _utc_now_iso()
+    run_elapsed_s = round(time.monotonic() - run_started_mono, 3)
     data = {
         "source": "live",
         "model_key": model_key,
+        "started_at": run_started_at,
+        "finished_at": run_finished_at,
+        "elapsed_s": run_elapsed_s,
         "thermal": thermal,
         "records": records,
         "excluded_cases": excluded,
@@ -408,6 +430,9 @@ def _live_text(data: dict, out_path: Path) -> str:
         "Esecuzione LIVE — solo risultati prodotti da worker reale.",
         f"Gate: T media {data['thermal']['temp_c']:.1f} °C / "
         f"picco {data['thermal'].get('temp_max_c', data['thermal']['temp_c']):.1f} °C",
+        f"Inizio run: {data.get('started_at', '—')}",
+        f"Fine run: {data.get('finished_at', '—')}",
+        f"Tempo totale: {float(data.get('elapsed_s', 0.0)):.1f}s",
         f"Raffreddamento tra casi: {data['thermal'].get('cooldown_waited_s', 0):.0f}s "
         f"attesi (max {data['thermal'].get('cooldown_max_s', 0):.0f}s, gate invariato)",
         f"Casi: {data['executed_cases']}/{data['total_cases']} con marker; "

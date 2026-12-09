@@ -152,6 +152,38 @@ def test_run_live_produce_records_live_e_wiring_con_eval_by_slot(tmp_path):
     assert loaded["source"] == "live"
 
 
+def test_run_live_registra_inizio_fine_e_tempi(tmp_path):
+    """Per la run successiva servono inizio/fine e durata per confrontare."""
+    cases = [c for c in reval.load_cases() if c["id"] == "eval-minimal-01"]
+    g = reval.require_gate(gate(tmp_path), temp_fn=lambda: 44, interval=0)
+    out = tmp_path / "timing.json"
+
+    data = reval.run_live(cases, g, fake_factory(tmp_path),
+                          temp_fn=lambda: 46, out_path=out, interval=0,
+                          model_key="worker_deepseek_coder")
+
+    assert data["started_at"]
+    assert data["finished_at"]
+    assert data["elapsed_s"] >= 0
+    assert data["finished_at"] >= data["started_at"]
+    saved = json.loads(out.read_text(encoding="utf-8"))
+    assert saved["started_at"] == data["started_at"]
+    assert saved["finished_at"] == data["finished_at"]
+    assert saved["elapsed_s"] == data["elapsed_s"]
+
+    row = data["records"][0]
+    assert row["started_at"]
+    assert row["finished_at"]
+    assert row["elapsed_s"] >= 0
+    assert row["cooldown_waited_s"] >= 0
+    assert row["finished_at"] >= row["started_at"]
+
+    text = reval._live_text(data, out)
+    assert "Inizio run:" in text
+    assert "Fine run:" in text
+    assert "Tempo totale:" in text
+
+
 def test_run_live_registra_model_key(tmp_path):
     """Il risultato deve dire QUALE profilo ha prodotto i numeri."""
     cases = [c for c in reval.load_cases() if c["id"] == "eval-minimal-02"]
