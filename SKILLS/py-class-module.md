@@ -5,18 +5,19 @@ keywords: classe, class, __len__, __contains__, __iter__, __str__, dunder, proto
 ---
 # Recipe: Python class module (single file)
 
-STEPS (follow in order):
-1. Create project/main.py using the TEMPLATE below.
-2. 3. done=true with a one-line result.
+STEPS:
+1. Create project/main.py from the TEMPLATE.
+2. Replace ONLY {{...}}; adapt the method name/parameters to the task.
+3. done=true with the requested markers printed.
 
 TEMPLATE (keep every line that has no {{...}} exactly as-is):
 ```python
-class {{ CLASS NAME }}:
+class {{ CLASS }}:
     def __init__(self):
         self.items = []
 
-    def {{ METHOD }}(self, {{ PARAMS }}):
-        self.items.append({{ PARAMS }})
+    def {{ METHOD }}(self, item):
+        self.items.append(item)
 
     def __len__(self):
         return len(self.items)
@@ -29,20 +30,14 @@ class {{ CLASS NAME }}:
 
 
 def main():
-    coll = {{ CLASS NAME }}()
+    coll = {{ CLASS }}()
     try:
-        {{ FILL IT, e.g. coll.add("a") }}
+        coll.{{ METHOD }}("a")
     except Exception as e:
         print(e)
-    # HINT: if the task requires markers (e.g. LEN=3, HAS=True), ADD
-    # real print() lines producing EXACTLY them, e.g.:
-    # print(f"LEN={len(coll)}")   |   print(f"HAS={'b' in coll}")
-    it = iter(coll)
-    while True:
-        try:
-            print(next(it))
-        except StopIteration:
-            break
+    # MARKERS: print EXACTLY the requested ones, e.g. print(f"LEN={len(coll)}")
+    for item in coll:
+        print(item)
 
 
 if __name__ == "__main__":
@@ -50,10 +45,9 @@ if __name__ == "__main__":
 ```
 
 RULES:
-- Replace EVERY {{...}} placeholder with real code. A placeholder left in the file is a SYNTAX ERROR. NEVER delete an `except` line.
-- DRAIN: create the iterator ONCE (`it = iter(coll)`) OUTSIDE the loop, then `next(it)` inside. `next(iter(x))` in a while loop = INFINITE LOOP. Safest drain: `for item in coll: print(item)`.
-- MARKERS: read the task and print EVERY marker it requests, EXACTLY as written (LEN=3, HAS=True...). The `# HINT` comments show HOW: turn them into real print() lines. A required marker left out = task FAILS.
-- If the task names CUSTOM exceptions, define them as `class NomeError(Exception)` and use THEM in the except lines.
-- Keep the two `try/except` blocks intact.
-- If the PROJECT MAP already contains the requested class/function, IMPORT it from its file. Redefine only if the map has nothing.
-- ALL code stays INSIDE main() — never at module level.
+- Replace every {{...}}; a placeholder left is a SyntaxError.
+- Drain with `for item in coll: print(item)`; never `next(iter(x))` in a loop.
+- Print EVERY requested marker exactly (LEN=3, HAS=True).
+- Custom exceptions: `class NomeError(Exception)` and use them in `except`.
+- If the project map already has the class/function, import it; otherwise define it.
+- All code stays inside `main()`.

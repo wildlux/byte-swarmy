@@ -45,6 +45,9 @@ misurare con una run live valida: il gate RPM attuale è scaduto.
    la regola su `app.exec()`). Il modello riceve un template incompleto.
    Fix: cap più alto per le skill GUI/refactor o corpo compresso con il
    template sempre integro.
+   ✅ **Fatto 2026-12-09**: tutte le 25 skill sono sotto il cap; gate
+   `tools/skill_budget.py --check` + test `tests/test_skill_budget.py`;
+   procedura riutilizzabile nella skill `skill-compressor`.
 2. **Skill sbagliata per il task**: `eval-refactor-01` matcha `py-regex`
    invece di `py-refactor`; `eval-arch-01` matcha `py-refactor` invece di
    `py-arch-decision`. Le keyword generiche ("estrai") pesano più del
