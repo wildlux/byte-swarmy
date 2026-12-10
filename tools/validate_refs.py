@@ -69,15 +69,21 @@ def resolve_symbol(base, dotted: str):
     return cur
 
 
-def resolve_module(path: Path):
+def declared_targets(path: Path) -> tuple[list[str], list[str]]:
+    """Moduli e namespace dichiarati nel ref (anche in più sezioni)."""
     text = path.read_text(encoding="utf-8")
-    m = MODULE_RE.search(text)
-    modname = m.group(1) if m else None
-    if modname is None:
+    modules = MODULE_RE.findall(text)
+    if not modules:
         stem = path.stem.replace("_api", "")
-        modname = f"CORE.{stem}"
-    ns_m = NAMESPACE_RE.search(text)
-    ns_name = ns_m.group(1) if ns_m else None
+        modules = [f"CORE.{stem}"]
+    return modules, NAMESPACE_RE.findall(text)
+
+
+def resolve_module(path: Path):
+    """Risolve il primo modulo dichiarato (compatibilità API storica)."""
+    modnames, namespaces = declared_targets(path)
+    ns_name = namespaces[0] if namespaces else None
+    modname = modnames[0] if modnames else None
     if modname == "external":
         return "external", ns_name
     try:
@@ -130,8 +136,18 @@ def _check_version(report: dict, declared: str | None, mod) -> None:
 
 
 def check_ref(path: Path) -> dict:
-    mod, ns_name = resolve_module(path)
+    modnames, namespaces = declared_targets(path)
     text = path.read_text(encoding="utf-8")
+    modules: list = []
+    external = "external" in modnames
+    unimportable = False
+    if not external:
+        for name in modnames:
+            try:
+                modules.append(importlib.import_module(name))
+            except Exception:
+                unimportable = True
+    mod = modules[0] if modules else ("external" if external else None)
     version_match = VERSION_RE.search(text)
     declared_version = version_match.group(1).strip() if version_match else None
     declared_signatures = [(sym.strip(), args.strip())
@@ -148,24 +164,32 @@ def check_ref(path: Path) -> dict:
         rel = str(path)
     report = {
         "path": rel,
-        "module": (getattr(mod, "__name__", None)
-                   if mod not in (None, "external") else mod),
+        "module": (", ".join(m.__name__ for m in modules) if modules
+                   else ("external" if external
+                         else (modnames[0] if modnames else None))),
         "declared_version": declared_version, "installed_version": None,
         "version_mismatch": [], "version_unverified": [],
         "signatures_checked": [], "signature_mismatch": [],
         "checked": checked, "missing": missing, "ok": True,
     }
-    if mod == "external":
+    if external:
         return report
-    if mod is None:
+    if not modules:
         missing.append("<modulo non importabile>")
         report["ok"] = False
         return report
+    if unimportable:
+        missing.append("<modulo non importabile>")
 
-    # Valido se si risolve nel modulo O nel namespace opzionale.
-    bases = [mod]
-    if ns_name is not None and hasattr(mod, ns_name):
-        bases.append(getattr(mod, ns_name))
+    # Valido se il simbolo si risolve in uno dei moduli dichiarati o nei
+    # namespace (classi) esplicitamente elencati. Un ref può documentare
+    # più sezioni/moduli (es. Orchestrator + TaskQueue).
+    bases = list(modules)
+    for base in modules:
+        for ns in namespaces:
+            if hasattr(base, ns):
+                bases.append(getattr(base, ns))
+    bases = list(dict.fromkeys(bases))
     for sym in sorted(symbols):
         if sym.split(".")[0] in _BUILTIN_SKIP:
             continue

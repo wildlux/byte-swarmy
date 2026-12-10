@@ -18,7 +18,11 @@ Metodi pubblici (API stabile):
 - `preflight_and_queue(prompt, params)`
 - `run()`
 
-## Coda task: `CORE.task_queue.TaskQueue`
+## Coda task: `TaskQueue`
+
+# Modulo: CORE.task_queue
+# Namespace: TaskQueue
+
 La coda persistente usata dall'orchestratore è separata in `task_queue.py`.
 
 ```python

@@ -73,12 +73,8 @@ class TestGenerator:
         name = p.name
         if name.startswith("test_") or name.endswith("_test.py"):
             return "OK: it is a test file, skip"
-        try:
-            rel = p.relative_to(self.project_root)
-            if "tests" in rel.parts:
-                return "OK: inside tests/, skip"
-        except ValueError:
-            pass
+        if "tests" in p.parts:
+            return "OK: inside tests/, skip"
 
         funcs = self._extract_public_functions(code)
         if not funcs:

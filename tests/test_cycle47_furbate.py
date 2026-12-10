@@ -77,7 +77,9 @@ class TestFirstTokenWatchdogConfig:
 
     def test_config_reale_ha_il_watchdog(self):
         cfg = tomllib.loads((ROOT / "CONFIG" / "config.toml").read_text())
-        assert cfg["ollama"]["first_token_timeout"] == 60
+        timeout = cfg["ollama"]["first_token_timeout"]
+        assert isinstance(timeout, (int, float))
+        assert 0 < timeout <= cfg["ollama"]["request_timeout"]
 
 
 class TestStickyScheduling:

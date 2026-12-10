@@ -32,6 +32,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
+import shutil
 import sys
 import time
 from collections import defaultdict
@@ -75,8 +77,31 @@ def prepare_eval_fixtures(project_root: Path | None = None) -> dict:
     return {"project_root": str(root),
             "files": ["utils/greet.py", "utils/__init__.py", "main.py"]}
 
+
+def prepare_case_workspace(case_id: str, base: Path | None = None) -> Path:
+    """Crea un workspace pulito e isolato per un singolo caso eval.
+
+    Ogni caso parte dalle stesse fixture: non eredita file generati dai case
+    precedenti e non tocca ``project/`` (che può contenere lavoro utente).
+    I cheat sheet ``GUI/refs`` sono copiati in sola lettura nel workspace,
+    così ``list_refs``/``read_file`` funzionano come previsto.
+    """
+    safe_id = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(case_id)).strip("._")
+    workspace = (Path(base) if base else EVAL_WORKSPACES) / (safe_id or "case")
+    if workspace.exists():
+        shutil.rmtree(workspace)
+    workspace.mkdir(parents=True)
+    prepare_eval_fixtures(workspace)
+
+    refs_src = ROOT / "GUI" / "refs"
+    if refs_src.is_dir():
+        shutil.copytree(refs_src, workspace / "GUI" / "refs")
+    return workspace
+
+
 DEFAULT_RESULTS = ROOT / "data" / "state" / "eval_live_results.json"
 PROJECT_ROOT = ROOT / "project"
+EVAL_WORKSPACES = ROOT / "data" / "state" / "eval_workspaces"
 MAX_TEMP_C = 60.0
 # Il sensore coretemp di questo modello oscilla di parecchi gradi in un
 # secondo. La media riduce il rumore, ma il PICCO resta un freno duro:
@@ -342,6 +367,8 @@ def run_live(cases: list[dict], gate: dict, worker_factory,
         }
         try:
             worker = worker_factory(case)
+            verdict["workspace"] = str(
+                getattr(getattr(worker, "tools", None), "project_root", "") or "")
             task = {
                 "id": case["id"],
                 "title": case.get("title", ""),
@@ -415,6 +442,10 @@ def build_default_worker_factory(model_key: str = "worker_coder"):
 
         config = load_config(str(ROOT / "CONFIG" / "config.toml"))
         log = logging.getLogger("eval_live")
+        workspace = prepare_case_workspace(case["id"])
+        config["paths"]["project_root"] = str(workspace)
+        config["paths"]["git_dir"] = str(workspace)
+        log.info("[%s] workspace isolato: %s", case["id"], workspace)
         models = ModelClient(config, log)
         tools = ToolSet(config, log)
         agent_id = f"eval-{case['id']}"
@@ -499,7 +530,6 @@ def main(argv=None) -> int:
             print("RIFIUTO: --live va lanciato dalla radice del repository "
                   "(i path della config sono relativi).", file=sys.stderr)
             return 2
-        prepare_eval_fixtures()
         try:
             gate = require_gate(args.fan_file)
         except GateError as exc:

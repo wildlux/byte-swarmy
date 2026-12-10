@@ -1,5 +1,6 @@
 """Test P2-5 — validate_refs.py (validazione simbodo dei cheat sheet)."""
 
+import importlib
 import sys
 import tempfile
 import unittest
@@ -52,6 +53,45 @@ class TestValidateRefs(unittest.TestCase):
             mod, _ = vr.resolve_module(p)
             self.assertIsNotNone(mod)
             self.assertEqual(mod.__name__, "CORE.debt_ledger")
+
+    def test_ref_multi_modulo_e_namespace(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "mod_a.py").write_text(
+                "class Alpha:\n    def run(self):\n        pass\n",
+                encoding="utf-8")
+            (root / "mod_b.py").write_text(
+                "class Beta:\n    def add(self):\n        pass\n",
+                encoding="utf-8")
+            ref = root / "multi.md"
+            ref.write_text(
+                "# Modulo: mod_a\n# Namespace: Alpha\n`run()`\n"
+                "# Modulo: mod_b\n# Namespace: Beta\n`add()`\n",
+                encoding="utf-8")
+
+            old_path = list(sys.path)
+            sys.path.insert(0, tmp)
+            importlib.invalidate_caches()
+            try:
+                report = vr.check_ref(ref)
+            finally:
+                sys.path[:] = old_path
+                sys.modules.pop("mod_a", None)
+                sys.modules.pop("mod_b", None)
+
+            self.assertTrue(report["ok"], report)
+            self.assertEqual(report["missing"], [])
+
+    def test_secondo_modulo_inesistente_fa_fallire(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "mixed.md"
+            p.write_text(
+                "# Modulo: CORE.debt_ledger\n"
+                "# Modulo: CORE.non_esiste\n`add()`\n",
+                encoding="utf-8")
+            r = vr.check_ref(p)
+            self.assertFalse(r["ok"])
+            self.assertIn("<modulo non importabile>", r["missing"])
 
 
 if __name__ == "__main__":

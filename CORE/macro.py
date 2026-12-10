@@ -159,5 +159,3 @@ def run_macro(steps: list[dict], task: dict, skill_executor=None,
     for st in steps:
         runner.add(st.get("type", "tool"), **{k: v for k, v in st.items() if k != "type"})
     return runner.run(task, model_key=model_key)
-PY
-.venv/bin/python -m py_compile CORE/macro.py && echo "COMPILE_OK"

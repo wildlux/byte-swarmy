@@ -273,8 +273,13 @@ def attested_rpm_snapshot(attestation: dict, base: Path = Path("/sys")) -> dict:
     return snap
 
 
-def write_fan_verification(snapshot: dict, out: Path | None = None) -> Path:
-    """Scrive il gate SOLO se lo snapshot contiene misure reali sufficienti."""
+def write_fan_verification(snapshot: dict, out: Path | None = None,
+                           now: datetime | None = None) -> Path:
+    """Scrive il gate SOLO se lo snapshot contiene misure reali sufficienti.
+
+    ``now`` rende deterministico il timestamp nei test e in ``attest()``;
+    in produzione resta l'orologio reale.
+    """
     out = out or FAN_FILE  # risolto a runtime: i test possono isolare la path
     if not snapshot.get("gate", {}).get("verified", False):
         raise ValueError(
@@ -291,7 +296,8 @@ def write_fan_verification(snapshot: dict, out: Path | None = None) -> Path:
     payload = {
         "fan_rpm": int(snapshot["fan_rpm"]),
         "temp_c": float(snapshot["cpu_temp_c"]),
-        "measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "measured_at": (now or datetime.now(timezone.utc)).isoformat(
+            timespec="seconds"),
         "sources": {
             "temperature": snapshot["temp_source"],
             "fan_rpm": rpm_source,

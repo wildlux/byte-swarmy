@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from typing import Callable, Optional
 
 log = logging.getLogger("byte-swarmy.tool_queue")
 
@@ -100,5 +100,3 @@ def run_tool_pipeline(tools: list[tuple[str, list]], caller: Callable,
     for name, args in tools:
         q.add(name, args)
     return q.run()
-PY
-.venv/bin/python -m py_compile CORE/skill_queue.py CORE/tool_queue.py && echo "COMPILE_OK"

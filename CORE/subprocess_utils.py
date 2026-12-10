@@ -5,7 +5,6 @@ Riduce la duplicazione di stdin/stdout/stderr/text/encoding tra moduli.
 from __future__ import annotations
 
 import subprocess
-from typing import Optional
 
 
 def run_captured(cmd, *, env=None, cwd=None, timeout=None, shell=False,
@@ -34,5 +33,3 @@ def run_captured(cmd, *, env=None, cwd=None, timeout=None, shell=False,
     if input_text is not None:
         kwargs["input"] = input_text
     return subprocess.run(cmd, **kwargs)
-PY
-.venv/bin/python -m py_compile CORE/subprocess_utils.py && echo "COMPILE_OK"

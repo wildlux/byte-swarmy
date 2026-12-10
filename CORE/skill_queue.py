@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from typing import Callable, Optional
 
 log = logging.getLogger("byte-swarmy.skill_queue")
 
@@ -109,5 +109,3 @@ def run_skill_pipeline(skills: list[str], task: dict,
     for sid in skills:
         q.add(sid)
     return q.run(task, model_key=model_key)
-PY
-echo "written"

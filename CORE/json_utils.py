@@ -37,5 +37,3 @@ def extract_json_object(raw: str) -> dict | None:
         return data if isinstance(data, dict) else None
     except (ValueError, SyntaxError):
         return None
-PY
-.venv/bin/python -m py_compile CORE/json_utils.py && echo "COMPILE_OK"

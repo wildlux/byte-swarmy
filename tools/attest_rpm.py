@@ -102,8 +102,8 @@ def attest(attestation: dict, *, state_dir: Path | None = None,
 
     validated = bp.load_rpm_attestation(path, now=now)
     snapshot = bp.attested_rpm_snapshot(validated)
-    bp.write_fan_verification(snapshot, out=gate_path)
-    stored = bp.read_stored_fan(gate_path)
+    bp.write_fan_verification(snapshot, out=gate_path, now=now)
+    stored = bp.read_stored_fan(gate_path, now=now)
     return {
         "attestation_path": path,
         "gate_path": gate_path,
