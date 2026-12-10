@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="6986" viewBox="0 0 1200 6986" role="img" aria-labelledby="title desc">
 <title id="title">byte-swarmy Miglioramenti — reality check</title>
-<desc id="desc">Scheda brutale e onesta: D2 0/3, Middle non raggiunto, S0 7/11, S1 subset 2/4, full suite S0 1494 passed / 15 failed / 5 errors, gap e roadmap.</desc>
+<desc id="desc">Scheda brutale e onesta: D2 0/3, Middle non raggiunto, S0 7/11, S1 subset 2/4, full suite S1 1522 passed / 0 failed / 0 errors, gap e roadmap.</desc>
 <rect width="1200" height="6986" fill="#f8fafc"/>
 <rect x="36" y="24" width="1128" height="158" rx="22" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
 <text x="64.0" y="60.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="28" font-weight="800" fill="#ffffff" text-anchor="start">byte-swarmy · Miglioramenti</text>
@@ -10,7 +10,7 @@
 <rect x="900" y="88" width="238" height="30" rx="15" fill="#1f2937" stroke="#f59e0b" stroke-width="1"/>
 <text x="1019.0" y="108.4" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#f59e0b" text-anchor="middle">S0 7/11 · S1 2/4 · NOT D2</text>
 <text x="64.0" y="120.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#e2e8f0" text-anchor="start">Storia documentata non è verdetto corrente. S0 7/11 è una singola run, S1 subset 2/4 è diagnostica: non</text>
-<text x="64.0" y="138.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#e2e8f0" text-anchor="start">compensano D2 0/3, GUI 1/3 o full suite non verde.</text>
+<text x="64.0" y="138.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#e2e8f0" text-anchor="start">compensano D2 0/3 e GUI 1/3. La full suite è verde, ma non è un eval live.</text>
 <rect x="36" y="208" width="273" height="112" rx="14" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
 <rect x="36" y="208" width="5" height="112" rx="3" fill="#dc2626"/>
 <text x="54.0" y="246.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="30" font-weight="800" fill="#dc2626" text-anchor="start">0/3</text>
@@ -69,11 +69,11 @@
 <text x="430.0" y="592.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Nessun Senior/Middle-Senior senza misure live;</text>
 <text x="430.0" y="608.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">`evals/cases.json`, thresholds e D2/D4 scoring</text>
 <text x="430.0" y="624.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">intatti.</text>
-<rect x="796" y="544" width="368" height="132" rx="12" fill="#fffaf0" stroke="#2563eb" stroke-width="1"/>
-<text x="810.0" y="569.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="800" fill="#2563eb" text-anchor="start">Full suite not green</text>
-<text x="810.0" y="592.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">S0 full (pre-S1): 1494 passed + 15 failed + 5</text>
-<text x="810.0" y="608.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">errors su 53fff4b + pre-S1 working tree;</text>
-<text x="810.0" y="624.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">nessuna full suite dopo S1.</text>
+<rect x="796" y="544" width="368" height="132" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="1"/>
+<text x="810.0" y="569.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="800" fill="#16a34a" text-anchor="start">Full suite green</text>
+<text x="810.0" y="592.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">S1 full: 1522 passed, 0 failed, 0 errors, 1</text>
+<text x="810.0" y="608.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">xfailed, 1080 subtests in 54m07s su bc42124 +</text>
+<text x="810.0" y="624.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">S1 test fixes.</text>
 <rect x="36" y="704" width="5" height="24" rx="2" fill="#16a34a"/>
 <text x="50.0" y="723.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Evidenza misurata vs promesse</text>
 <text x="50.0" y="743.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Ogni numero dice scope; storico non viene promosso a current.</text>
@@ -111,11 +111,11 @@
 <rect x="250" y="1083" width="794" height="18" rx="5" fill="#0891b2" stroke="none" stroke-width="1"/>
 <text x="1056.0" y="1097.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="start">10/10</text>
 <text x="250.0" y="1114.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">10 passed · PNG/SVG/JSON/OCR · offscreen</text>
-<text x="44.0" y="1149.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#334155" text-anchor="start">Full baseline passed</text>
+<text x="44.0" y="1149.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#334155" text-anchor="start">Full suite passed</text>
 <rect x="250" y="1135" width="794" height="18" rx="5" fill="#eef2f7" stroke="none" stroke-width="1"/>
-<rect x="250" y="1135" width="781" height="18" rx="5" fill="#334155" stroke="none" stroke-width="1"/>
-<text x="1056.0" y="1149.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="start">1494/1518</text>
-<text x="250.0" y="1166.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">1494 passed · +15 failed +5 error · S0 pre-S1 · not green</text>
+<rect x="250" y="1135" width="793" height="18" rx="5" fill="#16a34a" stroke="none" stroke-width="1"/>
+<text x="1056.0" y="1149.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="start">1522/1523</text>
+<text x="250.0" y="1166.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">1522 passed · 0 failed · 0 errors · 1 xfailed · 54m07s · S1 verde</text>
 <rect x="36" y="1196" width="5" height="24" rx="2" fill="#0891b2"/>
 <text x="50.0" y="1215.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">S1 subset — evidenza live (non D2)</text>
 <text x="50.0" y="1235.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">4 casi modificati, workspace isolato per case; stesso modello/profilo; nessuna soglia o marker toccato.</text>
@@ -154,48 +154,49 @@
 <text x="621.0" y="1582.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-arch-01</text>
 <rect x="36" y="1622" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
 <text x="48.0" y="1640.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-slot-01</text>
-<rect x="36" y="1696" width="5" height="24" rx="2" fill="#dc2626"/>
-<text x="50.0" y="1715.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Failure map residua</text>
-<text x="50.0" y="1735.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">S0 pre-S1 + subset S1; non claim repo-wide zero. Flaky e isolated esplicitati.</text>
+<rect x="36" y="1696" width="5" height="24" rx="2" fill="#f59e0b"/>
+<text x="50.0" y="1715.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Residuo — eval live e limiti</text>
+<text x="50.0" y="1735.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Full suite verde; restano eval, D2 e gap dichiarati. Nessun test unitario rosso.</text>
 <rect x="36" y="1760" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="1778.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">S0 full suite pre-S1: 1494 passed, 15 failed, 5 errors — not green.</text>
+<text x="48.0" y="1778.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Full suite: 1522 passed, 0 failed, 0 errors, 1 xfailed — verde.</text>
 <rect x="609" y="1760" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="1778.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_blocker_probe — flaky in full suite; isolated: pass.</text>
+<text x="621.0" y="1778.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-gui-03 — marker `pyqtSignal` assente (S1 subset live).</text>
 <rect x="36" y="1818" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="1836.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_remote_bridge — timeout in full suite; isolated: 9 pass.</text>
+<text x="48.0" y="1836.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-refactor-01 — marker trovato, ma `attempts=3` (&gt;1).</text>
 <rect x="609" y="1818" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="1836.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_keys / test_user_workflow — GUI full-suite context; isolated</text>
-<text x="621.0" y="1851.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">check.</text>
+<text x="621.0" y="1836.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-gui-02 / eval-api-01 — PASS, ma non D2.</text>
 <rect x="36" y="1876" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="1894.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-gui-03 — S1 subset FAIL: marker `pyqtSignal` assente.</text>
-<rect x="609" y="1876" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="1894.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-refactor-01 — S1 subset FAIL: marker sì, `attempts=3` (&gt;1).</text>
-<rect x="36" y="1934" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="1952.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-gui-02 / eval-api-01 — S1 subset PASS, ma non D2.</text>
-<rect x="36" y="2008" width="5" height="24" rx="2" fill="#16a34a"/>
-<text x="50.0" y="2027.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Fixed in S1 — targeted, non full suite</text>
-<text x="50.0" y="2047.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Verificato con test mirati; la full suite S1 non è stata ancora eseguita.</text>
+<text x="48.0" y="1894.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">D2 — 0/3 run consecutive; S0 7/11 + GUI 1/3 non basta.</text>
+<rect x="36" y="1950" width="5" height="24" rx="2" fill="#16a34a"/>
+<text x="50.0" y="1969.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Fixed in S1 — full suite verde</text>
+<text x="50.0" y="1989.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Verificato con test mirati e con la full suite S1: 1522 passed, 0 failed.</text>
+<rect x="36" y="2014" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="2032.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_attest_rpm — fixed: `now` propagato a gate e lettura.</text>
+<rect x="609" y="2014" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="2032.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_cycle47_furbate — fixed: config 120 s, test non pinna 60.</text>
 <rect x="36" y="2072" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="2090.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_attest_rpm — fixed: `now` propagato a gate e lettura.</text>
+<text x="48.0" y="2090.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_cycle57_test_generation — fixed: path relativo dentro `tests/`.</text>
 <rect x="609" y="2072" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="2090.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_cycle47_furbate — fixed: config 120 s, test non pinna 60.</text>
+<text x="621.0" y="2090.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_validate_refs — fixed: ref multi-modulo `CORE.orchestrator` +</text>
+<text x="621.0" y="2105.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">`CORE.task_queue`.</text>
 <rect x="36" y="2130" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="2148.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_cycle57_test_generation — fixed: path relativo dentro `tests/`.</text>
+<text x="48.0" y="2148.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_gui_templates + test_labels_delete_sort — fixed: fixture `qapp`</text>
+<text x="48.0" y="2163.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">ripristinata.</text>
 <rect x="609" y="2130" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="2148.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_validate_refs — fixed: ref multi-modulo `CORE.orchestrator` +</text>
-<text x="621.0" y="2163.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">`CORE.task_queue`.</text>
+<text x="621.0" y="2148.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Qt qapp / QComboBox — 12 targeted pass, poi full suite verde.</text>
 <rect x="36" y="2188" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="2206.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_gui_templates + test_labels_delete_sort — fixed: fixture `qapp`</text>
-<text x="48.0" y="2221.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">ripristinata.</text>
+<text x="48.0" y="2206.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">timestamp / freshness — `attest(now=...)` deterministico, 34 targeted</text>
+<text x="48.0" y="2221.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">pass.</text>
 <rect x="609" y="2188" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="2206.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Qt qapp / QComboBox — 12 targeted pass; full-suite context da</text>
-<text x="621.0" y="2221.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">verificare.</text>
+<text x="621.0" y="2206.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_keys — `code task` apre `coda`; tab dirette fuori dalle card.</text>
 <rect x="36" y="2246" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="2264.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">timestamp / freshness — `attest(now=...)` deterministico, 34 targeted</text>
-<text x="48.0" y="2279.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">pass.</text>
+<text x="48.0" y="2264.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_user_workflow — card + tab dirette allineati; 31 passed.</text>
+<rect x="609" y="2246" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="2264.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_clarifier_gui_bridge — attesa Event-based; 10/10 stabile sotto</text>
+<text x="621.0" y="2279.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">carico.</text>
 <rect x="36" y="2320" width="5" height="24" rx="2" fill="#16a34a"/>
 <text x="50.0" y="2339.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Cosa è davvero migliorato</text>
-<text x="50.0" y="2359.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Implementato + testato targeted; non equivale a accuracy Senior o full suite verde.</text>
+<text x="50.0" y="2359.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Implementato e verificato; non equivale ad accuracy Senior o a un pass D2.</text>
 <circle cx="46" cy="2392" r="4" fill="#16a34a"/>
 <text x="62.0" y="2398.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">WRITE_FIRST + retry + change_approach: guardrail verificati, non accuracy Senior.</text>
 <circle cx="46" cy="2420" r="4" fill="#16a34a"/>
@@ -577,8 +578,8 @@
 <text x="48.0" y="6272.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">`eval-gui-03` non produce `pyqtSignal`; `eval-refactor-01` trova il</text>
 <text x="48.0" y="6287.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">marker ma con `attempts=3`.</text>
 <rect x="609" y="6254" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="6272.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Full suite non verde dopo S1: baseline S0 1494 passed + 15 failed + 5</text>
-<text x="621.0" y="6287.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">errors; nessuna full S1.</text>
+<text x="621.0" y="6272.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Full suite verde, ma non misura l'accuracy: gli eval live restano la</text>
+<text x="621.0" y="6287.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">prova D2.</text>
 <rect x="36" y="6312" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
 <text x="48.0" y="6330.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Clarifier scatta su keyword; falsi positivi `worker`, `test`, `api`,</text>
 <text x="48.0" y="6345.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">`db`, `config`, `GUI`, `refactor`.</text>
@@ -610,9 +611,9 @@
 <text x="50.0" y="6637.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Roadmap ordinata</text>
 <text x="50.0" y="6657.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Minimo prossimo: clarification + responsive Plancia + full checks + D2; no scope creep.</text>
 <circle cx="46" cy="6690" r="4" fill="#2563eb"/>
-<text x="62.0" y="6696.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">1. S1: `eval-gui-03` (`pyqtSignal`) e `eval-refactor-01` (`attempts=3`), una leva per volta.</text>
+<text x="62.0" y="6696.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">1. D2: 3 consecutive valid runs, same profile, ≥6/11 e GUI ≥2/3; `evals/cases.json` intatto.</text>
 <circle cx="46" cy="6718" r="4" fill="#2563eb"/>
-<text x="62.0" y="6724.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">2. D2: 3 consecutive valid runs, same profile, ≥6/11 e GUI ≥2/3; `evals/cases.json` intatto.</text>
+<text x="62.0" y="6724.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">2. `eval-gui-03`: produrre `pyqtSignal`; `eval-refactor-01`: marker in 1 attempt.</text>
 <circle cx="46" cy="6746" r="4" fill="#2563eb"/>
 <text x="62.0" y="6752.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">3. `clarification_triage`: `CLEAR_FOR_LLM`, `INFER_FROM_REPO`, `SAFE_DEFAULT`, `USER_DECISION_REQUIRED`.</text>
 <circle cx="46" cy="6774" r="4" fill="#2563eb"/>
@@ -626,8 +627,8 @@
 <circle cx="46" cy="6886" r="4" fill="#2563eb"/>
 <text x="62.0" y="6892.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">8. Test offscreen widths 800/1100/1450/1920; zoom 50/100/150/170/200; rendered pixels; light/dark.</text>
 <circle cx="46" cy="6914" r="4" fill="#2563eb"/>
-<text x="62.0" y="6920.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">9. Full test suite after S1; poi D2 live; eval matematica verticale con verifica numerica+simbolica.</text>
+<text x="62.0" y="6920.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">9. Dopo D2: eval matematica verticale con verifica numerica+simbolica; poi D3/D4.</text>
 <line x1="36" y1="6950" x2="1164" y2="6950" stroke="#dbe4ef"/>
-<text x="36.0" y="6968.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Verificato 2026-12-10 · base HEAD 7ceb30f · S0 7/11 · S1 2/4 · full S0 1494/15/5 · Cycle 147 historical · deterministico zero LLM</text>
+<text x="36.0" y="6968.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Verificato 2026-12-10 · base HEAD bc42124 + S1 test fixes · S0 7/11 · S1 2/4 · full S1 1522/0/0 · Cycle 147 historical · deterministico zero LLM</text>
 <text x="1164.0" y="6968.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="end">No test ⇒ no claim · no screenshot ⇒ no pixel claim</text>
 </svg>

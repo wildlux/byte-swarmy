@@ -35,7 +35,7 @@ GREEN = "#16a34a"
 PURPLE = "#9333ea"
 SLATE = "#334155"
 CURRENT_VERIFIED_DATE = "2026-12-10"
-CURRENT_HEAD = "7ceb30f"
+CURRENT_HEAD = "bc42124 + S1 test fixes"
 TARGETED_PASSED = 140
 GUI_PROBE_PASSED = 10
 D2_CURRENT = 0
@@ -67,27 +67,26 @@ S1_SUBSET = {
     ],
 }
 FULL_BASELINE = {
-    "passed": 1494,
-    "failed": 15,
-    "errors": 5,
-    "skipped": 3,
+    "passed": 1522,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
     "xfailed": 1,
-    "subtests": 1060,
-    "commit": "53fff4b + pre-S1 working tree",
-    "label": "S0 full suite (pre-S1) · not green",
+    "subtests": 1080,
+    "commit": "bc42124 + S1 test fixes",
+    "duration": "54m07s",
+    "label": "S1 full suite · green",
 }
 S0_PASSED_CASES = [
     "eval-gui-01", "eval-minimal-01", "eval-minimal-02", "eval-api-02",
     "eval-memory-01", "eval-arch-01", "eval-slot-01",
 ]
 KNOWN_FAILURES = [
-    "S0 full suite pre-S1: 1494 passed, 15 failed, 5 errors — not green.",
-    "test_blocker_probe — flaky in full suite; isolated: pass.",
-    "test_remote_bridge — timeout in full suite; isolated: 9 pass.",
-    "test_keys / test_user_workflow — GUI full-suite context; isolated check.",
-    "eval-gui-03 — S1 subset FAIL: marker `pyqtSignal` assente.",
-    "eval-refactor-01 — S1 subset FAIL: marker sì, `attempts=3` (>1).",
-    "eval-gui-02 / eval-api-01 — S1 subset PASS, ma non D2.",
+    "Full suite: 1522 passed, 0 failed, 0 errors, 1 xfailed — verde.",
+    "eval-gui-03 — marker `pyqtSignal` assente (S1 subset live).",
+    "eval-refactor-01 — marker trovato, ma `attempts=3` (>1).",
+    "eval-gui-02 / eval-api-01 — PASS, ma non D2.",
+    "D2 — 0/3 run consecutive; S0 7/11 + GUI 1/3 non basta.",
 ]
 FIXED_S1 = [
     "test_attest_rpm — fixed: `now` propagato a gate e lettura.",
@@ -95,8 +94,11 @@ FIXED_S1 = [
     "test_cycle57_test_generation — fixed: path relativo dentro `tests/`.",
     "test_validate_refs — fixed: ref multi-modulo `CORE.orchestrator` + `CORE.task_queue`.",
     "test_gui_templates + test_labels_delete_sort — fixed: fixture `qapp` ripristinata.",
-    "Qt qapp / QComboBox — 12 targeted pass; full-suite context da verificare.",
+    "Qt qapp / QComboBox — 12 targeted pass, poi full suite verde.",
     "timestamp / freshness — `attest(now=...)` deterministico, 34 targeted pass.",
+    "test_keys — `code task` apre `coda`; tab dirette fuori dalle card.",
+    "test_user_workflow — card + tab dirette allineati; 31 passed.",
+    "test_clarifier_gui_bridge — attesa Event-based; 10/10 stabile sotto carico.",
 ]
 PROVEN = [
     "WRITE_FIRST + retry + change_approach: guardrail verificati, non accuracy Senior.",
@@ -118,7 +120,7 @@ GAPS = [
     "Middle/D2 non raggiunto: 0/3 run consecutive; S0 7/11 è una singola run, non D2.",
     "GUI D2 non raggiunto: S0 1/3; S1 subset 1/2; serve ≥2/3 in 3 run consecutive.",
     "`eval-gui-03` non produce `pyqtSignal`; `eval-refactor-01` trova il marker ma con `attempts=3`.",
-    "Full suite non verde dopo S1: baseline S0 1494 passed + 15 failed + 5 errors; nessuna full S1.",
+    "Full suite verde, ma non misura l'accuracy: gli eval live restano la prova D2.",
     "Clarifier scatta su keyword; falsi positivi `worker`, `test`, `api`, `db`, `config`, `GUI`, `refactor`.",
     "Domanda `Quale architettura/framework vuoi usare?` troppo generica; manca triage repo/safe default.",
     "Cancel/empty/cancelled non propagati correttamente; `QInputDialog`; `ClarificationDialog` inutilizzato.",
@@ -130,15 +132,15 @@ GAPS = [
     "Eval matematica verticale non esiste; la verticalizzazione è dichiarata, non misurata.",
 ]
 ROADMAP = [
-    "1. S1: `eval-gui-03` (`pyqtSignal`) e `eval-refactor-01` (`attempts=3`), una leva per volta.",
-    "2. D2: 3 consecutive valid runs, same profile, ≥6/11 e GUI ≥2/3; `evals/cases.json` intatto.",
+    "1. D2: 3 consecutive valid runs, same profile, ≥6/11 e GUI ≥2/3; `evals/cases.json` intatto.",
+    "2. `eval-gui-03`: produrre `pyqtSignal`; `eval-refactor-01`: marker in 1 attempt.",
     "3. `clarification_triage`: `CLEAR_FOR_LLM`, `INFER_FROM_REPO`, `SAFE_DEFAULT`, `USER_DECISION_REQUIRED`.",
     "4. Chiedere solo se truly unclear; inferire repo/config/package; default sicuro; domanda breve/specifica.",
     "5. `ClarificationDialog`; cancel; empty vs cancelled; `Q1` responsive; test anti-falsi-positivi + eval.",
     "6. Plancia `responsive columns`, `word-wrap/elide`, `setMinimumWidth(0)`, reading width, no horizontal hidden.",
     "7. `minimumWidth <= maximumWidth`; zoom `_apply_zoom`; `FileTreeDrawer`, `ControlCenter`, `ClarificationDialog`.",
     "8. Test offscreen widths 800/1100/1450/1920; zoom 50/100/150/170/200; rendered pixels; light/dark.",
-    "9. Full test suite after S1; poi D2 live; eval matematica verticale con verifica numerica+simbolica.",
+    "9. Dopo D2: eval matematica verticale con verifica numerica+simbolica; poi D3/D4.",
 ]
 
 
@@ -520,7 +522,7 @@ def build_svg() -> str:
     p, _ = _paragraph(MARGIN + 28, 120,
                       "Storia documentata non è verdetto corrente. S0 7/11 è una "
                       "singola run, S1 subset 2/4 è diagnostica: non compensano "
-                      "D2 0/3, GUI 1/3 o full suite non verde.",
+                      "D2 0/3 e GUI 1/3. La full suite è verde, ma non è un eval live.",
                       width_chars=105, size=13, leading=18, max_lines=2,
                       fill="#e2e8f0")
     parts.append(p)
@@ -556,16 +558,20 @@ def build_svg() -> str:
          f"≥{D2_GUI_REQUIRED}/{D2_GUI_TOTAL}, stesso profilo.", RED),
         ("Senior non promosso",
          "Nessun Senior/Middle-Senior senza misure live; `evals/cases.json`, thresholds e D2/D4 scoring intatti.", ORANGE),
-        ("Full suite not green",
-         f"S0 full (pre-S1): {FULL_BASELINE['passed']} passed + "
-         f"{FULL_BASELINE['failed']} failed + {FULL_BASELINE['errors']} errors "
-         f"su {FULL_BASELINE['commit']}; nessuna full suite dopo S1.", BLUE),
+        ("Full suite green",
+         f"S1 full: {FULL_BASELINE['passed']} passed, "
+         f"{FULL_BASELINE['failed']} failed, {FULL_BASELINE['errors']} errors, "
+         f"{FULL_BASELINE['xfailed']} xfailed, "
+         f"{FULL_BASELINE['subtests']} subtests in {FULL_BASELINE['duration']} "
+         f"su {FULL_BASELINE['commit']}.", GREEN),
     ]
     vw = (W - 2 * MARGIN - 24) // 3
     for i, (title, body, color) in enumerate(verdicts):
         x = MARGIN + i * (vw + 12)
         vy = y
-        parts.append(_panel(x, vy, vw, 132, fill="#fff7f7" if i == 0 else "#fffaf0",
+        parts.append(_panel(x, vy, vw, 132,
+                            fill=("#fff7f7" if i == 0 else
+                                  "#f0fdf4" if i == 2 else "#fffaf0"),
                             stroke=color, radius=12))
         parts.append(_t(x + 14, vy + 25, title, size=15, fill=color, weight=800))
         p, _ = _paragraph(x + 14, vy + 48, body, width_chars=max(24, vw // 8),
@@ -594,8 +600,10 @@ def build_svg() -> str:
          f"{TARGETED_PASSED} passed · eval harness + fixture + refs + GUI qapp + failure deterministiche"),
         ("GUI runtime probe", GUI_PROBE_PASSED, GUI_PROBE_PASSED, CYAN,
          "10 passed · PNG/SVG/JSON/OCR · offscreen"),
-        ("Full baseline passed", FULL_BASELINE["passed"], full_total, SLATE,
-         f"1494 passed · +{FULL_BASELINE['failed']} failed +{FULL_BASELINE['errors']} error · S0 pre-S1 · not green"),
+        ("Full suite passed", FULL_BASELINE["passed"], full_total, GREEN,
+         f"{FULL_BASELINE['passed']} passed · {FULL_BASELINE['failed']} failed · "
+         f"{FULL_BASELINE['errors']} errors · {FULL_BASELINE['xfailed']} xfailed · "
+         f"{FULL_BASELINE['duration']} · S1 verde"),
     ]:
         s, y = _hbar(y, label, value, maximum, color, note)
         parts.append(s)
@@ -612,18 +620,18 @@ def build_svg() -> str:
         S0_PASSED_CASES, CYAN, two_columns=True)
     parts.append(s)
     s, y = _list_section(
-        y, "Failure map residua",
-        "S0 pre-S1 + subset S1; non claim repo-wide zero. Flaky e isolated esplicitati.",
-        KNOWN_FAILURES, RED, two_columns=True)
+        y, "Residuo — eval live e limiti",
+        "Full suite verde; restano eval, D2 e gap dichiarati. Nessun test unitario rosso.",
+        KNOWN_FAILURES, ORANGE, two_columns=True)
     parts.append(s)
     s, y = _list_section(
-        y, "Fixed in S1 — targeted, non full suite",
-        "Verificato con test mirati; la full suite S1 non è stata ancora eseguita.",
+        y, "Fixed in S1 — full suite verde",
+        "Verificato con test mirati e con la full suite S1: 1522 passed, 0 failed.",
         FIXED_S1, GREEN, two_columns=True)
     parts.append(s)
     s, y = _list_section(
         y, "Cosa è davvero migliorato",
-        "Implementato + testato targeted; non equivale a accuracy Senior o full suite verde.",
+        "Implementato e verificato; non equivale ad accuracy Senior o a un pass D2.",
         PROVEN, GREEN)
     parts.append(s)
 
@@ -693,7 +701,7 @@ def build_svg() -> str:
     parts.append(f'<line x1="{MARGIN}" y1="{footer_y - 10}" x2="{W - MARGIN}" y2="{footer_y - 10}" stroke="{BORDER}"/>')
     parts.append(_t(MARGIN, footer_y + 8,
                     f"Verificato {CURRENT_VERIFIED_DATE} · base HEAD {CURRENT_HEAD} · "
-                    f"S0 7/11 · S1 2/4 · full S0 1494/15/5 · "
+                    f"S0 7/11 · S1 2/4 · full S1 1522/0/0 · "
                     f"Cycle {cycle} historical · deterministico zero LLM",
                     size=11, fill=MUTED))
     parts.append(_t(W - MARGIN, footer_y + 8, "No test ⇒ no claim · no screenshot ⇒ no pixel claim",
@@ -705,7 +713,7 @@ def build_svg() -> str:
         f'role="img" aria-labelledby="title desc">\n'
         f'<title id="title">byte-swarmy Miglioramenti — reality check</title>\n'
         f'<desc id="desc">Scheda brutale e onesta: D2 0/3, Middle non raggiunto, '
-        f'S0 7/11, S1 subset 2/4, full suite S0 1494 passed / 15 failed / 5 errors, '
+        f'S0 7/11, S1 subset 2/4, full suite S1 1522 passed / 0 failed / 0 errors, '
         f'gap e roadmap.</desc>\n'
         f'{background}\n' + "\n".join(parts) + "\n</svg>\n"
     )

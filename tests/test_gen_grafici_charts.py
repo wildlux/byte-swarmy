@@ -35,7 +35,7 @@ def test_brutal_honesty_verdict_not_fake_senior():
         "D2 0/3",
         "Middle non raggiunto",
         "Senior non promosso",
-        "Full suite not green",
+        "Full suite green",
         "0/3",
         "3 run",
         "≥6/11",
@@ -125,12 +125,14 @@ def test_measured_evidence_scope_and_history():
         "Targeted checks current",
         "GUI runtime probe",
         "D2 historical best",
-        "Full baseline passed",
+        "Full suite passed",
         "not current HEAD",
-        "1494 passed",
-        "+15 failed",
-        "+5 error",
-        "53fff4b + pre-S1 working tree",
+        "1522 passed",
+        "0 failed",
+        "0 errors",
+        "1 xfailed",
+        "54m07s",
+        "bc42124 + S1 test fixes",
         "5/11",
         "7/11",
         "2/4",
@@ -138,9 +140,9 @@ def test_measured_evidence_scope_and_history():
         "non tutti verificati runtime",
     ):
         assert marker in svg, marker
-    assert "S0 full (pre-S1)" in svg
+    assert "Full suite green" in svg
     rendered = " ".join(" ".join(ET.fromstring(svg).itertext()).split())
-    assert "nessuna full suite dopo S1" in rendered
+    assert "full suite S1 1522 passed" in rendered
 
 
 def test_real_improvements_and_known_gaps():
@@ -182,7 +184,8 @@ def test_real_improvements_and_known_gaps():
 def test_known_failures_and_roadmap_explicit():
     svg = g.build_svg()
     for marker in (
-        "Failure map residua",
+        "Residuo — eval live e limiti",
+        "Full suite: 1522 passed",
         "test_attest_rpm",
         "test_cycle47_furbate",
         "test_cycle57_test_generation",
@@ -216,7 +219,7 @@ def test_known_failures_and_roadmap_explicit():
         "evals/cases.json",
     ):
         assert marker in svg, marker
-    assert "Fixed in S1 — targeted, non full suite" in svg
+    assert "Fixed in S1 — full suite verde" in svg
     assert "S1 subset — evidenza live (non D2)" in svg
 
 
