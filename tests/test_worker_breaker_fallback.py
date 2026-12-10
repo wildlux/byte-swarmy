@@ -505,6 +505,68 @@ def test_write_first_non_scatta_dopo_una_scrittura(tmp_path):
                    for e in memory.short_term)
 
 
+def test_write_first_patch_non_conta_letture_prima_di_contenuto(tmp_path):
+    """Per patch_code serve contenuto pertinente prima di pretendere match."""
+    replies = [
+        _reply("list_files", "."),
+        _reply("list_refs"),
+        _reply("read_file", "utils/greet.py"),
+        _reply("read_file", "a.py"),
+        _reply("read_file", "b.py"),
+        json.dumps({"thought": "fatto", "action": "none", "args": [],
+                    "done": True, "result": "ok"}),
+    ]
+    worker, memory = _make_worker(tmp_path, replies)
+    project = tmp_path / "project"
+    (project / "utils").mkdir(exist_ok=True)
+    (project / "utils" / "greet.py").write_text(
+        "def greet(name):\n    return name\n", encoding="utf-8")
+    (project / "a.py").write_text("x = 1\n", encoding="utf-8")
+    (project / "b.py").write_text("x = 2\n", encoding="utf-8")
+
+    result = worker.execute({
+        "id": "write-first-patch-ready",
+        "title": "Estrai metodo da funzione lunga",
+        "description": "Refactor: estrai la logica in una funzione validate_input.",
+        "allow_unverified_done": True,
+    })
+
+    assert not result.startswith("ERROR"), result
+    assert not any(e.get("type") == "write_first_block"
+                   for e in memory.short_term)
+
+
+def test_write_first_patch_hint_contiene_sorgente_reale_e_fallback(tmp_path):
+    """WRITE_FIRST patch_code: contenuto reale + patch + fallback + verify."""
+    replies = [_reply("read_file", "utils/greet.py")]
+    replies += [_reply("read_file", f"x{i}.py") for i in range(1, 5)]
+    worker, memory = _make_worker(tmp_path, replies)
+    project = tmp_path / "project"
+    (project / "utils").mkdir(exist_ok=True)
+    (project / "utils" / "greet.py").write_text(
+        "def greet(name):\n    return f'Hi {name}'\n", encoding="utf-8")
+    for i in range(1, 5):
+        (project / f"x{i}.py").write_text("x = 1\n", encoding="utf-8")
+
+    result = worker.execute({
+        "id": "write-first-patch-hint",
+        "title": "Modifica funzione",
+        "description": "Modifica utils/greet.py con patch_code minimale.",
+        "allow_unverified_done": True,
+    })
+
+    assert not result.startswith("ERROR"), result
+    assert any(e.get("type") == "write_first_block" for e in memory.short_term)
+    prompts = "\n".join(worker.models.prompts).replace(" ", "")
+    assert "REALSOURCEEXCERPT" in prompts
+    assert "defgreet(name):" in prompts
+    assert '"action":"patch_code"' in prompts
+    assert '"action":"write_file"' in prompts
+    assert "fallbackpatch_code→write_file" in prompts
+    assert '"action":"verify_file_contains"' in prompts
+    assert "defgreet" in prompts  # marker verificabile inferito, non inventato
+
+
 def test_write_first_chiude_dopo_due_letture_bloccate(tmp_path):
     """Se il modello insiste solo con letture, il worker chiude con un
     errore esplicito: niente max steps anonimo."""

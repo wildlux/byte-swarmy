@@ -381,16 +381,89 @@ class Worker:
             return "patch_code"
         return "write_file"
 
-    def _write_first_hint(self, task, reason: str) -> str:
+    def _source_excerpt(self, raw_output: str, max_chars: int = 1200) -> str:
+        """Snippet reale per match esatto; nessuna invenzione di old_text."""
+        if not raw_output or str(raw_output).startswith("ERROR"):
+            return ""
+        lines = str(raw_output).splitlines()
+        cleaned = [re.sub(r"^\d+\t", "", line) for line in lines]
+        text = "\n".join(cleaned).strip()
+        return text[:max_chars]
+
+    def _project_file_excerpt(self, rel_path: str, max_chars: int = 1200) -> str:
+        """Legge un estratto dal file reale in project/, se disponibile."""
+        try:
+            from SAFETY.security import safe_project_path
+            full = safe_project_path(str(rel_path or ""), str(self.tools.project_root))
+            if not full.is_file():
+                return ""
+            return full.read_text(encoding="utf-8", errors="replace")[:max_chars].strip()
+        except Exception:
+            return ""
+
+    def _task_verify_marker(self, task) -> str:
+        """Marker verificabile se il task lo fornisce o lo suggerisce."""
+        task = task or {}
+        for key in ("expected_marker", "marker", "verify_marker"):
+            value = str(task.get(key) or "").strip()
+            if value:
+                return value
+        text = (str(task.get("title", "")) + " "
+                + str(task.get("description", ""))).lower()
+        if "validate_input" in text:
+            return "def validate_input"
+        if "greet" in text:
+            return "def greet"
+        if "class" in text:
+            return "class "
+        return "<marker-or-text-introduced-by-the-change>"
+
+    def _write_first_hint(self, task, reason: str, *,
+                          read_output: str = "",
+                          read_path: str = "") -> str:
         """Istruzione deterministica: scrivi/patch il file, non leggere."""
         action = self._task_write_action(task)
         if action == "patch_code":
+            path = read_path or self._task_file_hint(task)
+            source = (self._source_excerpt(read_output)
+                      or self._project_file_excerpt(path)
+                      or self._project_file_excerpt(self._task_file_hint(task)))
+            patch_example = json.dumps({
+                "thought": "patch the file",
+                "action": "patch_code",
+                "args": [path, "<exact old text copied from excerpt>",
+                         "<new text>"],
+                "done": False,
+            }, ensure_ascii=False, separators=(",", ":"))
+            write_example = json.dumps({
+                "thought": "rewrite the file",
+                "action": "write_file",
+                "args": [path, "<complete corrected file content>"],
+                "done": False,
+            }, ensure_ascii=False, separators=(",", ":"))
+            verify_marker = self._task_verify_marker(task)
+            verify_example = json.dumps({
+                "thought": "verify",
+                "action": "verify_file_contains",
+                "args": [path, verify_marker],
+                "done": False,
+            }, ensure_ascii=False, separators=(",", ":"))
+            source_block = (
+                "\nREAL SOURCE EXCERPT (copy exact old text):\n"
+                f"```text\n{source}\n```" if source else
+                "\nNo source excerpt read yet; read_file first, then copy "
+                "exact old text."
+            )
             return (
                 "WRITE FIRST — no file has been written yet "
                 f"({reason}). Stop reading and apply the change to the "
                 "existing file with patch_code.\n"
-                'JSON example: {"thought":"patch the file","action":"patch_code",'
-                '"args":["<path>","<old text>","<new text>"],"done":false}}'
+                f"JSON example: {patch_example}\n"
+                f"{source_block}\n"
+                "If patch_code reports original text not found after one "
+                "exact-match attempt, fallback patch_code → write_file: "
+                f"{write_example}\n"
+                f"Then verify a real marker: {verify_example}"
             )
         if action == "add_docstring":
             return (
@@ -398,7 +471,7 @@ class Worker:
                 f"({reason}). Stop reading and add the docstring with "
                 "add_docstring.\n"
                 'JSON example: {"thought":"add docstring","action":"add_docstring",'
-                '"args":["<path>","<function_name>","<docstring>"],"done":false}}'
+                '"args":["<path>","<function_name>","<docstring>"],"done":false}'
             )
         path = self._task_file_hint(task)
         return (
@@ -999,6 +1072,10 @@ class Worker:
         wrote_file = False
         readonly_steps = 0       # letture consecutive senza alcuna scrittura
         write_first_blocks = 0   # letture negate dal gate write-first
+        patch_task = self._task_write_action(task) == "patch_code"
+        relevant_file_read = False
+        relevant_read_output = ""
+        relevant_read_path = ""
         last_tool_result = ""
         self.last_code = ""      # ultimo codice scritto (feedback loop T2)
         # --- CIRCUIT BREAKER STATE ---
@@ -1516,7 +1593,10 @@ class Worker:
             # ordina di scrivere; superata la soglia il worker nega la
             # lettura e, se il modello insiste, chiude con una diagnosi.
             if not wrote_file and canonical_tool in self.READ_ONLY_TOOLS:
-                if readonly_steps >= self.WRITE_FIRST_BLOCK_AFTER:
+                write_first_ready = readonly_steps >= self.WRITE_FIRST_BLOCK_AFTER
+                if patch_task and not relevant_file_read:
+                    write_first_ready = False
+                if write_first_ready:
                     write_first_blocks += 1
                     reason = (f"write-first: {readonly_steps} read-only "
                               "actions and no file written")
@@ -1547,7 +1627,9 @@ class Worker:
                                    f"{self.WRITE_FIRST_MAX_BLOCKS})"})
                     prompt = (
                         self._write_first_hint(
-                            task, f"{readonly_steps} read-only actions")
+                            task, f"{readonly_steps} read-only actions",
+                            read_output=relevant_read_output,
+                            read_path=relevant_read_path)
                         + "\n\nNext step (JSON only):")
                     continue
 
@@ -1639,6 +1721,18 @@ class Worker:
             # un file assente letto 3 volte è comunque tempo sprecato).
             if canonical_tool in self.READ_ONLY_TOOLS:
                 readonly_steps += 1
+
+            # Write-first per patch: le letture precedenti non contano finché
+            # non esiste contenuto pertinente; poi il match `old_text` può
+            # copiare testo reale invece di inventare.
+            if (patch_task
+                    and canonical_tool in {"read_file", "read_file_slice", "read_document"}
+                    and not str(tool_result or "").startswith("ERROR")):
+                if not relevant_file_read:
+                    readonly_steps = 0
+                    relevant_file_read = True
+                relevant_read_output = str(tool_result or "")
+                relevant_read_path = str(args[0]) if args else ""
 
             _WRITE_OK_TOOLS = {"write_file", "patch_code", "add_docstring"}
             _tool_for_write = str(canonical_tool or tool_name)
