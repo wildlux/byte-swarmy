@@ -1955,12 +1955,258 @@ committare questo file; ogni fix con test offline.
   - Case già verdi di baseline **non re-inclusi**; no claim “no regressioni”
     senza full run; no D2; no promozione Senior.
 - **Leva misurata per Senior:** `_task_write_action` + `_write_first_hint`
-  hanno aiutato GUI/arch; resta da correggere la logica `WRITE_FIRST`, non
-  solo il testo: per `patch_code`, non contare letture prima di contenuto
-  pertinente; forzare read+patch con esempio reale; pivot `write_file`;
-  stop alternativo; scaffold per `eval-gui-03`, `eval-slot-01`.
-- Questa sessione aggiorna docs, non cambia codice eval/soglie.
+  hanno aiutato GUI/arch; **fix `WRITE_FIRST` implementato `ba24ceb`**:
+  per `patch_code`, non contare letture prima di contenuto pertinente;
+  contenuto reale + match `old_text` esatto + esempio `patch_code`;
+  pivot `write_file`; `verify_file_contains`; test `80 passed + 17 subtests`.
+  **Non** re-run full live; restano scaffold `eval-gui-03`, `eval-slot-01`,
+  `eval-arch-01`, `eval-gui-02`, `eval-refactor-01`, `eval-memory-01`
+  da rifare in run mirata.
+- Fix worker `WRITE_FIRST` in `ba24ceb`; no `evals/cases`, soglie,
+  temperatura, verifica; full live non re-run; backlog in sezione seguente.
 
 **Regola output:** l'output dei lavori (circuiti, SVG, report,
 artefatti generati) deve essere sempre in **"Lavori e compiti"**; il doppio
 click sull'elemento deve aprire/mostrare l'artefatto (es. circuito SVG).
+
+## Backlog 2026-12-10 — JavaScript + PHP/CMS + Django + GUI + Best Practice
+
+**Richiesta:** aggiungere supporto e linee guida per **JavaScript web e
+desktop**, **PHP/CMS**, **Django**, **interfacce grafiche**, con best
+practice **codice + GUI** per **desktop / mobile / web**.
+**Stato:** richiesto/da implementare; non ancora implementato né misurato.
+**Formato skill:** `SKILLS/BP_*` / `SKILLS/*`, cap **1500 caratteri** se
+operativa, keyword precise, template completo, test matching + compilazione +
+regressioni. Link di riferimento permanente già creato:
+`RAG/DOCS/SENIOR_GUIDELINES.md`. Non duplicare `BP_QT6`, `BP_ANDROID_IOS`,
+`BP_RETI`, `BP_SICUREZZA`; estendere o collegare.
+
+### Trasversale
+- [ ] **Scelta framework esplicita** per ogni task; no framework misti, no API
+      inventate, no download automatico senza conferma; verificare versioni
+      ufficiali / refs reali; preferire minimale diff + test.
+- [ ] **Skill `BP_CODE`**: naming, semplicità, single responsibility,
+      composition, type safety, error handling, validation, no secrets,
+      sicurezza, permessi, observability, logging senza dati sensibili,
+      performance, testing, documentazione, backwards compatibility,
+      migration/rollback, dependency hygiene, code review checklist.
+- [ ] **Architettura**: separazione UI / logica / dominio / infrastruttura;
+      DI; repository; service; controller; middleware; events; caching;
+      async/cancellation; i18n; timezone; config; feature flags; no
+      overengineering.
+- [ ] **Test**: unit + integration + contract + e2e + regression + snapshot +
+      screenshot + accessibility + security + performance; test pyramid;
+      no flaky; no test sintetici; `lint`, `typecheck`, `build`, `test`,
+      `format`, `audit`; test per mobile/desktop/web se pertinente.
+- [ ] **No new regressions**; full test + docs + git diff; diario `todo`;
+      commit/push solo lavoro completato e testato.
+
+### JavaScript — web + desktop
+- [ ] **Supporto JS/TS**: JavaScript, TypeScript, Node/browser; scaffold
+      component + page + API + test + lint + build; package managers
+      `npm`, `pnpm`, `yarn`, `bun`; no shell=True; sandbox `project/`;
+      `package.json`, lockfile, `tsconfig`, `.env.example`, `.gitignore`.
+- [ ] **Framework web**: vanilla + TS; React, Next.js, Remix/React Router,
+      TanStack, Vue, Nuxt, Svelte, SvelteKit, Solid, Astro, Angular, Lit,
+      Preact, Qwik; scelta uno, no mixing; SSR/CSR/SSG/ISR, hydration,
+      routing, layout, component, props, state, context/store, query/mutation,
+      form, error, loading, empty, auth, i18n, telemetry, responsive.
+- [ ] **Skill `BP_JS`, `BP_JS_WEB`, `BP_WEB`, `BP_REACT`, `BP_NEXT`,
+      `BP_VUE`, `BP_SVELTE`, `BP_ANGULAR`, `BP_ASTRO`, `BP_NODE`** (solo
+      dopo scelta framework; iniziare con `BP_JS_WEB`, non lista infinita).
+- [ ] **Qualità**: ESLint, Prettier, `tsc`, `npm test`, `npm run build`,
+      Vitest/Jest, RTL, Playwright/Cypress, Storybook, `axe`, Lighthouse,
+      core web vitals, `npm audit`, OSV/Snyk, secret scan; no `any`
+      indiscriminato, no `eval`, no XSS, no `dangerouslySetInnerHTML` senza
+      sanitizzazione.
+- [ ] **Web GUI**: semantic HTML, ARIA solo quando serve, keyboard,
+      focus, focus-visible, skip links, contrast WCAG 2.2 AA, readable,
+      labels, field errors, required, autocomplete, form validation client +
+      server, buttons/links distinction, loading/error/empty/success, disabled,
+      touch, responsive mobile-first, breakpoints, tables, modals, navigation,
+      dark mode, reduced motion, i18n/RTL, fonts, icons, color semantic,
+      component library, design tokens, `Storybook`, screenshot/snapshot,
+      safe-area se mobile web, PWA/offline se richiesto, no layout shift.
+- [ ] **Performance web**: bundle size, code splitting, lazy loading, image
+      optimization, `LCP`, `CLS`, `INP`, prefetch, cache, `CDN`, hydration,
+      server rendering, API waterfall, debounce, memo solo quando serve,
+      `Content-Encoding`, `CSP`, `Cache-Control`.
+- [ ] **Sicurezza web**: OWASP; XSS; injection; CSRF; CORS; CSP; secure
+      headers; auth; session/token; `SameSite`, `Secure`, `HttpOnly`; MFA;
+      password hashing; rate limit; upload validation; secrets; SSRF;
+      dependency audit; permessi; logs senza PII; `HTTPS`.
+- [ ] **Desktop JS**: Electron, Tauri, NW.js; React/Svelte/Vue + Electron/Tauri;
+      scelta runtime; finestra; menu; shortcut; tray; dialog; clipboard;
+      drag-drop; file recenti; autosave; persistenza; multi-window; lifecycle;
+      single instance; notifiche; packaging Win/Mac/Linux; installer;
+      auto-update firmato; code signing; offline; `app.exec()` equivalente
+      non serve per web-tech, ma `ready`, `window.show`, `app.quit`, IPC
+      corretto.
+- [ ] **Sicurezza desktop**: `nodeIntegration=false`, `contextIsolation=true`,
+      `sandbox`, preload minimale, `contextBridge`, IPC validation,
+      `webSecurity`, CSP, no remote code, navigation lockdown, permissions,
+      safe storage, no secrets, signing, update verification.
+- [ ] **Skill `BP_JS_DESKTOP`, `BP_ELECTRON`, `BP_TAURI`, `BP_DESKTOP`**;
+      test `Playwright` + Electron/Tauri; snapshot; packaging smoke per OS.
+
+### PHP / CMS
+- [ ] **PHP**: versioni; Composer; `vendor`; `phpunit`/Pest; `phpstan`;
+      `psalm`; `phpcs`; `php-cs-fixer`; `rector`; Xdebug; strict types;
+      PSR; namespaces; exceptions; logging; sessions; cache; queue;
+      scheduler; migration; seed; `.env`; config; permissions.
+- [ ] **Framework/CMS**: WordPress, Drupal, Joomla, TYPO3, Magento,
+      PrestaShop, Shopware, Laravel + Filament/Livewire/Inertia, Symfony,
+      Slim, Statamic, Craft, October, Shopware; scelta uno. Per CMS:
+      themes vs plugins; hooks/filters; shortcodes; blocks; templates;
+      custom post types; taxonomies; meta; fields; content model; editor;
+      preview; render; i18n; SEO; accessibility; permissions; roles;
+      capabilities; nonce; sanitize; escape; prepared SQL; uploads; REST;
+      migration; backup; upgrade; `WP_DEBUG`, `wp-cli`, `wp-env`,
+      child theme se pertinente; no secrets in repo.
+- [ ] **Skill `BP_PHP`, `BP_CMS`, `BP_WORDPRESS`, `BP_DRUPAL`, `BP_JOOMLA`,
+      `BP_LARAVEL`, `BP_SYMFONY`, `BP_CMS_ADMIN`** (iniziare `BP_PHP` +
+      `BP_CMS`; scaffold WordPress/CMS solo dopo scelta CMS).
+- [ ] **CMS/PHP GUI**: admin dashboard; settings; forms; validation
+      client + server; fieldset; labels; help; errors; empty states;
+      confirmation per destructive; permissions mostrati; responsive admin;
+      keyboard; screen reader; focus; contrast; i18n; RTL; preview; editor
+      blocks; shortcode rendering; component; menu; metabox; widget; table;
+      pagination; search; filters; sort; bulk actions; audit log; toast;
+      messages; dialogs; safe output escaping.
+- [ ] **CMS security**: secure `wp-config`/settings; salts; secrets;
+      file permissions; `.htaccess`; `robots`; `uploads`; scan uploads;
+      XSS; CSRF/nonce; SQL injection; auth; brute force; roles; least
+      privilege; CSP; `HTTPS`; secure cookies; `CORS`; rate limiting; logs;
+      backups; updates plugins/themes/core; dependency scanning; WAF se
+      necessario.
+
+### Django
+- [ ] **Progetto**: Python version; venv; `pyproject`; `requirements-lock`;
+      `settings` moduli; env; secrets; `ALLOWED_HOSTS`; app scaffold;
+      project vs app; URL; middleware; context processors; template tags;
+      static; media; i18n; timezone; logging; `Sentry`; `Celery`; `RQ`;
+      `Django Channels`; `DRF`; `OpenAPI`/drf-spectacular; `admin`.
+- [ ] **Skill `BP_DJANGO`, `BP_DRF`, `BP_DJANGO_ADMIN`,
+      `BP_DJANGO_TEMPLATES`, `BP_DJANGO_FORMS`, `BP_DJANGO_API`**; riusare
+      `BP_CODE`, `BP_SICUREZZA`, `BP_GUI`, `BP_WEB`, `BP_MOBILE`; iniziare
+      `BP_DJANGO`.
+- [ ] **ORM + logica**: `Model`; `QuerySet`; `Manager`; `ForeignKey`;
+      `ManyToMany`; `OneToOne`; `related_name`; `related_query_name`;
+      `on_delete`; `Meta`; constraints `UniqueConstraint`/`CheckConstraint`;
+      indexes; choices; enums; `UUID`; `JSON`; `Array` se DB; `F()`;
+      `Q()`; `Exists`; `Count`; `Sum`; `Avg`; `aggregate`; `annotate`;
+      `select_related`; `prefetch_related`; `Prefetch`; N+1; transactions;
+      `atomic`; `select_for_update`; migrations safe + reverse; no raw SQL
+      senza necessità; `get_or_create`; `bulk_create`; `bulk_update`.
+- [ ] **Views + templates + forms**: FBV/CBV; `View`; `TemplateView`;
+      `ListView`; `DetailView`; `CreateView`; `UpdateView`; `DeleteView`;
+      `FormView`; `LoginView`; `PasswordChange`; `PasswordReset`;
+      `LoginRequiredMixin`; `PermissionRequiredMixin`; `UserPassesTestMixin`;
+      `FormMixin`; `Paginator`; `get_queryset`; `get_context_data`;
+      `get_form`; `form_valid`; `form_invalid`; `form_class`;
+      `get_success_url`; `messages`; `context`; `block`; `extends`;
+      `include`; `with`; `for`; `if`; `filter`; `url`; `static`; `csrf`;
+      `trans`; `blocktrans`; `gettext`; `gettext_lazy`; widgets; `attrs`;
+      `help_text`; `label`; `error_messages`; `non_field_errors`; field
+      errors; `ModelForm`; `FormSet`; `ModelChoiceField`;
+      `ModelMultipleChoiceField`; `Select`; `RadioSelect`; `CheckboxInput`;
+      `DateInput`; `DateTimeInput`; `FileInput`; `ClearableFileInput`;
+      `ImageField`; `FileField`; `JSONField`; `BooleanField`; `DecimalField`;
+      `IntegerField`; `EmailField`; `URLField`; `SlugField`; `UUIDField`;
+      `RegexField`; `DurationField`.
+- [ ] **Django GUI**: Admin `ModelAdmin`; `Inline`; `list_display`;
+      `list_display_links`; `list_filter`; `search_fields`; `date_hierarchy`;
+      `ordering`; `readonly_fields`; `fieldsets`; `raw_id_fields`;
+      `autocomplete_fields`; `prepopulated_fields`; `actions`;
+      `has_add_permission`; `has_change_permission`; `has_delete_permission`;
+      `has_view_permission`; `AdminSite`; custom admin templates; media;
+      static; `django-admin`; `django-crispy-forms`; `django-widget-tweaks`;
+      `django-tables2`; `django-filter`; `django-extensions`;
+      `django-htmx`; Hotwire Turbo + Stimulus; Django components; Tailwind;
+      Bootstrap; `Vite`; `esbuild`; form components; modals; responsive;
+      keyboard; screen reader; focus; labels; error summary; help text; empty
+      states; confirmation; permissions; dark mode; i18n; `verbose_name`;
+      `verbose_name_plural`; `help_text`; admin permissions.
+- [ ] **Django web + mobile + desktop**: Django templates + responsive web;
+      PWA; DRF API per React Native/Ionic/Capacitor/Flutter? (Flutter usa
+      Dart, solo API backend); `django-allauth`; `django-oauth-toolkit`;
+      `simple-jwt`; session auth; API token; MFA; CORS; `SECURE_*`; mobile
+      safe areas; offline; push; deep links; app permissions; native shell
+      webview; API contract. Se serve desktop, preferire JS desktop + Django
+      backend + DRF; no confondere Django GUI server-side con desktop app.
+- [ ] **Qualità Django**: `ruff`, `mypy`, `pytest`, `pytest-django`,
+      `factory_boy`, `hypothesis`, `coverage`, `pre-commit`, `django-silk`,
+      `django-debug-toolbar`, `django-nplusone`, `django-simple-history`,
+      `django-auditlog`, `django-extensions`, `pip-audit`, `osv-scanner`;
+      no `print`, no `except:`, no `DEBUG=true` production; `timezone`; no
+      `DateTimeField` naive; no secrets.
+- [ ] **Sicurezza Django**: `SECRET_KEY`, `DEBUG=false`, `ALLOWED_HOSTS`,
+      `CSRF_TRUSTED_ORIGINS`, `CSRF`, XSS, SQL injection, `SESSION_COOKIE_*`,
+      `CSRF_COOKIE_*`, `SECURE_SSL_REDIRECT`, `SECURE_HSTS_*`,
+      `SECURE_CONTENT_TYPE_NOSNIFF`, `X_FRAME_OPTIONS`, `SECURE_PROXY_SSL_HEADER`
+      solo dietro proxy corretto; `CSP`, `Content-Security-Policy`; password
+      validators; `AUTH_PASSWORD_VALIDATORS`; `Argon2`; `bcrypt`; `PBKDF2`;
+      `django-axes`; rate limiting; object permissions (`django-guardian`,
+      `django-rules`); uploads; `FileField` scan; `MEDIA_ROOT` protetto;
+      logs; `Sentry` senza PII; backups; `DRF` auth + throttling; `CORS`;
+      `ALLOWED_HOSTS`; `SameSite`, `Secure`, `HttpOnly`.
+
+### GUI comune + Best Practice interfacce desktop / mobile / web
+- [ ] **Skill `BP_GUI`, `BP_UX`, `BP_ACCESSIBILITY`, `BP_DESKTOP`,
+      `BP_MOBILE`, `BP_WEB`, `BP_FORMS`, `BP_I18N`, `BP_DARK_MODE`,
+      `BP_PERFORMANCE`, `BP_SECURITY`, `BP_DESIGN_SYSTEM`**; riusare
+      `BP_QT6`, `BP_ANDROID_IOS`, `BP_QT6`, `BP_SICUREZZA`, `BP_JS_WEB`,
+      `BP_JS_DESKTOP`, `BP_DJANGO`, `BP_CMS`. `BP_ANDROID_IOS` già copre
+      base mobile; non ricrearlo.
+- [ ] **Best practice GUI codice**: componentizzazione; props/events;
+      state; immutabilità; rendering; lifecycle; naming; layout; niente
+      logica pesante in `__init__`/render; separazione view/model;
+      model/view; signal/slot; adapter; fetch; cancellation; error boundary;
+      retry; optimistic update; cache; localization; theming; accessibility
+      API; test; performance; no memory leak; no thread worker tocca UI;
+      dispatch main thread; no blocking UI; responsive; no layout fissi;
+      no assets esterni senza permesso; no stylesheet superfluo; no segreti;
+      no API inventate.
+- [ ] **Desktop GUI**: finestra; title; menu; toolbar; shortcut; keyboard
+      navigation; focus; tab order; screen reader; high contrast; scaling
+      font; DPI; dark mode; system theme; resizable; min size; responsive;
+      lifecycle; close; confirmation; persistence; recent files; file
+      open/save; drag-drop; clipboard; notifications; permissions; tray;
+      packaging; multi-platform; native conventions; Qt6 + Electron/Tauri +
+      Django admin + web-embedded se scelto; `QT_QPA_PLATFORM=offscreen`
+      test; snapshot; accessibility test.
+- [ ] **Mobile GUI**: iOS + Android + web responsive/PWA; touch targets;
+      safe areas; orientation; keyboard; permissions; offline; background;
+      resume; notifications; deep links; share; camera; location; photos;
+      biometric; secure storage; app size; battery; network; dark; i18n;
+      VoiceOver/TalkBack; RTL; reduced motion; app store; privacy; `BP_ANDROID_IOS`;
+      React Native / Flutter (Dart) / Capacitor / Ionic / Tauri Mobile /
+      PWA se scelto, no mixing.
+- [ ] **Web GUI**: responsive mobile-first; breakpoints; touch; keyboard;
+      focus; semantic HTML; ARIA; contrast; readable; forms; errors;
+      loading; empty; tables; cards; modals; navigation; search; pagination;
+      filters; dark; i18n; RTL; `Core Web Vitals`; PWA; browser testing;
+      screenshot per breakpoint; no layout shift.
+- [ ] **Comune visual**: hierarchy; spacing; alignment; grid; whitespace;
+      readability; font; icons; imagery; color; semantic tokens; states
+      hover/focus/active/disabled/loading/error/success/empty; component
+      library; `Storybook`; screenshot; motion reduce; no color-only; no
+      flashing; min contrast; brand constraints; no overclaim.
+- [ ] **Forms GUI**: input type; label; placeholder non sostituto; required;
+      autocomplete; validation client + server; error message; help; summary;
+      `aria-describedby`; `aria-invalid`; keyboard; mobile input; `name`;
+      `id`; `for`; fieldset/legend; async validation; secrets no autofill
+      dove inappropriate; no validation solo client; destructive confirmation.
+- [ ] **Best practice contenuti**: `UX writing`, empty states, errors,
+      onboarding, tooltips, shortcuts, help, a11y alt text, icons label,
+      localization, reading level, no jargon; no `lorem ipsum` in production;
+      no fake data; no invented features.
+
+### Misura per chiusura
+- [ ] Skill `BP_*` verificate `skill_budget`, matching, no hijack, template
+      completo, no truncation; test matching per task JS/PHP/CMS/Django/GUI.
+- [ ] Scaffold verificati `lint`, `typecheck`, `test`, `build`, e2e/a11y/
+      screenshot per desktop/mobile/web; no LLM senza permessi.
+- [ ] Eval dedicati JS web/desktop, PHP/CMS, Django, GUI desktop/mobile/web;
+      baseline + A/B + no regressioni + output reali + verdetto.
+- [ ] Nessun claim “supporto” finché test + doc + push + evidenza.
