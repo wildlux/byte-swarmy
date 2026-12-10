@@ -1,40 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="5773" viewBox="0 0 1200 5773" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="6986" viewBox="0 0 1200 6986" role="img" aria-labelledby="title desc">
 <title id="title">byte-swarmy Miglioramenti — reality check</title>
-<desc id="desc">Scheda brutale e onesta: D2 0/3, Middle non raggiunto, full suite known failures, miglioramenti verificati, gap e roadmap.</desc>
-<rect width="1200" height="5773" fill="#f8fafc"/>
+<desc id="desc">Scheda brutale e onesta: D2 0/3, Middle non raggiunto, S0 7/11, S1 subset 2/4, full suite S0 1494 passed / 15 failed / 5 errors, gap e roadmap.</desc>
+<rect width="1200" height="6986" fill="#f8fafc"/>
 <rect x="36" y="24" width="1128" height="158" rx="22" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
 <text x="64.0" y="60.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="28" font-weight="800" fill="#ffffff" text-anchor="start">byte-swarmy · Miglioramenti</text>
 <text x="64.0" y="88.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#cbd5e1" text-anchor="start">BRUTAL HONESTY · evidence over decoration · no fake Senior</text>
 <rect x="900" y="46" width="238" height="32" rx="16" fill="#1f2937" stroke="#dc2626" stroke-width="1"/>
 <text x="1019.0" y="67.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#dc2626" text-anchor="middle">D2 0/3 · NOT SENIOR</text>
 <rect x="900" y="88" width="238" height="30" rx="15" fill="#1f2937" stroke="#f59e0b" stroke-width="1"/>
-<text x="1019.0" y="108.4" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#f59e0b" text-anchor="middle">Middle not met · full suite red</text>
-<text x="64.0" y="120.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#e2e8f0" text-anchor="start">Storia documentata non è verdetto corrente. Miglioramenti reali non compensano accuracy insufficiente,</text>
-<text x="64.0" y="138.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#e2e8f0" text-anchor="start">test non eseguiti o layout incompleti.</text>
+<text x="1019.0" y="108.4" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#f59e0b" text-anchor="middle">S0 7/11 · S1 2/4 · NOT D2</text>
+<text x="64.0" y="120.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#e2e8f0" text-anchor="start">Storia documentata non è verdetto corrente. S0 7/11 è una singola run, S1 subset 2/4 è diagnostica: non</text>
+<text x="64.0" y="138.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#e2e8f0" text-anchor="start">compensano D2 0/3, GUI 1/3 o full suite non verde.</text>
 <rect x="36" y="208" width="273" height="112" rx="14" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
 <rect x="36" y="208" width="5" height="112" rx="3" fill="#dc2626"/>
 <text x="54.0" y="246.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="30" font-weight="800" fill="#dc2626" text-anchor="start">0/3</text>
 <text x="54.0" y="272.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">D2 consecutive</text>
-<text x="54.0" y="292.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">serve 3 run valide · stesso</text>
-<text x="54.0" y="306.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">profile · ≥6/11</text>
+<text x="54.0" y="292.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">3 run valide · stesso profilo ·</text>
+<text x="54.0" y="306.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">senior no promotion</text>
 <rect x="321" y="208" width="273" height="112" rx="14" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
 <rect x="321" y="208" width="5" height="112" rx="3" fill="#f59e0b"/>
-<text x="339.0" y="246.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="30" font-weight="800" fill="#f59e0b" text-anchor="start">5/11</text>
-<text x="339.0" y="272.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">D2 best storico</text>
-<text x="339.0" y="292.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">non current HEAD · non conta come</text>
-<text x="339.0" y="306.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">successo</text>
+<text x="339.0" y="246.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="30" font-weight="800" fill="#f59e0b" text-anchor="start">7/11</text>
+<text x="339.0" y="272.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">S0 singola run</text>
+<text x="339.0" y="292.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">live 2026-12-10 · non D2 · GUI 1/3</text>
 <rect x="606" y="208" width="273" height="112" rx="14" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
 <rect x="606" y="208" width="5" height="112" rx="3" fill="#2563eb"/>
-<text x="624.0" y="246.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="30" font-weight="800" fill="#2563eb" text-anchor="start">3 run</text>
-<text x="624.0" y="272.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">requisito D2</text>
-<text x="624.0" y="292.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">consecutive · same profile ·</text>
-<text x="624.0" y="306.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">senior no promotion</text>
+<text x="624.0" y="246.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="30" font-weight="800" fill="#2563eb" text-anchor="start">2/4</text>
+<text x="624.0" y="272.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">S1 subset</text>
+<text x="624.0" y="292.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">gui-02 + api-01 PASS · non D2</text>
 <rect x="891" y="208" width="273" height="112" rx="14" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
 <rect x="891" y="208" width="5" height="112" rx="3" fill="#9333ea"/>
-<text x="909.0" y="246.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="30" font-weight="800" fill="#9333ea" text-anchor="start">≥6/11</text>
-<text x="909.0" y="272.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">soglia per run</text>
-<text x="909.0" y="292.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">non abbassare evals · no synthetic</text>
-<text x="909.0" y="306.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">passed</text>
+<text x="909.0" y="246.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="30" font-weight="800" fill="#9333ea" text-anchor="start">1/3</text>
+<text x="909.0" y="272.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">GUI S0</text>
+<text x="909.0" y="292.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">serve ≥2/3 in 3 run consecutive</text>
 <rect x="36" y="334" width="273" height="112" rx="14" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
 <rect x="36" y="334" width="5" height="112" rx="3" fill="#9333ea"/>
 <text x="54.0" y="372.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="30" font-weight="800" fill="#9333ea" text-anchor="start">46</text>
@@ -64,8 +61,9 @@
 <text x="50.0" y="519.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Cosa è provato, cosa resta fuorviante, cosa non si può chiamare done.</text>
 <rect x="36" y="544" width="368" height="132" rx="12" fill="#fff7f7" stroke="#dc2626" stroke-width="1"/>
 <text x="50.0" y="569.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="800" fill="#dc2626" text-anchor="start">Middle/D2 non raggiunto</text>
-<text x="50.0" y="592.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Target corrente: 0/3 run consecutive; serve</text>
-<text x="50.0" y="608.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">3×≥6/11, stesso profilo.</text>
+<text x="50.0" y="592.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Target 0/3 run consecutive; S0 7/11 è una</text>
+<text x="50.0" y="608.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">singola run, S1 subset 2/4 è diagnostica.</text>
+<text x="50.0" y="624.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Serve 3×≥6/11 + GUI ≥2/3, stesso profilo.</text>
 <rect x="416" y="544" width="368" height="132" rx="12" fill="#fffaf0" stroke="#f59e0b" stroke-width="1"/>
 <text x="430.0" y="569.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="800" fill="#f59e0b" text-anchor="start">Senior non promosso</text>
 <text x="430.0" y="592.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Nessun Senior/Middle-Senior senza misure live;</text>
@@ -73,492 +71,563 @@
 <text x="430.0" y="624.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">intatti.</text>
 <rect x="796" y="544" width="368" height="132" rx="12" fill="#fffaf0" stroke="#2563eb" stroke-width="1"/>
 <text x="810.0" y="569.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="800" fill="#2563eb" text-anchor="start">Full suite not green</text>
-<text x="810.0" y="592.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Baseline verificata 1474 passed + 6 failed + 5</text>
-<text x="810.0" y="608.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">errors su commit 118603b; no full current.</text>
+<text x="810.0" y="592.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">S0 full (pre-S1): 1494 passed + 15 failed + 5</text>
+<text x="810.0" y="608.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">errors su 53fff4b + pre-S1 working tree;</text>
+<text x="810.0" y="624.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">nessuna full suite dopo S1.</text>
 <rect x="36" y="704" width="5" height="24" rx="2" fill="#16a34a"/>
 <text x="50.0" y="723.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Evidenza misurata vs promesse</text>
 <text x="50.0" y="743.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Ogni numero dice scope; storico non viene promosso a current.</text>
 <text x="44.0" y="785.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#334155" text-anchor="start">D2 consecutive current</text>
 <rect x="250" y="771" width="794" height="18" rx="5" fill="#eef2f7" stroke="none" stroke-width="1"/>
 <text x="1056.0" y="785.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="start">0/3</text>
-<text x="250.0" y="802.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">0/3 · requirement 3 consecutive · ≥6/11</text>
+<text x="250.0" y="802.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">0/3 · requirement 3 consecutive · ≥6/11 + GUI ≥2/3</text>
 <text x="44.0" y="837.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#334155" text-anchor="start">D2 historical best</text>
 <rect x="250" y="823" width="794" height="18" rx="5" fill="#eef2f7" stroke="none" stroke-width="1"/>
 <rect x="250" y="823" width="360" height="18" rx="5" fill="#f59e0b" stroke="none" stroke-width="1"/>
 <text x="1056.0" y="837.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="start">5/11</text>
 <text x="250.0" y="854.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">5/11 full live · after 22cd34b · not current HEAD</text>
-<text x="44.0" y="889.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#334155" text-anchor="start">Targeted checks current</text>
+<text x="44.0" y="889.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#334155" text-anchor="start">S0 single live run</text>
 <rect x="250" y="875" width="794" height="18" rx="5" fill="#eef2f7" stroke="none" stroke-width="1"/>
-<rect x="250" y="875" width="794" height="18" rx="5" fill="#16a34a" stroke="none" stroke-width="1"/>
-<text x="1056.0" y="889.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="start">84/84</text>
-<text x="250.0" y="906.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">84 passed · GUI + gen + probe + docs + BP + brutal</text>
-<text x="44.0" y="941.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#334155" text-anchor="start">GUI runtime probe</text>
+<rect x="250" y="875" width="505" height="18" rx="5" fill="#2563eb" stroke="none" stroke-width="1"/>
+<text x="1056.0" y="889.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="start">7/11</text>
+<text x="250.0" y="906.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">7/11 · GUI 1/3 · non D2 · 2026-12-10</text>
+<text x="44.0" y="941.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#334155" text-anchor="start">S1 subset live</text>
 <rect x="250" y="927" width="794" height="18" rx="5" fill="#eef2f7" stroke="none" stroke-width="1"/>
-<rect x="250" y="927" width="794" height="18" rx="5" fill="#0891b2" stroke="none" stroke-width="1"/>
-<text x="1056.0" y="941.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="start">10/10</text>
-<text x="250.0" y="958.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">10 passed · PNG/SVG/JSON/OCR · offscreen</text>
-<text x="44.0" y="993.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#334155" text-anchor="start">Full baseline passed</text>
+<rect x="250" y="927" width="397" height="18" rx="5" fill="#0891b2" stroke="none" stroke-width="1"/>
+<text x="1056.0" y="941.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="start">2/4</text>
+<text x="250.0" y="958.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">2/4 · eval-gui-02 + eval-api-01 PASS · non D2</text>
+<text x="44.0" y="993.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#334155" text-anchor="start">GUI S1 subset</text>
 <rect x="250" y="979" width="794" height="18" rx="5" fill="#eef2f7" stroke="none" stroke-width="1"/>
-<rect x="250" y="979" width="786" height="18" rx="5" fill="#2563eb" stroke="none" stroke-width="1"/>
-<text x="1056.0" y="993.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="start">1474/1489</text>
-<text x="250.0" y="1010.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">1474 passed · +6 failed +5 error · old</text>
-<rect x="36" y="1040" width="5" height="24" rx="2" fill="#dc2626"/>
-<text x="50.0" y="1059.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Failure map verificata</text>
-<text x="50.0" y="1079.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Known pre-existing / baseline failures; not claim repo-wide zero. Also failing evals remain explicit.</text>
-<rect x="36" y="1104" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="1122.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_attest_rpm</text>
-<rect x="609" y="1104" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="1122.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_cycle47_furbate</text>
-<rect x="36" y="1162" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="1180.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_cycle57_test_generation</text>
-<rect x="609" y="1162" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="1180.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_keys</text>
-<rect x="36" y="1220" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="1238.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_user_workflow</text>
-<rect x="609" y="1220" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="1238.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_validate_refs</text>
-<rect x="36" y="1278" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="1296.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_gui_templates</text>
-<rect x="609" y="1278" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="1296.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_labels_delete_sort</text>
-<rect x="36" y="1336" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="1354.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Qt qapp / QComboBox</text>
-<rect x="609" y="1336" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="1354.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">timestamp / freshness</text>
-<rect x="36" y="1394" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="1412.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eventuali regressioni non in full current</text>
-<rect x="609" y="1394" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="1412.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-refactor-01</text>
-<rect x="36" y="1452" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="1470.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-memory-01</text>
-<rect x="609" y="1452" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="1470.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-gui-03</text>
-<rect x="36" y="1510" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="1528.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-slot-01</text>
-<rect x="609" y="1510" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="1528.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-arch-01</text>
-<rect x="36" y="1568" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="1586.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-gui-02</text>
-<rect x="609" y="1568" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="1586.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-gui-01</text>
-<rect x="36" y="1626" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="1644.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-slot-1</text>
-<rect x="36" y="1700" width="5" height="24" rx="2" fill="#16a34a"/>
-<text x="50.0" y="1719.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Cosa è davvero migliorato</text>
-<text x="50.0" y="1739.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Implementato + testato targeted; non equivale a accuracy Senior o full suite verde.</text>
-<circle cx="46" cy="1772" r="4" fill="#16a34a"/>
-<text x="62.0" y="1778.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">WRITE_FIRST + retry + change_approach: guardrail verificati, non accuracy Senior.</text>
-<circle cx="46" cy="1800" r="4" fill="#16a34a"/>
-<text x="62.0" y="1806.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">patch-aware `_write_first_hint`, `_task_write_action`, real source excerpt, `patch_code`, `write_file`,</text>
-<text x="62.0" y="1824.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">`add_docstring`, `verify_file_contains`, `_pivot_hint`; `ba24ceb` tested 80 + 17.</text>
-<circle cx="46" cy="1846" r="4" fill="#16a34a"/>
-<text x="62.0" y="1852.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Circuit breaker single retry + `change_approach` + `fallback_done`; `_breaker_outcome`; breaker commit</text>
-<text x="62.0" y="1870.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">`22cd34b`.</text>
-<circle cx="46" cy="1892" r="4" fill="#16a34a"/>
-<text x="62.0" y="1898.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">`run_eval` temperature-only, per-case, `wait_for_thermal`, timing; no fan claim here.</text>
-<circle cx="46" cy="1920" r="4" fill="#16a34a"/>
-<text x="62.0" y="1926.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">`BP_*` best-practice checklists; `skill-compressor`; `skill_budget=0 over`; 46 test verificati.</text>
-<circle cx="46" cy="1948" r="4" fill="#16a34a"/>
-<text x="62.0" y="1954.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Clarifier analisi verificata, **non** trigger migliorato: resta keyword regex + Q input.</text>
-<circle cx="46" cy="1976" r="4" fill="#16a34a"/>
-<text x="62.0" y="1982.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">GUI runtime probe nuovo: PNG + SVG layout + SVG embedded + JSON + OCR + Qt metrics.</text>
-<text x="36.0" y="2004.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar capacità — nucleo verificato</text>
-<text x="36.0" y="2024.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Assi originali ripristinati; punteggi 0–4 espliciti, currently `oggi`, `goal middle senior`, `target senior`; no</text>
-<text x="36.0" y="2040.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">claim D2/Senior achieved.</text>
-<polygon points="600.0,2157.8 623.3,2166.2 635.7,2187.7 631.4,2212.1 612.4,2228.1 587.6,2228.1 568.6,2212.1 564.3,2187.7 576.7,2166.2" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,2121.5 646.6,2138.5 671.4,2181.4 662.8,2230.2 624.8,2262.1 575.2,2262.1 537.2,2230.2 528.6,2181.4 553.4,2138.5" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,2085.2 669.9,2110.7 707.1,2175.1 694.2,2248.4 637.2,2296.2 562.8,2296.2 505.8,2248.4 492.9,2175.1 530.1,2110.7" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,2049.0 693.2,2082.9 742.8,2168.8 725.6,2266.5 649.6,2330.3 550.4,2330.3 474.4,2266.5 457.2,2168.8 506.8,2082.9" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<line x1="600" y1="2194" x2="600.0" y2="2049.0" stroke="#dbe4ef" stroke-width="1"/>
-<text x="600.0" y="2033.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Task GUI (creazione)</text>
-<line x1="600" y1="2194" x2="693.2" y2="2082.9" stroke="#dbe4ef" stroke-width="1"/>
-<text x="710.7" y="2074.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Mobile iOS/Android</text>
-<line x1="600" y1="2194" x2="742.8" y2="2168.8" stroke="#dbe4ef" stroke-width="1"/>
-<text x="769.6" y="2168.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Modifiche minime</text>
-<line x1="600" y1="2194" x2="725.6" y2="2266.5" stroke="#dbe4ef" stroke-width="1"/>
-<text x="749.1" y="2284.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Refactoring mecc.</text>
-<line x1="600" y1="2194" x2="649.6" y2="2330.3" stroke="#dbe4ef" stroke-width="1"/>
-<text x="658.9" y="2371.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Gate / verifica</text>
-<line x1="600" y1="2194" x2="550.4" y2="2330.3" stroke="#dbe4ef" stroke-width="1"/>
-<text x="541.1" y="2371.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Fedeltà API</text>
-<line x1="600" y1="2194" x2="474.4" y2="2266.5" stroke="#dbe4ef" stroke-width="1"/>
-<text x="450.9" y="2284.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Chiarimenti ambigui</text>
-<line x1="600" y1="2194" x2="457.2" y2="2168.8" stroke="#dbe4ef" stroke-width="1"/>
-<text x="430.4" y="2168.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Architettura</text>
-<line x1="600" y1="2194" x2="506.8" y2="2082.9" stroke="#dbe4ef" stroke-width="1"/>
-<text x="489.3" y="2074.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Memoria / contesto</text>
-<polygon points="600.0,2049.0 693.2,2082.9 742.8,2168.8 725.6,2266.5 649.6,2330.3 550.4,2330.3 474.4,2266.5 457.2,2168.8 506.8,2082.9" fill="#9333ea" fill-opacity="0.25" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="2,3" stroke-opacity="0.9"/>
-<polygon points="600.0,2085.2 669.9,2110.7 707.1,2175.1 725.6,2266.5 649.6,2330.3 550.4,2330.3 505.8,2248.4 528.6,2181.4 506.8,2082.9" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="1"/>
-<polygon points="600.0,2121.5 646.6,2138.5 707.1,2175.1 725.6,2266.5 649.6,2330.3 550.4,2330.3 568.6,2212.1 528.6,2181.4 530.1,2110.7" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-width="2.5" stroke-opacity="1"/>
-<circle cx="600.0" cy="2121.5" r="3.5" fill="#2563eb"/>
-<circle cx="646.6" cy="2138.5" r="3.5" fill="#2563eb"/>
-<circle cx="707.1" cy="2175.1" r="3.5" fill="#2563eb"/>
-<circle cx="725.6" cy="2266.5" r="3.5" fill="#2563eb"/>
-<circle cx="649.6" cy="2330.3" r="3.5" fill="#2563eb"/>
-<circle cx="550.4" cy="2330.3" r="3.5" fill="#2563eb"/>
-<circle cx="568.6" cy="2212.1" r="3.5" fill="#2563eb"/>
-<circle cx="528.6" cy="2181.4" r="3.5" fill="#2563eb"/>
-<circle cx="530.1" cy="2110.7" r="3.5" fill="#2563eb"/>
-<rect x="400" y="2391" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
-<text x="418.0" y="2401.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
-<rect x="560" y="2395" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
-<text x="578.0" y="2405.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
-<rect x="718" y="2395" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
-<text x="736.0" y="2405.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
-<text x="36.0" y="2433.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar CMS completo</text>
-<text x="36.0" y="2453.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Tutti i CMS/framework verificati nel backlog; `BP_CMS` + `BP_PHP` checklist, no runtime; skill specifiche</text>
-<text x="36.0" y="2469.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">`BP_WORDPRESS`, `BP_DRUPAL`, `BP_JOOMLA`, `BP_LARAVEL`, `BP_SYMFONY`, `BP_CMS_ADMIN` proposed non create.</text>
-<polygon points="600.0,2594.2 614.8,2597.2 627.4,2605.6 635.8,2618.2 638.8,2633.0 635.8,2647.8 627.4,2660.4 614.8,2668.8 600.0,2671.8 585.2,2668.8 572.6,2660.4 564.2,2647.8 561.2,2633.0 564.2,2618.2 572.6,2605.6 585.2,2597.2" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,2555.5 629.7,2561.4 654.8,2578.2 671.6,2603.3 677.5,2633.0 671.6,2662.7 654.8,2687.8 629.7,2704.6 600.0,2710.5 570.3,2704.6 545.2,2687.8 528.4,2662.7 522.5,2633.0 528.4,2603.3 545.2,2578.2 570.3,2561.4" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,2516.8 644.5,2525.6 682.2,2550.8 707.4,2588.5 716.2,2633.0 707.4,2677.5 682.2,2715.2 644.5,2740.4 600.0,2749.2 555.5,2740.4 517.8,2715.2 492.6,2677.5 483.8,2633.0 492.6,2588.5 517.8,2550.8 555.5,2525.6" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,2478.0 659.3,2489.8 709.6,2523.4 743.2,2573.7 755.0,2633.0 743.2,2692.3 709.6,2742.6 659.3,2776.2 600.0,2788.0 540.7,2776.2 490.4,2742.6 456.8,2692.3 445.0,2633.0 456.8,2573.7 490.4,2523.4 540.7,2489.8" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<line x1="600" y1="2633" x2="600.0" y2="2478.0" stroke="#dbe4ef" stroke-width="1"/>
-<text x="600.0" y="2460.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">WordPress</text>
-<line x1="600" y1="2633" x2="659.3" y2="2489.8" stroke="#dbe4ef" stroke-width="1"/>
-<text x="670.4" y="2474.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Drupal</text>
-<line x1="600" y1="2633" x2="709.6" y2="2523.4" stroke="#dbe4ef" stroke-width="1"/>
-<text x="730.2" y="2506.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Joomla</text>
-<line x1="600" y1="2633" x2="743.2" y2="2573.7" stroke="#dbe4ef" stroke-width="1"/>
-<text x="770.1" y="2566.6" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">TYPO3</text>
-<line x1="600" y1="2633" x2="755.0" y2="2633.0" stroke="#dbe4ef" stroke-width="1"/>
-<text x="784.1" y="2637.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Magento</text>
-<line x1="600" y1="2633" x2="743.2" y2="2692.3" stroke="#dbe4ef" stroke-width="1"/>
-<text x="770.1" y="2707.4" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">PrestaShop</text>
-<line x1="600" y1="2633" x2="709.6" y2="2742.6" stroke="#dbe4ef" stroke-width="1"/>
-<text x="730.2" y="2767.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Shopware</text>
-<line x1="600" y1="2633" x2="659.3" y2="2776.2" stroke="#dbe4ef" stroke-width="1"/>
-<text x="670.4" y="2819.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Laravel</text>
-<line x1="600" y1="2633" x2="600.0" y2="2788.0" stroke="#dbe4ef" stroke-width="1"/>
-<text x="600.0" y="2833.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Filament</text>
-<line x1="600" y1="2633" x2="540.7" y2="2776.2" stroke="#dbe4ef" stroke-width="1"/>
-<text x="529.6" y="2819.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Livewire</text>
-<line x1="600" y1="2633" x2="490.4" y2="2742.6" stroke="#dbe4ef" stroke-width="1"/>
-<text x="469.8" y="2767.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Inertia</text>
-<line x1="600" y1="2633" x2="456.8" y2="2692.3" stroke="#dbe4ef" stroke-width="1"/>
-<text x="429.9" y="2707.4" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Symfony</text>
-<line x1="600" y1="2633" x2="445.0" y2="2633.0" stroke="#dbe4ef" stroke-width="1"/>
-<text x="415.9" y="2637.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Slim</text>
-<line x1="600" y1="2633" x2="456.8" y2="2573.7" stroke="#dbe4ef" stroke-width="1"/>
-<text x="429.9" y="2566.6" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Statamic</text>
-<line x1="600" y1="2633" x2="490.4" y2="2523.4" stroke="#dbe4ef" stroke-width="1"/>
-<text x="469.8" y="2506.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Craft</text>
-<line x1="600" y1="2633" x2="540.7" y2="2489.8" stroke="#dbe4ef" stroke-width="1"/>
-<text x="529.6" y="2474.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">October</text>
-<polygon points="600.0,2478.0 659.3,2489.8 709.6,2523.4 743.2,2573.7 755.0,2633.0 743.2,2692.3 709.6,2742.6 659.3,2776.2 600.0,2788.0 540.7,2776.2 490.4,2742.6 456.8,2692.3 445.0,2633.0 456.8,2573.7 490.4,2523.4 540.7,2489.8" fill="#9333ea" fill-opacity="0.25" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="2,3" stroke-opacity="0.9"/>
-<polygon points="600.0,2516.8 644.5,2525.6 682.2,2550.8 707.4,2588.5 716.2,2633.0 707.4,2677.5 682.2,2715.2 644.5,2740.4 600.0,2749.2 555.5,2740.4 517.8,2715.2 492.6,2677.5 483.8,2633.0 492.6,2588.5 517.8,2550.8 555.5,2525.6" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="1"/>
-<polygon points="600.0,2594.2 614.8,2597.2 627.4,2605.6 635.8,2618.2 638.8,2633.0 635.8,2647.8 627.4,2660.4 614.8,2668.8 600.0,2671.8 585.2,2668.8 572.6,2660.4 564.2,2647.8 561.2,2633.0 564.2,2618.2 572.6,2605.6 585.2,2597.2" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-width="2.5" stroke-opacity="1"/>
-<circle cx="600.0" cy="2594.2" r="3.5" fill="#2563eb"/>
-<circle cx="614.8" cy="2597.2" r="3.5" fill="#2563eb"/>
-<circle cx="627.4" cy="2605.6" r="3.5" fill="#2563eb"/>
-<circle cx="635.8" cy="2618.2" r="3.5" fill="#2563eb"/>
-<circle cx="638.8" cy="2633.0" r="3.5" fill="#2563eb"/>
-<circle cx="635.8" cy="2647.8" r="3.5" fill="#2563eb"/>
-<circle cx="627.4" cy="2660.4" r="3.5" fill="#2563eb"/>
-<circle cx="614.8" cy="2668.8" r="3.5" fill="#2563eb"/>
-<circle cx="600.0" cy="2671.8" r="3.5" fill="#2563eb"/>
-<circle cx="585.2" cy="2668.8" r="3.5" fill="#2563eb"/>
-<circle cx="572.6" cy="2660.4" r="3.5" fill="#2563eb"/>
-<circle cx="564.2" cy="2647.8" r="3.5" fill="#2563eb"/>
-<circle cx="561.2" cy="2633.0" r="3.5" fill="#2563eb"/>
-<circle cx="564.2" cy="2618.2" r="3.5" fill="#2563eb"/>
-<circle cx="572.6" cy="2605.6" r="3.5" fill="#2563eb"/>
-<circle cx="585.2" cy="2597.2" r="3.5" fill="#2563eb"/>
-<rect x="400" y="2840" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
-<text x="418.0" y="2850.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
-<rect x="560" y="2844" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
-<text x="578.0" y="2854.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
-<rect x="718" y="2844" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
-<text x="736.0" y="2854.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
-<text x="36.0" y="2882.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar JavaScript web completo</text>
-<text x="36.0" y="2902.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">JS/TS + framework web verificati; `BP_JS_WEB` checklist, no scaffold runtime; scelta UN framework per task; no</text>
-<text x="36.0" y="2918.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">mixing; skill specifiche proposed.</text>
-<polygon points="600.0,3043.2 615.8,3046.6 628.8,3056.1 636.9,3070.0 638.5,3086.1 633.6,3101.4 622.8,3113.3 608.1,3119.9 591.9,3119.9 577.2,3113.3 566.4,3101.4 561.5,3086.1 563.1,3070.0 571.2,3056.1 584.2,3046.6" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,3004.5 631.5,3011.2 657.6,3030.1 673.7,3058.1 677.1,3090.1 667.1,3120.8 645.6,3144.7 616.1,3157.8 583.9,3157.8 554.4,3144.7 532.9,3120.8 522.9,3090.1 526.3,3058.1 542.4,3030.1 568.5,3011.2" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,2965.8 647.3,2975.8 686.4,3004.2 710.6,3046.1 715.6,3094.2 700.7,3140.1 668.3,3176.0 624.2,3195.7 575.8,3195.7 531.7,3176.0 499.3,3140.1 484.4,3094.2 489.4,3046.1 513.6,3004.2 552.7,2975.8" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,2927.0 663.0,2940.4 715.2,2978.3 747.4,3034.1 754.2,3098.2 734.2,3159.5 691.1,3207.4 632.2,3233.6 567.8,3233.6 508.9,3207.4 465.8,3159.5 445.8,3098.2 452.6,3034.1 484.8,2978.3 537.0,2940.4" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<line x1="600" y1="3082" x2="600.0" y2="2927.0" stroke="#dbe4ef" stroke-width="1"/>
-<text x="600.0" y="2909.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">React</text>
-<line x1="600" y1="3082" x2="663.0" y2="2940.4" stroke="#dbe4ef" stroke-width="1"/>
-<text x="674.9" y="2925.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Next.js</text>
-<line x1="600" y1="3082" x2="715.2" y2="2978.3" stroke="#dbe4ef" stroke-width="1"/>
-<text x="736.8" y="2962.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Remix</text>
-<line x1="600" y1="3082" x2="747.4" y2="3034.1" stroke="#dbe4ef" stroke-width="1"/>
-<text x="775.1" y="3029.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">React Router</text>
-<line x1="600" y1="3082" x2="754.2" y2="3098.2" stroke="#dbe4ef" stroke-width="1"/>
-<text x="783.1" y="3105.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">TanStack</text>
-<line x1="600" y1="3082" x2="734.2" y2="3159.5" stroke="#dbe4ef" stroke-width="1"/>
-<text x="759.4" y="3178.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Vue</text>
-<line x1="600" y1="3082" x2="691.1" y2="3207.4" stroke="#dbe4ef" stroke-width="1"/>
-<text x="708.2" y="3246.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Nuxt</text>
-<line x1="600" y1="3082" x2="632.2" y2="3233.6" stroke="#dbe4ef" stroke-width="1"/>
-<text x="638.3" y="3278.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Svelte</text>
-<line x1="600" y1="3082" x2="567.8" y2="3233.6" stroke="#dbe4ef" stroke-width="1"/>
-<text x="561.7" y="3278.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">SvelteKit</text>
-<line x1="600" y1="3082" x2="508.9" y2="3207.4" stroke="#dbe4ef" stroke-width="1"/>
-<text x="491.8" y="3246.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Solid</text>
-<line x1="600" y1="3082" x2="465.8" y2="3159.5" stroke="#dbe4ef" stroke-width="1"/>
-<text x="440.6" y="3178.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Astro</text>
-<line x1="600" y1="3082" x2="445.8" y2="3098.2" stroke="#dbe4ef" stroke-width="1"/>
-<text x="416.9" y="3105.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Angular</text>
-<line x1="600" y1="3082" x2="452.6" y2="3034.1" stroke="#dbe4ef" stroke-width="1"/>
-<text x="424.9" y="3029.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Lit</text>
-<line x1="600" y1="3082" x2="484.8" y2="2978.3" stroke="#dbe4ef" stroke-width="1"/>
-<text x="463.2" y="2962.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Preact</text>
-<line x1="600" y1="3082" x2="537.0" y2="2940.4" stroke="#dbe4ef" stroke-width="1"/>
-<text x="525.1" y="2925.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Qwik</text>
-<polygon points="600.0,2927.0 663.0,2940.4 715.2,2978.3 747.4,3034.1 754.2,3098.2 734.2,3159.5 691.1,3207.4 632.2,3233.6 567.8,3233.6 508.9,3207.4 465.8,3159.5 445.8,3098.2 452.6,3034.1 484.8,2978.3 537.0,2940.4" fill="#9333ea" fill-opacity="0.25" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="2,3" stroke-opacity="0.9"/>
-<polygon points="600.0,2965.8 647.3,2975.8 686.4,3004.2 710.6,3046.1 715.6,3094.2 700.7,3140.1 668.3,3176.0 624.2,3195.7 575.8,3195.7 531.7,3176.0 499.3,3140.1 484.4,3094.2 489.4,3046.1 513.6,3004.2 552.7,2975.8" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="1"/>
-<polygon points="600.0,3043.2 615.8,3046.6 628.8,3056.1 636.9,3070.0 638.5,3086.1 633.6,3101.4 622.8,3113.3 608.1,3119.9 591.9,3119.9 577.2,3113.3 566.4,3101.4 561.5,3086.1 563.1,3070.0 571.2,3056.1 584.2,3046.6" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-width="2.5" stroke-opacity="1"/>
-<circle cx="600.0" cy="3043.2" r="3.5" fill="#2563eb"/>
-<circle cx="615.8" cy="3046.6" r="3.5" fill="#2563eb"/>
-<circle cx="628.8" cy="3056.1" r="3.5" fill="#2563eb"/>
-<circle cx="636.9" cy="3070.0" r="3.5" fill="#2563eb"/>
-<circle cx="638.5" cy="3086.1" r="3.5" fill="#2563eb"/>
-<circle cx="633.6" cy="3101.4" r="3.5" fill="#2563eb"/>
-<circle cx="622.8" cy="3113.3" r="3.5" fill="#2563eb"/>
-<circle cx="608.1" cy="3119.9" r="3.5" fill="#2563eb"/>
-<circle cx="591.9" cy="3119.9" r="3.5" fill="#2563eb"/>
-<circle cx="577.2" cy="3113.3" r="3.5" fill="#2563eb"/>
-<circle cx="566.4" cy="3101.4" r="3.5" fill="#2563eb"/>
-<circle cx="561.5" cy="3086.1" r="3.5" fill="#2563eb"/>
-<circle cx="563.1" cy="3070.0" r="3.5" fill="#2563eb"/>
-<circle cx="571.2" cy="3056.1" r="3.5" fill="#2563eb"/>
-<circle cx="584.2" cy="3046.6" r="3.5" fill="#2563eb"/>
-<rect x="400" y="3289" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
-<text x="418.0" y="3299.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
-<rect x="560" y="3293" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
-<text x="578.0" y="3303.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
-<rect x="718" y="3293" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
-<text x="736.0" y="3303.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
-<text x="36.0" y="3331.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar JavaScript desktop</text>
-<text x="36.0" y="3351.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Electron + Tauri + NW.js; `BP_JS_DESKTOP` checklist; `BP_ELECTRON`, `BP_TAURI`, `BP_DESKTOP` proposed; no</text>
-<text x="36.0" y="3367.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">packaging/runtime verified.</text>
-<polygon points="600.0,3481.0 630.3,3533.5 569.7,3533.5" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,3446.0 660.6,3551.0 539.4,3551.0" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,3411.0 690.9,3568.5 509.1,3568.5" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,3376.0 721.2,3586.0 478.8,3586.0" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<line x1="600" y1="3516" x2="600.0" y2="3376.0" stroke="#dbe4ef" stroke-width="1"/>
-<text x="600.0" y="3361.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Electron</text>
-<line x1="600" y1="3516" x2="721.2" y2="3586.0" stroke="#dbe4ef" stroke-width="1"/>
-<text x="744.0" y="3603.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Tauri</text>
-<line x1="600" y1="3516" x2="478.8" y2="3586.0" stroke="#dbe4ef" stroke-width="1"/>
-<text x="456.0" y="3603.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">NW.js</text>
-<polygon points="600.0,3376.0 721.2,3586.0 478.8,3586.0" fill="#9333ea" fill-opacity="0.25" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="2,3" stroke-opacity="0.9"/>
-<polygon points="600.0,3411.0 690.9,3568.5 509.1,3568.5" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="1"/>
-<polygon points="600.0,3481.0 630.3,3533.5 569.7,3533.5" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-width="2.5" stroke-opacity="1"/>
-<circle cx="600.0" cy="3481.0" r="3.5" fill="#2563eb"/>
-<circle cx="630.3" cy="3533.5" r="3.5" fill="#2563eb"/>
-<circle cx="569.7" cy="3533.5" r="3.5" fill="#2563eb"/>
-<rect x="400" y="3708" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
-<text x="418.0" y="3718.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
-<rect x="560" y="3712" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
-<text x="578.0" y="3722.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
-<rect x="718" y="3712" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
-<text x="736.0" y="3722.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
-<text x="36.0" y="3750.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar Django completo</text>
-<text x="36.0" y="3770.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">`BP_DJANGO` checklist + backlog; no runtime Django; `BP_DRF`, `BP_DJANGO_ADMIN`, `BP_DJANGO_TEMPLATES`,</text>
-<text x="36.0" y="3786.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">`BP_DJANGO_FORMS`, `BP_DJANGO_API` proposed; mobile/desktop only API backend + separate shell, no confusion.</text>
-<polygon points="600.0,3911.2 616.8,3915.1 630.3,3925.8 637.8,3941.4 637.8,3958.6 630.3,3974.2 616.8,3984.9 600.0,3988.8 583.2,3984.9 569.7,3974.2 562.2,3958.6 562.2,3941.4 569.7,3925.8 583.2,3915.1" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,3872.5 633.6,3880.2 660.6,3901.7 675.6,3932.8 675.6,3967.2 660.6,3998.3 633.6,4019.8 600.0,4027.5 566.4,4019.8 539.4,3998.3 524.4,3967.2 524.4,3932.8 539.4,3901.7 566.4,3880.2" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,3833.8 650.4,3845.3 690.9,3877.5 713.3,3924.1 713.3,3975.9 690.9,4022.5 650.4,4054.7 600.0,4066.2 549.6,4054.7 509.1,4022.5 486.7,3975.9 486.7,3924.1 509.1,3877.5 549.6,3845.3" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,3795.0 667.3,3810.3 721.2,3853.4 751.1,3915.5 751.1,3984.5 721.2,4046.6 667.3,4089.7 600.0,4105.0 532.7,4089.7 478.8,4046.6 448.9,3984.5 448.9,3915.5 478.8,3853.4 532.7,3810.3" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<line x1="600" y1="3950" x2="600.0" y2="3795.0" stroke="#dbe4ef" stroke-width="1"/>
-<text x="600.0" y="3777.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Django</text>
-<line x1="600" y1="3950" x2="667.3" y2="3810.3" stroke="#dbe4ef" stroke-width="1"/>
-<text x="679.9" y="3796.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Django ORM</text>
-<line x1="600" y1="3950" x2="721.2" y2="3853.4" stroke="#dbe4ef" stroke-width="1"/>
-<text x="743.9" y="3839.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Django Admin</text>
-<line x1="600" y1="3950" x2="751.1" y2="3915.5" stroke="#dbe4ef" stroke-width="1"/>
-<text x="779.4" y="3913.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">DRF</text>
-<line x1="600" y1="3950" x2="751.1" y2="3984.5" stroke="#dbe4ef" stroke-width="1"/>
-<text x="779.4" y="3995.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Django Forms</text>
-<line x1="600" y1="3950" x2="721.2" y2="4046.6" stroke="#dbe4ef" stroke-width="1"/>
-<text x="743.9" y="4068.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Django Templates</text>
-<line x1="600" y1="3950" x2="667.3" y2="4089.7" stroke="#dbe4ef" stroke-width="1"/>
-<text x="679.9" y="4131.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">HTMX</text>
-<line x1="600" y1="3950" x2="600.0" y2="4105.0" stroke="#dbe4ef" stroke-width="1"/>
-<text x="600.0" y="4150.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Hotwire Turbo</text>
-<line x1="600" y1="3950" x2="532.7" y2="4089.7" stroke="#dbe4ef" stroke-width="1"/>
-<text x="520.1" y="4131.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Stimulus</text>
-<line x1="600" y1="3950" x2="478.8" y2="4046.6" stroke="#dbe4ef" stroke-width="1"/>
-<text x="456.1" y="4068.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Django components</text>
-<line x1="600" y1="3950" x2="448.9" y2="3984.5" stroke="#dbe4ef" stroke-width="1"/>
-<text x="420.6" y="3995.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Tailwind</text>
-<line x1="600" y1="3950" x2="448.9" y2="3915.5" stroke="#dbe4ef" stroke-width="1"/>
-<text x="420.6" y="3913.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Bootstrap</text>
-<line x1="600" y1="3950" x2="478.8" y2="3853.4" stroke="#dbe4ef" stroke-width="1"/>
-<text x="456.1" y="3839.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Vite</text>
-<line x1="600" y1="3950" x2="532.7" y2="3810.3" stroke="#dbe4ef" stroke-width="1"/>
-<text x="520.1" y="3796.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">esbuild</text>
-<polygon points="600.0,3795.0 667.3,3810.3 721.2,3853.4 751.1,3915.5 751.1,3984.5 721.2,4046.6 667.3,4089.7 600.0,4105.0 532.7,4089.7 478.8,4046.6 448.9,3984.5 448.9,3915.5 478.8,3853.4 532.7,3810.3" fill="#9333ea" fill-opacity="0.25" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="2,3" stroke-opacity="0.9"/>
-<polygon points="600.0,3833.8 650.4,3845.3 690.9,3877.5 713.3,3924.1 713.3,3975.9 690.9,4022.5 650.4,4054.7 600.0,4066.2 549.6,4054.7 509.1,4022.5 486.7,3975.9 486.7,3924.1 509.1,3877.5 549.6,3845.3" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="1"/>
-<polygon points="600.0,3911.2 616.8,3915.1 630.3,3925.8 637.8,3941.4 637.8,3958.6 630.3,3974.2 616.8,3984.9 600.0,3988.8 583.2,3984.9 569.7,3974.2 562.2,3958.6 562.2,3941.4 569.7,3925.8 583.2,3915.1" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-width="2.5" stroke-opacity="1"/>
-<circle cx="600.0" cy="3911.2" r="3.5" fill="#2563eb"/>
-<circle cx="616.8" cy="3915.1" r="3.5" fill="#2563eb"/>
-<circle cx="630.3" cy="3925.8" r="3.5" fill="#2563eb"/>
-<circle cx="637.8" cy="3941.4" r="3.5" fill="#2563eb"/>
-<circle cx="637.8" cy="3958.6" r="3.5" fill="#2563eb"/>
-<circle cx="630.3" cy="3974.2" r="3.5" fill="#2563eb"/>
-<circle cx="616.8" cy="3984.9" r="3.5" fill="#2563eb"/>
-<circle cx="600.0" cy="3988.8" r="3.5" fill="#2563eb"/>
-<circle cx="583.2" cy="3984.9" r="3.5" fill="#2563eb"/>
-<circle cx="569.7" cy="3974.2" r="3.5" fill="#2563eb"/>
-<circle cx="562.2" cy="3958.6" r="3.5" fill="#2563eb"/>
-<circle cx="562.2" cy="3941.4" r="3.5" fill="#2563eb"/>
-<circle cx="569.7" cy="3925.8" r="3.5" fill="#2563eb"/>
-<circle cx="583.2" cy="3915.1" r="3.5" fill="#2563eb"/>
-<rect x="400" y="4157" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
-<text x="418.0" y="4167.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
-<rect x="560" y="4161" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
-<text x="578.0" y="4171.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
-<rect x="718" y="4161" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
-<text x="736.0" y="4171.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
-<text x="36.0" y="4199.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar mobile / cross-platform completo</text>
-<text x="36.0" y="4219.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">`BP_ANDROID_IOS` base; `mobile-scaffold` SwiftUI + Kotlin Compose; no SDK build verified; React</text>
-<text x="36.0" y="4235.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Native/Flutter/Capacitor/Ionic/Tauri/PWA backlog.</text>
-<polygon points="600.0,4360.2 620.9,4366.4 635.2,4382.9 638.4,4404.5 629.3,4424.4 610.9,4436.2 589.1,4436.2 570.7,4424.4 561.6,4404.5 564.8,4382.9 579.1,4366.4" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,4321.5 641.9,4333.8 670.5,4366.8 676.7,4410.0 658.6,4449.8 621.8,4473.4 578.2,4473.4 541.4,4449.8 523.3,4410.0 529.5,4366.8 558.1,4333.8" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,4282.8 662.8,4301.2 705.7,4350.7 715.1,4415.5 687.9,4475.1 632.8,4510.5 567.2,4510.5 512.1,4475.1 484.9,4415.5 494.3,4350.7 537.2,4301.2" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,4244.0 683.8,4268.6 741.0,4334.6 753.4,4421.1 717.1,4500.5 643.7,4547.7 556.3,4547.7 482.9,4500.5 446.6,4421.1 459.0,4334.6 516.2,4268.6" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<line x1="600" y1="4399" x2="600.0" y2="4244.0" stroke="#dbe4ef" stroke-width="1"/>
-<text x="600.0" y="4226.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Android</text>
-<line x1="600" y1="4399" x2="683.8" y2="4268.6" stroke="#dbe4ef" stroke-width="1"/>
-<text x="699.5" y="4256.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">iOS</text>
-<line x1="600" y1="4399" x2="741.0" y2="4334.6" stroke="#dbe4ef" stroke-width="1"/>
-<text x="767.4" y="4326.5" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Kotlin + Jetpack Compose</text>
-<line x1="600" y1="4399" x2="753.4" y2="4421.1" stroke="#dbe4ef" stroke-width="1"/>
-<text x="782.2" y="4429.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Swift + SwiftUI</text>
-<line x1="600" y1="4399" x2="717.1" y2="4500.5" stroke="#dbe4ef" stroke-width="1"/>
-<text x="739.1" y="4523.5" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">React Native</text>
-<line x1="600" y1="4399" x2="643.7" y2="4547.7" stroke="#dbe4ef" stroke-width="1"/>
-<text x="651.9" y="4591.6" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Flutter</text>
-<line x1="600" y1="4399" x2="556.3" y2="4547.7" stroke="#dbe4ef" stroke-width="1"/>
-<text x="548.1" y="4591.6" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Dart</text>
-<line x1="600" y1="4399" x2="482.9" y2="4500.5" stroke="#dbe4ef" stroke-width="1"/>
-<text x="460.9" y="4523.5" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Capacitor</text>
-<line x1="600" y1="4399" x2="446.6" y2="4421.1" stroke="#dbe4ef" stroke-width="1"/>
-<text x="417.8" y="4429.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Ionic</text>
-<line x1="600" y1="4399" x2="459.0" y2="4334.6" stroke="#dbe4ef" stroke-width="1"/>
-<text x="432.6" y="4326.5" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Tauri Mobile</text>
-<line x1="600" y1="4399" x2="516.2" y2="4268.6" stroke="#dbe4ef" stroke-width="1"/>
-<text x="500.5" y="4256.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">PWA</text>
-<polygon points="600.0,4244.0 683.8,4268.6 741.0,4334.6 753.4,4421.1 717.1,4500.5 643.7,4547.7 556.3,4547.7 482.9,4500.5 446.6,4421.1 459.0,4334.6 516.2,4268.6" fill="#9333ea" fill-opacity="0.25" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="2,3" stroke-opacity="0.9"/>
-<polygon points="600.0,4282.8 662.8,4301.2 705.7,4350.7 715.1,4415.5 687.9,4475.1 632.8,4510.5 567.2,4510.5 512.1,4475.1 484.9,4415.5 494.3,4350.7 537.2,4301.2" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="1"/>
-<polygon points="600.0,4321.5 641.9,4333.8 670.5,4366.8 676.7,4410.0 629.3,4424.4 610.9,4436.2 589.1,4436.2 570.7,4424.4 561.6,4404.5 564.8,4382.9 579.1,4366.4" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-width="2.5" stroke-opacity="1"/>
-<circle cx="600.0" cy="4321.5" r="3.5" fill="#2563eb"/>
-<circle cx="641.9" cy="4333.8" r="3.5" fill="#2563eb"/>
-<circle cx="670.5" cy="4366.8" r="3.5" fill="#2563eb"/>
-<circle cx="676.7" cy="4410.0" r="3.5" fill="#2563eb"/>
-<circle cx="629.3" cy="4424.4" r="3.5" fill="#2563eb"/>
-<circle cx="610.9" cy="4436.2" r="3.5" fill="#2563eb"/>
-<circle cx="589.1" cy="4436.2" r="3.5" fill="#2563eb"/>
-<circle cx="570.7" cy="4424.4" r="3.5" fill="#2563eb"/>
-<circle cx="561.6" cy="4404.5" r="3.5" fill="#2563eb"/>
-<circle cx="564.8" cy="4382.9" r="3.5" fill="#2563eb"/>
-<circle cx="579.1" cy="4366.4" r="3.5" fill="#2563eb"/>
-<rect x="400" y="4606" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
-<text x="418.0" y="4616.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
-<rect x="560" y="4610" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
-<text x="578.0" y="4620.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
-<rect x="718" y="4610" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
-<text x="736.0" y="4620.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
-<text x="36.0" y="4648.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar linguaggi / piattaforme</text>
-<text x="36.0" y="4668.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Linguaggi verificati; `BP_CODE` proposed; Python + Qt6 runtime repo; JS/PHP/CMS/Django checklist; Kotlin/Swift</text>
-<text x="36.0" y="4684.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">scaffold; Dart backend API only; HTML/CSS/SQL no full runtime claim.</text>
-<polygon points="600.0,4805.5 622.0,4812.7 635.7,4831.4 635.7,4854.6 622.0,4873.3 600.0,4880.5 578.0,4873.3 564.3,4854.6 564.3,4831.4 578.0,4812.7" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,4768.0 644.1,4782.3 671.3,4819.8 671.3,4866.2 644.1,4903.7 600.0,4918.0 555.9,4903.7 528.7,4866.2 528.7,4819.8 555.9,4782.3" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,4730.5 666.1,4752.0 707.0,4808.2 707.0,4877.8 666.1,4934.0 600.0,4955.5 533.9,4934.0 493.0,4877.8 493.0,4808.2 533.9,4752.0" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<polygon points="600.0,4693.0 688.2,4721.6 742.7,4796.6 742.7,4889.4 688.2,4964.4 600.0,4993.0 511.8,4964.4 457.3,4889.4 457.3,4796.6 511.8,4721.6" fill="none" stroke="#dbe4ef" stroke-width="1"/>
-<line x1="600" y1="4843" x2="600.0" y2="4693.0" stroke="#dbe4ef" stroke-width="1"/>
-<text x="600.0" y="4676.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Python</text>
-<line x1="600" y1="4843" x2="688.2" y2="4721.6" stroke="#dbe4ef" stroke-width="1"/>
-<text x="704.7" y="4710.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">JavaScript</text>
-<line x1="600" y1="4843" x2="742.7" y2="4796.6" stroke="#dbe4ef" stroke-width="1"/>
-<text x="769.4" y="4792.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">TypeScript</text>
-<line x1="600" y1="4843" x2="742.7" y2="4889.4" stroke="#dbe4ef" stroke-width="1"/>
-<text x="769.4" y="4902.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">PHP</text>
-<line x1="600" y1="4843" x2="688.2" y2="4964.4" stroke="#dbe4ef" stroke-width="1"/>
-<text x="704.7" y="5003.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">SQL</text>
-<line x1="600" y1="4843" x2="600.0" y2="4993.0" stroke="#dbe4ef" stroke-width="1"/>
-<text x="600.0" y="5037.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Kotlin</text>
-<line x1="600" y1="4843" x2="511.8" y2="4964.4" stroke="#dbe4ef" stroke-width="1"/>
-<text x="495.3" y="5003.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Swift</text>
-<line x1="600" y1="4843" x2="457.3" y2="4889.4" stroke="#dbe4ef" stroke-width="1"/>
-<text x="430.6" y="4902.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Dart</text>
-<line x1="600" y1="4843" x2="457.3" y2="4796.6" stroke="#dbe4ef" stroke-width="1"/>
-<text x="430.6" y="4792.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">HTML</text>
-<line x1="600" y1="4843" x2="511.8" y2="4721.6" stroke="#dbe4ef" stroke-width="1"/>
-<text x="495.3" y="4710.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">CSS</text>
-<polygon points="600.0,4693.0 688.2,4721.6 742.7,4796.6 742.7,4889.4 688.2,4964.4 600.0,4993.0 511.8,4964.4 457.3,4889.4 457.3,4796.6 511.8,4721.6" fill="#9333ea" fill-opacity="0.25" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="2,3" stroke-opacity="0.9"/>
-<polygon points="600.0,4693.0 666.1,4752.0 707.0,4808.2 707.0,4877.8 666.1,4934.0 600.0,4955.5 533.9,4934.0 493.0,4877.8 493.0,4808.2 533.9,4752.0" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="1"/>
-<polygon points="600.0,4693.0 622.0,4812.7 635.7,4831.4 635.7,4854.6 644.1,4903.7 600.0,4918.0 555.9,4903.7 600.0,4843.0 493.0,4808.2 533.9,4752.0" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-width="2.5" stroke-opacity="1"/>
-<circle cx="600.0" cy="4693.0" r="3.5" fill="#2563eb"/>
-<circle cx="622.0" cy="4812.7" r="3.5" fill="#2563eb"/>
-<circle cx="635.7" cy="4831.4" r="3.5" fill="#2563eb"/>
-<circle cx="635.7" cy="4854.6" r="3.5" fill="#2563eb"/>
-<circle cx="644.1" cy="4903.7" r="3.5" fill="#2563eb"/>
-<circle cx="600.0" cy="4918.0" r="3.5" fill="#2563eb"/>
-<circle cx="555.9" cy="4903.7" r="3.5" fill="#2563eb"/>
-<circle cx="600.0" cy="4843.0" r="3.5" fill="#2563eb"/>
-<circle cx="493.0" cy="4808.2" r="3.5" fill="#2563eb"/>
-<circle cx="533.9" cy="4752.0" r="3.5" fill="#2563eb"/>
-<rect x="400" y="5045" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
-<text x="418.0" y="5055.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
-<rect x="560" y="5049" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
-<text x="578.0" y="5059.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
-<rect x="718" y="5049" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
-<text x="736.0" y="5059.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
-<rect x="36" y="5091" width="5" height="24" rx="2" fill="#f59e0b"/>
-<text x="50.0" y="5110.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Cosa NON è ancora vero</text>
-<text x="50.0" y="5130.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Brutal honesty: non confondere documentazione, test locali e risultato reale.</text>
-<rect x="36" y="5155" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="5173.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Middle/D2 non raggiunto; nessuna promozione Senior;</text>
-<text x="48.0" y="5188.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">`D2/D4/D3/Senior/Middle-Senior` non alzati.</text>
-<rect x="609" y="5155" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="5173.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Clarifier scatta su keyword; falsi positivi `worker`, `test`, `api`,</text>
-<text x="621.0" y="5188.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">`db`, `config`, `GUI`, `refactor`.</text>
-<rect x="36" y="5213" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="5231.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Domanda `Quale architettura/framework vuoi usare?` troppo generica;</text>
-<text x="48.0" y="5246.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">manca triage repo/safe default.</text>
-<rect x="609" y="5213" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="5231.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Cancel/empty/cancelled non propagati correttamente; `QInputDialog`;</text>
-<text x="621.0" y="5246.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">`ClarificationDialog` inutilizzato.</text>
-<rect x="36" y="5271" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="5289.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Plancia fixed 2 columns + no wrapping reliable; `sizeHint` overflow a</text>
-<text x="48.0" y="5304.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">800/1100; `ScrollBarAlwaysOff`.</text>
-<rect x="609" y="5271" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="5289.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Zoom 170% `file_tree_drawer`: minimumWidth=510 maximumWidth=500;</text>
-<text x="621.0" y="5304.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">minimumWidth &gt; maximumWidth.</text>
-<rect x="36" y="5329" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="5347.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">No screenshot input per questo modello; Qt offscreen + SVG/JSON/OCR</text>
-<text x="48.0" y="5362.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">aiutano ma non pixel rendered check.</text>
-<rect x="609" y="5329" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="5347.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Bitmap→SVG automatica non testo-preserving; `screenshot.svg`</text>
-<text x="621.0" y="5362.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">embedded; Inkscape trace insufficiente.</text>
-<rect x="36" y="5387" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="5405.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Full suite not green; full after `ba24ceb` non eseguita; full after</text>
-<text x="48.0" y="5420.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">runtime probe non eseguita.</text>
-<rect x="609" y="5387" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="5405.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">JS web/desktop, PHP, CMS, Django, mobile: checklist `BP_*`, no</text>
-<text x="621.0" y="5420.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">runtime framework support.</text>
-<rect x="36" y="5461" width="5" height="24" rx="2" fill="#2563eb"/>
-<text x="50.0" y="5480.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Roadmap ordinata</text>
-<text x="50.0" y="5500.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Minimo prossimo: clarification + responsive Plancia + full checks + D2; no scope creep.</text>
-<circle cx="46" cy="5533" r="4" fill="#2563eb"/>
-<text x="62.0" y="5539.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">1. `clarification_triage`: `CLEAR_FOR_LLM`, `INFER_FROM_REPO`, `SAFE_DEFAULT`, `USER_DECISION_REQUIRED`.</text>
-<circle cx="46" cy="5561" r="4" fill="#2563eb"/>
-<text x="62.0" y="5567.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">2. Chiedere solo se truly unclear; inferire repo/config/package; default sicuro; domanda breve/specifica.</text>
-<circle cx="46" cy="5589" r="4" fill="#2563eb"/>
-<text x="62.0" y="5595.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">3. `ClarificationDialog`; cancel; empty vs cancelled; `Q1` responsive; test anti-falsi-positivi + eval.</text>
-<circle cx="46" cy="5617" r="4" fill="#2563eb"/>
-<text x="62.0" y="5623.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">4. Plancia `responsive columns`, `word-wrap/elide`, `setMinimumWidth(0)`, reading width, no horizontal hidden.</text>
-<circle cx="46" cy="5645" r="4" fill="#2563eb"/>
-<text x="62.0" y="5651.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">5. `minimumWidth &lt;= maximumWidth`; zoom `_apply_zoom`; `FileTreeDrawer`, `ControlCenter`, `ClarificationDialog`.</text>
-<circle cx="46" cy="5673" r="4" fill="#2563eb"/>
-<text x="62.0" y="5679.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">6. Test offscreen widths 800/1100/1450/1920; zoom 50/100/150/170/200; rendered pixels; light/dark.</text>
-<circle cx="46" cy="5701" r="4" fill="#2563eb"/>
-<text x="62.0" y="5707.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">7. Full test suite; poi `worker_coder`; D2 **3 consecutive valid runs, same profile, ≥6/11**; no evals changes.</text>
-<line x1="36" y1="5737" x2="1164" y2="5737" stroke="#dbe4ef"/>
-<text x="36.0" y="5755.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Verificato 2026-12-10 · base HEAD 2170136 · Cycle 147 historical · deterministico zero LLM</text>
-<text x="1164.0" y="5755.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="end">No test ⇒ no claim · no screenshot ⇒ no pixel claim</text>
+<rect x="250" y="979" width="397" height="18" rx="5" fill="#9333ea" stroke="none" stroke-width="1"/>
+<text x="1056.0" y="993.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="start">1/2</text>
+<text x="250.0" y="1010.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">1/2 · serve ≥2/3 nelle 3 run D2</text>
+<text x="44.0" y="1045.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#334155" text-anchor="start">Targeted checks current</text>
+<rect x="250" y="1031" width="794" height="18" rx="5" fill="#eef2f7" stroke="none" stroke-width="1"/>
+<rect x="250" y="1031" width="794" height="18" rx="5" fill="#16a34a" stroke="none" stroke-width="1"/>
+<text x="1056.0" y="1045.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="start">140/140</text>
+<text x="250.0" y="1062.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">140 passed · eval harness + fixture + refs + GUI qapp + failure deterministiche</text>
+<text x="44.0" y="1097.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#334155" text-anchor="start">GUI runtime probe</text>
+<rect x="250" y="1083" width="794" height="18" rx="5" fill="#eef2f7" stroke="none" stroke-width="1"/>
+<rect x="250" y="1083" width="794" height="18" rx="5" fill="#0891b2" stroke="none" stroke-width="1"/>
+<text x="1056.0" y="1097.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="start">10/10</text>
+<text x="250.0" y="1114.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">10 passed · PNG/SVG/JSON/OCR · offscreen</text>
+<text x="44.0" y="1149.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#334155" text-anchor="start">Full baseline passed</text>
+<rect x="250" y="1135" width="794" height="18" rx="5" fill="#eef2f7" stroke="none" stroke-width="1"/>
+<rect x="250" y="1135" width="781" height="18" rx="5" fill="#334155" stroke="none" stroke-width="1"/>
+<text x="1056.0" y="1149.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="start">1494/1518</text>
+<text x="250.0" y="1166.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">1494 passed · +15 failed +5 error · S0 pre-S1 · not green</text>
+<rect x="36" y="1196" width="5" height="24" rx="2" fill="#0891b2"/>
+<text x="50.0" y="1215.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">S1 subset — evidenza live (non D2)</text>
+<text x="50.0" y="1235.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">4 casi modificati, workspace isolato per case; stesso modello/profilo; nessuna soglia o marker toccato.</text>
+<rect x="36" y="1260" width="273" height="104" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="1"/>
+<text x="50.0" y="1284.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="800" fill="#0f172a" text-anchor="start">eval-gui-02</text>
+<text x="50.0" y="1306.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#16a34a" text-anchor="start">PASS</text>
+<text x="50.0" y="1326.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="10" font-weight="400" fill="#334155" text-anchor="start">workspace isolato + refs · marker</text>
+<text x="50.0" y="1338.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="10" font-weight="400" fill="#334155" text-anchor="start">QVBoxLayout</text>
+<rect x="321" y="1260" width="273" height="104" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="1"/>
+<text x="335.0" y="1284.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="800" fill="#0f172a" text-anchor="start">eval-api-01</text>
+<text x="335.0" y="1306.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#16a34a" text-anchor="start">PASS</text>
+<text x="335.0" y="1326.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="10" font-weight="400" fill="#334155" text-anchor="start">ref TaskQueue multi-modulo · marker</text>
+<text x="335.0" y="1338.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="10" font-weight="400" fill="#334155" text-anchor="start">TaskQueue</text>
+<rect x="606" y="1260" width="273" height="104" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="1"/>
+<text x="620.0" y="1284.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="800" fill="#0f172a" text-anchor="start">eval-gui-03</text>
+<text x="620.0" y="1306.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#dc2626" text-anchor="start">FAIL</text>
+<text x="620.0" y="1326.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="10" font-weight="400" fill="#334155" text-anchor="start">marker `pyqtSignal` assente</text>
+<rect x="891" y="1260" width="273" height="104" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="1"/>
+<text x="905.0" y="1284.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="800" fill="#0f172a" text-anchor="start">eval-refactor-01</text>
+<text x="905.0" y="1306.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="800" fill="#dc2626" text-anchor="start">FAIL</text>
+<text x="905.0" y="1326.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="10" font-weight="400" fill="#334155" text-anchor="start">marker sì, `attempts=3` (&gt;1)</text>
+<rect x="36" y="1384" width="5" height="24" rx="2" fill="#0891b2"/>
+<text x="50.0" y="1403.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">S0 pass — 7/11 live</text>
+<text x="50.0" y="1423.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Casi verdi nella run S0; non D2 e non tutti ri-verificati dopo S1.</text>
+<rect x="36" y="1448" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="1466.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-gui-01</text>
+<rect x="609" y="1448" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="1466.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-minimal-01</text>
+<rect x="36" y="1506" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="1524.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-minimal-02</text>
+<rect x="609" y="1506" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="1524.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-api-02</text>
+<rect x="36" y="1564" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="1582.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-memory-01</text>
+<rect x="609" y="1564" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="1582.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-arch-01</text>
+<rect x="36" y="1622" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="1640.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-slot-01</text>
+<rect x="36" y="1696" width="5" height="24" rx="2" fill="#dc2626"/>
+<text x="50.0" y="1715.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Failure map residua</text>
+<text x="50.0" y="1735.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">S0 pre-S1 + subset S1; non claim repo-wide zero. Flaky e isolated esplicitati.</text>
+<rect x="36" y="1760" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="1778.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">S0 full suite pre-S1: 1494 passed, 15 failed, 5 errors — not green.</text>
+<rect x="609" y="1760" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="1778.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_blocker_probe — flaky in full suite; isolated: pass.</text>
+<rect x="36" y="1818" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="1836.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_remote_bridge — timeout in full suite; isolated: 9 pass.</text>
+<rect x="609" y="1818" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="1836.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_keys / test_user_workflow — GUI full-suite context; isolated</text>
+<text x="621.0" y="1851.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">check.</text>
+<rect x="36" y="1876" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="1894.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-gui-03 — S1 subset FAIL: marker `pyqtSignal` assente.</text>
+<rect x="609" y="1876" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="1894.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-refactor-01 — S1 subset FAIL: marker sì, `attempts=3` (&gt;1).</text>
+<rect x="36" y="1934" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="1952.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">eval-gui-02 / eval-api-01 — S1 subset PASS, ma non D2.</text>
+<rect x="36" y="2008" width="5" height="24" rx="2" fill="#16a34a"/>
+<text x="50.0" y="2027.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Fixed in S1 — targeted, non full suite</text>
+<text x="50.0" y="2047.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Verificato con test mirati; la full suite S1 non è stata ancora eseguita.</text>
+<rect x="36" y="2072" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="2090.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_attest_rpm — fixed: `now` propagato a gate e lettura.</text>
+<rect x="609" y="2072" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="2090.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_cycle47_furbate — fixed: config 120 s, test non pinna 60.</text>
+<rect x="36" y="2130" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="2148.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_cycle57_test_generation — fixed: path relativo dentro `tests/`.</text>
+<rect x="609" y="2130" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="2148.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_validate_refs — fixed: ref multi-modulo `CORE.orchestrator` +</text>
+<text x="621.0" y="2163.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">`CORE.task_queue`.</text>
+<rect x="36" y="2188" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="2206.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_gui_templates + test_labels_delete_sort — fixed: fixture `qapp`</text>
+<text x="48.0" y="2221.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">ripristinata.</text>
+<rect x="609" y="2188" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="2206.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Qt qapp / QComboBox — 12 targeted pass; full-suite context da</text>
+<text x="621.0" y="2221.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">verificare.</text>
+<rect x="36" y="2246" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="2264.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">timestamp / freshness — `attest(now=...)` deterministico, 34 targeted</text>
+<text x="48.0" y="2279.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">pass.</text>
+<rect x="36" y="2320" width="5" height="24" rx="2" fill="#16a34a"/>
+<text x="50.0" y="2339.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Cosa è davvero migliorato</text>
+<text x="50.0" y="2359.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Implementato + testato targeted; non equivale a accuracy Senior o full suite verde.</text>
+<circle cx="46" cy="2392" r="4" fill="#16a34a"/>
+<text x="62.0" y="2398.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">WRITE_FIRST + retry + change_approach: guardrail verificati, non accuracy Senior.</text>
+<circle cx="46" cy="2420" r="4" fill="#16a34a"/>
+<text x="62.0" y="2426.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">patch-aware `_write_first_hint`, `_task_write_action`, real source excerpt, `patch_code`, `write_file`,</text>
+<text x="62.0" y="2444.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">`add_docstring`, `verify_file_contains`, `_pivot_hint`; `ba24ceb` tested 80 + 17.</text>
+<circle cx="46" cy="2466" r="4" fill="#16a34a"/>
+<text x="62.0" y="2472.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Circuit breaker single retry + `change_approach` + `fallback_done`; `_breaker_outcome`; breaker commit</text>
+<text x="62.0" y="2490.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">`22cd34b`.</text>
+<circle cx="46" cy="2512" r="4" fill="#16a34a"/>
+<text x="62.0" y="2518.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">`run_eval` temperature-only, per-case, `wait_for_thermal`, timing; no fan claim here.</text>
+<circle cx="46" cy="2540" r="4" fill="#16a34a"/>
+<text x="62.0" y="2546.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">S1 harness: workspace eval isolato per case (`data/state/eval_workspaces`), `project/` non toccato; refs copiati</text>
+<text x="62.0" y="2564.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">read-only.</text>
+<circle cx="46" cy="2586" r="4" fill="#16a34a"/>
+<text x="62.0" y="2592.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">S1 live subset: `eval-gui-02` e `eval-api-01` PASS; `eval-gui-03` FAIL; `eval-refactor-01` marker sì ma</text>
+<text x="62.0" y="2610.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">`attempts=3`.</text>
+<circle cx="46" cy="2632" r="4" fill="#16a34a"/>
+<text x="62.0" y="2638.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">`BP_*` best-practice checklists; `skill-compressor`; `skill_budget=0 over`; 46 test verificati.</text>
+<circle cx="46" cy="2660" r="4" fill="#16a34a"/>
+<text x="62.0" y="2666.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Clarifier analisi verificata, **non** trigger migliorato: resta keyword regex + Q input.</text>
+<circle cx="46" cy="2688" r="4" fill="#16a34a"/>
+<text x="62.0" y="2694.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">GUI runtime probe nuovo: PNG + SVG layout + SVG embedded + JSON + OCR + Qt metrics.</text>
+<text x="36.0" y="2716.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar capacità — nucleo verificato</text>
+<text x="36.0" y="2736.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Assi originali ripristinati; punteggi 0–4 espliciti, currently `oggi`, `goal middle senior`, `target senior`; no</text>
+<text x="36.0" y="2752.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">claim D2/Senior achieved.</text>
+<polygon points="600.0,2916.8 623.3,2925.2 635.7,2946.7 631.4,2971.1 612.4,2987.1 587.6,2987.1 568.6,2971.1 564.3,2946.7 576.7,2925.2" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,2880.5 646.6,2897.5 671.4,2940.4 662.8,2989.2 624.8,3021.1 575.2,3021.1 537.2,2989.2 528.6,2940.4 553.4,2897.5" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,2844.2 669.9,2869.7 707.1,2934.1 694.2,3007.4 637.2,3055.2 562.8,3055.2 505.8,3007.4 492.9,2934.1 530.1,2869.7" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,2808.0 693.2,2841.9 742.8,2927.8 725.6,3025.5 649.6,3089.3 550.4,3089.3 474.4,3025.5 457.2,2927.8 506.8,2841.9" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<line x1="600" y1="2953" x2="600.0" y2="2808.0" stroke="#dbe4ef" stroke-width="1"/>
+<text x="600.0" y="2792.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Task GUI (creazione)</text>
+<line x1="600" y1="2953" x2="693.2" y2="2841.9" stroke="#dbe4ef" stroke-width="1"/>
+<text x="710.7" y="2833.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Mobile iOS/Android</text>
+<line x1="600" y1="2953" x2="742.8" y2="2927.8" stroke="#dbe4ef" stroke-width="1"/>
+<text x="769.6" y="2927.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Modifiche minime</text>
+<line x1="600" y1="2953" x2="725.6" y2="3025.5" stroke="#dbe4ef" stroke-width="1"/>
+<text x="749.1" y="3043.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Refactoring mecc.</text>
+<line x1="600" y1="2953" x2="649.6" y2="3089.3" stroke="#dbe4ef" stroke-width="1"/>
+<text x="658.9" y="3130.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Gate / verifica</text>
+<line x1="600" y1="2953" x2="550.4" y2="3089.3" stroke="#dbe4ef" stroke-width="1"/>
+<text x="541.1" y="3130.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Fedeltà API</text>
+<line x1="600" y1="2953" x2="474.4" y2="3025.5" stroke="#dbe4ef" stroke-width="1"/>
+<text x="450.9" y="3043.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Chiarimenti ambigui</text>
+<line x1="600" y1="2953" x2="457.2" y2="2927.8" stroke="#dbe4ef" stroke-width="1"/>
+<text x="430.4" y="2927.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Architettura</text>
+<line x1="600" y1="2953" x2="506.8" y2="2841.9" stroke="#dbe4ef" stroke-width="1"/>
+<text x="489.3" y="2833.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Memoria / contesto</text>
+<polygon points="600.0,2808.0 693.2,2841.9 742.8,2927.8 725.6,3025.5 649.6,3089.3 550.4,3089.3 474.4,3025.5 457.2,2927.8 506.8,2841.9" fill="#9333ea" fill-opacity="0.25" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="2,3" stroke-opacity="0.9"/>
+<polygon points="600.0,2844.2 669.9,2869.7 707.1,2934.1 725.6,3025.5 649.6,3089.3 550.4,3089.3 505.8,3007.4 492.9,2934.1 506.8,2841.9" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="1"/>
+<polygon points="600.0,2880.5 646.6,2897.5 707.1,2934.1 662.8,2989.2 637.2,3055.2 562.8,3055.2 568.6,2971.1 492.9,2934.1 530.1,2869.7" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-width="2.5" stroke-opacity="1"/>
+<circle cx="600.0" cy="2880.5" r="3.5" fill="#2563eb"/>
+<circle cx="646.6" cy="2897.5" r="3.5" fill="#2563eb"/>
+<circle cx="707.1" cy="2934.1" r="3.5" fill="#2563eb"/>
+<circle cx="662.8" cy="2989.2" r="3.5" fill="#2563eb"/>
+<circle cx="637.2" cy="3055.2" r="3.5" fill="#2563eb"/>
+<circle cx="562.8" cy="3055.2" r="3.5" fill="#2563eb"/>
+<circle cx="568.6" cy="2971.1" r="3.5" fill="#2563eb"/>
+<circle cx="492.9" cy="2934.1" r="3.5" fill="#2563eb"/>
+<circle cx="530.1" cy="2869.7" r="3.5" fill="#2563eb"/>
+<rect x="400" y="3150" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
+<text x="418.0" y="3160.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
+<rect x="560" y="3154" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
+<text x="578.0" y="3164.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
+<rect x="718" y="3154" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
+<text x="736.0" y="3164.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
+<text x="36.0" y="3192.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar CMS completo</text>
+<text x="36.0" y="3212.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Tutti i CMS/framework verificati nel backlog; `BP_CMS` + `BP_PHP` checklist, no runtime; skill specifiche</text>
+<text x="36.0" y="3228.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">`BP_WORDPRESS`, `BP_DRUPAL`, `BP_JOOMLA`, `BP_LARAVEL`, `BP_SYMFONY`, `BP_CMS_ADMIN` proposed non create.</text>
+<polygon points="600.0,3400.2 614.8,3403.2 627.4,3411.6 635.8,3424.2 638.8,3439.0 635.8,3453.8 627.4,3466.4 614.8,3474.8 600.0,3477.8 585.2,3474.8 572.6,3466.4 564.2,3453.8 561.2,3439.0 564.2,3424.2 572.6,3411.6 585.2,3403.2" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,3361.5 629.7,3367.4 654.8,3384.2 671.6,3409.3 677.5,3439.0 671.6,3468.7 654.8,3493.8 629.7,3510.6 600.0,3516.5 570.3,3510.6 545.2,3493.8 528.4,3468.7 522.5,3439.0 528.4,3409.3 545.2,3384.2 570.3,3367.4" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,3322.8 644.5,3331.6 682.2,3356.8 707.4,3394.5 716.2,3439.0 707.4,3483.5 682.2,3521.2 644.5,3546.4 600.0,3555.2 555.5,3546.4 517.8,3521.2 492.6,3483.5 483.8,3439.0 492.6,3394.5 517.8,3356.8 555.5,3331.6" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,3284.0 659.3,3295.8 709.6,3329.4 743.2,3379.7 755.0,3439.0 743.2,3498.3 709.6,3548.6 659.3,3582.2 600.0,3594.0 540.7,3582.2 490.4,3548.6 456.8,3498.3 445.0,3439.0 456.8,3379.7 490.4,3329.4 540.7,3295.8" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<line x1="600" y1="3439" x2="600.0" y2="3284.0" stroke="#dbe4ef" stroke-width="1"/>
+<text x="600.0" y="3266.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">WordPress</text>
+<line x1="600" y1="3439" x2="659.3" y2="3295.8" stroke="#dbe4ef" stroke-width="1"/>
+<text x="670.4" y="3280.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Drupal</text>
+<line x1="600" y1="3439" x2="709.6" y2="3329.4" stroke="#dbe4ef" stroke-width="1"/>
+<text x="730.2" y="3312.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Joomla</text>
+<line x1="600" y1="3439" x2="743.2" y2="3379.7" stroke="#dbe4ef" stroke-width="1"/>
+<text x="770.1" y="3372.6" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">TYPO3</text>
+<line x1="600" y1="3439" x2="755.0" y2="3439.0" stroke="#dbe4ef" stroke-width="1"/>
+<text x="784.1" y="3443.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Magento</text>
+<line x1="600" y1="3439" x2="743.2" y2="3498.3" stroke="#dbe4ef" stroke-width="1"/>
+<text x="770.1" y="3513.4" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">PrestaShop</text>
+<line x1="600" y1="3439" x2="709.6" y2="3548.6" stroke="#dbe4ef" stroke-width="1"/>
+<text x="730.2" y="3573.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Shopware</text>
+<line x1="600" y1="3439" x2="659.3" y2="3582.2" stroke="#dbe4ef" stroke-width="1"/>
+<text x="670.4" y="3625.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Laravel</text>
+<line x1="600" y1="3439" x2="600.0" y2="3594.0" stroke="#dbe4ef" stroke-width="1"/>
+<text x="600.0" y="3639.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Filament</text>
+<line x1="600" y1="3439" x2="540.7" y2="3582.2" stroke="#dbe4ef" stroke-width="1"/>
+<text x="529.6" y="3625.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Livewire</text>
+<line x1="600" y1="3439" x2="490.4" y2="3548.6" stroke="#dbe4ef" stroke-width="1"/>
+<text x="469.8" y="3573.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Inertia</text>
+<line x1="600" y1="3439" x2="456.8" y2="3498.3" stroke="#dbe4ef" stroke-width="1"/>
+<text x="429.9" y="3513.4" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Symfony</text>
+<line x1="600" y1="3439" x2="445.0" y2="3439.0" stroke="#dbe4ef" stroke-width="1"/>
+<text x="415.9" y="3443.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Slim</text>
+<line x1="600" y1="3439" x2="456.8" y2="3379.7" stroke="#dbe4ef" stroke-width="1"/>
+<text x="429.9" y="3372.6" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Statamic</text>
+<line x1="600" y1="3439" x2="490.4" y2="3329.4" stroke="#dbe4ef" stroke-width="1"/>
+<text x="469.8" y="3312.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Craft</text>
+<line x1="600" y1="3439" x2="540.7" y2="3295.8" stroke="#dbe4ef" stroke-width="1"/>
+<text x="529.6" y="3280.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">October</text>
+<polygon points="600.0,3284.0 659.3,3295.8 709.6,3329.4 743.2,3379.7 755.0,3439.0 743.2,3498.3 709.6,3548.6 659.3,3582.2 600.0,3594.0 540.7,3582.2 490.4,3548.6 456.8,3498.3 445.0,3439.0 456.8,3379.7 490.4,3329.4 540.7,3295.8" fill="#9333ea" fill-opacity="0.25" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="2,3" stroke-opacity="0.9"/>
+<polygon points="600.0,3322.8 644.5,3331.6 682.2,3356.8 707.4,3394.5 716.2,3439.0 707.4,3483.5 682.2,3521.2 644.5,3546.4 600.0,3555.2 555.5,3546.4 517.8,3521.2 492.6,3483.5 483.8,3439.0 492.6,3394.5 517.8,3356.8 555.5,3331.6" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="1"/>
+<polygon points="600.0,3400.2 614.8,3403.2 627.4,3411.6 635.8,3424.2 638.8,3439.0 635.8,3453.8 627.4,3466.4 614.8,3474.8 600.0,3477.8 585.2,3474.8 572.6,3466.4 564.2,3453.8 561.2,3439.0 564.2,3424.2 572.6,3411.6 585.2,3403.2" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-width="2.5" stroke-opacity="1"/>
+<circle cx="600.0" cy="3400.2" r="3.5" fill="#2563eb"/>
+<circle cx="614.8" cy="3403.2" r="3.5" fill="#2563eb"/>
+<circle cx="627.4" cy="3411.6" r="3.5" fill="#2563eb"/>
+<circle cx="635.8" cy="3424.2" r="3.5" fill="#2563eb"/>
+<circle cx="638.8" cy="3439.0" r="3.5" fill="#2563eb"/>
+<circle cx="635.8" cy="3453.8" r="3.5" fill="#2563eb"/>
+<circle cx="627.4" cy="3466.4" r="3.5" fill="#2563eb"/>
+<circle cx="614.8" cy="3474.8" r="3.5" fill="#2563eb"/>
+<circle cx="600.0" cy="3477.8" r="3.5" fill="#2563eb"/>
+<circle cx="585.2" cy="3474.8" r="3.5" fill="#2563eb"/>
+<circle cx="572.6" cy="3466.4" r="3.5" fill="#2563eb"/>
+<circle cx="564.2" cy="3453.8" r="3.5" fill="#2563eb"/>
+<circle cx="561.2" cy="3439.0" r="3.5" fill="#2563eb"/>
+<circle cx="564.2" cy="3424.2" r="3.5" fill="#2563eb"/>
+<circle cx="572.6" cy="3411.6" r="3.5" fill="#2563eb"/>
+<circle cx="585.2" cy="3403.2" r="3.5" fill="#2563eb"/>
+<rect x="400" y="3646" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
+<text x="418.0" y="3656.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
+<rect x="560" y="3650" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
+<text x="578.0" y="3660.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
+<rect x="718" y="3650" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
+<text x="736.0" y="3660.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
+<text x="36.0" y="3688.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar JavaScript web completo</text>
+<text x="36.0" y="3708.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">JS/TS + framework web verificati; `BP_JS_WEB` checklist, no scaffold runtime; scelta UN framework per task; no</text>
+<text x="36.0" y="3724.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">mixing; skill specifiche proposed.</text>
+<polygon points="600.0,3896.2 615.8,3899.6 628.8,3909.1 636.9,3923.0 638.5,3939.1 633.6,3954.4 622.8,3966.3 608.1,3972.9 591.9,3972.9 577.2,3966.3 566.4,3954.4 561.5,3939.1 563.1,3923.0 571.2,3909.1 584.2,3899.6" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,3857.5 631.5,3864.2 657.6,3883.1 673.7,3911.1 677.1,3943.1 667.1,3973.8 645.6,3997.7 616.1,4010.8 583.9,4010.8 554.4,3997.7 532.9,3973.8 522.9,3943.1 526.3,3911.1 542.4,3883.1 568.5,3864.2" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,3818.8 647.3,3828.8 686.4,3857.2 710.6,3899.1 715.6,3947.2 700.7,3993.1 668.3,4029.0 624.2,4048.7 575.8,4048.7 531.7,4029.0 499.3,3993.1 484.4,3947.2 489.4,3899.1 513.6,3857.2 552.7,3828.8" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,3780.0 663.0,3793.4 715.2,3831.3 747.4,3887.1 754.2,3951.2 734.2,4012.5 691.1,4060.4 632.2,4086.6 567.8,4086.6 508.9,4060.4 465.8,4012.5 445.8,3951.2 452.6,3887.1 484.8,3831.3 537.0,3793.4" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<line x1="600" y1="3935" x2="600.0" y2="3780.0" stroke="#dbe4ef" stroke-width="1"/>
+<text x="600.0" y="3762.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">React</text>
+<line x1="600" y1="3935" x2="663.0" y2="3793.4" stroke="#dbe4ef" stroke-width="1"/>
+<text x="674.9" y="3778.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Next.js</text>
+<line x1="600" y1="3935" x2="715.2" y2="3831.3" stroke="#dbe4ef" stroke-width="1"/>
+<text x="736.8" y="3815.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Remix</text>
+<line x1="600" y1="3935" x2="747.4" y2="3887.1" stroke="#dbe4ef" stroke-width="1"/>
+<text x="775.1" y="3882.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">React Router</text>
+<line x1="600" y1="3935" x2="754.2" y2="3951.2" stroke="#dbe4ef" stroke-width="1"/>
+<text x="783.1" y="3958.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">TanStack</text>
+<line x1="600" y1="3935" x2="734.2" y2="4012.5" stroke="#dbe4ef" stroke-width="1"/>
+<text x="759.4" y="4031.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Vue</text>
+<line x1="600" y1="3935" x2="691.1" y2="4060.4" stroke="#dbe4ef" stroke-width="1"/>
+<text x="708.2" y="4099.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Nuxt</text>
+<line x1="600" y1="3935" x2="632.2" y2="4086.6" stroke="#dbe4ef" stroke-width="1"/>
+<text x="638.3" y="4131.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Svelte</text>
+<line x1="600" y1="3935" x2="567.8" y2="4086.6" stroke="#dbe4ef" stroke-width="1"/>
+<text x="561.7" y="4131.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">SvelteKit</text>
+<line x1="600" y1="3935" x2="508.9" y2="4060.4" stroke="#dbe4ef" stroke-width="1"/>
+<text x="491.8" y="4099.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Solid</text>
+<line x1="600" y1="3935" x2="465.8" y2="4012.5" stroke="#dbe4ef" stroke-width="1"/>
+<text x="440.6" y="4031.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Astro</text>
+<line x1="600" y1="3935" x2="445.8" y2="3951.2" stroke="#dbe4ef" stroke-width="1"/>
+<text x="416.9" y="3958.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Angular</text>
+<line x1="600" y1="3935" x2="452.6" y2="3887.1" stroke="#dbe4ef" stroke-width="1"/>
+<text x="424.9" y="3882.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Lit</text>
+<line x1="600" y1="3935" x2="484.8" y2="3831.3" stroke="#dbe4ef" stroke-width="1"/>
+<text x="463.2" y="3815.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Preact</text>
+<line x1="600" y1="3935" x2="537.0" y2="3793.4" stroke="#dbe4ef" stroke-width="1"/>
+<text x="525.1" y="3778.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Qwik</text>
+<polygon points="600.0,3780.0 663.0,3793.4 715.2,3831.3 747.4,3887.1 754.2,3951.2 734.2,4012.5 691.1,4060.4 632.2,4086.6 567.8,4086.6 508.9,4060.4 465.8,4012.5 445.8,3951.2 452.6,3887.1 484.8,3831.3 537.0,3793.4" fill="#9333ea" fill-opacity="0.25" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="2,3" stroke-opacity="0.9"/>
+<polygon points="600.0,3818.8 647.3,3828.8 686.4,3857.2 710.6,3899.1 715.6,3947.2 700.7,3993.1 668.3,4029.0 624.2,4048.7 575.8,4048.7 531.7,4029.0 499.3,3993.1 484.4,3947.2 489.4,3899.1 513.6,3857.2 552.7,3828.8" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="1"/>
+<polygon points="600.0,3896.2 615.8,3899.6 628.8,3909.1 636.9,3923.0 638.5,3939.1 633.6,3954.4 622.8,3966.3 608.1,3972.9 591.9,3972.9 577.2,3966.3 566.4,3954.4 561.5,3939.1 563.1,3923.0 571.2,3909.1 584.2,3899.6" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-width="2.5" stroke-opacity="1"/>
+<circle cx="600.0" cy="3896.2" r="3.5" fill="#2563eb"/>
+<circle cx="615.8" cy="3899.6" r="3.5" fill="#2563eb"/>
+<circle cx="628.8" cy="3909.1" r="3.5" fill="#2563eb"/>
+<circle cx="636.9" cy="3923.0" r="3.5" fill="#2563eb"/>
+<circle cx="638.5" cy="3939.1" r="3.5" fill="#2563eb"/>
+<circle cx="633.6" cy="3954.4" r="3.5" fill="#2563eb"/>
+<circle cx="622.8" cy="3966.3" r="3.5" fill="#2563eb"/>
+<circle cx="608.1" cy="3972.9" r="3.5" fill="#2563eb"/>
+<circle cx="591.9" cy="3972.9" r="3.5" fill="#2563eb"/>
+<circle cx="577.2" cy="3966.3" r="3.5" fill="#2563eb"/>
+<circle cx="566.4" cy="3954.4" r="3.5" fill="#2563eb"/>
+<circle cx="561.5" cy="3939.1" r="3.5" fill="#2563eb"/>
+<circle cx="563.1" cy="3923.0" r="3.5" fill="#2563eb"/>
+<circle cx="571.2" cy="3909.1" r="3.5" fill="#2563eb"/>
+<circle cx="584.2" cy="3899.6" r="3.5" fill="#2563eb"/>
+<rect x="400" y="4142" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
+<text x="418.0" y="4152.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
+<rect x="560" y="4146" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
+<text x="578.0" y="4156.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
+<rect x="718" y="4146" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
+<text x="736.0" y="4156.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
+<text x="36.0" y="4184.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar JavaScript desktop</text>
+<text x="36.0" y="4204.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Electron + Tauri + NW.js; `BP_JS_DESKTOP` checklist; `BP_ELECTRON`, `BP_TAURI`, `BP_DESKTOP` proposed; no</text>
+<text x="36.0" y="4220.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">packaging/runtime verified.</text>
+<polygon points="600.0,4381.0 630.3,4433.5 569.7,4433.5" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,4346.0 660.6,4451.0 539.4,4451.0" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,4311.0 690.9,4468.5 509.1,4468.5" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,4276.0 721.2,4486.0 478.8,4486.0" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<line x1="600" y1="4416" x2="600.0" y2="4276.0" stroke="#dbe4ef" stroke-width="1"/>
+<text x="600.0" y="4261.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Electron</text>
+<line x1="600" y1="4416" x2="721.2" y2="4486.0" stroke="#dbe4ef" stroke-width="1"/>
+<text x="744.0" y="4503.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Tauri</text>
+<line x1="600" y1="4416" x2="478.8" y2="4486.0" stroke="#dbe4ef" stroke-width="1"/>
+<text x="456.0" y="4503.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">NW.js</text>
+<polygon points="600.0,4276.0 721.2,4486.0 478.8,4486.0" fill="#9333ea" fill-opacity="0.25" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="2,3" stroke-opacity="0.9"/>
+<polygon points="600.0,4311.0 690.9,4468.5 509.1,4468.5" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="1"/>
+<polygon points="600.0,4381.0 630.3,4433.5 569.7,4433.5" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-width="2.5" stroke-opacity="1"/>
+<circle cx="600.0" cy="4381.0" r="3.5" fill="#2563eb"/>
+<circle cx="630.3" cy="4433.5" r="3.5" fill="#2563eb"/>
+<circle cx="569.7" cy="4433.5" r="3.5" fill="#2563eb"/>
+<rect x="400" y="4608" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
+<text x="418.0" y="4618.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
+<rect x="560" y="4612" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
+<text x="578.0" y="4622.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
+<rect x="718" y="4612" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
+<text x="736.0" y="4622.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
+<text x="36.0" y="4650.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar Django completo</text>
+<text x="36.0" y="4670.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">`BP_DJANGO` checklist + backlog; no runtime Django; `BP_DRF`, `BP_DJANGO_ADMIN`, `BP_DJANGO_TEMPLATES`,</text>
+<text x="36.0" y="4686.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">`BP_DJANGO_FORMS`, `BP_DJANGO_API` proposed; mobile/desktop only API backend + separate shell, no confusion.</text>
+<polygon points="600.0,4858.2 616.8,4862.1 630.3,4872.8 637.8,4888.4 637.8,4905.6 630.3,4921.2 616.8,4931.9 600.0,4935.8 583.2,4931.9 569.7,4921.2 562.2,4905.6 562.2,4888.4 569.7,4872.8 583.2,4862.1" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,4819.5 633.6,4827.2 660.6,4848.7 675.6,4879.8 675.6,4914.2 660.6,4945.3 633.6,4966.8 600.0,4974.5 566.4,4966.8 539.4,4945.3 524.4,4914.2 524.4,4879.8 539.4,4848.7 566.4,4827.2" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,4780.8 650.4,4792.3 690.9,4824.5 713.3,4871.1 713.3,4922.9 690.9,4969.5 650.4,5001.7 600.0,5013.2 549.6,5001.7 509.1,4969.5 486.7,4922.9 486.7,4871.1 509.1,4824.5 549.6,4792.3" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,4742.0 667.3,4757.3 721.2,4800.4 751.1,4862.5 751.1,4931.5 721.2,4993.6 667.3,5036.7 600.0,5052.0 532.7,5036.7 478.8,4993.6 448.9,4931.5 448.9,4862.5 478.8,4800.4 532.7,4757.3" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<line x1="600" y1="4897" x2="600.0" y2="4742.0" stroke="#dbe4ef" stroke-width="1"/>
+<text x="600.0" y="4724.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Django</text>
+<line x1="600" y1="4897" x2="667.3" y2="4757.3" stroke="#dbe4ef" stroke-width="1"/>
+<text x="679.9" y="4743.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Django ORM</text>
+<line x1="600" y1="4897" x2="721.2" y2="4800.4" stroke="#dbe4ef" stroke-width="1"/>
+<text x="743.9" y="4786.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Django Admin</text>
+<line x1="600" y1="4897" x2="751.1" y2="4862.5" stroke="#dbe4ef" stroke-width="1"/>
+<text x="779.4" y="4860.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">DRF</text>
+<line x1="600" y1="4897" x2="751.1" y2="4931.5" stroke="#dbe4ef" stroke-width="1"/>
+<text x="779.4" y="4942.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Django Forms</text>
+<line x1="600" y1="4897" x2="721.2" y2="4993.6" stroke="#dbe4ef" stroke-width="1"/>
+<text x="743.9" y="5015.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Django Templates</text>
+<line x1="600" y1="4897" x2="667.3" y2="5036.7" stroke="#dbe4ef" stroke-width="1"/>
+<text x="679.9" y="5078.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">HTMX</text>
+<line x1="600" y1="4897" x2="600.0" y2="5052.0" stroke="#dbe4ef" stroke-width="1"/>
+<text x="600.0" y="5097.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Hotwire Turbo</text>
+<line x1="600" y1="4897" x2="532.7" y2="5036.7" stroke="#dbe4ef" stroke-width="1"/>
+<text x="520.1" y="5078.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Stimulus</text>
+<line x1="600" y1="4897" x2="478.8" y2="4993.6" stroke="#dbe4ef" stroke-width="1"/>
+<text x="456.1" y="5015.8" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Django components</text>
+<line x1="600" y1="4897" x2="448.9" y2="4931.5" stroke="#dbe4ef" stroke-width="1"/>
+<text x="420.6" y="4942.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Tailwind</text>
+<line x1="600" y1="4897" x2="448.9" y2="4862.5" stroke="#dbe4ef" stroke-width="1"/>
+<text x="420.6" y="4860.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Bootstrap</text>
+<line x1="600" y1="4897" x2="478.8" y2="4800.4" stroke="#dbe4ef" stroke-width="1"/>
+<text x="456.1" y="4786.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Vite</text>
+<line x1="600" y1="4897" x2="532.7" y2="4757.3" stroke="#dbe4ef" stroke-width="1"/>
+<text x="520.1" y="4743.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">esbuild</text>
+<polygon points="600.0,4742.0 667.3,4757.3 721.2,4800.4 751.1,4862.5 751.1,4931.5 721.2,4993.6 667.3,5036.7 600.0,5052.0 532.7,5036.7 478.8,4993.6 448.9,4931.5 448.9,4862.5 478.8,4800.4 532.7,4757.3" fill="#9333ea" fill-opacity="0.25" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="2,3" stroke-opacity="0.9"/>
+<polygon points="600.0,4780.8 650.4,4792.3 690.9,4824.5 713.3,4871.1 713.3,4922.9 690.9,4969.5 650.4,5001.7 600.0,5013.2 549.6,5001.7 509.1,4969.5 486.7,4922.9 486.7,4871.1 509.1,4824.5 549.6,4792.3" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="1"/>
+<polygon points="600.0,4858.2 616.8,4862.1 630.3,4872.8 637.8,4888.4 637.8,4905.6 630.3,4921.2 616.8,4931.9 600.0,4935.8 583.2,4931.9 569.7,4921.2 562.2,4905.6 562.2,4888.4 569.7,4872.8 583.2,4862.1" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-width="2.5" stroke-opacity="1"/>
+<circle cx="600.0" cy="4858.2" r="3.5" fill="#2563eb"/>
+<circle cx="616.8" cy="4862.1" r="3.5" fill="#2563eb"/>
+<circle cx="630.3" cy="4872.8" r="3.5" fill="#2563eb"/>
+<circle cx="637.8" cy="4888.4" r="3.5" fill="#2563eb"/>
+<circle cx="637.8" cy="4905.6" r="3.5" fill="#2563eb"/>
+<circle cx="630.3" cy="4921.2" r="3.5" fill="#2563eb"/>
+<circle cx="616.8" cy="4931.9" r="3.5" fill="#2563eb"/>
+<circle cx="600.0" cy="4935.8" r="3.5" fill="#2563eb"/>
+<circle cx="583.2" cy="4931.9" r="3.5" fill="#2563eb"/>
+<circle cx="569.7" cy="4921.2" r="3.5" fill="#2563eb"/>
+<circle cx="562.2" cy="4905.6" r="3.5" fill="#2563eb"/>
+<circle cx="562.2" cy="4888.4" r="3.5" fill="#2563eb"/>
+<circle cx="569.7" cy="4872.8" r="3.5" fill="#2563eb"/>
+<circle cx="583.2" cy="4862.1" r="3.5" fill="#2563eb"/>
+<rect x="400" y="5104" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
+<text x="418.0" y="5114.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
+<rect x="560" y="5108" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
+<text x="578.0" y="5118.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
+<rect x="718" y="5108" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
+<text x="736.0" y="5118.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
+<text x="36.0" y="5146.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar mobile / cross-platform completo</text>
+<text x="36.0" y="5166.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">`BP_ANDROID_IOS` base; `mobile-scaffold` SwiftUI + Kotlin Compose; no SDK build verified; React</text>
+<text x="36.0" y="5182.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Native/Flutter/Capacitor/Ionic/Tauri/PWA backlog.</text>
+<polygon points="600.0,5354.2 620.9,5360.4 635.2,5376.9 638.4,5398.5 629.3,5418.4 610.9,5430.2 589.1,5430.2 570.7,5418.4 561.6,5398.5 564.8,5376.9 579.1,5360.4" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,5315.5 641.9,5327.8 670.5,5360.8 676.7,5404.0 658.6,5443.8 621.8,5467.4 578.2,5467.4 541.4,5443.8 523.3,5404.0 529.5,5360.8 558.1,5327.8" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,5276.8 662.8,5295.2 705.7,5344.7 715.1,5409.5 687.9,5469.1 632.8,5504.5 567.2,5504.5 512.1,5469.1 484.9,5409.5 494.3,5344.7 537.2,5295.2" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,5238.0 683.8,5262.6 741.0,5328.6 753.4,5415.1 717.1,5494.5 643.7,5541.7 556.3,5541.7 482.9,5494.5 446.6,5415.1 459.0,5328.6 516.2,5262.6" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<line x1="600" y1="5393" x2="600.0" y2="5238.0" stroke="#dbe4ef" stroke-width="1"/>
+<text x="600.0" y="5220.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Android</text>
+<line x1="600" y1="5393" x2="683.8" y2="5262.6" stroke="#dbe4ef" stroke-width="1"/>
+<text x="699.5" y="5250.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">iOS</text>
+<line x1="600" y1="5393" x2="741.0" y2="5328.6" stroke="#dbe4ef" stroke-width="1"/>
+<text x="767.4" y="5320.5" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Kotlin + Jetpack Compose</text>
+<line x1="600" y1="5393" x2="753.4" y2="5415.1" stroke="#dbe4ef" stroke-width="1"/>
+<text x="782.2" y="5423.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Swift + SwiftUI</text>
+<line x1="600" y1="5393" x2="717.1" y2="5494.5" stroke="#dbe4ef" stroke-width="1"/>
+<text x="739.1" y="5517.5" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">React Native</text>
+<line x1="600" y1="5393" x2="643.7" y2="5541.7" stroke="#dbe4ef" stroke-width="1"/>
+<text x="651.9" y="5585.6" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Flutter</text>
+<line x1="600" y1="5393" x2="556.3" y2="5541.7" stroke="#dbe4ef" stroke-width="1"/>
+<text x="548.1" y="5585.6" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Dart</text>
+<line x1="600" y1="5393" x2="482.9" y2="5494.5" stroke="#dbe4ef" stroke-width="1"/>
+<text x="460.9" y="5517.5" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Capacitor</text>
+<line x1="600" y1="5393" x2="446.6" y2="5415.1" stroke="#dbe4ef" stroke-width="1"/>
+<text x="417.8" y="5423.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Ionic</text>
+<line x1="600" y1="5393" x2="459.0" y2="5328.6" stroke="#dbe4ef" stroke-width="1"/>
+<text x="432.6" y="5320.5" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Tauri Mobile</text>
+<line x1="600" y1="5393" x2="516.2" y2="5262.6" stroke="#dbe4ef" stroke-width="1"/>
+<text x="500.5" y="5250.2" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">PWA</text>
+<polygon points="600.0,5238.0 683.8,5262.6 741.0,5328.6 753.4,5415.1 717.1,5494.5 643.7,5541.7 556.3,5541.7 482.9,5494.5 446.6,5415.1 459.0,5328.6 516.2,5262.6" fill="#9333ea" fill-opacity="0.25" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="2,3" stroke-opacity="0.9"/>
+<polygon points="600.0,5276.8 662.8,5295.2 705.7,5344.7 715.1,5409.5 687.9,5469.1 632.8,5504.5 567.2,5504.5 512.1,5469.1 484.9,5409.5 494.3,5344.7 537.2,5295.2" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="1"/>
+<polygon points="600.0,5315.5 641.9,5327.8 670.5,5360.8 676.7,5404.0 629.3,5418.4 610.9,5430.2 589.1,5430.2 570.7,5418.4 561.6,5398.5 564.8,5376.9 579.1,5360.4" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-width="2.5" stroke-opacity="1"/>
+<circle cx="600.0" cy="5315.5" r="3.5" fill="#2563eb"/>
+<circle cx="641.9" cy="5327.8" r="3.5" fill="#2563eb"/>
+<circle cx="670.5" cy="5360.8" r="3.5" fill="#2563eb"/>
+<circle cx="676.7" cy="5404.0" r="3.5" fill="#2563eb"/>
+<circle cx="629.3" cy="5418.4" r="3.5" fill="#2563eb"/>
+<circle cx="610.9" cy="5430.2" r="3.5" fill="#2563eb"/>
+<circle cx="589.1" cy="5430.2" r="3.5" fill="#2563eb"/>
+<circle cx="570.7" cy="5418.4" r="3.5" fill="#2563eb"/>
+<circle cx="561.6" cy="5398.5" r="3.5" fill="#2563eb"/>
+<circle cx="564.8" cy="5376.9" r="3.5" fill="#2563eb"/>
+<circle cx="579.1" cy="5360.4" r="3.5" fill="#2563eb"/>
+<rect x="400" y="5600" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
+<text x="418.0" y="5610.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
+<rect x="560" y="5604" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
+<text x="578.0" y="5614.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
+<rect x="718" y="5604" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
+<text x="736.0" y="5614.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
+<text x="36.0" y="5642.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar linguaggi / piattaforme</text>
+<text x="36.0" y="5662.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Linguaggi verificati; `BP_CODE` proposed; Python + Qt6 runtime repo; JS/PHP/CMS/Django checklist; Kotlin/Swift</text>
+<text x="36.0" y="5678.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">scaffold; Dart backend API only; HTML/CSS/SQL no full runtime claim.</text>
+<polygon points="600.0,5846.5 622.0,5853.7 635.7,5872.4 635.7,5895.6 622.0,5914.3 600.0,5921.5 578.0,5914.3 564.3,5895.6 564.3,5872.4 578.0,5853.7" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,5809.0 644.1,5823.3 671.3,5860.8 671.3,5907.2 644.1,5944.7 600.0,5959.0 555.9,5944.7 528.7,5907.2 528.7,5860.8 555.9,5823.3" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,5771.5 666.1,5793.0 707.0,5849.2 707.0,5918.8 666.1,5975.0 600.0,5996.5 533.9,5975.0 493.0,5918.8 493.0,5849.2 533.9,5793.0" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<polygon points="600.0,5734.0 688.2,5762.6 742.7,5837.6 742.7,5930.4 688.2,6005.4 600.0,6034.0 511.8,6005.4 457.3,5930.4 457.3,5837.6 511.8,5762.6" fill="none" stroke="#dbe4ef" stroke-width="1"/>
+<line x1="600" y1="5884" x2="600.0" y2="5734.0" stroke="#dbe4ef" stroke-width="1"/>
+<text x="600.0" y="5717.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Python</text>
+<line x1="600" y1="5884" x2="688.2" y2="5762.6" stroke="#dbe4ef" stroke-width="1"/>
+<text x="704.7" y="5751.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">JavaScript</text>
+<line x1="600" y1="5884" x2="742.7" y2="5837.6" stroke="#dbe4ef" stroke-width="1"/>
+<text x="769.4" y="5833.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">TypeScript</text>
+<line x1="600" y1="5884" x2="742.7" y2="5930.4" stroke="#dbe4ef" stroke-width="1"/>
+<text x="769.4" y="5943.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">PHP</text>
+<line x1="600" y1="5884" x2="688.2" y2="6005.4" stroke="#dbe4ef" stroke-width="1"/>
+<text x="704.7" y="6044.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="start">SQL</text>
+<line x1="600" y1="5884" x2="600.0" y2="6034.0" stroke="#dbe4ef" stroke-width="1"/>
+<text x="600.0" y="6078.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">Kotlin</text>
+<line x1="600" y1="5884" x2="511.8" y2="6005.4" stroke="#dbe4ef" stroke-width="1"/>
+<text x="495.3" y="6044.1" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Swift</text>
+<line x1="600" y1="5884" x2="457.3" y2="5930.4" stroke="#dbe4ef" stroke-width="1"/>
+<text x="430.6" y="5943.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Dart</text>
+<line x1="600" y1="5884" x2="457.3" y2="5837.6" stroke="#dbe4ef" stroke-width="1"/>
+<text x="430.6" y="5833.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">HTML</text>
+<line x1="600" y1="5884" x2="511.8" y2="5762.6" stroke="#dbe4ef" stroke-width="1"/>
+<text x="495.3" y="5751.9" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155" text-anchor="end">CSS</text>
+<polygon points="600.0,5734.0 688.2,5762.6 742.7,5837.6 742.7,5930.4 688.2,6005.4 600.0,6034.0 511.8,6005.4 457.3,5930.4 457.3,5837.6 511.8,5762.6" fill="#9333ea" fill-opacity="0.25" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="2,3" stroke-opacity="0.9"/>
+<polygon points="600.0,5734.0 666.1,5793.0 707.0,5849.2 707.0,5918.8 666.1,5975.0 600.0,5996.5 533.9,5975.0 493.0,5918.8 493.0,5849.2 533.9,5793.0" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="1"/>
+<polygon points="600.0,5734.0 622.0,5853.7 635.7,5872.4 635.7,5895.6 644.1,5944.7 600.0,5959.0 555.9,5944.7 600.0,5884.0 493.0,5849.2 533.9,5793.0" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-width="2.5" stroke-opacity="1"/>
+<circle cx="600.0" cy="5734.0" r="3.5" fill="#2563eb"/>
+<circle cx="622.0" cy="5853.7" r="3.5" fill="#2563eb"/>
+<circle cx="635.7" cy="5872.4" r="3.5" fill="#2563eb"/>
+<circle cx="635.7" cy="5895.6" r="3.5" fill="#2563eb"/>
+<circle cx="644.1" cy="5944.7" r="3.5" fill="#2563eb"/>
+<circle cx="600.0" cy="5959.0" r="3.5" fill="#2563eb"/>
+<circle cx="555.9" cy="5944.7" r="3.5" fill="#2563eb"/>
+<circle cx="600.0" cy="5884.0" r="3.5" fill="#2563eb"/>
+<circle cx="493.0" cy="5849.2" r="3.5" fill="#2563eb"/>
+<circle cx="533.9" cy="5793.0" r="3.5" fill="#2563eb"/>
+<rect x="400" y="6086" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
+<text x="418.0" y="6096.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
+<rect x="560" y="6090" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
+<text x="578.0" y="6100.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
+<rect x="718" y="6090" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
+<text x="736.0" y="6100.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
+<rect x="36" y="6132" width="5" height="24" rx="2" fill="#f59e0b"/>
+<text x="50.0" y="6151.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Cosa NON è ancora vero</text>
+<text x="50.0" y="6171.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Brutal honesty: non confondere documentazione, test locali e risultato reale.</text>
+<rect x="36" y="6196" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="6214.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Middle/D2 non raggiunto: 0/3 run consecutive; S0 7/11 è una singola</text>
+<text x="48.0" y="6229.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">run, non D2.</text>
+<rect x="609" y="6196" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="6214.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">GUI D2 non raggiunto: S0 1/3; S1 subset 1/2; serve ≥2/3 in 3 run</text>
+<text x="621.0" y="6229.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">consecutive.</text>
+<rect x="36" y="6254" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="6272.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">`eval-gui-03` non produce `pyqtSignal`; `eval-refactor-01` trova il</text>
+<text x="48.0" y="6287.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">marker ma con `attempts=3`.</text>
+<rect x="609" y="6254" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="6272.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Full suite non verde dopo S1: baseline S0 1494 passed + 15 failed + 5</text>
+<text x="621.0" y="6287.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">errors; nessuna full S1.</text>
+<rect x="36" y="6312" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="6330.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Clarifier scatta su keyword; falsi positivi `worker`, `test`, `api`,</text>
+<text x="48.0" y="6345.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">`db`, `config`, `GUI`, `refactor`.</text>
+<rect x="609" y="6312" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="6330.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Domanda `Quale architettura/framework vuoi usare?` troppo generica;</text>
+<text x="621.0" y="6345.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">manca triage repo/safe default.</text>
+<rect x="36" y="6370" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="6388.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Cancel/empty/cancelled non propagati correttamente; `QInputDialog`;</text>
+<text x="48.0" y="6403.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">`ClarificationDialog` inutilizzato.</text>
+<rect x="609" y="6370" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="6388.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Plancia fixed 2 columns + no wrapping reliable; `sizeHint` overflow a</text>
+<text x="621.0" y="6403.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">800/1100; `ScrollBarAlwaysOff`.</text>
+<rect x="36" y="6428" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="6446.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Zoom 170% `file_tree_drawer`: minimumWidth=510 maximumWidth=500;</text>
+<text x="48.0" y="6461.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">minimumWidth &gt; maximumWidth.</text>
+<rect x="609" y="6428" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="6446.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">No screenshot input per questo modello; Qt offscreen + SVG/JSON/OCR</text>
+<text x="621.0" y="6461.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">aiutano ma non pixel rendered check.</text>
+<rect x="36" y="6486" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="6504.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Bitmap→SVG automatica non testo-preserving; `screenshot.svg`</text>
+<text x="48.0" y="6519.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">embedded; Inkscape trace insufficiente.</text>
+<rect x="609" y="6486" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="6504.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">JS web/desktop, PHP, CMS, Django, mobile: checklist `BP_*`, no</text>
+<text x="621.0" y="6519.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">runtime framework support.</text>
+<rect x="36" y="6544" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="48.0" y="6562.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Eval matematica verticale non esiste; la verticalizzazione è</text>
+<text x="48.0" y="6577.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">dichiarata, non misurata.</text>
+<rect x="36" y="6618" width="5" height="24" rx="2" fill="#2563eb"/>
+<text x="50.0" y="6637.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Roadmap ordinata</text>
+<text x="50.0" y="6657.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Minimo prossimo: clarification + responsive Plancia + full checks + D2; no scope creep.</text>
+<circle cx="46" cy="6690" r="4" fill="#2563eb"/>
+<text x="62.0" y="6696.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">1. S1: `eval-gui-03` (`pyqtSignal`) e `eval-refactor-01` (`attempts=3`), una leva per volta.</text>
+<circle cx="46" cy="6718" r="4" fill="#2563eb"/>
+<text x="62.0" y="6724.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">2. D2: 3 consecutive valid runs, same profile, ≥6/11 e GUI ≥2/3; `evals/cases.json` intatto.</text>
+<circle cx="46" cy="6746" r="4" fill="#2563eb"/>
+<text x="62.0" y="6752.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">3. `clarification_triage`: `CLEAR_FOR_LLM`, `INFER_FROM_REPO`, `SAFE_DEFAULT`, `USER_DECISION_REQUIRED`.</text>
+<circle cx="46" cy="6774" r="4" fill="#2563eb"/>
+<text x="62.0" y="6780.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">4. Chiedere solo se truly unclear; inferire repo/config/package; default sicuro; domanda breve/specifica.</text>
+<circle cx="46" cy="6802" r="4" fill="#2563eb"/>
+<text x="62.0" y="6808.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">5. `ClarificationDialog`; cancel; empty vs cancelled; `Q1` responsive; test anti-falsi-positivi + eval.</text>
+<circle cx="46" cy="6830" r="4" fill="#2563eb"/>
+<text x="62.0" y="6836.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">6. Plancia `responsive columns`, `word-wrap/elide`, `setMinimumWidth(0)`, reading width, no horizontal hidden.</text>
+<circle cx="46" cy="6858" r="4" fill="#2563eb"/>
+<text x="62.0" y="6864.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">7. `minimumWidth &lt;= maximumWidth`; zoom `_apply_zoom`; `FileTreeDrawer`, `ControlCenter`, `ClarificationDialog`.</text>
+<circle cx="46" cy="6886" r="4" fill="#2563eb"/>
+<text x="62.0" y="6892.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">8. Test offscreen widths 800/1100/1450/1920; zoom 50/100/150/170/200; rendered pixels; light/dark.</text>
+<circle cx="46" cy="6914" r="4" fill="#2563eb"/>
+<text x="62.0" y="6920.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">9. Full test suite after S1; poi D2 live; eval matematica verticale con verifica numerica+simbolica.</text>
+<line x1="36" y1="6950" x2="1164" y2="6950" stroke="#dbe4ef"/>
+<text x="36.0" y="6968.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Verificato 2026-12-10 · base HEAD 7ceb30f · S0 7/11 · S1 2/4 · full S0 1494/15/5 · Cycle 147 historical · deterministico zero LLM</text>
+<text x="1164.0" y="6968.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="end">No test ⇒ no claim · no screenshot ⇒ no pixel claim</text>
 </svg>

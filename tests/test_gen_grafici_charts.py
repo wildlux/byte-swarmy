@@ -127,16 +127,20 @@ def test_measured_evidence_scope_and_history():
         "D2 historical best",
         "Full baseline passed",
         "not current HEAD",
-        "1474 passed",
-        "+6 failed",
+        "1494 passed",
+        "+15 failed",
         "+5 error",
-        "118603b",
+        "53fff4b + pre-S1 working tree",
         "5/11",
+        "7/11",
+        "2/4",
         "documentati",
         "non tutti verificati runtime",
     ):
         assert marker in svg, marker
-    assert "no full current" in svg
+    assert "S0 full (pre-S1)" in svg
+    rendered = " ".join(" ".join(ET.fromstring(svg).itertext()).split())
+    assert "nessuna full suite dopo S1" in rendered
 
 
 def test_real_improvements_and_known_gaps():
@@ -178,7 +182,7 @@ def test_real_improvements_and_known_gaps():
 def test_known_failures_and_roadmap_explicit():
     svg = g.build_svg()
     for marker in (
-        "Failure map verificata",
+        "Failure map residua",
         "test_attest_rpm",
         "test_cycle47_furbate",
         "test_cycle57_test_generation",
@@ -212,6 +216,8 @@ def test_known_failures_and_roadmap_explicit():
         "evals/cases.json",
     ):
         assert marker in svg, marker
+    assert "Fixed in S1 — targeted, non full suite" in svg
+    assert "S1 subset — evidenza live (non D2)" in svg
 
 
 def test_repo_derived_counts_and_mechanisms_honest():

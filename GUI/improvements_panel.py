@@ -168,9 +168,16 @@ class ImprovementsPanel(QWidget):
                 f"Provider cloud {g.cloud_provider_count()}",
                 f"Docstring mancanti {g.missing_docstring_count()}",
             ]
+            full = g.FULL_BASELINE
             verdict = (
-                "VERDETTO: D2 0/3 · Middle non raggiunto · Senior no · "
-                "full suite known failures · richiede 3 consecutive ≥6/11 stesso profile"
+                f"VERDETTO: D2 {g.D2_CURRENT}/{g.D2_REQUIRED_RUNS} · "
+                f"Middle non raggiunto · Senior no · "
+                f"S0 {g.S0_RUN['passed']}/{g.S0_RUN['total']} · "
+                f"S1 subset {g.S1_SUBSET['passed']}/{g.S1_SUBSET['total']} · "
+                f"full S0 {full['passed']} passed / {full['failed']} failed / "
+                f"{full['errors']} errors · richiede 3 consecutive "
+                f"≥{g.D2_REQUIRED_CASES}/{g.D2_TOTAL_CASES} + GUI "
+                f"≥{g.D2_GUI_REQUIRED}/{g.D2_GUI_TOTAL}"
             )
             self._params.setText(verdict + "\n" + " · ".join(repo))
         except Exception as e:
