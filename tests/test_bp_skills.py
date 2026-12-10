@@ -21,7 +21,11 @@ if str(ROOT) not in sys.path:
 from CORE import skills as skills_module  # noqa: E402
 from CORE.skills import find_skill, list_skills  # noqa: E402
 
-BP_IDS = {"BP_QT6", "BP_ANDROID_IOS", "BP_RETI", "BP_SICUREZZA"}
+BP_IDS = {
+    "BP_QT6", "BP_ANDROID_IOS", "BP_RETI", "BP_SICUREZZA",
+    "BP_JS_WEB", "BP_JS_DESKTOP", "BP_PHP", "BP_CMS",
+    "BP_DJANGO", "BP_GUI",
+}
 
 
 def _skills_by_id() -> dict:
@@ -65,6 +69,18 @@ def test_bp_hanno_checklist_con_sezioni():
      "BP_RETI"),
     ("Sicurezza informatica", "checklist OWASP e threat modeling per l'API",
      "BP_SICUREZZA"),
+    ("Best practice JavaScript web", "linee guida React e TypeScript",
+     "BP_JS_WEB"),
+    ("Best practice JavaScript desktop", "checklist Electron e Tauri",
+     "BP_JS_DESKTOP"),
+    ("Best practice PHP", "PHPUnit Composer e sicurezza",
+     "BP_PHP"),
+    ("Best practice CMS", "WordPress plugin e admin",
+     "BP_CMS"),
+    ("Best practice Django", "Django ORM admin e DRF",
+     "BP_DJANGO"),
+    ("Best practice GUI", "interfacce grafiche desktop mobile web",
+     "BP_GUI"),
 ])
 def test_bp_matchano_le_richieste_pertinenti(title, description, expected):
     skill = find_skill(title, description)
@@ -83,6 +99,9 @@ def test_bp_matchano_le_richieste_pertinenti(title, description, expected):
      "Implementa un percettrone semplice con numpy."),
     ("Scrivi un client HTTP",
      "Chiamata GET con timeout e retry."),
+    ("Crea una pagina web", "HTML CSS JavaScript semplice."),
+    ("Crea una funzione Django", "Implementa una funzione add."),
+    ("Crea una finestra PyQt6", "Pulsante e label."),
 ])
 def test_bp_non_rubano_i_task_operativi(title, description):
     skill = find_skill(title, description)

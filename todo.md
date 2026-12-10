@@ -2210,3 +2210,20 @@ regressioni. Link di riferimento permanente già creato:
 - [ ] Eval dedicati JS web/desktop, PHP/CMS, Django, GUI desktop/mobile/web;
       baseline + A/B + no regressioni + output reali + verdetto.
 - [ ] Nessun claim “supporto” finché test + doc + push + evidenza.
+
+### Tranche iniziale completata 2026-12-10
+- [x] Skill `BP_JS_WEB`, `BP_JS_DESKTOP`, `BP_PHP`, `BP_CMS`, `BP_DJANGO`,
+      `BP_GUI` create sotto cap 1500; `BP_QT6`, `BP_ANDROID_IOS`, `BP_RETI`,
+      `BP_SICUREZZA` già presenti.
+- [x] Best practice trasversali + interfacce **desktop / mobile / web**;
+      JS web/desktop; PHP; CMS; Django; GUI comune; sicurezza; testing;
+      performance; a11y; i18n; form; state; lifecycle; scaffold.
+- [x] Test `tests/test_bp_skills.py`, `tests/test_skill_budget.py`,
+      `tests/test_skills_matching.py`, `tests/test_docs_consistency.py`;
+      `tools/skill_budget.py --check`; totale 46 passed.
+- [ ] **Non implementato**: scaffold runtime JS web/desktop; PHP/CMS;
+      Django; plugin; framework; eval; claim “supporto completo”; scelta
+      framework per singolo task resta obbligatoria.
+- [ ] **Prossimo**: scegliere UN framework per tranche (React/Next, Electron/
+      Tauri, WordPress/Drupal, Django, Qt6/Web/Electron/Tauri) e implementare
+      scaffold minimale + test + eval, una leva per volta.
