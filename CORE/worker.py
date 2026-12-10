@@ -55,6 +55,39 @@ VERIFICATION_STATUSES = frozenset({
     VERIFICATION_VERIFIED, VERIFICATION_FAILED, VERIFICATION_NOT_TESTED})
 
 
+def _tests_passed(content: str) -> bool:
+    """Riconosce output test REALI verdi, senza trasformare errori in successo.
+
+    Oltre ai formati storici (`TUTTO OK`, `all tests passed`, `FAIL:0`,
+    `ERR:0`) accetta il formato emesso dal runner progetto:
+    `PYTEST REPORT`, `exit_code=0`, `<N> passed`, nessun `failed`/`error`.
+    """
+    c = str(content or "")
+    low = c.lower()
+    if (
+        "TUTTO OK" in c
+        or "all tests passed" in low
+        or ("FAIL: 0" in c and "ERR: 0" in c)
+    ):
+        return True
+
+    passed = re.search(r"\b[1-9]\d*\s+passed\b", low)
+    if not passed:
+        return False
+    failed = re.search(
+        r"\b[1-9]\d*\s+(?:failed|failures?)\b", low
+    ) or re.search(r"\b(?:failed|failures?)\s*[=:]\s*[1-9]\d*\b", low)
+    errors = re.search(
+        r"\b[1-9]\d*\s+errors?\b", low
+    ) or re.search(r"\berrors?\s*[=:]\s*[1-9]\d*\b", low)
+    if failed or errors:
+        return False
+    # `_run()` annota `exit_code`. Se presente, serve un output zero.
+    if re.search(r"\bexit_code\s*[=:]\s*-?\d+\b", low):
+        return bool(re.search(r"\bexit_code\s*[=:]\s*0\b", low))
+    return True
+
+
 def classify_verification(pending_import_issues, test_passed) -> str:
     """Classifica lo stato di verifica di un done. Zero LLM, zero I/O.
 
@@ -1325,11 +1358,7 @@ class Worker:
                 for event in reversed(history):
                     if event.get("type") == "tool_result" and "run_test_suite" in event.get("content", ""):
                         c = event["content"]
-                        test_passed = (
-                            "TUTTO OK" in c
-                            or "all tests passed" in c.lower()
-                            or ("FAIL: 0" in c and "ERR: 0" in c)
-                        )
+                        test_passed = _tests_passed(c)
                         break
 
                 if test_passed is False:

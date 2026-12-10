@@ -22,6 +22,37 @@ from CORE.memory import AgentMemory  # noqa: E402
 from CORE.tools import ToolSet  # noqa: E402
 
 
+def test_tests_passed_riconosce_pytest_report_reale_non_errori():
+    output = """PYTEST REPORT:
+exit_code=0
+--- stdout ---
+.                                                                        [100%]
+1 passed in 0.01s
+--- stderr ---
+"""
+    history_entry = f"run_test_suite([]) -> {output[:200]}"
+    assert w._tests_passed(output)
+    assert w._tests_passed(history_entry)
+    assert w._tests_passed("TUTTO OK")
+    assert w._tests_passed("all tests passed")
+    assert w._tests_passed("FAIL: 0 | ERR: 0")
+    assert w._tests_passed("1 passed in 0.01s")
+
+
+def test_tests_passed_non_confonde_failed_error_e_no_tests():
+    assert not w._tests_passed("")
+    assert not w._tests_passed("ERROR: no tests/ directory in project")
+    assert not w._tests_passed("PYTEST REPORT:\nexit_code=1\n1 passed, 1 failed")
+    assert not w._tests_passed("PYTEST REPORT:\nexit_code=1\n1 passed, 1 error")
+    assert not w._tests_passed("PYTEST REPORT:\nexit_code=1\n1 passed")
+    assert not w._tests_passed("PYTEST REPORT:\nexit_code=0\n1 passed, 1 failed")
+    assert not w._tests_passed("PYTEST REPORT:\nexit_code=0\n1 passed, 1 error")
+    assert not w._tests_passed("PYTEST REPORT:\nexit_code=0\n0 passed")
+    assert not w._tests_passed("1 passed, 1 failed")
+    assert not w._tests_passed("1 passed, 1 error")
+    assert not w._tests_passed("1 passed, 1 failed, 1 error")
+
+
 def test_verified_dopo_test_verde():
     assert w.classify_verification({}, True) == "verified"
     stop, mode = w.verification_gate("verified", False)

@@ -2557,3 +2557,14 @@ registrare esclusioni in backlog.
 - Verdetto finale `D2`, `D3`, `D4`, GUI, API, WARN, GATE, FULL, LIVE, CI, GIT,
   SENIOR con numeri verificati; no “dovrebbe”, no “in teoria”, no Middle/Senior
   senza evidenza; generated chart no numeri manuali; no `evals/cases` changes.
+
+## Task da testare — `Cord.md`, agente + subagent byte-swarmy
+
+- [ ] **Provare `/home/wildlux/Downloads/Cord.md` sulla prossima sessione Pi già attiva.**
+  - **Goal:** supervisione selettiva; agente byte-swarmy + subagent; no duplicate run; inferire task e completion criteria da sessione/artifacts se non specificati; chiedere solo ambiguità materiale.
+  - **Connessione:** trovare sessione; verificare canale per leggere output e iniettare messaggi quando idle; verificare consegna con primo scambio utile; report esatto se accesso manca.
+  - **Help inbox:** directory condivisa unica; sostituire `/ABS/PI_HELP` con path assoluto reale; shell/quoting corretti; verificare accesso shared.
+  - **Protocollo H1/H2/...:** `H*.tmp` incompleti ignorati; quando `H*.md` contiene `HELP H*`, `Current step`, `Specific question`, `Tried / relevant evidence`, `Blocked`; rispondere iniettando `REPLY <same ID>`; verificare transport + resume; registrare IDs answered; no reprocess; una richiesta outstanding; no polling da Pi.
+  - **Supervisione:** milestones; errori; ripetizioni senza nuova evidenza; domande; completion claims; verificare artifacts + tool results; bounded next steps; correzioni brevi `observed problem → next action → verification`.
+  - **Anti-loop / takeover:** due correzioni inefficaci sullo stesso blocco → cambiare approccio; diagnosi; narrow scope; risolvere parte difficile; prima di takeover avvisare Pi cosa pausare; no concurrent changes; handoff esplicito.
+  - **Verifica:** completion criteria direttamente; no claim solo per completion claim di Pi; report result, checks, unresolved limitations.
