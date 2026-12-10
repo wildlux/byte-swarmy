@@ -280,3 +280,481 @@ restano giudizi espliciti in `tools/gen_grafici.py`.*
 Prossimi gradini verso Middle Senior (todo.md): Fase D-16, SLOT-3/4/5, P2-4,
 Fase C/E/G/H, P3-8 — tutti richiedono run LLM (ventole al max, ≤60 °C) o GPU
 notturna.
+
+---
+
+## 🩺 Analisi 2026-12-10 — Chiarimenti troppo aggressivi + larghezza GUI
+
+**Richiesta:** quando si avvia un task, le domande di chiarimento non dovrebbero
+partire perché ci sono keyword; dovrebbero partire **quando la richiesta è
+troppo poco chiara per l'LLM**. La domanda “quale architettura/framework vuoi
+usare?” / “come si dovrebbe procedere?” è considerata sbagliata. Inoltre
+alcune schermate, in particolare **Plancia di comando**, usano troppo spazio in
+larghezza; si valutano anche **screenshot / schermate simili**.
+
+### 1. Chiarimenti: verifica reale del flusso
+
+**Componenti letti e verificati offline:** `CORE.clarifier.detect_ambiguity`,
+`clarify_loop`, `clarify`, `format_questions`, `parse_answer`, `_is_real_answer`,
+`CORE.worker.Worker.execute`, `_make_clarify_ask_fn`, `GUI.center_area`
+polling, `GUI.clarification_dialog`, `GUI.clarification_dialog` test,
+`CORE.skill_executor`; test `tests/test_clarifier.py`,
+`tests/test_clarifier_gui_bridge.py`, `tests/test_refs_injection.py`,
+`tests/test_worker_planner_loop.py`; eval `evals/cases.json`.
+
+**Cosa fa oggi**
+- `detect_ambiguity()` usa **regex deterministiche** su `title` + `description`.
+  Scatta su parole/keyword, **non** su un test reale `is_too_unclear_for_llm`,
+  `can_infer_from_repo`, `safe_default`, `user_decision_required`.
+- `Worker.execute()` chiama il clarifier **prima** di qualunque reasoning LLM
+  e prima della scelta direct/fast-lane/ReAct. Non verifica prima se l'LLM può
+  leggere i file, inferire framework/DB/stile corrente, applicare una minima
+  modifica o scegliere un default sicuro.
+- Esempio `Q1` reale: `Quale architettura/framework vuoi usare?`; opzioni
+  `Mantieni l'attuale`, `MVC`, `Microservizi`, `Monolite modulare`, `Altro`.
+  È troppo ampia e fa sembrare obbligatorio un how-to-proceed quando il task
+  potrebbe procedere con `Mantieni l'attuale`.
+- Pattern rumore verificati con probe offscreen/testo:
+  - `Fix bug in CORE/worker.py` → chiede **modello di concorrenza** perché
+    matcha `worker`, anche senza problemi concurrency.
+  - `Scrivi test per clarifier` → chiede **runner/marker di test**, anche se
+    pytest di default sarebbe una scelta sicura.
+  - `Crea servizio di log` → chiede **formato API** perché matcha `servizio`.
+  - `Modifica config file` → chiede **formato config**, invece di leggere
+    il file esistente.
+  - `Crea una app per gestire i task` → può non chiedere nulla, pur essendo
+    il target GUI/framework da inferire o chiarire.
+- Eval reali attuali che chiedono clarimento:
+  - `eval-refactor-01` `Estrai metodo da funzione lunga` → Q1 perché matcha
+    `refactor`, anche se “mantieni attuale” può procedere.
+  - `eval-arch-01` `Refactorizza... pattern CLASS... stato condiviso` → Q1
+    perché matcha `refactor`, non perché serve un framework esterno.
+  - `eval-clarify-01` `Crea un'interfaccia grafica per gestire i task` →
+    `Qgui Quale toolkit GUI/window manager vuoi usare?`; questo è il caso
+    realmente ambiguo tra PyQt6/PySide6/tkinter.
+- **Falso trigger vs chiarimento vero:** in eval, `eval-clarify-01` è l'unico
+  caso chiaramente “servono chiarimenti”; `eval-refactor-01`, `eval-arch-01`,
+  `eval-gui-*`, `eval-minimal-*`, `eval-memory-*`, `eval-api-*` non richiedono
+  obbligatoriamente una scelta utente.
+- **Wording:** `Ho bisogno di chiarire alcuni punti prima di iniziare` +
+  `Rispondi con i numeri...` presume sempre blocco. Meglio:
+  `Non posso scegliere da solo senza cambiare il risultato; quale direzione
+  vuoi?` o `Cosa manca per procedere in sicurezza?`; `Q1` va riformulata
+  con punto concreto (`Framework GUI: non specificato; quale vuoi?`) e con
+  opzione `Lascia scegliere al LLM con default sicuro` / `Mantieni l'attuale`.
+- **Fail-open:** se non arriva risposta, `clarify_loop` procede **senza
+  enrichment**; `answer == ""` non è `cancelled`. `_cli` cattura
+  `KeyboardInterrupt/EOFError` e restituisce `""`, quindi procede. In GUI
+  `QInputDialog` cancellato scrive `ans=""`, poi `ans_path=""`, e il worker
+  procede. Solo `clarify_loop` ricevendo `EOFError/KeyboardInterrupt`
+  dalla `ask_fn` imposta `cancelled=True`; `GUI` non lo usa. **Cancellare**
+  spesso **non ferma il task**. `clarify_loop` verifica le domande una volta,
+  ma `Worker` usa le domande originali `_qs` per logging, ok.
+- **GUI reale:** `GUI.center_area._poll_clarification` legge testo formattato
+  scritto da `_make_clarify_ask_fn`, mostra `QInputDialog.getText` di **una
+  sola riga**, richiede risposta `1,3,1`. Non usa le opzioni radio di
+  `GUI.clarification_dialog.ClarificationDialog`, che **esiste** (opzioni
+  numerate + `0 Altro`, campo libero, `exec_and_get_answer`, test smoke) ma
+  `RAG/DOCS/IMPLEMENTED` sgnala che resta non usato. `QInputDialog` min width
+  500 nella classe alternativa `ClarificationDialog`, non `QInputDialog`.
+- **Policy corretta da implementare:** trasformare `detect_ambiguity` in
+  **triage del chiarimento**, non scansione keyword. Stati proposti:
+  `CLEAR_FOR_LLM`, `INFER_FROM_REPO`, `SAFE_DEFAULT`, `CLARIFY_USER`.
+  - Chiedere **solo** se `CLARIFY_USER`.
+  - Condizioni: scelte con letture molto diverse, rischio, dato obiettivo
+    mancante non deducibile da repo/tool, scelta di proprietà dell'utente;
+    **non** chiedere per `worker`, `test`, `api`, `db`, `refactor`, `GUI`
+    isolati.
+  - Se LLM può scegliere, **procedere e dichiarare la scelta**.
+  - Se c'è un default sicuro e reversibile, usarlo e dichiararlo.
+  - Se repo/config/file permettono di ricavare framework/db/stile, leggerli.
+  - La domanda, se serve, deve essere **breve e specifica**, non menu generico.
+  - `fail-open` non deve saltare chiarimenti veramente necessari; fallback
+    applicabile solo dopo tentativo di scelta sicura o cancellazione esplicita.
+- **Test da aggiungere:** `Fix bug in CORE/worker.py`, `Scrivi test per
+  clarifier`, `Crea servizio di log`, `Modifica config file`, `eval-refactor`,
+  `eval-arch`, `eval-memory`, `eval-gui`, `eval-minimal`, `eval-api` non
+  chiedono; `eval-clarify` chiede. Caso `UNCLEAR_NO_REPO_DEFAULT` chiede una
+  domanda specifica; caso `INFER_FROM_REPO` non chiede; caso `SAFE_DEFAULT`
+  non chiede e registra scelta; caso `USER_DECISION_REQUIRED` chiede; cancel
+  cancella; risposta vuota non cancella; risposta `1`/free; `Q1` wording.
+- **GUI da migliorare:** riusare `ClarificationDialog` (radio + campo libero +
+  Conferma/Annulla); per domande numeriche non chiedere `1,3,1` a memoria;
+  `QInputDialog` → dialog con opzioni; `Annulla` deve poter fermare, non
+  procedere; `cancelled` propagare al worker; empty vs cancelled distinti.
+- **Modalità** proposta: `clarify=off|safe|always`; default `safe`
+  (chiedi solo `CLARIFY_USER`); `always` per task ambigui; `off` esplicito
+  solo se l'utente vuole che l'LLM proceda con scelte. Fail-open documentato
+  ma non usato per mascherare clarification missing.
+
+### 2. Larghezza GUI — Plancia di comando e schermate simili
+
+**Nota verifica:** non posso leggere immagini/screenshot in questo modello
+(`read` PNG → `Cannot read image... model does not support image input`). Le
+misure seguenti sono **Qt offscreen reali**, non occhi su screenshot.
+
+**Componenti letti:** `GUI.panels.build_plancia_categories`, `PLANCIA_CATEGORIES`,
+`GUI.plancia_card.PlanciaCard`, `GUI.center_area`, `GUI.control_center`,
+`GUI.cc_zoom._apply_zoom`, `GUI.file_tree_drawer`, `GUI.test_suite_panel`,
+`GUI.credits_overlay`, `GUI.clarification_dialog`, test `test_plancia_tabs`,
+`test_docs_consistency`, `test_usability_hardcore`, `test_keys`,
+`test_user_workflow`, `GUI/todo.md`, docs `MIGLIORAMENTI` / `IMPLEMENTED`.
+
+**Plancia di comando oggi**
+- `GUI.panels` crea `QTabWidget`, `QGridLayout`, **2 colonne per
+  sottocategoria**, `grid.addWidget(row, i // 2, i % 2)`, `PlanciaCard(row=True)`.
+- `PlanciaCard`: `setMinimumWidth(120)`, `QSizePolicy.Expanding`, no
+  `setMaximumWidth`, no `max-width`, no `setMinimumWidth(0)`, no elision;
+  `title_lbl` e `sub_lbl` hanno `setWordWrap(not row)`. Con `row=True`, titolo
+  e sottotitolo **non vanno a capo**, ma possono accorciarsi; tooltip full text
+  c'è. Badge `_make_badge` no max width oltre `QSizePolicy.Maximum`.
+- `GUI.panels` `QScrollArea` **fuori** (in `CenterArea`): `widgetResizable=True`,
+  verticale `ScrollBarAsNeeded`, **horizontal `ScrollBarAlwaysOff`**.
+  Contenuto con `sizeHint` > larghezza disponibile può restare tagliato, non
+  scrollare orizzontalmente. `MIGLIORAMENTI` dice “no scrollbar orizzontale”,
+  ma va verificato se significa davvero contenuto non tagliato.
+- `ControlCenter`: `setMinimumSize(1100, 700)`, `resize(1450,900)`;
+  `drawer minimumWidth=300`; `drawer` anche `maximumWidth=500`
+  in `FileTreeDrawer`, poi `ControlCenter` `setMinimumWidth(300)` rimette
+  min 300 ma max resta 500. Left pane può consumare 300+ a min width.
+- `CenterArea`: `search_category minimumWidth=190`, `global_search` expanding,
+  margins `16`, spacing `8`; pagina `Chat` + `Plancia`; sezioni `QGridLayout`.
+- `ClarificationDialog`: `setMinimumWidth(500)`, no max, opzioni non scrollate;
+  `QInputDialog` alternativo può avere larghezza dialog auto/500.
+- `CreditsOverlay`: `QGridLayout` 2 colonne; `TestSuitePanel`: `QGridLayout`
+  2 per riga + `QCheckBox`; `FileTreeDrawer` min 300 max 500; `GUI/cc_zoom`
+  `drawer.setMinimumWidth(max(260, int(300 * factor)))`.
+- Condizioni **layout troppo largo**: fixed 2 columns indipendentemente dalla
+  larghezza; card/celle expanding senza max reading width; label in row senza
+  wrap/elide; badge+testo+sottotitolo insieme; `setMinimumWidth` alti;
+  `ScrollBarAlwaysOff`; window `setMinimumSize(1100)`; `setMinimumWidth(420)`
+  in `GUI.actors_panel`; `GUI.file_editor_widget` min width; `panel_kit`
+  min width; `QSizePolicy.Expanding`. Zoom scala font e size hint senza
+  risporre sempre con layout.
+
+**Misure Qt offscreen reali (window height 900, plancia tab `plancia_tabs`)**
+- Finestra `window sizeHint=1256x890`, `minimumWidth=1100`, `maximumWidth`
+  libero; finestra iniziale `1450x900`; splitter `sizeHint=922`, sinistra
+  `file_tree_drawer min=300`, `max=500`; `plancia_tabs.sizeHint.width=1158`.
+- Finestra `width=1100`: `plancia_tabs.width=967`, `sizeHint=1158`,
+  left `300`; `width=1200`: `plancia_tabs.width=896`, `sizeHint=1158`,
+  left `300` (dopo resize senza resettare splitter salvato; verificare con
+  splitter default `[350,700]`); `width=1450`: `plancia_tabs.width=1104`,
+  `sizeHint=1158`, left `300`; `width=1600`: `plancia_tabs.width=1223`,
+  left `331`, `sizeHint=1158`; `width=1920`: `plancia_tabs.width=1476`,
+  left `398`, `sizeHint=1158`.
+- A `window=1100`, serve `plancia_tabs ~1158`, dato ~967. A `window=1450`,
+  dato ~1104. Non è prova di pixel tagliati senza screenshot, ma `sizeHint`
+  supera larghezza allocata.
+- **Zoom** misurato (`_apply_zoom`, `plancia_tabs.sizeHint`, drawer min/max,
+  window min; max window non settato qui):
+  - zoom `100`: drawer min 300 max 500; plancia hint `1158`; window min 1100.
+  - zoom `150`: drawer min 450 max 500; plancia hint `1659`; window min 1100.
+  - zoom `170`: drawer min **510** max **500**; plancia hint `1762`;
+    window min 1100.
+  - zoom `200`: drawer min **600** max **500**; plancia hint `2016`;
+    window min 1100.
+- **Bug concreto:** a zoom `170%`, `drawer.setMinimumWidth(510)` mentre
+  `drawer.setMaximumWidth(500)`; a `200%`, min `600` max `500`.
+  **minimumWidth > maximumWidth**. Qt può essere in coerenza tra min/max,
+  larghezza effettiva e contenuto tagliato; almeno la richiesta di layout è
+  impossibile. `ControlCenter.setMinimumSize(1100)` non scala con zoom/font;
+  `plancia_tabs` size hint scala verso ~2016 a zoom 200%; `ScrollBarAlwaysOff`
+  non risolve.
+- Conteggi/cardi più insidiosi: `Sicurezza & anti-manomissione` titolo 32;
+  sottotitolo 60; `Sicurezza & Integrità`; `Ventole` sottotitolo 111;
+  `Registro del debito` sottotitolo 115; `Clean & Architecture Code` titolo
+  27; `Modelli → Attori`, `Code Task`, `Test Suite`, `Audit Progetto`,
+  `Backup Code — Git Logs`, `Log — Diario di Bordo`, `Hardware & Modelli`.
+- `GUI/todo.md` ha già `Minimi verticali Plancia` (altezza); `MIGLIORAMENTI`
+  ha `UX Plancia` no horizontal scrollbar; `IMPLEMENTED Cycle24` responsive
+  cards; nessun finding scritto fino adesso per **responsive columns /
+  max-width / zoom min-max / horizontal always off**.
+
+### Miglioramenti da implementare (non ancora fatti)
+
+**Chiarimenti**
+1. Sostituire keyword match con `clarification_triage`; solo `CLARIFY_USER`.
+2. Inferire framework/architettura/DB da repo/config/package/file; `Mantieni
+   l'attuale` richiede verifica repo, non domanda automatica.
+3. Scegliere default sicuro e reversibile; dichiarare scelta in una riga.
+4. Ridurre `Q1` in domanda concreta; rimuovere opzione `MVC/Microservizi` se
+   non richiesta; includere `Lascia scegliere al LLM con default sicuro`.
+5. Wording `Cosa manca per procedere in sicurezza?`, non `Quale
+   architettura/framework vuoi usare?` per ogni `refactor`.
+6. `Cancel` / `Annulla` ferma task; `cancelled` propagato; `empty` distinto.
+7. Riusare `GUI.clarification_dialog.ClarificationDialog`; dialog numerico;
+   radio + campo libero; non `QInputDialog` testo `1,3,1`.
+8. `clarify=off|safe|always`; default `safe`, no ask unless `CLARIFY_USER`.
+
+**Plancia / schermate**
+1. `QGridLayout` responsive: `columns = 1` sotto larghezza ~800-1100; `2`
+   solo se ogni cella ha min/max sicuri; eventuali `3` solo su schermi larghi;
+   verificare `PlanciaCard`, `TestSuitePanel`, `CreditsOverlay`.
+2. `PlanciaCard(row=True)`: `title_lbl.setWordWrap(True)`, `sub_lbl.setWordWrap
+   (True)` **o** elision + tooltip; `setMinimumWidth(0)`, `setMaximumWidth`
+   reading width; riservare spazio per badge; non forzare `sizeHint=1158`.
+3. `ScrollBarAsNeeded` solo fallback; **non** `ScrollBarAlwaysOff` se contenuto
+   non sta. Cap reading width senza lasciare larghezza inutile.
+4. Sidebar `FileTreeDrawer`: `minimumWidth <= maximumWidth` sempre, anche a
+   zoom; `min=max(260, int(300 * factor))` va reso `min(maxW, ...)` o max
+   scalato; scalare `ControlCenter.setMinimumSize` / window min con zoom.
+5. `ClarificationDialog`: max width + scroll su opzioni; dialog responsive.
+6. **Test offscreen** a widths 800, 1100, 1450, 1920; zoom 50/100/150/170/200;
+   assert `minimumWidth <= maximumWidth`, nessun `sizeHint` > allocato senza
+   scroll, nessuna cella tagliata, title/tooltip, horizontal scrollbar solo
+   quando necessario, no overflow; snapshot chiaro/scuro.
+7. Sweep schermate con `setFixedWidth`, `setMinimumWidth`, `setMaximumWidth`,
+   `QGridLayout i%2`, `ScrollBarAlwaysOff`, `setWordWrap(False)`, expanding
+   labels, badge + testo, `QDialog setMinimumWidth`, `setMinimumSize`.
+
+### Priorità
+1. `clarification_triage` + test anti-falsi-positivi + wording `CLARIFY_USER`.
+2. Riusare `ClarificationDialog`, cancel, empty/cancelled.
+3. Plancia `responsive columns + word-wrap/elide`, test offscreen.
+4. Fix zoom `min <= max` + window responsive + `ScrollBarAsNeeded`, test.
+5. Sweep `Plancia`-simili (test suite, credits, dialog, panelli) con
+   regole comuni `BP_GUI` / `BP_QT6`.
+
+---
+
+## 🖥️ Implementato 2026-12-10 — Runtime GUI probe completa (PNG + SVG + JSON + OCR)
+
+**Richiesta:** avere un supporto runtime completo per testare schermate in un
+secondo momento, inclusa conversione screenshot bitmap in formato più leggibile,
+in particolare SVG. Trovata memoria di libreria non identificata; verificato
+cosa repo/sistema hanno già. **Nessun nuovo pacchetto pip richiesto.**
+
+**Nuovo tool:** `tools/gui_runtime_probe.py`. Zero LLM, offline per scenari
+integrati, non modifica repo. **Nuovi test:** `tests/test_gui_runtime_probe.py`.
+
+### Uso
+
+```bash
+QT_QPA_PLATFORM=offscreen .venv/bin/python tools/gui_runtime_probe.py \
+  --component plancia \
+  --widths 800,1100,1450,1920 --height 900 \
+  --zooms 100,150,170,200 \
+  --out /tmp/opencode/gui-runtime --ocr --json
+```
+
+Scenari `--component`: **`simple`**, **`plancia`**, **`control-center`**,
+**`clarification`**. `--ocr` usa `tesseract` se installato. `--json` stampa
+metriche; `--widths`, `--height`, `--zooms`. Zoom `_apply_zoom` verificato su
+`plancia` / `control-center`. Clarification ha solo width/height. `simple` probe
+ha widget `QLabel` + `QPushButton`. Per test runtime esterni:
+
+```python
+import tools.gui_runtime_probe as grp
+
+result = grp.capture_state(
+    root, "/tmp/opencode/gui-runtime", name="mia_schermata",
+    width=1450, height=900, zoom=None, max_depth=30, ocr=True,
+)
+```
+
+Scenari CLI usano `_app()` **QApplication offscreen Fusion**, `root.show()`,
+`app.processEvents()`, `QWidget.grab()`, `app.processEvents`. Output nomi unici
+per width/height/zoom; non sovrascrive stati di width diversi.
+
+### Output per stato `<name>`
+
+- `<name>.png` — screenshot bitmap reale PNG.
+- `<name>.layout.svg` — **SVG vettoriale nativo ricostruito da Qt**:
+  rettangoli widget + titoli, geometrie `rect`, `sizeHint`, `min/max`,
+  `layout`, scrollbars, wordWrap, testo, type/objectName, enabled/visible;
+  geometrie mappate al root. `QGridLayout` row/column/stretch. Non è screenshot
+  bitmap; serve lettura LLM anche senza visione pixel. Bitmap embedded `.svg`
+  separato.
+- `<name>.svg` — SVG contenitore con **PNG embedded base64** (`href data`),
+  renderizzabile; **non** conversione bitmap→SVG vettoriale.
+- `<name>.json` — `widgets`, `window_metrics`, `checks`, `artifacts`,
+  `requested`, `actual`, `component`, `widget_count`. Checks:
+  `minimumWidth_lte_maximumWidth`, `minimumHeight_lte_maximumHeight`,
+  `minimum_violations`, `size_hint_overflows`, `size_hint_overflow_count`.
+- `<name>.ocr.txt` — testo OCR opzionale `tesseract <png> stdout`, UTF-8;
+  `ocr_available` / `artifacts.ocr` se richiesto.
+
+### Verifica eseguita
+
+- `tests/test_gui_runtime_probe.py`: **10 passed**. Copre PNG firma, SVG XML,
+  escape testo, embedded PNG, JSON metriche, `simple`, `plancia`, `clarification`,
+  `control-center`, zoom, nomi output, OCR mock + OCR reale precedentemente,
+  CLI.
+- Regressioni `tests/test_plancia_tabs`, `tests/test_circuit_svg`,
+  `tests/test_docs_consistency`, `tests/test_gui_runtime_probe`:
+  **29 passed**.
+- `.venv/bin/python -m py_compile`, **pyflakes 0**, `git diff --check`.
+- Qt offscreen reali `simple`, `plancia`, `clarification`, `control-center`;
+  SVG `.layout.svg` e `.svg` renderizzati con **Inkscape**; OCR reale
+  **tesseract**: `simple` legge `Esempio GUI`, `Conferma`. Questo modello non
+  legge pixel immagine; usare `.layout.svg` / `.json` / `.ocr.txt`.
+- **Plancia** `plancia_tabs`, `PlanciaCard`, `QGridLayout`, `QScrollArea`
+  verificati. Width `800/1100/1450/1920`, height `900`:
+  `800` `size_hint_overflow_count=8`, `1100` `8`, `1450` `0`, `1920` `0`;
+  `minimum_violations=[]`. A `1450` `sizeHint` width ~1154 ma allocato ~1104,
+  non prova automatica di taglio; con `ScrollBarAlwaysOff` serve rendered check.
+- **Zoom 170% ControlCenter** verificato: `file_tree_drawer` `kind=width`
+  `minimum=510`, `maximum=500`; **minimumWidth > maximumWidth**. `checks` lo
+  espone. Root `minimumWidth_lte_maximumWidth` non basta: scansione tutti i
+  widget.
+
+### Limiti verificati
+
+- **Bitmap→SVG automatica non inclusa.** Tentativo `Inkscape object-trace` con
+  argomenti `4,true,false,true,5,10,3`, `select-all`, export: produce path ma
+  non testo leggibile verificabile OCR; output può conservare `<image>` originale;
+  serve rimozione manuale `<image>`, OCR separata o vectorizer dedicato
+  (`vtracer` / `potrace` non presenti verificati). **SVG embedded** non vettoriale;
+  `.layout.svg` è la conversione utile verificata. No claim conversione
+  bitmap→SVG testo-preserving.
+- Sistema ha **Inkscape 1.4.3**, **ImageMagick**, **tesseract 5.5.0**,
+  `libpotrace0`, **no `potrace` binary verificato**, no `vtracer` verificato.
+  Inkscape `object-trace` presente ma insufficiente per testo. Nessun renderer
+  interno aggiunto. Inkscape `object-trace` syntax verificata `ACTION:ARG`, non
+  `ACTION(ARG)`.
+- `size_hint_overflows` e `size_hint_overflow_count` sono **heuristica**, non
+  prova screenshot tagliato; servono test width + scrollbar + rendered pixels.
+  `ScrollBarAsNeeded` fallback; `ScrollBarAlwaysOff` no scroll senza prova no
+  overflow. Screenshot non implica screenshot input per modello.
+- Nessuna modifica layout `GUI.panels`, `GUI.plancia_card`, `GUI.cc_zoom` in
+  questo incremento; solo runtime testing. Finding Plancia / clarifier restano
+  **proposte/da implementare** nella sezione precedente. No full suite claim.
+- Full runtime per test futuri: `QT_QPA_PLATFORM=offscreen`, output `/tmp`,
+  screenshot + layout SVG + OCR + JSON + test offscreen; no need LLM vision.
+  Cattura tema chiaro/scuro si può aggiungere chiamando `QApplication.palette`
+  / `app.setStyleSheet` prima di `capture_state`, snapshot per width/zoom.
+- **BP_GUI / BP_QT6** best practices checklists; non runtime support extra.
+
+---
+
+## 📊 Scheda GUI `Miglioramenti` rifatta — Reality Check SVG (2026-12-10)
+
+**Richiesta:** aggiornare scheda software GUI `miglioramenti`, quella con grafici
+SVG, con informazioni verificate; se non era buona **rifarla da zero**;
+richiesto **brutal honestly** + **accattivante**. Fatto.
+
+**Sostituzione:** vecchia `tools/gen_grafici.py` / `GUI/improvements_panel.py`
+non più Cycle 70→147 `A–G`, `CHART_A/B/C`, radar voti, Cycle 75/85, claim
+`0 warning`, `tutti corretti`, `Middle Senior sì`, `GOAL`, conteggi test
+storici come prova corrente. Nuova **Reality Check** deterministica zero LLM.
+
+**Scheda `GUI.improvements_panel.ImprovementsPanel`:** header
+`Miglioramenti · Reality Check`; strip verdetto **D2 0/3 · Middle non
+raggiunto · Senior no · full suite known failures · richiede 3 consecutive
+≥6/11 stesso profile**; renderer `SvgChartWidget`; no `setFixedSize`; no
+`ScrollBarAlwaysOff`; `ScrollBarAsNeeded`; `widgetResizable`; aspect ratio;
+`sizeHint`; `minimumWidth=0`; `maximumWidth`; `minimumWidth <= maximumWidth`;
+responsive width; `QScrollArea`; scroll verticale invece di contenuto tagliato;
+`back_btn`; `🔄 Rigenera`; output/error; `_refresh_params`; `_regenerate`.
+**Regen** esegue `tools/gen_grafici.py`; output `RAG/DOCS/grafici/miglioramenti.svg`.
+`MIGLIORAMENTI` top image collegata resta.
+
+**SVG `build_svg`:** hero `byte-swarmy · Miglioramenti` `no fake Senior`;
+**D2 0/3** `0/3`; `D2_REQUIRED_RUNS=3`, `D2_REQUIRED_CASES=6`,
+`D2_TOTAL_CASES=11`, `≥6/11`;
+`3 consecutive valid runs`, `same profile`, no `aborted`, no synthetic passed,
+no evals/cases changes. `D2_CURRENT=0`, `D2_HISTORICAL_BEST=5`, historical
+5/11 full `worker_coder` after `22cd34b`, **not current HEAD**; no D2
+promotion; no Senior. **Middle/D2 target** `D2/D4/D3/Senior/Middle-Senior`
+non alzati senza misure live.
+
+**Metriche repo-derived:** `mechanism_count` documentati non verificati
+runtime; `skill_count` incluse `BP_*`; `tool_count`; `auto_skill_count`;
+`auto_tool_count`; `label_count`; `cloud_provider_count`;
+`missing_docstring_count=0`; `latest_cycle` historical `Cycle147`; actual
+counts regenerated. **Metriche misurate sessione:** `TARGETED_PASSED=84`
+(`84 passed` test combinati); `GUI_PROBE_PASSED=10`; rerun targeted `41 passed`;
+regression suite `84 passed`; `py_compile`; `pyflakes`; `git diff --check`;
+Inkscape render no warning; Qt offscreen widths `800`, `1100`, `1450`, `1920`
+no horizontal overflow + aspect ratio; no rendered-pixel screenshot input.
+
+**Full baseline verificata ma non current:** `FULL_BASELINE` commit `118603b`,
+`1474 passed`, `6 failed`, `5 errors`, `3 skipped`, `1 xfailed`, `1060
+subtests`; `FULL_BASELINE passed` + failed/error; full suite known failures
+`test_attest_rpm`, `test_cycle47_furbate`, `test_cycle57_test_generation`,
+`test_keys`, `test_user_workflow`, `test_validate_refs`, `test_gui_templates`,
+`test_labels_delete_sort`, `Qt qapp`, `QComboBox`, timestamp/freshness,
+eventuali regressioni. **No full after `ba24ceb`.** No full after runtime
+probe. No full current for GUI redo. No full test suite claim. No full screenshot
+claim. **No test ⇒ no claim; no screenshot ⇒ no pixel claim.**
+
+**Miglioramenti reali non equivalenti a Middle:** `WRITE_FIRST`, `write_file`,
+`patch_code`, `add_docstring`, `_write_first_hint`, `_task_write_action`,
+`_source_excerpt`, `_project_file_excerpt`, `_task_verify_marker`, `_pivot_hint`,
+real source, `verify_file_contains`, `_WRITE_OK_TOOLS`, `patch-aware`,
+`ba24ceb` `80 + 17`, `Circuit breaker`, `single retry`, `change_approach`,
+`fallback_done`, `circuit_breaker_blocked_retry`, `circuit_breaker_stop`,
+`_breaker_outcome`, `22cd34b`, `80f0ecb2`, `run_eval`, `eval_by_slot`,
+`worker_coder`, temperature `60`, `84` stop context not changed, no run_eval
+fan claims, `BP_*`, `SKILLS`, `skill-compressor`, `skill_budget=0 over`,
+`runtime probe`, `gui_runtime_probe`. No runtime JS/PHP/CMS/Django/mobile;
+BP checklists only. No clarifier trigger improvement; no responsive Plancia
+GUI patch; no GUI.cc_zoom fix; no bitmap→SVG testo-preserving. Those are
+roadmap findings in preceding section.
+
+**Roadmap:** `clarification_triage`, `CLEAR_FOR_LLM`, `INFER_FROM_REPO`,
+`SAFE_DEFAULT`, `USER_DECISION_REQUIRED`, short `CLARIFY_USER`, no keyword-only,
+no `Q1`, `Qgui`, `QInputDialog`, raw `1,3,1`; use `ClarificationDialog`;
+cancel; empty vs cancelled; responsive Plancia `columns`, `QGridLayout`,
+`PlanciaCard`, `title`, `subtitle`, `badge`, `word-wrap/elide`, `QSizePolicy`,
+`setMinimumWidth`, `setMaximumWidth`, `setMinimumSize`, `_apply_zoom`, `factor`,
+`FileTreeDrawer`, `ClarificationDialog`, `ControlCenter`, `TestSuite`, `Credits`;
+tests `tests/test_gen_grafici_charts`, `tests/test_improvements_panel`,
+`tests/test_gui_runtime_probe`, `tests/test_plancia_tabs`, `tests/test_keys`,
+`tests/test_user_workflow`, `tests/test_docs_consistency`, Qt `qapp`, Inkscape.
+
+### 🕸️ Radar capacità completo + grafico a ragno (2026-12-10)
+
+Ripristinato `radar_section`; `_render_spider`. **Scoring `0..4` esplicito**:
+`0 assente`, `1 checklist/backlog`, `2 scaffold/parziale`, `3 testato minimale`,
+`4 runtime verificato`; `oggi`, `goal`, `senior`, `goal middle senior`,
+`target senior`. No claim D2/Senior; per voci nuove `oggi=1`, `goal=3`,
+`senior=4`, salvo mobile/core indicati; **documentato non verificato runtime**.
+**Gruppi renderizzati:** `CORE_RADAR_AXES` originale 9 assi + `CMS_NAMES` +
+`JS_FRAMEWORKS` + `JS_DESKTOP` + `DJANGO_COMPONENTS` + `MOBILE_PLATFORMS` +
+`LANGUAGES`; output test verifica nessun nome mancante.
+
+**CMS `CMS_NAMES` (16, verificati nel backlog `todo.md`, non implementati):**
+WordPress, Drupal, Joomla, TYPO3, Magento, PrestaShop, Shopware, Laravel,
+Filament, Livewire, Inertia, Symfony, Slim, Statamic, Craft, October.
+`BP_CMS` + `BP_PHP` checklist; `BP_WORDPRESS`, `BP_DRUPAL`, `BP_JOOMLA`,
+`BP_LARAVEL`, `BP_SYMFONY`, `BP_CMS_ADMIN` **proposed**; no plugin; no theme;
+no scaffold; no runtime; scelta UN CMS/framework per task. CMS/PHP admin GUI +
+security + content model + migration + backup + upgrade restano da verificare.
+
+**JavaScript `JS_FRAMEWORKS` (15) + `JS_DESKTOP` (3):** JavaScript, TypeScript,
+Node/browser; React, Next.js, Remix/React Router, TanStack, Vue, Nuxt, Svelte,
+SvelteKit, Solid, Astro, Angular, Lit, Preact, Qwik; vanilla + TS; Electron,
+Tauri, NW.js; `BP_JS_WEB`, `BP_JS_DESKTOP` checklist; `BP_JS`, `BP_WEB`,
+`BP_REACT`, `BP_NEXT`, `BP_VUE`, `BP_SVELTE`, `BP_ANGULAR`, `BP_ASTRO`,
+`BP_NODE`, `BP_ELECTRON`, `BP_TAURI`, `BP_DESKTOP` proposed; no scaffold;
+no `package.json` runtime generated; no mixing; `npm/pnpm/yarn/bun` backlog.
+**JS desktop:** contextIsolation, sandbox, preload, contextBridge, IPC,
+packaging Win/Mac/Linux, signing, auto-update, offline restano non verificati.
+
+**Django `DJANGO_COMPONENTS` (14):** Django, ORM, Admin, DRF, Forms, Templates,
+HTMX, Hotwire Turbo, Stimulus, Django components, Tailwind, Bootstrap, Vite,
+esbuild; `BP_DJANGO` checklist; `BP_DRF`, `BP_DJANGO_ADMIN`,
+`BP_DJANGO_TEMPLATES`, `BP_DJANGO_FORMS`, `BP_DJANGO_API`, `BP_MOBILE`,
+`BP_WEB`, `BP_CODE` proposed/reused; no runtime Django; Django Admin + web +
+mobile + desktop = API backend + separate shell, no confusion; **Django Channels,
+Celery/RQ, OpenAPI/drf-spectacular, Django GUI** restano backlog.
+
+**Mobile `MOBILE_PLATFORMS` (11):** Android, iOS, Kotlin + Jetpack Compose,
+Swift + SwiftUI, React Native, Flutter, Dart, Capacitor, Ionic, Tauri Mobile,
+PWA; `BP_ANDROID_IOS` + `mobile-scaffold`; SwiftUI + Kotlin Compose templates +
+gate strutturale; **build SDK NON verificata**; no React Native/Flutter/Capacitor/
+Ionic/Tauri/PWA runtime; `BP_FLUTTER`, `BP_MOBILE`, `BP_ACCESSIBILITY`, etc
+proposed. Flutter/Dart = backend API possible, not Flutter app runtime.
+
+**Linguaggi `LANGUAGES` (10):** Python, JavaScript, TypeScript, PHP, SQL,
+Kotlin, Swift, Dart, HTML, CSS. Core `Python` runtime + tests; Qt6/PyQt6;
+PHP/CMS checklist; SQL `sql-writer` checklist no full DB claim; Kotlin/Swift
+scaffold no SDK; Dart backend API only; HTML/CSS web GUI checklist; `BP_CODE`
+proposed. Linguaggi/framework verificati nel backlog ma **non** lista infinita;
+scelta esplicita UN framework per nuova task.
+
+**Skill reali `BP_*` create:** `BP_JS_WEB`, `BP_JS_DESKTOP`, `BP_PHP`,
+`BP_CMS`, `BP_DJANGO`, `BP_GUI`, `BP_QT6`, `BP_ANDROID_IOS`, `BP_RETI`,
+`BP_SICUREZZA`; skill conteggio repo aggiornata. **No full supporto.**

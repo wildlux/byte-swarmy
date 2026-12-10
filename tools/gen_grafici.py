@@ -1,29 +1,103 @@
 #!/usr/bin/env python3
-"""Genera RAG/DOCS/grafici/miglioramenti.svg — grafici deterministici (zero LLM).
-
-Dati hard-coded dalla storia del progetto (RAG/DOCS/IMPLEMENTED.md):
-  A. Difetti corretti nell'audit Cycle 85, per categoria
-  B. Meccanismi di robustezza/anti-allucinazione attivi per versione (cumulativo)
-  C. Crescita della suite di test (Cycle 75 vs Cycle 85)
-
-Rigenera con:  .venv/bin/python tools/gen_grafici.py
-Deterministico: stesso input → stesso SVG byte-per-byte (nessun timestamp).
-
-Dal Cycle 94 ciclo e conteggio meccanismi NON sono più hard-coded: sono
-letti da RAG/DOCS/IMPLEMENTED.md e RAG/DOCS/MIGLIORAMENTI.md, così il pulsante
-"🔄 Rigenera" nella GUI mostra davvero un cambiamento quando i documenti
-cambiano. I valori del radar restano giudizi espliciti (non derivabili).
+"""Rigenera RAG/DOCS/grafici/miglioramenti.svg — Reality Check SVG.
+Zero LLM, deterministico, offline. La scheda preferisce numeri verificabili a
+freccia verso l'alto. Valori storici sono marcati come storici; numeri di test
+correnti sono quelli registrati in questa sessione. Regenera:
+    .venv/bin/python tools/gen_grafici.py
+Contatori repo-derived: skill, tool, meccanismi documentati, docstring.
+Dati progetto verificati separatamente in BENCH / SENIOR / MIGLIORAMENTI.
 """
+from __future__ import annotations
 import re
+import textwrap
 from pathlib import Path
-import sys
 from xml.sax.saxutils import escape
-
+import sys
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 OUT = ROOT / "RAG" / "DOCS" / "grafici" / "miglioramenti.svg"
 SKILLS_DIR = ROOT / ".opencode" / "skill"
+W = 1200
+MARGIN = 36
+FONT = "Inter, DejaVu Sans, sans-serif"
+# Brutal honesty palette — niente verde finto.
+INK = "#0f172a"
+MUTED = "#64748b"
+PAPER = "#f8fafc"
+CARD = "#ffffff"
+BORDER = "#dbe4ef"
+RED = "#dc2626"
+ORANGE = "#f59e0b"
+BLUE = "#2563eb"
+CYAN = "#0891b2"
+GREEN = "#16a34a"
+PURPLE = "#9333ea"
+SLATE = "#334155"
+CURRENT_VERIFIED_DATE = "2026-12-10"
+CURRENT_HEAD = "2170136"
+TARGETED_PASSED = 84
+GUI_PROBE_PASSED = 10
+D2_CURRENT = 0
+D2_REQUIRED_RUNS = 3
+D2_REQUIRED_CASES = 6
+D2_TOTAL_CASES = 11
+D2_HISTORICAL_BEST = 5
+FULL_BASELINE = {
+    "passed": 1474,
+    "failed": 6,
+    "errors": 5,
+    "skipped": 3,
+    "xfailed": 1,
+    "subtests": 1060,
+    "commit": "118603b",
+}
+KNOWN_FAILURES = [
+    "test_attest_rpm",
+    "test_cycle47_furbate",
+    "test_cycle57_test_generation",
+    "test_keys",
+    "test_user_workflow",
+    "test_validate_refs",
+    "test_gui_templates",
+    "test_labels_delete_sort",
+    "Qt qapp / QComboBox",
+    "timestamp / freshness",
+    "eventuali regressioni non in full current",
+]
+PROVEN = [
+    "WRITE_FIRST + retry + change_approach: guardrail verificati, non accuracy Senior.",
+    "patch-aware `_write_first_hint`, `_task_write_action`, real source excerpt, "
+    "`patch_code`, `write_file`, `add_docstring`, `verify_file_contains`, `_pivot_hint`; "
+    "`ba24ceb` tested 80 + 17.",
+    "Circuit breaker single retry + `change_approach` + `fallback_done`; "
+    "`_breaker_outcome`; breaker commit `22cd34b`.",
+    "`run_eval` temperature-only, per-case, `wait_for_thermal`, timing; no fan claim here.",
+    "`BP_*` best-practice checklists; `skill-compressor`; `skill_budget=0 over`; 46 test verificati.",
+    "Clarifier analisi verificata, **non** trigger migliorato: resta keyword regex + Q input.",
+    "GUI runtime probe nuovo: PNG + SVG layout + SVG embedded + JSON + OCR + Qt metrics.",
+]
+GAPS = [
+    "Middle/D2 non raggiunto; nessuna promozione Senior; `D2/D4/D3/Senior/Middle-Senior` non alzati.",
+    "Clarifier scatta su keyword; falsi positivi `worker`, `test`, `api`, `db`, `config`, `GUI`, `refactor`.",
+    "Domanda `Quale architettura/framework vuoi usare?` troppo generica; manca triage repo/safe default.",
+    "Cancel/empty/cancelled non propagati correttamente; `QInputDialog`; `ClarificationDialog` inutilizzato.",
+    "Plancia fixed 2 columns + no wrapping reliable; `sizeHint` overflow a 800/1100; `ScrollBarAlwaysOff`.",
+    "Zoom 170% `file_tree_drawer`: minimumWidth=510 maximumWidth=500; minimumWidth > maximumWidth.",
+    "No screenshot input per questo modello; Qt offscreen + SVG/JSON/OCR aiutano ma non pixel rendered check.",
+    "Bitmap→SVG automatica non testo-preserving; `screenshot.svg` embedded; Inkscape trace insufficiente.",
+    "Full suite not green; full after `ba24ceb` non eseguita; full after runtime probe non eseguita.",
+    "JS web/desktop, PHP, CMS, Django, mobile: checklist `BP_*`, no runtime framework support.",
+]
+ROADMAP = [
+    "1. `clarification_triage`: `CLEAR_FOR_LLM`, `INFER_FROM_REPO`, `SAFE_DEFAULT`, `USER_DECISION_REQUIRED`.",
+    "2. Chiedere solo se truly unclear; inferire repo/config/package; default sicuro; domanda breve/specifica.",
+    "3. `ClarificationDialog`; cancel; empty vs cancelled; `Q1` responsive; test anti-falsi-positivi + eval.",
+    "4. Plancia `responsive columns`, `word-wrap/elide`, `setMinimumWidth(0)`, reading width, no horizontal hidden.",
+    "5. `minimumWidth <= maximumWidth`; zoom `_apply_zoom`; `FileTreeDrawer`, `ControlCenter`, `ClarificationDialog`.",
+    "6. Test offscreen widths 800/1100/1450/1920; zoom 50/100/150/170/200; rendered pixels; light/dark.",
+    "7. Full test suite; poi `worker_coder`; D2 **3 consecutive valid runs, same profile, ≥6/11**; no evals changes.",
+]
 
 
 def skill_count() -> int:
@@ -93,340 +167,158 @@ def missing_docstring_count() -> int:
 
 def latest_cycle() -> int:
     """Cycle più alto registrato in RAG/DOCS/IMPLEMENTED.md (fail-open: 0)."""
-    text = (ROOT / "RAG" / "DOCS" / "IMPLEMENTED.md").read_text(encoding="utf-8")
+    try:
+        text = (ROOT / "RAG" / "DOCS" / "IMPLEMENTED.md").read_text(encoding="utf-8")
+    except OSError:
+        return 0
     cycles = [int(n) for n in re.findall(
         r"(?im)^#{1,3}\s*Cycle\s+(\d+)", text)]
     return max(cycles) if cycles else 0
 
 
 def mechanism_count() -> int:
-    """Meccanismi attivi: tabella B + novità in RAG/DOCS/MIGLIORAMENTI.md."""
-    text = (ROOT / "RAG" / "DOCS" / "MIGLIORAMENTI.md").read_text(encoding="utf-8")
+    """Meccanismi documentati; documentati NON significa verificati runtime."""
+    try:
+        text = (ROOT / "RAG" / "DOCS" / "MIGLIORAMENTI.md").read_text(
+            encoding="utf-8")
+    except OSError:
+        return 0
     try:
         section_b = text.split("## B. ", 1)[1].split("\n---\n", 1)[0]
     except IndexError:
-        return 0
+        section_b = ""
     numbered = sum(1 for line in section_b.splitlines()
                    if re.match(r"^\|\s*\d+\s*\|", line))
-    # conta tutte le sezioni "Novità 2026-.." (non solo una data hardcoded)
     recent_rows = 0
     for part in re.split(r"(?m)^### Novità 2026-", text)[1:]:
         section = part.split("\n---\n", 1)[0].split("\n## ", 1)[0]
         rows = [line for line in section.splitlines() if line.startswith("|")]
-        recent_rows += max(0, len(rows) - 2)  # header + separator
-    if recent_rows == 0:
-        # fallback legacy
-        try:
-            recent = text.split("### Novità 2026-11-22", 1)[1].split("\n---\n", 1)[0]
-            rows = [line for line in recent.splitlines() if line.startswith("|")]
-            recent_rows = max(0, len(rows) - 2)
-        except IndexError:
-            recent_rows = 0
+        recent_rows += max(0, len(rows) - 2)
     return numbered + recent_rows
-
-
-W = 940
-MARGIN_L = 245          # spazio etichette barre orizzontali
-MARGIN_R = 70
-BAR_H = 26
-ROW_GAP = 14
-
-# Palette deterministica
-C_RED = "#dc2626"
-C_ORANGE = "#f59e0b"
-C_BLUE = "#2563eb"
-C_GREEN = "#16a34a"
-C_PURPLE = "#9333ea"
-C_GRAY = "#64748b"
-C_LIGHT = "#e2e8f0"
-
-FONT = "DejaVu Sans, sans-serif"
-
-# ── Dati Chart A: difetti per categoria (audit Cycle 85) ─────────────
-CHART_A = [
-    ("Funzionalità silent-dead", 6, C_RED),
-    ("NameError mascherati", 4, C_ORANGE),
-    ("Anti-allucinazione (ref/docs)", 2, C_PURPLE),
-    ("Infra test / collection", 2, C_BLUE),
-    ("Parità GUI (back_btn)", 1, C_GREEN),
-]
-
-# ── Dati Chart B: meccanismi cumulativi per versione ─────────────────
-# Storico fino a v0.3.31+; il punto finale è calcolato da mechanism_count()
-# (lista completa in RAG/DOCS/MIGLIORAMENTI.md).
-CHART_B = [
-    ("v0.3.18", 1),   # 70: regola parita' GUI
-    ("v0.3.20", 2),   # 72: runner v2 + fix keywords skill
-    ("v0.3.22", 3),   # 75: verify_cycle.sh end-to-end
-    ("v0.3.24", 4),   # 77: ventole + max-run-sec
-    ("v0.3.25", 7),   # 79: PROTECTED_FILES + shrink guard + test gate
-    ("v0.3.26", 8),   # 81: GUI/refs + list_refs
-    ("v0.3.27", 10),  # 82-83: refs condizionali + trigger WM
-    ("v0.3.28", 11),  # 84: clarifier ask-if-vague
-    ("v0.3.30", 16),  # 85: audit robustezza (mutua esclusione, sandbox
-                      #      argv, run_test_suite reale, test ermetici...)
-    ("v0.3.31+", 26), # 85i-85k: metrica primo colpo, gate per-slot,
-                      #      assembler, import-check, corpus feedback,
-                      #      best-of-N, watchdog backoff, clarifier +3,
-                      #      refs interni, validate_refs, Zero Warning
-]
-# Cycle 87-93: inventario regex, subagent, A1-A4, B1-B3, C1-C2, D1.
 MECHANISMS = mechanism_count()
 
-# ── Dati Chart C: suite di test ──────────────────────────────────────
-CHART_C = [
-    ("Test passati", 756, 888),
-    ("Subtests passati", 0, 1055),
-]
-C75_COLOR = C_GRAY
-C85_COLOR = C_BLUE
+
+def _t(x: int | float, y: int | float, value: object, *, size: int = 14,
+       fill: str = INK, weight: int | str = 400, anchor: str = "start",
+       extra: str = "") -> str:
+    return (f'<text x="{x:.1f}" y="{y:.1f}" font-family="{FONT}" '
+            f'font-size="{size}" font-weight="{weight}" fill="{fill}" '
+            f'text-anchor="{anchor}"{extra}>{escape(str(value))}</text>')
 
 
-def hbar_section(items, x0, x1, top, title, subtitle, unit=""):
-    """Sezione di barre orizzontali. Ritorna (svg_str, y_dopo)."""
-    parts = [f'<text x="{x0 - 225}" y="{top}" font-family="{FONT}" '
-             f'font-size="16" font-weight="bold" fill="#0f172a">'
-             f'{escape(title)}</text>']
-    if subtitle:
-        parts.append(f'<text x="{x0 - 225}" y="{top + 20}" '
-                     f'font-family="{FONT}" font-size="11.5" '
-                     f'fill="{C_GRAY}">{escape(subtitle)}</text>')
-
-    max_v = max(v for _, v, *_ in items) or 1
-    y = top + 34
-    bar_x0 = x0 + 4
-    usable = x1 - bar_x0
-    for label, value, *rest in items:
-        color = rest[0] if rest else C_BLUE
-        # etichetta
-        parts.append(f'<text x="{x0 - 225}" y="{y + BAR_H * 0.72}" '
-                     f'font-family="{FONT}" font-size="12.5" '
-                     f'fill="#334155">{escape(label)}</text>')
-        # sfondo barra
-        w_max = usable
-        parts.append(f'<rect x="{bar_x0}" y="{y}" width="{w_max}" '
-                     f'height="{BAR_H}" rx="4" fill="{C_LIGHT}"/>')
-        # barra
-        w = int(round(w_max * value / max_v)) if max_v else 0
-        w = max(w, 3)
-        parts.append(f'<rect x="{bar_x0}" y="{y}" width="{w}" '
-                     f'height="{BAR_H}" rx="4" fill="{color}"/>')
-        # valore
-        suffix = f" {unit}" if unit else ""
-        parts.append(f'<text x="{bar_x0 + w + 8}" y="{y + BAR_H * 0.72}" '
-                     f'font-family="{FONT}" font-size="12.5" '
-                     f'font-weight="bold" fill="#0f172a">'
-                     f'{value}{suffix}</text>')
-        y += BAR_H + ROW_GAP
-    return "\n".join(parts), y + 8
+def _paragraph(x: int | float, y: int | float, value: str, *, width_chars: int,
+               size: int = 13, fill: str = MUTED, leading: int = 18,
+               max_lines: int = 99, weight: int | str = 400) -> tuple[str, int]:
+    lines = textwrap.wrap(str(value), width=max(12, width_chars)) or [""]
+    lines = lines[:max_lines]
+    if len(textwrap.wrap(str(value), width=max(12, width_chars))) > max_lines:
+        lines[-1] = lines[-1].rstrip(" .…") + "…"
+    parts = []
+    for i, line in enumerate(lines):
+        parts.append(_t(x, y + i * leading, line, size=size, fill=fill,
+                        weight=weight))
+    return "\n".join(parts), len(lines) * leading
 
 
-def step_section(points, x0, x1, top, title, subtitle, y_max):
-    """Grafico a gradini cumulativo con punti etichettati."""
-    parts = [f'<text x="{x0 - 225}" y="{top}" font-family="{FONT}" '
-             f'font-size="16" font-weight="bold" fill="#0f172a">'
-             f'{escape(title)}</text>']
-    if subtitle:
-        parts.append(f'<text x="{x0 - 225}" y="{top + 20}" '
-                     f'font-family="{FONT}" font-size="11.5" '
-                     f'fill="{C_GRAY}">{escape(subtitle)}</text>')
-
-    y_top = top + 42
-    y_bot = y_top + 130
-    plot_w = x1 - x0
-    n = len(points)
-
-    def px(i):
-        return x0 + int(plot_w * i / (n - 1)) if n > 1 else x0
-
-    def py(v):
-        return y_bot - int(130 * v / y_max)
-
-    # griglia orizzontale
-    for gv in range(0, y_max + 1, 4):
-        yy = py(gv)
-        parts.append(f'<line x1="{x0}" y1="{yy}" x2="{x1}" y2="{yy}" '
-                     f'stroke="{C_LIGHT}" stroke-width="1"/>')
-        parts.append(f'<text x="{x0 - 26}" y="{yy + 4}" '
-                     f'font-family="{FONT}" font-size="10" '
-                     f'fill="{C_GRAY}">{gv}</text>')
-
-    # polyline a gradini + punti
-    coords = [(px(i), py(v)) for i, (_, v) in enumerate(points)]
-    path = []
-    for i, (xx, yy) in enumerate(coords):
-        if i == 0:
-            path.append(f"M {xx} {yy}")
-        else:
-            path.append(f"L {xx} {coords[i - 1][1]}")  # gradino orizzontale
-            path.append(f"L {xx} {yy}")                # salita
-    step_path = " ".join(path)
-    parts.append(f'<path d="{step_path}" fill="none" stroke="{C_GREEN}" '
-                 f'stroke-width="2.5"/>')
-    for i, (ver, v) in enumerate(points):
-        xx, yy = coords[i]
-        parts.append(f'<circle cx="{xx}" cy="{yy}" r="4" fill="{C_GREEN}"/>')
-        parts.append(f'<text x="{xx}" y="{yy - 10}" font-family="{FONT}" '
-                     f'font-size="11" font-weight="bold" fill="#166534" '
-                     f'text-anchor="middle">{v}</text>')
-        parts.append(f'<text x="{xx}" y="{y_bot + 18}" font-family="{FONT}" '
-                     f'font-size="10.5" fill="{C_GRAY}" '
-                     f'text-anchor="middle">{escape(ver)}</text>')
-    return "\n".join(parts), y_bot + 40
+def _panel(x: int, y: int, w: int, h: int, *, fill: str = CARD,
+           stroke: str = BORDER, radius: int = 14, shadow: bool = False) -> str:
+    shadow_attr = ""  # Inkscape non supporta feDropShadow; attractive senza warning.
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}" '
+            f'fill="{fill}" stroke="{stroke}" stroke-width="1"{shadow_attr}/>')
 
 
-def grouped_section(rows, x0, x1, top, title, subtitle):
-    """Barre raggruppate: per ogni metrica, barra Cycle75 + barra Cycle85."""
-    parts = [f'<text x="{x0 - 225}" y="{top}" font-family="{FONT}" '
-             f'font-size="16" font-weight="bold" fill="#0f172a">'
-             f'{escape(title)}</text>']
-    if subtitle:
-        parts.append(f'<text x="{x0 - 225}" y="{top + 20}" '
-                     f'font-family="{FONT}" font-size="11.5" '
-                     f'fill="{C_GRAY}">{escape(subtitle)}</text>')
-
-    max_v = max(max(a, b) for _, a, b in rows) or 1
-    y = top + 40
-    bar_x0 = x0 + 4
-    usable = x1 - bar_x0
-    half = (BAR_H - 4) // 2 or 8
-    for label, v75, v85 in rows:
-        parts.append(f'<text x="{x0 - 225}" y="{y + half + 4}" '
-                     f'font-family="{FONT}" font-size="12.5" '
-                     f'fill="#334155">{escape(label)}</text>')
-        for j, (v, col, tag) in enumerate(
-                [(v75, C75_COLOR, "Cycle 75"), (v85, C85_COLOR, "Cycle 85")]):
-            yy = y + j * (half + 3)
-            parts.append(f'<rect x="{bar_x0}" y="{yy}" width="{usable}" '
-                         f'height="{half}" rx="3" fill="{C_LIGHT}"/>')
-            w = max(int(round(usable * v / max_v)), 3)
-            parts.append(f'<rect x="{bar_x0}" y="{yy}" width="{w}" '
-                         f'height="{half}" rx="3" fill="{col}"/>')
-            parts.append(f'<text x="{bar_x0 + w + 8}" y="{yy + half - 2}" '
-                         f'font-family="{FONT}" font-size="10.5" '
-                         f'font-weight="bold" fill="#0f172a">{v}</text>')
-        y += BAR_H + 8 + 6
-    # legenda
-    ly = y + 2
-    parts.append(f'<rect x="{bar_x0}" y="{ly}" width="12" height="12" '
-                 f'rx="2" fill="{C75_COLOR}"/>')
-    parts.append(f'<text x="{bar_x0 + 18}" y="{ly + 10}" '
-                 f'font-family="{FONT}" font-size="11" fill="{C_GRAY}">'
-                 f'Cycle 75 (v0.3.22)</text>')
-    parts.append(f'<rect x="{bar_x0 + 150}" y="{ly}" width="12" height="12" '
-                 f'rx="2" fill="{C85_COLOR}"/>')
-    parts.append(f'<text x="{bar_x0 + 168}" y="{ly + 10}" '
-                 f'font-family="{FONT}" font-size="11" fill="{C_GRAY}">'
-                 f'Cycle 85 (v0.3.30)</text>')
-    return "\n".join(parts), ly + 26
+def _pill(x: int, y: int, w: int, h: int, label: str, color: str, *,
+          fill: str = CARD) -> str:
+    return "\n".join([
+        _panel(x, y, w, h, fill=fill, stroke=color, radius=h // 2),
+        _t(x + w / 2, y + h * 0.68, label, size=12, fill=color,
+           weight=700, anchor="middle"),
+    ])
 
 
-def ladder_section(items, x0, x1, top, title, subtitle):
-    """Scala di seniorità: 4 livelli, barre crescenti 1/4→4/4.
+def _metric(x: int, y: int, w: int, h: int, value: str, label: str,
+            note: str, color: str) -> str:
+    value_size = 30 if len(value) <= 8 else 23
+    parts = [
+        _panel(x, y, w, h, shadow=True),
+        f'<rect x="{x}" y="{y}" width="5" height="{h}" rx="3" fill="{color}"/>',
+        _t(x + 18, y + 38, value, size=value_size, fill=color, weight=800),
+        _t(x + 18, y + 64, label, size=14, fill=INK, weight=700),
+    ]
+    p, _used = _paragraph(x + 18, y + 84, note, width_chars=max(18, w // 8),
+                          size=11, leading=14, max_lines=2)
+    parts.append(p)
+    return "\n".join(parts)
 
-    items: (label, level 1..4, state) con state in
-    {done, current, next, goal}.
-    """
-    parts = [f'<text x="{x0 - 285}" y="{top}" font-family="{FONT}" '
-             f'font-size="16" font-weight="bold" fill="#0f172a">'
-             f'{escape(title)}</text>']
-    if subtitle:
-        parts.append(f'<text x="{x0 - 285}" y="{top + 20}" '
-                     f'font-family="{FONT}" font-size="11.5" '
-                     f'fill="{C_GRAY}">{escape(subtitle)}</text>')
 
-    y = top + 34
-    bar_x0 = x0 + 4
-    usable = x1 - bar_x0 - 110  # spazio per l'etichetta di stato a destra
-    for label, level, state in items:
-        parts.append(f'<text x="{x0 - 285}" y="{y + BAR_H * 0.72}" '
-                     f'font-family="{FONT}" font-size="12.5" '
-                     f'fill="#334155">{escape(label)}</text>')
-        frac = level / 4
-        parts.append(f'<rect x="{bar_x0}" y="{y}" width="{usable}" '
-                     f'height="{BAR_H}" rx="4" fill="{C_LIGHT}"/>')
-        if state == "done":
-            fill, opacity, dash = "#94a3b8", "1.0", ""
-            right = "livello 1/4"
-        elif state == "current":
-            fill, opacity, dash = C_BLUE, "1.0", ""
-            right = "livello 2/4"
-        elif state == "next":
-            fill, opacity, dash = C_BLUE, "0.55", "6,4"
-            right = "→ prossimo: Middle · target 3/4"
-        else:  # goal
-            fill, opacity, dash = C_GREEN, "0.30", "6,4"
-            right = "GOAL 4/4"
-        w = max(int(usable * frac), 3)
-        parts.append(f'<rect x="{bar_x0}" y="{y}" width="{w}" '
-                     f'height="{BAR_H}" rx="4" fill="{fill}" '
-                     f'fill-opacity="{opacity}"/>')
-        if dash:
-            parts.append(f'<rect x="{bar_x0}" y="{y}" width="{w}" '
-                         f'height="{BAR_H}" rx="4" fill="none" '
-                         f'stroke="{"#16a34a" if state == "goal" else C_BLUE}" '
-                         f'stroke-width="1.5" stroke-dasharray="{dash}"/>')
-        # etichetta di stato a destra
-        col = "#0f172a"
-        weight = "normal"
-        if state == "current":
-            right = "◀ siamo qui (Junior+) · 2/4"
-            col = C_BLUE
-            weight = "bold"
-        elif state == "goal":
-            right = "★ GOAL · 4/4"
-            col = "#166534"
-            weight = "bold"
-        parts.append(f'<text x="{bar_x0 + usable + 8}" '
-                     f'y="{y + BAR_H * 0.72}" font-family="{FONT}" '
-                     f'font-size="11.5" font-weight="{weight}" '
-                     f'fill="{col}">{escape(right)}</text>')
-        y += BAR_H + ROW_GAP
-    return "\n".join(parts), y + 8
+def _section_header(y: int, title: str, subtitle: str, color: str = BLUE) -> tuple[str, int]:
+    parts = [
+        f'<rect x="{MARGIN}" y="{y + 4}" width="5" height="24" rx="2" fill="{color}"/>',
+        _t(MARGIN + 14, y + 23, title, size=20, fill=INK, weight=800),
+    ]
+    p, used = _paragraph(MARGIN + 14, y + 43, subtitle,
+                         width_chars=115, size=12, leading=16, max_lines=2)
+    parts.append(p)
+    return "\n".join(parts), y + 52 + (used if subtitle else 0)
+
+
+def _hbar(y: int, label: str, value: int, maximum: int, color: str,
+          note: str) -> tuple[str, int]:
+    x0 = 250
+    x1 = W - MARGIN - 120
+    value = max(0, int(value))
+    maximum = max(1, int(maximum))
+    ratio = min(1.0, value / maximum)
+    width = int((x1 - x0) * ratio)
+    value_label = f"{value}/{maximum}"
+    parts = [
+        _t(MARGIN + 8, y + 17, label, size=13, fill=SLATE, weight=600),
+        _panel(x0, y + 3, x1 - x0, 18, fill="#eef2f7", stroke="none", radius=5),
+        _panel(x0, y + 3, max(3, width), 18, fill=color, stroke="none", radius=5)
+        if width > 0 else "",
+        _t(x1 + 12, y + 17, value_label, size=12, fill=INK, weight=800),
+        _t(x0, y + 34, note, size=11, fill=MUTED),
+    ]
+    return "\n".join(p for p in parts if p), y + 52
 
 
 def radar_section(axes, oggi, goal, cx, cy, R, top, title, subtitle, senior=None):
-    """Grafico a ragnatela: capacità su N assi, oggi vs goal vs senior.
-
-    axes: etichette; oggi/goal/senior: valori per asse (0..4).
-    """
+    """Grafico a ragnatela: capacità 0–4 per asse, current/goal/senior."""
     import math
     n = len(axes)
-    parts = [f'<text x="20" y="{top}" font-family="{FONT}" '
-             f'font-size="16" font-weight="bold" fill="#0f172a">'
-             f'{escape(title)}</text>']
+    if n == 0:
+        return "", top + 30
+    parts = [_t(MARGIN, top, title, size=16, fill=INK, weight=800)]
     if subtitle:
-        parts.append(f'<text x="20" y="{top + 20}" '
-                     f'font-family="{FONT}" font-size="11.5" '
-                     f'fill="{C_GRAY}">{escape(subtitle)}</text>')
+        p, _used = _paragraph(MARGIN, top + 20, subtitle,
+                              width_chars=115, size=12, leading=16,
+                              max_lines=2, fill=MUTED)
+        parts.append(p)
 
     def pt(k, v):
         ang = math.radians(-90 + k * (360 / n))
         r = R * v / 4
         return cx + r * math.cos(ang), cy + r * math.sin(ang)
 
-    # anelli della ragnatela
     for gv in range(1, 5):
         ring = " ".join(
             f"{px:.1f},{py:.1f}" for px, py in (pt(k, gv) for k in range(n)))
         parts.append(f'<polygon points="{ring}" fill="none" '
-                     f'stroke="{C_LIGHT}" stroke-width="1"/>')
-    # raggi
+                     f'stroke="{BORDER}" stroke-width="1"/>')
     for k in range(n):
         px, py = pt(k, 4)
         parts.append(f'<line x1="{cx}" y1="{cy}" x2="{px:.1f}" '
-                     f'y2="{py:.1f}" stroke="{C_LIGHT}" stroke-width="1"/>')
-        # etichetta asse
+                     f'y2="{py:.1f}" stroke="{BORDER}" stroke-width="1"/>')
         lx, ly = pt(k, 4.75)
-        anch = "middle"
+        anchor = "middle"
         if lx > cx + 10:
-            anch = "start"
+            anchor = "start"
         elif lx < cx - 10:
-            anch = "end"
+            anchor = "end"
         dy = 4 if abs(ly - cy) < R * 0.9 else (12 if ly < cy else 16)
-        parts.append(f'<text x="{lx:.1f}" y="{ly + dy:.1f}" '
-                     f'font-family="{FONT}" font-size="12" fill="#334155" '
-                     f'text-anchor="{anch}">{escape(axes[k])}</text>')
+        label_size = 9 if n > 18 else 11
+        parts.append(_t(lx, ly + dy, axes[k], size=label_size, fill=SLATE,
+                        anchor=anchor))
 
     def poly(vals, fill, stroke, dash="", width="2", opacity="1"):
         pts = " ".join(
@@ -438,158 +330,302 @@ def radar_section(axes, oggi, goal, cx, cy, R, top, title, subtitle, senior=None
                 f'{extra} stroke-opacity="{opacity}"/>')
 
     if senior is not None:
-        parts.append(poly(senior, C_PURPLE, C_PURPLE, dash="2,3", width="1.5", opacity="0.9"))
-    parts.append(poly(goal, C_GREEN, C_GREEN, dash="6,4"))
-    parts.append(poly(oggi, C_BLUE, C_BLUE, width="2.5"))
+        parts.append(poly(senior, PURPLE, PURPLE, dash="2,3",
+                          width="1.5", opacity="0.9"))
+    parts.append(poly(goal, GREEN, GREEN, dash="6,4"))
+    parts.append(poly(oggi, BLUE, BLUE, width="2.5"))
     for k in range(n):
         px, py = pt(k, oggi[k])
         parts.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3.5" '
-                     f'fill="{C_BLUE}"/>')
+                     f'fill="{BLUE}"/>')
 
-    # legenda
     ly = cy + R + 52
-    parts.append(f'<rect x="{cx - 200}" y="{ly}" width="12" height="12" '
-                 f'rx="2" fill="{C_BLUE}" fill-opacity="0.25" '
-                 f'stroke="{C_BLUE}" stroke-width="2"/>')
-    parts.append(f'<text x="{cx - 182}" y="{ly + 10}" font-family="{FONT}" '
-                 f'font-size="11.5" fill="{C_GRAY}">'
-                 f'oggi (Cycle {latest_cycle()})</text>')
-    parts.append(f'<rect x="{cx - 40}" y="{ly}" width="12" height="12" '
-                 f'rx="2" fill="{C_GREEN}" fill-opacity="0.25" '
-                 f'stroke="{C_GREEN}" stroke-width="2" '
-                 f'stroke-dasharray="6,4"/>')
-    parts.append(f'<text x="{cx - 22}" y="{ly + 10}" font-family="{FONT}" '
-                 f'font-size="11.5" fill="{C_GRAY}">'
-                 f'goal middle senior</text>')
+    parts.append(_panel(cx - 200, ly, 12, 12, fill=BLUE, stroke=BLUE, radius=2))
+    parts.append(_t(cx - 182, ly + 10, "oggi misurato/checklist", size=11, fill=MUTED))
+    parts.append(_panel(cx - 40, ly + 4, 12, 12, fill=GREEN, stroke=GREEN, radius=2))
+    parts.append(_t(cx - 22, ly + 14, "goal middle senior", size=11, fill=MUTED))
     if senior is not None:
-        parts.append(f'<rect x="{cx + 118}" y="{ly}" width="12" height="12" '
-                     f'rx="2" fill="{C_PURPLE}" fill-opacity="0.20" '
-                     f'stroke="{C_PURPLE}" stroke-width="1.5" '
-                     f'stroke-dasharray="2,3"/>')
-        parts.append(f'<text x="{cx + 136}" y="{ly + 10}" font-family="{FONT}" '
-                     f'font-size="11.5" fill="{C_GRAY}">'
-                     f'target senior (conoscenze)</text>')
+        parts.append(_panel(cx + 118, ly + 4, 12, 12, fill=PURPLE, stroke=PURPLE, radius=2))
+        parts.append(_t(cx + 136, ly + 14, "target senior", size=11, fill=MUTED))
     return "\n".join(parts), ly + 30
 
 
+CMS_NAMES = [
+    "WordPress", "Drupal", "Joomla", "TYPO3", "Magento", "PrestaShop",
+    "Shopware", "Laravel", "Filament", "Livewire", "Inertia", "Symfony",
+    "Slim", "Statamic", "Craft", "October",
+]
+JS_FRAMEWORKS = [
+    "React", "Next.js", "Remix", "React Router", "TanStack", "Vue",
+    "Nuxt", "Svelte", "SvelteKit", "Solid", "Astro", "Angular", "Lit",
+    "Preact", "Qwik",
+]
+JS_DESKTOP = ["Electron", "Tauri", "NW.js"]
+MOBILE_PLATFORMS = [
+    "Android", "iOS", "Kotlin + Jetpack Compose", "Swift + SwiftUI",
+    "React Native", "Flutter", "Dart", "Capacitor", "Ionic",
+    "Tauri Mobile", "PWA",
+]
+LANGUAGES = [
+    "Python", "JavaScript", "TypeScript", "PHP", "SQL", "Kotlin", "Swift",
+    "Dart", "HTML", "CSS",
+]
+DJANGO_COMPONENTS = [
+    "Django", "Django ORM", "Django Admin", "DRF", "Django Forms",
+    "Django Templates", "HTMX", "Hotwire Turbo", "Stimulus",
+    "Django components", "Tailwind", "Bootstrap", "Vite", "esbuild",
+]
+# PHP/CMS details are covered by BP_PHP/BP_CMS + verified backlog; no runtime.
+
+CORE_RADAR_AXES = [
+    "Task GUI (creazione)", "Mobile iOS/Android", "Modifiche minime",
+    "Refactoring mecc.", "Gate / verifica", "Fedeltà API",
+    "Chiarimenti ambigui", "Architettura", "Memoria / contesto",
+]
+CORE_RADAR_CURRENT = [2, 2, 3, 4, 4, 4, 1, 2, 3]
+CORE_RADAR_GOAL = [3, 3, 3, 4, 4, 4, 3, 2, 4]
+CORE_RADAR_SENIOR = [4] * len(CORE_RADAR_AXES)
+
+
+def _render_spider(y: int, title: str, subtitle: str, axes: list[str], *,
+                   current=None, goal=None, senior=None, radius: int = 155):
+    n = len(axes)
+    current_values = [1] * n if current is None else current
+    goal_values = [3] * n if goal is None else goal
+    senior_values = [4] * n if senior is None else senior
+    s, new_y = radar_section(
+        axes, current_values, goal_values, W // 2, y + radius + 45,
+        radius, y, title, subtitle, senior=senior_values,
+    )
+    return s, new_y + 12
+
+
+def _list_section(y: int, title: str, subtitle: str, items: list[str],
+                  color: str, *, two_columns: bool = False) -> tuple[str, int]:
+    s, y = _section_header(y, title, subtitle, color)
+    parts = [s]
+    if two_columns:
+        col_w = (W - 2 * MARGIN - 18) // 2
+        for i, item in enumerate(items):
+            col = i % 2
+            row = i // 2
+            x = MARGIN + col * (col_w + 18)
+            yy = y + row * 58
+            parts.append(_panel(x, yy, col_w, 48, fill="#ffffff", stroke=BORDER, radius=10))
+            p, _used = _paragraph(x + 12, yy + 18, item, width_chars=max(28, col_w // 8),
+                                  size=12, leading=15, max_lines=2, fill=SLATE)
+            parts.append(p)
+        y += ((len(items) + 1) // 2) * 58 + 12
+    else:
+        for item in items:
+            # bullet + wrapped item
+            cleaned = item
+            p, used = _paragraph(MARGIN + 26, y + 14, cleaned,
+                                 width_chars=112, size=13, leading=18,
+                                 max_lines=3, fill=SLATE)
+            parts.append(f'<circle cx="{MARGIN + 10}" cy="{y + 8}" r="4" fill="{color}"/>')
+            parts.append(p)
+            y += max(28, used + 10)
+        y += 8
+    return "\n".join(parts), y
+
+
 def build_svg() -> str:
-    sections = []
+    """Scarta la vecchia celebration chart; mostra verdetto + evidenza onesta."""
+    cycle = latest_cycle()
+    mechanisms = mechanism_count()
+    skills = skill_count()
+    tools = tool_count()
+    missing_docstrings = missing_docstring_count()
+    parts: list[str] = []
+    # Hero
+    parts.append(_panel(MARGIN, 24, W - 2 * MARGIN, 158, fill="#0f172a",
+                        stroke="#1e293b", radius=22, shadow=True))
+    parts.append(_t(MARGIN + 28, 60, "byte-swarmy · Miglioramenti", size=28,
+                    fill="#ffffff", weight=800))
+    parts.append(_t(MARGIN + 28, 88,
+                    "BRUTAL HONESTY · evidence over decoration · no fake Senior",
+                    size=13, fill="#cbd5e1", weight=600))
+    parts.append(_pill(W - 300, 46, 238, 32, "D2 0/3 · NOT SENIOR", RED,
+                       fill="#1f2937"))
+    parts.append(_pill(W - 300, 88, 238, 30, "Middle not met · full suite red", ORANGE,
+                       fill="#1f2937"))
+    p, _ = _paragraph(MARGIN + 28, 120,
+                      "Storia documentata non è verdetto corrente. Miglioramenti reali "
+                      "non compensano accuracy insufficiente, test non eseguiti o layout incompleti.",
+                      width_chars=105, size=13, leading=18, max_lines=2,
+                      fill="#e2e8f0")
+    parts.append(p)
+    y = 208
+    metric_w = (W - 2 * MARGIN - 36) // 4
+    metric_h = 112
+    metrics_1 = [
+        ("0/3", "D2 consecutive", "serve 3 run valide · stesso profile · ≥6/11", RED),
+        ("5/11", "D2 best storico", "non current HEAD · non conta come successo", ORANGE),
+        ("3 run", "requisito D2", "consecutive · same profile · senior no promotion", BLUE),
+        ("≥6/11", "soglia per run", "non abbassare evals · no synthetic passed", PURPLE),
+    ]
+    for i, metric in enumerate(metrics_1):
+        parts.append(_metric(MARGIN + i * (metric_w + 12), y, metric_w, metric_h, *metric))
+    y += metric_h + 14
+    metrics_2 = [
+        (str(mechanisms), "meccanismi documentati", "non tutti verificati runtime · source docs", PURPLE),
+        (str(skills), "skill operative", "BP_* checklist incluse · no runtime extra", CYAN),
+        (str(tools), "tool selezionabili", "Chat tools · runtime support non inferito", BLUE),
+        (str(missing_docstrings), "docstring mancanti", "moduli CORE/GUI/tools · misurato ora", GREEN),
+    ]
+    for i, metric in enumerate(metrics_2):
+        parts.append(_metric(MARGIN + i * (metric_w + 12), y, metric_w, metric_h, *metric))
+    y += metric_h + 30
+    s, y = _section_header(
+        y, "Verdetto brutale", "Cosa è provato, cosa resta fuorviante, cosa non si può chiamare done.", RED)
+    parts.append(s)
+    verdicts = [
+        ("Middle/D2 non raggiunto",
+         f"Target corrente: {D2_CURRENT}/{D2_REQUIRED_RUNS} run consecutive; serve "
+         f"{D2_REQUIRED_RUNS}×≥{D2_REQUIRED_CASES}/{D2_TOTAL_CASES}, stesso profilo.", RED),
+        ("Senior non promosso",
+         "Nessun Senior/Middle-Senior senza misure live; `evals/cases.json`, thresholds e D2/D4 scoring intatti.", ORANGE),
+        ("Full suite not green",
+         f"Baseline verificata {FULL_BASELINE['passed']} passed + {FULL_BASELINE['failed']} failed + "
+         f"{FULL_BASELINE['errors']} errors su commit {FULL_BASELINE['commit']}; no full current.", BLUE),
+    ]
+    vw = (W - 2 * MARGIN - 24) // 3
+    for i, (title, body, color) in enumerate(verdicts):
+        x = MARGIN + i * (vw + 12)
+        vy = y
+        parts.append(_panel(x, vy, vw, 132, fill="#fff7f7" if i == 0 else "#fffaf0",
+                            stroke=color, radius=12))
+        parts.append(_t(x + 14, vy + 25, title, size=15, fill=color, weight=800))
+        p, _ = _paragraph(x + 14, vy + 48, body, width_chars=max(24, vw // 8),
+                          size=12, leading=16, max_lines=4, fill=SLATE)
+        parts.append(p)
+    y += 156
+    s, y = _section_header(
+        y, "Evidenza misurata vs promesse", "Ogni numero dice scope; storico non viene promosso a current.", GREEN)
+    parts.append(s)
+    full_total = (FULL_BASELINE["passed"] + FULL_BASELINE["failed"] +
+                  FULL_BASELINE["errors"] + FULL_BASELINE["skipped"] +
+                  FULL_BASELINE["xfailed"])
+    for label, value, maximum, color, note in [
+        ("D2 consecutive current", D2_CURRENT, D2_REQUIRED_RUNS, RED,
+         f"0/3 · requirement {D2_REQUIRED_RUNS} consecutive · ≥{D2_REQUIRED_CASES}/{D2_TOTAL_CASES}"),
+        ("D2 historical best", D2_HISTORICAL_BEST, D2_TOTAL_CASES, ORANGE,
+         "5/11 full live · after 22cd34b · not current HEAD"),
+        ("Targeted checks current", TARGETED_PASSED, TARGETED_PASSED, GREEN,
+         "84 passed · GUI + gen + probe + docs + BP + brutal"),
+        ("GUI runtime probe", GUI_PROBE_PASSED, GUI_PROBE_PASSED, CYAN,
+         "10 passed · PNG/SVG/JSON/OCR · offscreen"),
+        ("Full baseline passed", FULL_BASELINE["passed"], full_total, BLUE,
+         f"1474 passed · +{FULL_BASELINE['failed']} failed +{FULL_BASELINE['errors']} error · old"),
+    ]:
+        s, y = _hbar(y, label, value, maximum, color, note)
+        parts.append(s)
+    y += 8
+    s, y = _list_section(
+        y, "Failure map verificata",
+        "Known pre-existing / baseline failures; not claim repo-wide zero. Also failing evals remain explicit.",
+        KNOWN_FAILURES + [
+            "eval-refactor-01", "eval-memory-01", "eval-gui-03", "eval-slot-01",
+            "eval-arch-01", "eval-gui-02", "eval-gui-01", "eval-slot-1",
+        ], RED, two_columns=True)
+    parts.append(s)
+    s, y = _list_section(
+        y, "Cosa è davvero migliorato",
+        "Implementato + testato targeted; non equivale a accuracy Senior o full suite verde.",
+        PROVEN, GREEN)
+    parts.append(s)
 
-    # Titolo
-    sections.append(
-        f'<text x="20" y="38" font-family="{FONT}" font-size="20" '
-        f'font-weight="bold" fill="#0f172a">byte-swarmy — Miglioramenti '
-        f'implementati (Cycle 70 → {latest_cycle()} — Nov 2026)</text>')
-    sections.append(
-        f'<text x="20" y="60" font-family="{FONT}" font-size="12" '
-        f'fill="{C_GRAY}">Generato deterministicamente da '
-        f'tools/gen_grafici.py — dati: RAG/DOCS/IMPLEMENTED.md</text>')
+    s, y = _render_spider(
+        y, "Radar capacità — nucleo verificato",
+        "Assi originali ripristinati; punteggi 0–4 espliciti, currently `oggi`, "
+        "`goal middle senior`, `target senior`; no claim D2/Senior achieved.",
+        CORE_RADAR_AXES, current=CORE_RADAR_CURRENT, goal=CORE_RADAR_GOAL,
+        senior=CORE_RADAR_SENIOR, radius=145)
+    parts.append(s)
+    s, y = _render_spider(
+        y, "Radar CMS completo",
+        "Tutti i CMS/framework verificati nel backlog; `BP_CMS` + `BP_PHP` checklist, "
+        "no runtime; skill specifiche `BP_WORDPRESS`, `BP_DRUPAL`, `BP_JOOMLA`, "
+        "`BP_LARAVEL`, `BP_SYMFONY`, `BP_CMS_ADMIN` proposed non create.",
+        CMS_NAMES, radius=155)
+    parts.append(s)
+    s, y = _render_spider(
+        y, "Radar JavaScript web completo",
+        "JS/TS + framework web verificati; `BP_JS_WEB` checklist, no scaffold runtime; "
+        "scelta UN framework per task; no mixing; skill specifiche proposed.",
+        JS_FRAMEWORKS, radius=155)
+    parts.append(s)
+    s, y = _render_spider(
+        y, "Radar JavaScript desktop",
+        "Electron + Tauri + NW.js; `BP_JS_DESKTOP` checklist; `BP_ELECTRON`, "
+        "`BP_TAURI`, `BP_DESKTOP` proposed; no packaging/runtime verified.",
+        JS_DESKTOP, radius=140)
+    parts.append(s)
+    s, y = _render_spider(
+        y, "Radar Django completo",
+        "`BP_DJANGO` checklist + backlog; no runtime Django; `BP_DRF`, "
+        "`BP_DJANGO_ADMIN`, `BP_DJANGO_TEMPLATES`, `BP_DJANGO_FORMS`, `BP_DJANGO_API` proposed; "
+        "mobile/desktop only API backend + separate shell, no confusion.",
+        DJANGO_COMPONENTS, radius=155)
+    parts.append(s)
+    s, y = _render_spider(
+        y, "Radar mobile / cross-platform completo",
+        "`BP_ANDROID_IOS` base; `mobile-scaffold` SwiftUI + Kotlin Compose; "
+        "no SDK build verified; React Native/Flutter/Capacitor/Ionic/Tauri/PWA backlog.",
+        MOBILE_PLATFORMS,
+        current=[2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1],
+        goal=[3] * len(MOBILE_PLATFORMS), radius=155)
+    parts.append(s)
+    s, y = _render_spider(
+        y, "Radar linguaggi / piattaforme",
+        "Linguaggi verificati; `BP_CODE` proposed; Python + Qt6 runtime repo; "
+        "JS/PHP/CMS/Django checklist; Kotlin/Swift scaffold; Dart backend API only; "
+        "HTML/CSS/SQL no full runtime claim.",
+        LANGUAGES,
+        current=[4, 1, 1, 1, 2, 2, 2, 0, 3, 3],
+        goal=[4, 3, 3, 3, 3, 3, 3, 3, 3, 3], radius=150)
+    parts.append(s)
 
-    x0 = MARGIN_L
-    x1 = W - MARGIN_R
-
-    y = 92
-    s, y = hbar_section(
-        CHART_A, x0, x1, y,
-        "A. Audit robustezza Cycle 85 — 15 difetti corretti, per categoria",
-        "Rilevati da pyflakes + pytest + smoke sandbox; tutti corretti e su "
-        "GitHub (commit 4a1cb1a / 0bb4998 / 72e1b71)")
-    sections.append(s)
-
-    y += 24
-    s, y = step_section(
-        CHART_B[:-1] + [("v0.3.34+", MECHANISMS)], x0, x1, y,
-        "B. Meccanismi di robustezza e anti-allucinazione documentati "
-        "(cumulativo)",
-        f"Elenco completo dei {MECHANISMS} meccanismi documentati in "
-        "RAG/DOCS/MIGLIORAMENTI.md (non tutti attivi a runtime)",
-        y_max=max(16, MECHANISMS))
-    sections.append(s)
-
-    y += 24
-    s, y = grouped_section(
-        CHART_C, x0, x1, y,
-        "C. Crescita della suite di test (run completa)",
-        "Durata: 387s (Cycle 75) → 1031s (ultima run completa, 2026-11-19); "
-        "888 test + 1055 subtest, 0 warning")
-    sections.append(s)
-
-    y += 24
-    s, y = ladder_section(
-        [("Junior — 3b nudo (baseline C72: 0/4 task GUI)", 1, "done"),
-         ("Junior+ — sistema v0.3.34 (meccanismi attivi)", 2, "current"),
-         ("Middle — ≥50% primo colpo, GUI ≥50%", 3, "next"),
-         ("Middle Senior — GOAL ≥70%, 0 warning", 4, "goal")],
-        x0 + 60, x1, y,
-        "D. Scala di seniorità del sistema — GOAL: almeno middle senior",
-        "Il modello 3b non diventerà un senior; il SISTEMA (modello + "
-        "meccanismi) sì — criteri misurabili in RAG/DOCS/MIGLIORAMENTI.md")
-    sections.append(s)
-
-    y += 24
-    s, y = radar_section(
-        ["Task GUI (creazione)", "Mobile iOS/Android", "Modifiche minime",
-         "Refactoring mecc.", "Gate / verifica", "Fedeltà API",
-         "Chiarimenti ambigui", "Architettura", "Memoria / contesto"],
-        [2, 2, 3, 4, 4, 4, 3, 2, 3],
-        [3, 3, 3, 4, 4, 4, 3, 2, 4],
-        cx=W // 2, cy=y + 205, R=130, top=y,
-        title="E. Radar capacità — dove siamo deboli (→ todo.md)",
-        subtitle="Scala 0–4 per asse; verde = goal middle senior, viola = grandezza target senior (conoscenze).",
-        senior=[4, 4, 4, 4, 4, 4, 4, 4, 4])
-    sections.append(s)
-
-    y += 24
-    s, y = hbar_section(
-        [("Skill operative nel repo", skill_count(), C_PURPLE)],
-        x0, x1, y,
-        "F. Skill operative attive — famiglia di skill del sistema",
-        "Tutte versionate in .opencode/skill/: planner, refs API/kernel, "
-        "CAD/3D, Linux, SQL, report, grafica, git, summarizer")
-    sections.append(s)
-
-    y += 24
-    s, y = hbar_section(
-        [("Tool selezionabili in Chat", tool_count(), C_BLUE),
-         ("Skill attivabili in Chat", skill_count(), C_PURPLE),
-         ("Skill con auto-keyword", auto_skill_count(), C_GREEN),
-         ("Tool con auto-keyword", auto_tool_count(), C_GREEN),
-         ("Etichette default", label_count(), C_GREEN),
-         ("Provider cloud gratuiti", cloud_provider_count(), C_ORANGE),
-         ("File senza docstring (goal 0)", missing_docstring_count(), C_RED)],
-        x0, x1, y,
-        "G. Novità Nov 2026 — banco di test e organizzazione",
-        "Chat con tools/skill on-off, auto-skill e auto-tool per parole chiave, "
-        "client Groq/Gemini/OpenRouter, etichette (rinomina/colore/elimina), "
-        "dotfile, cartelle ordinate (TOOLS/), 0 docstring mancanti")
-    sections.append(s)
-
-    y += 10
-    sections.append(
-        f'<text x="20" y="{y}" font-family="{FONT}" font-size="11" '
-        f'fill="{C_GRAY}">Nota: i "subtests" sono asserzioni per-elemento '
-        f'(subTest pytest) — non tracciati al Cycle 75.</text>')
-
-    inner = "\n".join(sections)
-    total_h = y + 40
+    s, y = _list_section(
+        y, "Cosa NON è ancora vero",
+        "Brutal honesty: non confondere documentazione, test locali e risultato reale.",
+        GAPS, ORANGE, two_columns=True)
+    parts.append(s)
+    s, y = _list_section(
+        y, "Roadmap ordinata",
+        "Minimo prossimo: clarification + responsive Plancia + full checks + D2; no scope creep.",
+        ROADMAP, BLUE)
+    parts.append(s)
+    total_h = y + 44
+    footer_y = y + 18
+    parts.append(f'<line x1="{MARGIN}" y1="{footer_y - 10}" x2="{W - MARGIN}" y2="{footer_y - 10}" stroke="{BORDER}"/>')
+    parts.append(_t(MARGIN, footer_y + 8,
+                    f"Verificato {CURRENT_VERIFIED_DATE} · base HEAD {CURRENT_HEAD} · "
+                    f"Cycle {cycle} historical · deterministico zero LLM",
+                    size=11, fill=MUTED))
+    parts.append(_t(W - MARGIN, footer_y + 8, "No test ⇒ no claim · no screenshot ⇒ no pixel claim",
+                    size=11, fill=MUTED, anchor="end"))
+    background = f'<rect width="{W}" height="{total_h}" fill="{PAPER}"/>'
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" '
-        f'height="{total_h}" viewBox="0 0 {W} {total_h}">\n'
-        f'<rect width="{W}" height="{total_h}" fill="#ffffff"/>\n'
-        f'{inner}\n</svg>\n'
+        f'height="{total_h}" viewBox="0 0 {W} {total_h}" '
+        f'role="img" aria-labelledby="title desc">\n'
+        f'<title id="title">byte-swarmy Miglioramenti — reality check</title>\n'
+        f'<desc id="desc">Scheda brutale e onesta: D2 0/3, Middle non raggiunto, '
+        f'full suite known failures, miglioramenti verificati, gap e roadmap.</desc>\n'
+        f'{background}\n' + "\n".join(parts) + "\n</svg>\n"
     )
 
 
 def main() -> None:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     svg = build_svg()
-    # Validazione well-formed (fail-fast se l'SVG è rotto)
     import xml.dom.minidom
     xml.dom.minidom.parseString(svg)
     OUT.write_text(svg, encoding="utf-8")
     rel = OUT.relative_to(ROOT) if OUT.is_relative_to(ROOT) else OUT
-    print(f"scritto {rel} ({len(svg)} byte, "
-          f"well-formed OK)")
+    print(f"scritto {rel} ({len(svg.encode('utf-8'))} byte, well-formed OK)")
 
 
 if __name__ == "__main__":

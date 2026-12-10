@@ -1,26 +1,71 @@
-"""Pannello Plancia — grafico dei miglioramenti (RAG/DOCS/MIGLIORAMENTI.md).
-
-Mostra RAG/DOCS/grafici/miglioramenti.svg (generato deterministicamente da
-tools/gen_grafici.py) dentro un QScrollArea con QSvgWidget.
-
-🆕 Cycle 85e — regola di parità GUI: il pannello ha back_btn per tornare
-alla Plancia (stesso pattern di hardware_panel/test_suite_panel).
+"""Pannello Plancia — scheda Miglioramenti reality check (SVG vettoriale).
+Mostra `RAG/DOCS/grafici/miglioramenti.svg`, generato deterministicamente da
+`tools/gen_grafici.py`, dentro un `QScrollArea`. Grafico brutal-honesty:
+niente freccia verso l'alto finta, D2/Middle/Senior non promossi senza misure.
+`SvgChartWidget` scala lo SVG alla larghezza disponibile mantenendo aspect
+ratio; niente `setFixedSize`, niente overflow orizzontale evitabile. Scroll
+verticale/horizontal `ScrollBarAsNeeded`; contenuto non viene nascosto con
+`ScrollBarAlwaysOff`.
+Parità GUI: `back_btn`, pulsante `🔄 Rigenera`, status/errori visibili.
 """
-
+from __future__ import annotations
 from pathlib import Path
-
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtSvgWidgets import QSvgWidget
 from PyQt6.QtWidgets import (
-    QLabel, QScrollArea, QVBoxLayout, QWidget,
+    QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
-
 from GUI.panel_kit import make_button, panel_header
 
 
-class ImprovementsPanel(QWidget):
-    """Grafico dei miglioramenti implementati (SVG vettoriale)."""
+class SvgChartWidget(QSvgWidget):
+    """QSvgWidget responsivo: scala width + height preservando aspect ratio."""
 
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setMinimumWidth(0)
+        self.setMinimumHeight(0)
+        self.setMaximumWidth(16777215)
+        self.setMaximumHeight(16777215)
+        policy = QSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+
+    def _native_size(self) -> QSize:
+        renderer = self.renderer()
+        if renderer is None:
+            return QSize(1200, 1200)
+        size = renderer.defaultSize()
+        if size.width() > 0 and size.height() > 0:
+            return size
+        return QSize(1200, 1200)
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt API
+        return self._native_size()
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt API
+        return QSize(0, 0)
+
+    def hasHeightForWidth(self) -> bool:  # noqa: N802 - Qt API
+        return True
+
+    def heightForWidth(self, width: int) -> int:  # noqa: N802 - Qt API
+        native = self._native_size()
+        if width <= 0 or native.width() <= 0 or native.height() <= 0:
+            return max(1, native.height())
+        return max(1, round(native.height() * width / native.width()))
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt API
+        super().resizeEvent(event)
+        width = max(1, event.size().width())
+        target_height = self.heightForWidth(width)
+        if target_height > 0 and self.height() != target_height:
+            self.setFixedHeight(target_height)
+
+
+class ImprovementsPanel(QWidget):
+    """Scheda Miglioramenti: verdetto + evidenza + gap + roadmap, no hype."""
     SVG_RELPATH = Path("RAG") / "DOCS" / "grafici" / "miglioramenti.svg"
 
     def __init__(self, parent=None):
@@ -28,10 +73,10 @@ class ImprovementsPanel(QWidget):
         self._svg_path = self._resolve_svg_path()
         self._build_ui()
         self._load_svg()
-
     # ------------------------------------------------------------------
+
     def _resolve_svg_path(self) -> Path:
-        """Path dell'SVG: relativo alla root del repo (padre di GUI/)."""
+        """Path SVG relativo alla root del repo, indipendente dal cwd."""
         here = Path(__file__).resolve().parent.parent
         return here / self.SVG_RELPATH
 
@@ -39,91 +84,105 @@ class ImprovementsPanel(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
-
-        # Header: back (parità GUI) + rigenera (deterministico, zero LLM)
         self._status = QLabel("")
         self._status.setStyleSheet("color: #64748b; font-size: 11px;")
         self._status.setWordWrap(True)
+        self._status.setMinimumWidth(0)
+        self._status.setSizePolicy(QSizePolicy.Policy.Ignored,
+                                   QSizePolicy.Policy.Preferred)
         self.btn_regen = make_button(
             "🔄 Rigenera",
-            tooltip="Rigenera l'SVG con tools/gen_grafici.py (deterministico, zero LLM)",
+            tooltip="Rigenera Reality Check SVG con tools/gen_grafici.py (deterministico, zero LLM)",
             callback=self._regenerate,
         )
         layout.addLayout(
-            panel_header("Miglioramenti", self._back_to_main,
+            panel_header("Miglioramenti · Reality Check", self._back_to_main,
                          right=[self._status, self.btn_regen]))
-
-        # Parametri live (derivati dal repo, no LLM)
+        # Strip onesto: non suggerire che documentati=verificati o test=D2.
         self._params = QLabel("")
         self._params.setWordWrap(True)
+        self._params.setMinimumWidth(0)
         self._params.setStyleSheet(
-            "color: #334155; font-size: 12px; padding: 6px 8px; "
-            "background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;")
+            "color: #7c2d12; font-size: 12px; padding: 7px 9px; "
+            "background: #fff7ed; border: 1px solid #fed7aa; "
+            "border-radius: 8px;")
         layout.addWidget(self._params)
         self._refresh_params()
-
-        # ScrollArea con SVG a dimensione naturale
         self._scroll = QScrollArea()
         self._scroll.setWidgetResizable(True)
-        self._scroll.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        self._scroll.setMinimumWidth(0)
+        self._scroll.setSizePolicy(QSizePolicy.Policy.Expanding,
+                                   QSizePolicy.Policy.Expanding)
+        self._scroll.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self._scroll.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self._scroll.setVerticalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self._scroll.setStyleSheet(
+            "QScrollArea { border: 1px solid #dbe4ef; border-radius: 10px; "
+            "background: #f8fafc; }")
         layout.addWidget(self._scroll, 1)
 
     def _load_svg(self) -> None:
-        """Carica l'SVG; fallback onesto se manca (reload forzato da bytes)."""
+        """Carica SVG; fallback onesto se manca; reload forzato da bytes."""
         if self._svg_path.exists():
             data = self._svg_path.read_bytes()
-            self._svg = QSvgWidget()
+            self._svg = SvgChartWidget()
             self._svg.load(data)
-            size = self._svg.renderer().defaultSize()
-            if size.width() > 0 and size.height() > 0:
-                self._svg.setFixedSize(size.width(), size.height())
+            native_size = self._svg.renderer().defaultSize()
+            self._svg.setProperty("nativeWidth", native_size.width())
+            self._svg.setProperty("nativeHeight", native_size.height())
             self._scroll.setWidget(self._svg)
+            self._svg.updateGeometry()
+            try:
+                svg_rel = self._svg_path.relative_to(self._svg_path.parents[2])
+            except ValueError:
+                svg_rel = self._svg_path
             self._status.setText(
-                f"{self._svg_path.relative_to(self._svg_path.parents[2])} "
-                f"({size.width()}x{size.height()}) · {len(data)} byte")
+                f"{svg_rel} · SVG responsive {native_size.width()}x{native_size.height()} "
+                f"· {len(data)} byte")
         else:
             self._svg = None
             msg = QLabel(
                 "SVG non trovato: RAG/DOCS/grafici/miglioramenti.svg\n"
                 "Premi 🔄 Rigenera (esegue tools/gen_grafici.py, zero LLM)")
             msg.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            msg.setWordWrap(True)
+            msg.setMinimumWidth(0)
             self._scroll.setWidget(msg)
             self._status.setText("⚠ SVG mancante")
         self._refresh_params()
 
     def _refresh_params(self) -> None:
-        """Mostra parametri derivati dal repo (fail-open, no LLM)."""
+        """Parametri reali + verdetto non promuovibile senza misure."""
         try:
             from tools import gen_grafici as g
-            parts = [
-                f"Cycle: {g.latest_cycle()}",
-                f"Meccanismi: {g.MECHANISMS}",
-                f"Skill: {g.skill_count()}",
-                f"Tool: {g.tool_count()}",
-                f"Auto-skill: {g.auto_skill_count()}",
-                f"Auto-tool: {g.auto_tool_count()}",
-                f"Etichette: {g.label_count()}",
-                f"Provider cloud: {g.cloud_provider_count()}",
-                f"Docstring mancanti: {g.missing_docstring_count()}",
+            repo = [
+                f"Cycle storico {g.latest_cycle()}",
+                f"Meccanismi documentati {g.mechanism_count()} (non tutti runtime)",
+                f"Skill {g.skill_count()}",
+                f"Tool {g.tool_count()}",
+                f"Auto-skill {g.auto_skill_count()}",
+                f"Auto-tool {g.auto_tool_count()}",
+                f"Etichette {g.label_count()}",
+                f"Provider cloud {g.cloud_provider_count()}",
+                f"Docstring mancanti {g.missing_docstring_count()}",
             ]
-            self._params.setText(" · ".join(parts))
+            verdict = (
+                "VERDETTO: D2 0/3 · Middle non raggiunto · Senior no · "
+                "full suite known failures · richiede 3 consecutive ≥6/11 stesso profile"
+            )
+            self._params.setText(verdict + "\n" + " · ".join(repo))
         except Exception as e:
             self._params.setText(f"Parametri non disponibili: {e}")
-
     # ------------------------------------------------------------------
-    def _regenerate(self) -> None:
-        """Rigenera l'SVG con lo script deterministico e mostra l'esito.
 
-        Prima del Cycle 94 il pulsante sembrava non fare nulla: lo script
-        girava, ma i dati erano hard-coded e lo status veniva subito
-        sovrascritto dal solo percorso file. Ora riportiamo se il contenuto
-        è cambiato, quanti byte sono stati scritti e un eventuale errore.
-        """
+    def _regenerate(self) -> None:
+        """Rigenera SVG + ricarica; errori e output invariati/aggiornati visibili."""
         import hashlib
         import subprocess
         import sys
         import time
-
         root = Path(__file__).resolve().parent.parent
         script = root / "tools" / "gen_grafici.py"
         before = (self._svg_path.read_bytes()
@@ -132,17 +191,16 @@ class ImprovementsPanel(QWidget):
             proc = subprocess.run(
                 [sys.executable, str(script)],
                 capture_output=True, text=True, timeout=30, cwd=str(root),
+                check=False,
             )
         except Exception as e:
             self._status.setText(f"⚠ errore: {e}")
             return
-
         if proc.returncode != 0:
             detail = (proc.stderr or proc.stdout or "").strip()[:120]
             self._status.setText(
                 f"⚠ errore (exit {proc.returncode}): {detail}")
             return
-
         after = (self._svg_path.read_bytes()
                  if self._svg_path.exists() else b"")
         if not after:
@@ -150,14 +208,14 @@ class ImprovementsPanel(QWidget):
             return
         changed = (hashlib.sha256(after).digest()
                    != hashlib.sha256(before).digest())
-        self._load_svg()  # ricarica dopo la rigenerazione
+        self._load_svg()
         message = ("✅ SVG aggiornato" if changed
                    else "✅ SVG identico (nessun dato cambiato)")
         self._status.setText(
             f"{message} · {time.strftime('%H:%M:%S')} · {len(after)} byte")
 
     def _back_to_main(self):
-        """Torna alla plancia di controllo (walk-up sul parent tree)."""
+        """Torna alla Plancia di controllo (walk-up sul parent tree)."""
         p = self.parent()
         while p and not hasattr(p, "back_to_main"):
             p = p.parent()
