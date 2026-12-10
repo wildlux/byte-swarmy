@@ -151,8 +151,8 @@ class TestEnterSingleMatchOpensPanel(unittest.TestCase):
         _app.processEvents()
         self.assertEqual(win.center.main_stack.currentIndex(), 0)
 
-        # "configurazione" matcha solo la card "Configurazione"
-        win.center.global_search.setText("configurazione")
+        # "code task" matcha solo la card "Code Task" (pannello coda)
+        win.center.global_search.setText("code task")
         _app.processEvents()
 
         QTest.keyClick(win.center.global_search, _Qt.Key.Key_Return)
@@ -164,8 +164,8 @@ class TestEnterSingleMatchOpensPanel(unittest.TestCase):
         )
         self.assertIs(
             win.center.detail_stack.currentWidget(),
-            win.center.panel_pages["config"],
-            "pannello aperto deve essere 'config'",
+            win.center.panel_pages["coda"],
+            "pannello aperto deve essere 'coda'",
         )
 
 

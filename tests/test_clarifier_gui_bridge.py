@@ -28,7 +28,7 @@ _LOG = SimpleNamespace(info=lambda *a, **k: None,
                        error=lambda *a, **k: None)
 
 
-def _ask_fn(tmp_path, monkeypatch):
+def _ask_fn(tmp_path, monkeypatch, answered=None):
     cfg = {
         "paths": {"project_root": str(tmp_path / "project"),
                   "state_dir": str(tmp_path / "state")},
@@ -41,17 +41,20 @@ def _ask_fn(tmp_path, monkeypatch):
                     SimpleNamespace(), _LOG)
     monkeypatch.setattr(sys, "stdin", SimpleNamespace(isatty=lambda: False))
     real_sleep = time.sleep
-    # 30 iterazioni × 0,05 s = 1,5 s: margine sufficiente perché il thread
-    # rispondi venga schedulato anche su runner carichi (0,01 s → 0,3 s
-    # era troppo stretto e il worker faceva fail-open con risposta vuota).
-    monkeypatch.setattr(worker_module.time, "sleep",
-                        lambda seconds: real_sleep(0.05))
+    # Il responder setta ``answered`` appena ha scritto la risposta: il worker
+    # rilascia il GIL e non dipende più da una finestra di 1,5 s sotto carico.
+    monkeypatch.setattr(
+        worker_module.time, "sleep",
+        lambda seconds: answered.wait(0.5) if answered is not None
+        else real_sleep(0.05))
     return worker._make_clarify_ask_fn()
 
 
 def test_ponte_file_porteda_la_risposta_al_worker(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    ask = _ask_fn(tmp_path, monkeypatch)
+    real_sleep = time.sleep
+    answered = threading.Event()
+    ask = _ask_fn(tmp_path, monkeypatch, answered)
 
     def rispondi():
         question = tmp_path / "state" / "clarification.txt"
@@ -60,8 +63,9 @@ def test_ponte_file_porteda_la_risposta_al_worker(tmp_path, monkeypatch):
                     encoding="utf-8"):
                 (tmp_path / "state" / "clarification_answer.txt").write_text(
                     "1,2,1", encoding="utf-8")
+                answered.set()
                 return
-            time.sleep(0.01)
+            real_sleep(0.01)
 
     thread = threading.Thread(target=rispondi)
     thread.start()

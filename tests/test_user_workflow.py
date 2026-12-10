@@ -113,17 +113,28 @@ class TestButtonConnectivity(unittest.TestCase):
 
 
 class TestCardsOpenPanels(unittest.TestCase):
-    """Card → pannello: nessuna card scollegata dal suo detail page."""
+    """Card/tab dirette → pannello: nessun pannello scollegato."""
 
     def test_every_card_opens_its_panel(self):
         center = _window().center
         all_cards = {**center.cards, **center.tools_cards}
-        # Ogni panel_pages deve essere raggiungibile da una card
+        direct_tabs = set(getattr(center, "_direct_tab_keys", []))
+        # Ogni panel_page deve essere raggiungibile da una card oppure
+        # essere una scheda diretta nei tab principali.
         self.assertEqual(
-            set(all_cards.keys()), set(center.panel_pages.keys()),
-            "card e panel_pages disallineati: "
+            set(all_cards) | direct_tabs, set(center.panel_pages.keys()),
+            "card/tab dirette e panel_pages disallineati: "
             f"solo-card={set(all_cards) - set(center.panel_pages)} "
-            f"solo-pannello={set(center.panel_pages) - set(all_cards)}")
+            f"solo-tab-diretta={direct_tabs - set(center.panel_pages)} "
+            f"solo-pannello={set(center.panel_pages) - set(all_cards) - direct_tabs}")
+
+        for key in direct_tabs:
+            with self.subTest(direct_tab=key):
+                page = center.panel_pages.get(key)
+                self.assertIsNotNone(page, f"tab diretta '{key}' senza pannello")
+                self.assertGreaterEqual(
+                    center.main_tabs.indexOf(page), 0,
+                    f"tab diretta '{key}' non presente nei tab principali")
 
         for key, card in all_cards.items():
             with self.subTest(card=key):
