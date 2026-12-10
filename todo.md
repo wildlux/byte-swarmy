@@ -13,6 +13,47 @@ todo è **ordinato per impatto**: prima ciò che sblocca la misura e chiude
 i gap più grandi del radar, poi il motore del miglioramento, poi i gap
 medi, infine sottofondi e igiene.
 
+## 🎯 Verticalizzazione agente — obiettivo
+
+**Settore specifico scelto (2026-12-10): programmazione informatica e
+matematica.**
+
+Evoluire `byte-swarmy` da agente di sviluppo generico a **agente verticale per
+programmazione informatica e matematica**, con risposte, strumenti, skill,
+references, eval e verifica dedicate a questi due domini. Non aggiungere
+verticali CMS, e-commerce, medicina, legale, insegnamento, industria, etc. per
+ora. Non dichiarare supporto completo senza test e evidenza reali.
+
+### Ambito
+
+- [ ] **Programmazione informatica:** debugging; test; TDD; refactor; patch
+      minimale; `patch_code`, `write_file`, `add_docstring`, `verify_file_contains`;
+      `py_compile`, `pyflakes`, `import-check`, `api_lookup`, `api_fidelity`,
+      `validate_refs`, `security_scan`, `git diff`; architettura; API; GUI;
+      SQL/database; JS/PHP/CMS/Django/mobile checklist `BP_*` NON runtime salvo
+      verificato; scelta esplicita UN framework per task; no API inventate;
+      no test sintetici; no fallback silenzioso; no regressioni.
+- [ ] **Matematica:** derivate; integrali; limiti; algebra; calcolo simbolico;
+      verifica numerica + simbolica; formule; conversioni; identità; test
+      property; `math-engine`; output verificabile; no calcolo inventato; no
+      risposta senza verifica; no approssimazione spacciata per esatta.
+- [ ] **Worker:** `worker_coder`, `worker_general`, `worker_deepseek_coder`,
+      `worker_coder_big` solo con misure; no model switch per evitare test;
+      no download automatico; stesso profilo per confronti; no synthetic.
+- [ ] **Corpus/refs/skill:** documenti, esempi verificati, test reali, refs
+      codice + matematica; skill `math-engine`, `py-*`, `BP_*`; no truncation;
+      `skill_budget`; matching per dominio `programming` / `math`; no keyword
+      generiche che rubano case.
+- [ ] **Eval Senior-compatible:** baseline + casi reali + case verificati;
+      eval programmazione (refactor, memory, architettura, GUI, API, slot,
+      test, patch, sicurezza) + eval matematica (derivata, integrale, limite,
+      algebra, simbolico, numerico, verifica); no modificare `evals/cases.json`
+      per far passare; no soglie alterate; `D2` / `D4` misurati separatamente
+      per dominio + casi combinati; no promozione per sola checklist.
+- [ ] **Diario + Git:** `MIGLIORAMENTI`, `IMPLEMENTED`, `BENCH`, `todo`;
+      test + `git diff --check`; commit + push `origin/main`; `HEAD ==
+      origin/main`; ahead/behind `0/0`; clean.
+
 ## 🔖 Sessione 2026-12-08 — da riprendere domani
 
 - [ ] **Finire la suite completa BYTE-SWARMY**: la run è stata interrotta
