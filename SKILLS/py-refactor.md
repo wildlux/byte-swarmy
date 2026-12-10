@@ -6,9 +6,11 @@ keywords: refactoring, refactor, rinomina, rename, estrai metodo, estrai funzion
 # Recipe: refactoring (single file)
 
 STEPS:
-1. Choose ONE operation from the table.
-2. Create project/main.py from TEMPLATE and apply only that delta.
-3. done=true with a one-line result.
+1. Read existing main.py; preserve behavior. Do not replace real code with TEMPLATE.
+2. Choose ONE operation from the table.
+3. EXTRACT: insert exact new name; move/call logic; preserve prints.
+4. `lint_code`, then `run_test_suite`.
+5. done=true only after tests ran; if failed, fix/rerun. Never `not_tested`.
 
 ## OPERATION
 | Task says... | Operation | Delta |
@@ -41,4 +43,4 @@ RULES:
 - EXTRACT: the new function MUST have the exact name the task asks for.
 - ASYNC: use `async def` + `await` + `asyncio.run(main())`.
 - MODULARIZE: two functions, two prints, one `main()`.
-- Replace every {{...}}; print the exact marker requested.
+- Replace every {{...}} in TEMPLATE; print marker only if requested.
