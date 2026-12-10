@@ -2560,8 +2560,8 @@ registrare esclusioni in backlog.
 
 ## Task da testare — `Cord.md`, agente + subagent byte-swarmy
 
-- [ ] **Provare `/home/wildlux/Downloads/Cord.md` sulla prossima sessione OpenCode già attiva.**
-  - **Target reale:** OpenCode; adattare `Pi`→`OpenCode`; verificare canale `session.prompt` + messaggi sessione; help inbox condivisa; `H1`→`REPLY H1`.
+- [ ] **Provare `RAG/DOCS/Cord-OpenCode.md` sulla prossima sessione OpenCode già attiva.**
+  - **Target reale:** OpenCode local agent + byte-swarmy + subagent; `Cord.md` adattare `Pi`→OpenCode + `Codex`→OpenCode; verificare canale `session.prompt` + messaggi sessione; help inbox condivisa; `H1`→`REPLY H1`.
   - **Goal:** supervisione selettiva; agente byte-swarmy + subagent; no duplicate run; inferire task e completion criteria da sessione/artifacts se non specificati; chiedere solo ambiguità materiale.
   - **Connessione:** trovare sessione; verificare canale per leggere output e iniettare messaggi quando idle; verificare consegna con primo scambio utile; report esatto se accesso manca.
   - **Help inbox:** directory condivisa unica; sostituire `/ABS/PI_HELP` con path assoluto reale; shell/quoting corretti; verificare accesso shared.
