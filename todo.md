@@ -2227,3 +2227,292 @@ regressioni. Link di riferimento permanente già creato:
 - [ ] **Prossimo**: scegliere UN framework per tranche (React/Next, Electron/
       Tauri, WordPress/Drupal, Django, Qt6/Web/Electron/Tauri) e implementare
       scaffold minimale + test + eval, una leva per volta.
+
+---
+
+## 🎯 Piano di attacco Senior con modello piccolo — 2026-12-10
+
+**Obiettivo.** Portare `byte-swarmy` + modello piccolo da Junior+ a **Senior
+misurato**, non dichiarato. Senior = **D4 verde + hardening + report live
+riproducibile**. No promozione per dimensione modello, numero skill/tool, test
+GUI locali, commit/push o baseline storica.
+
+**Stato verificato.** `D2 0/3`; Middle/D3/D4 non raggiunti. `worker_coder` =
+chiave da verificare; nome modello sottostante non condivisibile;
+`worker_deepseek_coder` non prima scelta per velocità. Base GUI Miglioramenti
+`341b74a`. `evals/cases.json`, marker, soglie, scoring, policy non modificati.
+Regole canoniche: `RAG/DOCS/SENIOR_GUIDELINES.md`, `todo.md`, `BENCH.md`,
+`RAG/DOCS/MIGLIORAMENTI.md`. Il piano non conta come misura Senior.
+
+### Fase S0 — Baseline pulita e condizioni
+
+- [ ] `git status --short`, `git diff`, `git log`, remote; elencare modifiche
+      pre-esistenti; no reset/overwrite; no contaminazione `project/`, `state`,
+      `__pycache__`, output precedenti; workspace separato se serve.
+- [ ] Salvare SHA256 `evals/cases.json`; verificare diff vuoto; no modificare
+      `evals`, marker `expected_marker`, `expected_fail`, `expected_clarify`,
+      `MAX_TEMP_C`, `WRITE_FIRST_*`, `MAX_STEPS`, `fast_lane`, `best_of_n`,
+      `threshold`, `policy`, scoring D2/D4 per far passare test.
+- [ ] Verificare `ollama list`, `worker_coder` locale; no download; profilo
+      leggero; no cloud senza permessi; scegliere **Risparmio energia** per test
+      pesanti; **Bilanciato** opzionale; mai **Prestazioni**; stesso profilo
+      commit/modello/case/granularità/condizioni per confronti A/B.
+- [ ] `run_eval` **temperature-only**: `0 < temp_c <= 60`, `0 < temp_max_c <=
+      60`, campioni validi; `wait_for_thermal` + `require_gate` prima di OGNI
+      case; temperatura riletta; `aborted=false`; no `aborted`, `max_steps`,
+      `fallback`, `fallback_done`, `COMPLETED`, no marker, no synthetic `passed`,
+      no `source=simulation`, no output reuse; no fallback silenzioso.
+- [ ] `run_eval` blocca oltre **60 °C**; no `65`; no abbassare soglie; no
+      `sleep` per fingere raffreddamento; sessione con watchdog **84 °C** solo se
+      previsto, mai per saltare gate. `fan_rpm` informativo;
+      `fan_rpm_checked=false`; no `fan_verified`, no RPM attestati per
+      `run_eval`. Requisiti RPM per `blocker_probe`, `attest_rpm`, `memory_ab`,
+      `eval_prompt_variants`, `quality_judge`, `distill_task`, `blocker_probe`
+      standalone restano separati.
+- [ ] Statici su file toccati: `py_compile`, `pyflakes`, `git diff --check`;
+      `tools/skill_budget.py --check`; `validate_refs`, `api_fidelity`,
+      `import-check`, `api_lookup(strict=True)`, `docs_consistency`.
+- [ ] Baseline targeted `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q
+      tests/test_worker_breaker_fallback.py tests/test_worker_prompt_retention.py
+      tests/test_worker_plugins.py tests/test_skills_matching.py
+      tests/test_skill_budget.py tests/test_run_eval_live.py
+      tests/test_eval_by_slot.py tests/test_docs_consistency.py`.
+- [ ] Baseline full `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`;
+      separare known failures pre-existenti con output/commit/motivo; no test
+      disabilitati; no nuove regressioni. Full baseline storica `1474 passed`,
+      `6 failed`, `5 errors`, `3 skipped`, `1 xfailed`, `1060 subtests` su
+      `118603b`, non current. `84 passed` targeted GUI/SVG/probe non conta FULL.
+- [ ] Baseline live reale `.venv/bin/python tools/run_eval.py --dry-run`, poi
+      un run `worker_coder`, `source="live"`, full cases, `eval_by_slot`, GUI,
+      per-slot/plugin; output reali con `commit`, `model_key`, `started_at`,
+      `finished_at`, `elapsed_s`, `cooldown_waited_s`, `attempts`, per-case
+      `passed`, `marker`, `marker_found`, `output_lines`, `error`, `slot_kind`.
+
+### Fase S1 — Diagnosi per case + una leva per volta
+
+**Casi prioritari verificati:** `eval-refactor-01`, `eval-memory-01`,
+`eval-arch-01`, `eval-slot-01`, `eval-gui-01`, `eval-gui-02`, `eval-gui-03`,
+`eval-api-01`, `eval-api-02`, `eval-minimal-01`, `eval-minimal-02`,
+`eval-clarify-01`, `eval-gate-01`. Famiglie `eval-api-*`, `eval-gui`,
+`eval-slot`, `eval-memory`, `eval-refactor`, `eval-arch`. Case già verdi
+rilanciare e preservare; no perdere marker.
+
+Per ogni case fallito:
+- [ ] Leggere `error`, `attempts`, `marker`, `marker_found`, `output_lines`,
+      `elapsed_s`, `cooldown_waited_s`, `circuit_breaker`, `write_first`,
+      `fallback`, `stop_reason`, `last_tool_result`, `touched_python`,
+      `content_preview`, `missing_marker_hint`, `slot_kind`; leggere contenuto
+      scritto, no solo righe; verificare `TASK`, `DESC`, `SKILL`, `REFS`, tool
+      allow-list, `GUI CALL FORMAT`, `ONE-SHOT`, `PLAN`, `CTX`, `RULES`.
+- [ ] Classificare `syntax`, `runtime`, `api`, `gate`, `write_first`, `patch`,
+      `memory`, `slot`, `gui`, `clarification`, `architecture`; `classify_error`,
+      `recovery_hint`, `_breaker_outcome`, `_pivot_hint`.
+- [ ] Ridurre a test deterministico/live minimo; `replan`, sotto-passaggi,
+      test before/after; test errato fixare aperto con motivo se requirement
+      owner concorda; no test sintetici; no API inventate; no matching lasco.
+- [ ] UNA modifica per volta; patch minimale; preservare API, comportamento,
+      naming, stile; `py_compile`, `pyflakes`, `import-check`, `pytest`, test
+      nuovi + regressioni; A/B baseline vs candidate stessi case/gate/profilo;
+      `revert` o “non è miglioramento” senza evidenza; dopo 3 fallimenti
+      cambiare metodo/tool/assunzione.
+
+### Fase S2 — Booster per modello piccolo (misurare, non indovinare)
+
+- [ ] **Prompt/context:** no troncamento regole/tool schema; per-task reset;
+      `_reset_task_memory`, `_build_initial_prompt`, `_build_refs_block`,
+      `_task_file_hint`, `_build_system_compact`, `_classify_task_tools`;
+      contesto reale; no duplicati; prompt budget; no perdere `QVBoxLayout`,
+      `QPushButton`, `QLabel`, `QLineEdit`, `@pyqtSlot`, API suggerite non reali.
+- [ ] **Skill/refs:** `SKILLS`, `BP_*`, `skill_budget`; matching keyword
+      preciso; no hijack; template completo; no truncation; refs reali
+      `GUI/refs`, `orchestrator_api`, `ledger_api`, `task_queue`, `pyqt6`;
+      `api_lookup`, `list_refs`, `api_fidelity`, `validate_refs`; scegliere UN
+      framework per task; no mixing; no claim runtime da checklist.
+- [ ] **Write-first + patch:** `WRITE_FIRST`, `_write_first_hint`,
+      `_task_write_action`, `_source_excerpt`, `_project_file_excerpt`,
+      `_task_verify_marker`, `_WRITE_OK_TOOLS`, `patch_code`, `write_file`,
+      `add_docstring`, `verify_file_contains`, `_pivot_hint`; refactor/modifica
+      → patch; creation → write; `old_text` esatto; `original text not found` →
+      snippet reale + patch/write pulito; `file not found` → `write_file`.
+- [ ] **Breaker + verifica:** `circuit_breaker`, single retry, `change_approach`,
+      `fallback_done`, `_breaker_outcome`, `fallback`; bounded; no retry
+      infiniti; `done` solo marker + test + `wrote_file`; no `COMPLETED` senza
+      prova; `fallback_done` esplicito, non successo nascosto.
+- [ ] **Scaffold GUI:** `py-gui-scaffold`, `QT_QPA_PLATFORM=offscreen`, `qapp`,
+      `QComboBox`, `QScrollArea`, `QSplitter`, `QDialog`, `QGridLayout`,
+      `QVBoxLayout`, `QHBoxLayout`, `QSizePolicy`, `setWordWrap`, `setMinimumWidth`,
+      `setMaximumWidth`, `setMinimumSize`, `setFixedWidth`, `setFixedSize`,
+      `ScrollBarAsNeeded`, no `ScrollBarAlwaysOff`, no overflow; responsive
+      widths `800`, `1100`, `1450`, `1920`; `minimumWidth <= maximumWidth`;
+      `Plancia`, `PlanciaCard`, `FileTreeDrawer`, `ClarificationDialog`,
+      `ControlCenter`, `CenterArea`, `GUI.cc_zoom`, `_apply_zoom`, `factor`;
+      test `tests/test_plancia_tabs`, `tests/test_improvements_panel`,
+      `tests/test_gui_runtime_probe`, `tests/test_keys`, `tests/test_user_workflow`.
+- [ ] **Clarifier:** `detect_ambiguity`, `clarify`, `clarify_loop`, `is_clear`,
+      `format_questions`, `parse_answer`, `_AMBIGUITY_PATTERNS`,
+      `_GUI_TOOLKIT_RE`, `_make_clarify_ask_fn`, `GUI.clarification_dialog`,
+      `QInputDialog`; `clarification_triage`; `CLEAR_FOR_LLM`, `INFER_FROM_REPO`,
+      `SAFE_DEFAULT`, `USER_DECISION_REQUIRED`; chiedere solo se truly unclear;
+      no keyword-only; no falsi positivi `worker`, `test`, `api`, `service`,
+      `db`, `config`, `GUI`, `refactor`, `security`; domanda breve/specifica;
+      inferire repo; default sicuro; cancel; empty vs cancelled; reuse
+      `ClarificationDialog`; eval `eval-clarify`, `eval-refactor`, `eval-arch`;
+      no `Q1`, `Qgui`, `Q1`, raw `1,3,1`, `Quale architettura/framework vuoi
+      usare?`, `MVC`, `Microservizi`, `Monolite modulare`, `Mantieni l'attuale`
+      senza verifica.
+- [ ] **MIGLIORAMENTI / runtime probe:** `GUI.improvements_panel`,
+      `SvgChartWidget`, `tools.gen_grafici`, `miglioramenti.svg`, complete
+      CMS/language/framework/radar; `tools/gui_runtime_probe` PNG + SVG layout +
+      SVG embedded + JSON + OCR; `QPixmap`, `QScreen`, `QSvgWidget`, `renderer`,
+      `sizeHint`, screenshot + rendered checks; no bitmap→SVG testo-preserving;
+      no pixel claim senza rendered check; regenerare `gen_grafici`; test docs.
+
+### Fase S3 — D2 Middle indispensabile
+
+```bash
+.venv/bin/python tools/run_eval.py --live --model-key worker_coder \
+  --only-case eval-refactor-01   # debug; NON conta per D2
+.venv/bin/python tools/run_eval.py --live --model-key worker_coder \
+  --limit 0 --results data/state/eval_live_results_run1.json
+.venv/bin/python tools/eval_by_slot.py \
+  --results data/state/eval_live_results_run1.json --json
+```
+
+1. [ ] Run D2-1 `--limit 0`, output `data/state/eval_live_results_run1.json`.
+2. [ ] Run D2-2 stesso profilo/output `...run2.json`; `eval_by_slot`.
+3. [ ] Run D2-3 output `...run3.json`; `eval_by_slot`; confrontare; `--only-case`,
+       `--limit`, `--granularity`, `--dry-run`, `--json` NON sostituiscono full.
+
+**Criterio D2:** 3 consecutive, same profile, `worker_coder`, `≥6/11`, `GUI
+≥2/3`, no `aborted`, no fallback, no gate violations, `marker_found`, output
+reali `source="live"`, `eval_by_slot`, per-case + per-slot, `D1`; no output
+precedente; no run interrotta. **Criterio Middle:** D2 + B4 + B6 + B5 + D1 +
+static + no regressioni; B4/B6 1 run live accettato; B5 A/B `≥10 task`, `+10%`
+senza regressione grave; no alzare assi senza numeri. Report `BENCH`,
+`IMPLEMENTED`, `MIGLIORAMENTI`, `todo`.
+
+### Fase S4 — Quasi-Senior
+
+- [ ] **C5** planner on vs off; no regressioni; falsi FAIL/pending tracciati.
+- [ ] **D3** 3 consecutive; `GUI ≥2/3`, o percorso più ambizioso `overall
+      ≥60%`, `GUI ≥65%`; no warning/API/gate; D2 verdi preservati.
+- [ ] **Recovery** `syntax`, `runtime`, `api`, `gate`; retry bounded per classe;
+      evidenza log; no loop; no fallback silenzioso.
+- [ ] **H4/H6 teacher** ONLY se A/B positivo + risorse/termico ok; `distill`,
+      `quality_judge`, `eval_prompt_variants`, `memory_ab`, `blocker_probe`,
+      `attest_rpm`; RPM solo per tool che lo richiede; no default.
+- [ ] `D3 + C5 + 3 run stabili`; `M7` aggiornato SOLO con numeri accettati.
+
+### Fase S5 — D4 Senior
+
+- [ ] Dopo D2 + Quasi-Senior: **3 consecutive full `worker_coder`, same
+      profile/commit**, `eval_live_results_d4_run1/2/3.json`, `eval_by_slot`,
+      GUI; output `d4_run1`, `d4_run2`, `d4_run3`; no `--only-case` per verdetto.
+- [ ] Per run: `≥8/11`, `GUI 3/3`, no API inesistenti, no violazioni gate, no
+      warning `pyflakes + pytest`, no `aborted`, no fallback, no max-steps, no
+      `COMPLETED` senza marker, no surrogati; preservare verdi; recuperare case
+      Senior; no regressioni; no rendered-pixel claim senza prova.
+- [ ] **Criterio Senior D4:** 3 consecutive `≥8/11`, GUI3/3, 0 API, 0 GATE,
+      0 WARNING, `source=live`, `aborted=false`, output reale + reproducible.
+
+### Fase S6 — Hardening + documentazione + Git
+
+- [ ] Full `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`; `py_compile`,
+      `pyflakes`, `git diff --check`, `git diff`, `git status`; `pytest warning`
+      check se compatibile senza policy changes; `Qt`, `QComboBox`, `qapp`,
+      `Qt`, `QSplitter`, `QComboBox`, rendered checks; no repo-wide zero claim
+      senza output.
+- [ ] `skill_budget`, matching, `validate_refs`, `api_fidelity`, `api_lookup`,
+      `import-check`, `security_scan`, `hardening`, `docs`, `test_docs_consistency`,
+      `test_gen_grafici_charts`, `test_gen_grafici_data`,
+      `test_improvements_panel`, `test_run_eval_live`, `test_eval_by_slot`,
+      `test_brutal_honesty`, `test_bp_skills`.
+- [ ] **Security:** no secrets repo/logs/prompt/commit; `0600` sensitive; sandbox
+      `project/`; no path traversal/symlink; no `shell=True`; no `run_bash`;
+      no `sudo`, `curl`, `wget`, `ssh`, `nc`, `rm -rf` senza permesso; `CSP`,
+      `HTTPS`, `CSRF`, `XSS`, injection checks dove pertinente.
+- [ ] **Debt ledger:** `debt-ledger`, `add`, `next`, `mark`, `get`,
+      `list_items`, `stats`, `init`, `context_for_file`; item sessione; no
+      silenziare; pre-existing risolti o giustificati; no test rossi committati.
+- [ ] **CI:** `.github/workflows`, artifacts, annotations, collection; no test
+      disabilitati; no esclusioni per silenziare; `pre-existing` documentati.
+- [ ] **Docs:** `BENCH`, `IMPLEMENTED`, `MIGLIORAMENTI`, `SENIOR_GUIDELINES`,
+      `RPM_MEASUREMENT_PROCEDURE`, `BLOCKER_PROBE_REPORT`, `MEMORY_AB`,
+      `PROMPT_VARIANTS`, `SLOT`, `RAG/DOCS`, `todo`, `GUI/todo`; numeri
+      source-of-truth; no claim Middle/D2/D4 senza run; regenerare chart;
+      `mechanism_count`; verifica no old claim `0 warning`, `Cycle75`, `Cycle85`,
+      `Middle Senior sì`, `Middle Senior` senza evidenza.
+- [ ] **Git:** `git add` solo completato + testato; commit atomico `Senior:
+      ...`; `git push origin main`; `HEAD == origin/main`; ahead/behind `0/0`;
+      `git status --short` pulito; verificare `git log` e remote; no force push;
+      no token remote; no commit/push claim senza verifica.
+
+### Fase S7 — Fine-tuning / model improvement ONLY se diagnosi lo giustifica
+
+Non iniziare perché D2 non raggiunto. Prima S1 + S2; provare se bottleneck è
+harness/prompt/refs/test/context/scoring/hardware invece che capacità modello.
+- [ ] **Repo facts:** `todo` “modello piccolo”; `tools/distill_task.py`;
+      `≥3` esempi reali; no pretraining da zero; hardware `GTX 1050 Mobile`,
+      `4 GiB`, `1 GiB libero`, RAM insufficiente; `~3 GiB` dopo stop; QLoRA
+      borderline; CPU/RAM no; picchi termici; Python + `torch`/`peft`/
+      `bitsandbytes` verificati venv separato; no auto-install/download/training.
+- [ ] **Corpus verificato:** teacher più forte solo con output gate-verificati;
+      `distill_task`, triple `reason`, `corrected`, `PASS`, correction
+      hard-negatives, `FAIL` vs `PASS`, no synthetic, no leakage marker; split
+      train/eval; at least 3 verified real examples; `distill_task --commit`
+      solo con 6 gate verdi.
+- [ ] **Tecniche, una per volta A/B:** `SFT`, `rejection sampling`, `STaR`,
+      `V-STaR`, `DPO`/preference `PASS` vs `FAIL`, verifiable rewards, no PPO;
+      verifiable RL = correction loop + gate; no fine-tune per compensare bug
+      harness; no pretraining.
+- [ ] **QLoRA feasibility:** piano conservativo ONLY con GO/NO-GO scritto +
+      permesso + termico + hardware + RPM per tool che lo richiede + rollback +
+      no test auto; es. 500 esempi 1 epoca proposta non piano accettato.
+- [ ] **A/B:** base vs fine-tuned `worker_coder`, stessi 11 case/gate/profilo;
+      integrare solo se batte baseline; D2/D4 solo con 3 run reali; no claim
+      training senza output; no model swap per evitare lavoro.
+
+### Fase S8 — Framework / CMS / linguaggi / mobile facoltativi, NON bloccanti
+
+Scegliere UN framework per tranche + checklist `BP_*` + scaffold + test + eval;
+no runtime claim da sola checklist; no framework mixing. Tranche suggerite:
+React/Next, Remix, Vue, Nuxt, Svelte, Angular, Astro, Solid, TanStack, Electron,
+Tauri, NW.js, WordPress/Drupal, Django, Qt6/Web/Electron/Tauri.
+**CMS inventory:** WordPress, Drupal, Joomla, TYPO3, Magento, PrestaShop,
+Shopware, Laravel/Filament/Livewire/Inertia, Symfony, Slim, Statamic, Craft,
+October. **PHP**; **Django** ORM/Admin/DRF/Templates/Forms/HTMX + separate JS frontend; **JS/TS** web/desktop; **Python**; **SQL**;
+**Kotlin** + Jetpack Compose; **Swift** + SwiftUI; **Dart** + Flutter; **CSS/
+HTML**; **React Native**, Capacitor, Ionic, PWA, Tauri Mobile. CMS/PHP/Django/
+JS/mobile checklist `BP_*` già create; no scaffold runtime tranne verificato;
+registrare esclusioni in backlog.
+
+### Ordine operativo
+
+1. S0 baseline + condizioni + full checks.
+2. S1 diagnosi un case + una leva + test + A/B.
+3. S2 prompt/refs/skills/write-first/patch/breaker/scaffold/clarifier.
+4. S3 D2 `3/3 ≥6/11` + GUI + D1 + B4/B5/B6.
+5. S4 C5 + D3 + recovery + teacher opzionale.
+6. S5 D4 `3/3 ≥8/11` + GUI3/3 + no warning/API/gate.
+7. S6 hardening + full test + CI + docs + debt + Git.
+8. S7 training ONLY se diagnosi + condizioni + A/B + permessi.
+9. S8 UN framework per tranche.
+
+### Stop / rollback
+
+- `aborted`, no `marker`, no `wrote_file`, no `source=live`, no `eval_by_slot`,
+  no test output, no rendered check, no lint, no API check, no full checks,
+  no commit/push verify → no claim; causa `abort_reason`; no synthetic.
+- `aborted=true`, temperatura `run_eval >60`, no `wait_for_thermal`, no RPM
+  finto per tool che lo richiede, no `fan_rpm` inventato → run non conta;
+  restart 3 consecutive DOPO fix; `aborted` runs in mezzo spezzano sequenza.
+- no `fallback`, `fallback_done`, `COMPLETED`, `max_steps`, `source=simulation`,
+  no `passed=true`, no test disabilitato, no verdetto per output precedente.
+- `minimumWidth > maximumWidth`, overflow, Qt errors, no responsive proof → no GUI.
+- `skill_budget`, invented API, truncation, `git diff`, regressione, known
+  failure nuova → revert/fix; pre-existing documentato no Senior claim.
+- Blocco permessi/hardware/termica/modello/dati/framework → dire cosa blocca,
+  cosa serve, cosa verificato, cosa resta; no bypass; no claim done.
+- Verdetto finale `D2`, `D3`, `D4`, GUI, API, WARN, GATE, FULL, LIVE, CI, GIT,
+  SENIOR con numeri verificati; no “dovrebbe”, no “in teoria”, no Middle/Senior
+  senza evidenza; generated chart no numeri manuali; no `evals/cases` changes.
