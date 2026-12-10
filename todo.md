@@ -2560,11 +2560,13 @@ registrare esclusioni in backlog.
 
 ## Task da testare — `Cord.md`, agente + subagent byte-swarmy
 
-- [ ] **Provare `/home/wildlux/Downloads/Cord.md` sulla prossima sessione Pi già attiva.**
+- [ ] **Provare `/home/wildlux/Downloads/Cord.md` sulla prossima sessione OpenCode già attiva.**
+  - **Target reale:** OpenCode; adattare `Pi`→`OpenCode`; verificare canale `session.prompt` + messaggi sessione; help inbox condivisa; `H1`→`REPLY H1`.
   - **Goal:** supervisione selettiva; agente byte-swarmy + subagent; no duplicate run; inferire task e completion criteria da sessione/artifacts se non specificati; chiedere solo ambiguità materiale.
   - **Connessione:** trovare sessione; verificare canale per leggere output e iniettare messaggi quando idle; verificare consegna con primo scambio utile; report esatto se accesso manca.
   - **Help inbox:** directory condivisa unica; sostituire `/ABS/PI_HELP` con path assoluto reale; shell/quoting corretti; verificare accesso shared.
-  - **Protocollo H1/H2/...:** `H*.tmp` incompleti ignorati; quando `H*.md` contiene `HELP H*`, `Current step`, `Specific question`, `Tried / relevant evidence`, `Blocked`; rispondere iniettando `REPLY <same ID>`; verificare transport + resume; registrare IDs answered; no reprocess; una richiesta outstanding; no polling da Pi.
+  - **Protocollo H1/H2/...:** `H*.tmp` incompleti ignorati; quando `H*.md` contiene `HELP H*`, `Current step`, `Specific question`, `Tried / relevant evidence`, `Blocked`; rispondere iniettando `REPLY <same ID>`; verificare transport + resume; registrare IDs answered; no reprocess; una richiesta outstanding; no polling da OpenCode.
   - **Supervisione:** milestones; errori; ripetizioni senza nuova evidenza; domande; completion claims; verificare artifacts + tool results; bounded next steps; correzioni brevi `observed problem → next action → verification`.
-  - **Anti-loop / takeover:** due correzioni inefficaci sullo stesso blocco → cambiare approccio; diagnosi; narrow scope; risolvere parte difficile; prima di takeover avvisare Pi cosa pausare; no concurrent changes; handoff esplicito.
-  - **Verifica:** completion criteria direttamente; no claim solo per completion claim di Pi; report result, checks, unresolved limitations.
+  - **Anti-loop / takeover:** due correzioni inefficaci sullo stesso blocco → cambiare approccio; diagnosi; narrow scope; risolvere parte difficile; prima di takeover avvisare OpenCode cosa pausare; no concurrent changes; handoff esplicito.
+  - **Verifica:** completion criteria direttamente; no claim solo per completion claim di OpenCode; report result, checks, unresolved limitations.
+  - **Progresso H1 verificato:** inbox condivisa; `H1.tmp`→`H1.md`; checksum; `session.prompt`; `REPLY H1`; `id`; `sessionID`; `delivery=steer`; inbox drained; `session.message.list/get`. **Sessione era `running`, non idle; resume-if-idle non ancora testato.**
