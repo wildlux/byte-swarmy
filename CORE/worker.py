@@ -88,6 +88,25 @@ def _tests_passed(content: str) -> bool:
     return True
 
 
+_TEST_TOOL_RESULT_PREFIXES = ("test(", "run_test_suite(")
+
+
+def _is_test_tool_result(event) -> bool:
+    """True se l'evento è il risultato del runner test (alias `test` incluso).
+
+    La history del worker registra il nome usato dal modello:
+    `test([]) -> ...` oppure `run_test_suite([]) -> ...`. Cercare solo il
+    nome canonico faceva ignorare test verdi reali e chiudere il done come
+    `UNVERIFIED` (eval-memory-01, attempts=3).
+    """
+    return (
+        isinstance(event, dict)
+        and event.get("type") == "tool_result"
+        and str(event.get("content") or "").lstrip().startswith(
+            _TEST_TOOL_RESULT_PREFIXES)
+    )
+
+
 def classify_verification(pending_import_issues, test_passed) -> str:
     """Classifica lo stato di verifica di un done. Zero LLM, zero I/O.
 
@@ -1356,9 +1375,8 @@ class Worker:
                 history = self.memory.get_history()
                 test_passed = None
                 for event in reversed(history):
-                    if event.get("type") == "tool_result" and "run_test_suite" in event.get("content", ""):
-                        c = event["content"]
-                        test_passed = _tests_passed(c)
+                    if _is_test_tool_result(event):
+                        test_passed = _tests_passed(event["content"])
                         break
 
                 if test_passed is False:
@@ -1371,8 +1389,7 @@ class Worker:
                         # Estrai i fallimenti dal report in history
                         fail_lines = []
                         for ev in reversed(history):
-                            if (ev.get("type") == "tool_result"
-                                    and "run_test_suite" in ev.get("content", "")):
+                            if _is_test_tool_result(ev):
                                 for ln in ev["content"].splitlines():
                                     if ("FAIL" in ln.upper()
                                             or "ERROR" in ln.upper()):

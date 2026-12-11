@@ -53,6 +53,26 @@ def test_tests_passed_non_confonde_failed_error_e_no_tests():
     assert not w._tests_passed("1 passed, 1 failed, 1 error")
 
 
+def test_is_test_tool_result_riconosce_alias_test_e_run_test_suite():
+    """Il worker usa `test(...)`; la history deve riconoscerlo come runner."""
+    assert w._is_test_tool_result({
+        "type": "tool_result",
+        "content": "test([]) -> PYTEST REPORT:\nexit_code=0\n1 passed in 0.01s",
+    })
+    assert w._is_test_tool_result({
+        "type": "tool_result",
+        "content": "run_test_suite([]) -> PYTEST REPORT:\nexit_code=0\n1 passed",
+    })
+    assert not w._is_test_tool_result({
+        "type": "thought", "content": "test([]) -> PYTEST REPORT"})
+    assert not w._is_test_tool_result({
+        "type": "tool_result", "content": "contest([]) -> ok"})
+    assert not w._is_test_tool_result({
+        "type": "tool_result",
+        "content": "read_file(x) -> run_test_suite([])"})
+    assert not w._is_test_tool_result(None)
+
+
 def test_verified_dopo_test_verde():
     assert w.classify_verification({}, True) == "verified"
     stop, mode = w.verification_gate("verified", False)
@@ -132,3 +152,44 @@ def test_integrazione_marker_nel_report_non_nel_result(tmp_path, monkeypatch):
     # il gate ha richiesto run_test_suite (2 retry) → correction tracciata
     assert samples[-1].verdict == "corrected"
     assert samples[-1].attempts >= 2
+
+
+def test_done_dopo_test_alias_verde_e_verified(tmp_path, monkeypatch):
+    """La history con `test(...)` verde deve chiudere verified, attempts=1."""
+    monkeypatch.chdir(tmp_path)
+
+    class DoneModel:
+        def call_streaming(self, **kwargs):
+            yield json.dumps({"thought": "done", "action": "none",
+                              "args": [], "done": True, "result": "completed"})
+
+    state = tmp_path / "state"
+    project = tmp_path / "project"
+    state.mkdir(parents=True, exist_ok=True)
+    project.mkdir()
+    cfg = {"paths": {"project_root": str(project), "state_dir": str(state)},
+           "models": {"worker": {"name": "fake:1b"}}, "security": {}}
+    logger = logging.getLogger("verify-alias")
+    logger.addHandler(logging.NullHandler())
+    tools = ToolSet(cfg, logger)
+    memory = AgentMemory("verify-alias", state, None, logger)
+    memory.add_event({
+        "type": "tool_result",
+        "content": "test([]) -> PYTEST REPORT:\nexit_code=0\n1 passed in 0.01s",
+    })
+    worker = w.Worker("verify-alias", "worker", tools, memory,
+                      DoneModel(), logger)
+    # Isola la scansione della history: il reset di inizio task è coperto
+    # dai test esistenti e cancellerebbe l'evento che vogliamo verificare.
+    monkeypatch.setattr(worker, "_reset_task_memory", lambda: None)
+
+    result = worker.execute({"id": "verify-alias-1", "title": "t",
+                             "description": "d"})
+
+    assert result == "completed"
+    assert worker.last_verification_status == "verified"
+    assert worker.last_attempts == 1
+    assert not any(
+        "UNVERIFIED" in e.get("content", "")
+        for e in memory.get_history() if e.get("type") == "verification"
+    )
