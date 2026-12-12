@@ -176,6 +176,66 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [ ] **H4/H6 teacher (opzionale, misurato)**: attivare solo se A/B positivo e risorse/termico ok; altrimenti restare rule-based.
 - [ ] **Criterio Quasi-Senior**: D3 >= 2/3 + C5 senza regressioni + 3 run consecutivi stabili (D4 parziale).
 
+### Fase 3 — Launcher Full + D2/D4 (patch `/tmp`, non applicata al repo)
+- [ ] **Review/applicare launcher resiliente**:
+  `/tmp/opencode/run_full_d2_simple.sh.diff`
+  (alias `/tmp/opencode/launcher_improvements.diff`; patch in-place
+  `/tmp/opencode/run_full_d2_simple.sh`; backup `.orig`;
+  SHA-256 `7d4bd6b38ec00383631c8467b159f08f4209e3c1e59d6b5bb93e82677e6d1fba`).
+  - `test_already_active` / `repo_not_clean_after_tests`: attesa bounded invece di STOP infinito;
+    `WAIT_TEST_TIMEOUT_SEC=900`, `WAIT_REPO_TIMEOUT_SEC=300`, poll 10s,
+    diagnostica processi/`git status`, timeout `STOP`, nessun kill; process check esclude shell/grep.
+  - `repo_not_clean`, `remote_mismatch`, `commit_changed*`, `repo_changed*`,
+    `profile_not_power_saver`, `profile_changed`, Full Suite/targeted pyflakes non verdi,
+    run D2 invalida, `evals_cases_changed`, evals/commit/profile checks: invariati.
+  - `full_log`: `Path`, verdetto D2/D4 legge log esistente senza `.is_file()` su `str`.
+  - **D2**: shared checks + 3 consecutive + `passed >=6/11`, `GUI >=2/3`,
+    `marker_found`, `attempts=1`, `error=None`; case fallito con `WRITE FIRST`,
+    `UNVERIFIED`, `max-steps`, `max steps reached`, `MAX_STEPS`, `VERIFICATION REQUIRED`,
+    `CIRCUIT BREAKER`, fallback, API inesistenti non invalida D2 se i PASS sono puliti.
+  - **D4** separato: `passed >=8/11`, `GUI=3/3`, `passed_without_marker=0`,
+    `passed_with_attempts_gt_1=0`, `passed_with_error=0`, `api_not_allowed=0`,
+    `invented_api=0`, `circuit_breaker=0`, `write_first=0`, `unverified=0`,
+    `fallback_done=0`, `max_steps=0`, `verification_required=0`, `warning_count=0`;
+    output `D4`, `d4_checks`, `d4_violations`; Full + D2 logs + D4 checks.
+  - Full Suite riusabile: `FULL_SUITE_EXIT=0` + `FULL_SUITE_LOG=<file-esistente>`;
+    `FULL_SUITE_EXIT=0` caller attesta verde; senza variabili percorso attuale;
+    con variabili `FULL_LOG=$FULL_SUITE_LOG`, `REUSE_FULL_SUITE=1`, `FULL_EXIT=0`,
+    skip `pytest`, `FULL_SUITE_REUSED=1`, **non sovrascrivere `$FULL_LOG`**;
+    `$FULL_STATUS` separato; targeted pyflakes e tutti gli altri check restano.
+  - Comando solo D2/D4 con Full verde su `cd51e4c`, repo pulito, stesso commit,
+    `origin/main`, `power-saver`, nessun test attivo, `full_suite.log` esistente:
+
+    ```sh
+    FULL_SUITE_EXIT=0 \
+    FULL_SUITE_LOG=/home/wildlux/Desktop/byte-swarmy/data/state/full_only_20261211T234618Z_cd51e4c/full_suite.log \
+    bash /tmp/opencode/run_full_d2_simple.sh
+    ```
+- [ ] **Verifiche fatte sul patch `/tmp`, non test reali**:
+  `bash -n` verde; scratch `patch -p1`, `cmp`, `bash -n` verde; `git diff --check` verde;
+  STOP reali preservati; reuse no-overwrite + condition matrix verde;
+  synthetic D2/D4 **5 PASS**; non applicare senza accordo; no Full/D2/D4 extra.
+- [ ] **D4 triage dopo D2 (non ora; una leva per volta)**:
+  - `eval-slot-01`: `prepare_eval_fixtures` scrive `main.py` senza template
+    `# @@slot: greet` richiesto dal caso.
+  - `eval-gui-03`: produce GUI senza `pyqtSignal`.
+
+- [ ] **Prossimi test — valutare più thread o processi per accelerare**:
+  - confrontare baseline seriale con `.venv/bin/python -m pytest ... -n auto`
+    (`pytest-xdist`, installato `3.8.0`, pinned in `requirements-lock.txt`;
+    dichiararlo in `requirements.txt` solo se necessario); valutare anche shard
+    per subset/processi separati, `--maxprocesses`, `--dist=loadscope` / `loadgroup`,
+    e thread interni solo su test + librerie verificate thread-safe;
+  - misurare tempo reale + `passed` / `failed` / `error` / `skipped` / `warning`
+    + `FAILED` + flaky su stesso checkout pulito, commit, profilo e test selection;
+    verificare repo invariato e nessun test attivo;
+  - cercare test interference: `monkeypatch.chdir`, env globali, `project/`, `data/`,
+    `state/`, `.pytest_cache`, Qt `QApplication`, Ollama, porte, modelli, log e file
+    condivisi; test order; marker `serial`, `xdist_group`, fixture scope;
+  - abilitare accelerazione solo se verde, stabile e più veloce senza regressioni;
+    abilitare/marcare test non parallelizzabili `serial`; no test parallelo accanto
+    a Full + D2 + D4 sul repo live; Full accelerata non implica D2/D4 accelerate.
+
 ### Fase 3 — Senior (solo dopo evidenza)
 - [ ] **D4**: 3 run consecutivi >= 8/11 task reali corretti.
 - [ ] **Hardening**: CI gate verdi, nessun fallback silenzioso, debt ledger aggiornato.
