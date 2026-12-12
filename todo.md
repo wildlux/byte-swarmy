@@ -182,6 +182,10 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
   (alias `/tmp/opencode/launcher_improvements.diff`; patch in-place
   `/tmp/opencode/run_full_d2_simple.sh`; backup `.orig`;
   SHA-256 `7d4bd6b38ec00383631c8467b159f08f4209e3c1e59d6b5bb93e82677e6d1fba`).
+  - Archivio repo (snapshot 2026-12-12): `RAG/DOCS/LAUNCHER_FULL_D2_D4.sh`,
+    `RAG/DOCS/LAUNCHER_FULL_D2_D4.orig.sh`,
+    `RAG/DOCS/LAUNCHER_FULL_D2_D4.diff`,
+    scheda `RAG/DOCS/LAUNCHER_FULL_D2_D4.md` con checksum e ricostruzione.
   - `test_already_active` / `repo_not_clean_after_tests`: attesa bounded invece di STOP infinito;
     `WAIT_TEST_TIMEOUT_SEC=900`, `WAIT_REPO_TIMEOUT_SEC=300`, poll 10s,
     diagnostica processi/`git status`, timeout `STOP`, nessun kill; process check esclude shell/grep.
