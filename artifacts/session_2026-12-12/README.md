@@ -17,7 +17,7 @@ in corso è stata fermata su richiesta utente.
 | `eval_gui03_offline_measure.py` | Misura offline del prompt `eval-gui-03` |
 | `eval_gui03_offline_measure.json` | Numeri e diagnosi `eval-gui-03` |
 | `test_launcher_verdict_synthetic.py` | Sintetici D2/D4 del launcher |
-| `run_full_d2_simple.sh.diff` | Variante del diff launcher |
+| `run_full_d2_simple.sh.diff` | Diff canonico del launcher |
 | `todo_fase3.patch.gz` | Patch `todo.md` Fase 3, compressa |
 | `todo_fase3.patch.sha256` | Hash della patch non compressa |
 | `sha256sums.txt` | Hash reali dei file, escluso se stesso |
@@ -33,27 +33,31 @@ in corso è stata fermata su richiesta utente.
 - Il log completo resta locale in `data/state/full_only_20261211T234618Z_cd51e4c/`
   (gitignored) e non è incluso in questo archivio.
 
-## Diff launcher: canonico e variante
+## Patch verificate
+
+- `eval_slot_01.patch`: `git apply --reverse --check` verde sul commit
+  corrente, cioè il fix è presente in `tools/run_eval.py`.
+- `pytest_requirements.diff`: `git apply --reverse --check` verde,
+  `pytest` è presente in `requirements.txt`.
+- `todo_fase3.patch.gz`: `gzip -t` verde; decompressa in una patch con
+  SHA-256 `10061e2a2415d83f725d1edbf3bb513872736a15beb68ae3bedbd503f1857302`,
+  la stessa applicata in `29afa77`.
+
+## Diff launcher
 
 Il diff canonico e verificato è:
 
-- `RAG/DOCS/LAUNCHER_FULL_D2_D4.diff`
 - SHA-256 `7d4bd6b38ec00383631c8467b159f08f4209e3c1e59d6b5bb93e82677e6d1fba`
+- copia archiviata: `run_full_d2_simple.sh.diff`
+- copia repo: `RAG/DOCS/LAUNCHER_FULL_D2_D4.diff`
+- script completo e backup: `RAG/DOCS/LAUNCHER_FULL_D2_D4.sh` e
+  `RAG/DOCS/LAUNCHER_FULL_D2_D4.orig.sh`
 
-La copia in questo archivio (`run_full_d2_simple.sh.diff`) è una variante
-con whitespace diverso sulle righe di contesto:
-
-- SHA-256 `c4d02549fe60b8c1d6ffd632703e82849e51036ac0322835b472e5a475305854`
-- contenuto logico equivalente, checksum diverso.
-
-Il vecchio `sha256sums.txt` dichiarava per errore `7d4bd6b3...` per questa
-copia. Il file è stato rigenerato sui contenuti reali.
-
-## Patch `todo.md`
-
-`todo_fase3.patch.gz` si decomprime in una patch con SHA-256
-`10061e2a2415d83f725d1edbf3bb513872736a15beb68ae3bedbd503f1857302`,
-la stessa applicata e committata in `29afa77`.
+Una vecchia copia di lavoro aveva hash `c4d02549...` per differenze di
+whitespace sulle righe di contesto. Non è stata archiviata: il canonico
+è quello sopra. Il vecchio `sha256sums.txt` attribuiva per errore
+`7d4bd6b3...` a quella variante; il file è stato rigenerato sui
+contenuti reali.
 
 ## Fix `eval-slot-01`
 

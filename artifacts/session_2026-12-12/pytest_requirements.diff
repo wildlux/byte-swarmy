@@ -1,0 +1,10 @@
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -38,6 +38,7 @@
+ # Lint / gate statici (usati da tools/verify_cycle.sh e dai gate)
+ # ============================================================
+ pyflakes>=3.0
++pytest
+ 
+ # ============================================================
+ # Note
