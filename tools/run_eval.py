@@ -93,6 +93,16 @@ def prepare_case_workspace(case_id: str, base: Path | None = None) -> Path:
     workspace.mkdir(parents=True)
     prepare_eval_fixtures(workspace)
 
+    if str(case_id) == "eval-slot-01":
+        (workspace / "main.py").write_text(
+            "# @@slot: greet\n\n"
+            "def main():\n"
+            "    pass\n\n"
+            'if __name__ == "__main__":\n'
+            "    main()\n",
+            encoding="utf-8",
+        )
+
     refs_src = ROOT / "GUI" / "refs"
     if refs_src.is_dir():
         shutil.copytree(refs_src, workspace / "GUI" / "refs")

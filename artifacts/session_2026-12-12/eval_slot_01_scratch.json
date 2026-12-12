@@ -1,0 +1,14 @@
+{
+  "SCRATCH_PASS": true,
+  "slot_marker_present": true,
+  "slot_marker_only_in_slot_01": true,
+  "def_main_present": true,
+  "main_guard_present": true,
+  "control_main_unchanged": true,
+  "control_workspace_tree_unchanged": true,
+  "assemble_slots_def_greet": true,
+  "assemble_slots_marker_removed": true,
+  "assembled_compile": true,
+  "checks": ["git apply --check", "git diff --check", "py_compile", "assemble_slots", "compile"],
+  "tests_run": false
+}
