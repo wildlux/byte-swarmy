@@ -207,22 +207,32 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
     con variabili `FULL_LOG=$FULL_SUITE_LOG`, `REUSE_FULL_SUITE=1`, `FULL_EXIT=0`,
     skip `pytest`, `FULL_SUITE_REUSED=1`, **non sovrascrivere `$FULL_LOG`**;
     `$FULL_STATUS` separato; targeted pyflakes e tutti gli altri check restano.
-  - Comando solo D2/D4 con Full verde su `cd51e4c`, repo pulito, stesso commit,
+  - Comando solo D2/D4 con Full verde sul commit corrente, repo pulito, stesso commit,
     `origin/main`, `power-saver`, nessun test attivo, `full_suite.log` esistente:
 
     ```sh
     FULL_SUITE_EXIT=0 \
-    FULL_SUITE_LOG=/home/wildlux/Desktop/byte-swarmy/data/state/full_only_20261211T234618Z_cd51e4c/full_suite.log \
+    FULL_SUITE_LOG=/home/wildlux/Desktop/byte-swarmy/data/state/<nuova_full_green>/full_suite.log \
     bash /tmp/opencode/run_full_d2_simple.sh
     ```
+
+  - ATTENZIONE: `full_only_20261211T234618Z_cd51e4c/full_suite.log` è
+    incompleto (Full interrotta a 88%, 8 `F`, 0 `E`, nessun summary/exit).
+    NON è una Full verde e non va passato come `FULL_SUITE_LOG`. Serve una
+    nuova Full pulita con exit 0 sul commit corrente.
 - [ ] **Verifiche fatte sul patch `/tmp`, non test reali**:
   `bash -n` verde; scratch `patch -p1`, `cmp`, `bash -n` verde; `git diff --check` verde;
   STOP reali preservati; reuse no-overwrite + condition matrix verde;
   synthetic D2/D4 **5 PASS**; non applicare senza accordo; no Full/D2/D4 extra.
 - [ ] **D4 triage dopo D2 (non ora; una leva per volta)**:
-  - `eval-slot-01`: `prepare_eval_fixtures` scrive `main.py` senza template
-    `# @@slot: greet` richiesto dal caso.
-  - `eval-gui-03`: produce GUI senza `pyqtSignal`.
+  - `eval-slot-01`: fix fixture applicato in `5119014` (template
+    `# @@slot: greet` solo nel workspace del caso); verificato con
+    `pyflakes`, `py_compile`, scratch fixture e `assemble_slots`;
+    da rivalidare in Full + D2.
+  - `eval-gui-03`: produce GUI senza `pyqtSignal`. Diagnosi in
+    `artifacts/session_2026-12-12/README.md`: skill `pyqt6-signals`
+    iniettata e non troncata, plugin `py-gui` non la elenca ma il worker
+    la passa via `find_skill`; resta aderenza del modello alla ricetta.
 
 - [ ] **Prossimi test — valutare più thread o processi per accelerare**:
   - confrontare baseline seriale con `.venv/bin/python -m pytest ... -n auto`
