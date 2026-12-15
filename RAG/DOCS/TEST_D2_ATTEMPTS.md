@@ -1617,3 +1617,33 @@ non sono modificati.
 - **Senior non promosso** (D4 rosso). Prossime leve D4, una per volta:
   task `eval-gui-03`, comportamento write-first di `eval-slot-01`,
   API non in allow-list / inventate del worker.
+
+### Serie `20261215T205816Z_da9e5aa` — Full verde, stop prima di D2-1
+
+- Commit `da9e5aa` (pacchetto marker gate/esempi/alias sopra `2fd95b8`):
+  **Full suite VERDE exit 0 — 1540 passed** (4220.09s). Catena fermata
+  prima di D2-1: `STOP profile_changed before=D2-1` (profilo tornato
+  `performance` durante la Full). Nessuna run in questa serie; la Full e'
+  stata riutilizzata dalla serie successiva.
+
+### Serie `20261215T220854Z_da9e5aa` — D2 NON riconfermato, D4 rosso
+
+- Stesso commit, Full riusata exit 0, profilo `power-saver` stabile.
+- Run1 **8/11 GUI 1/3** (`eval-gui-01` breaker su `write_file`,
+  `eval-refactor-01`, `eval-gui-03`); Run2 **9/11 GUI 2/3**; Run3
+  **9/11 GUI 2/3** (`eval-refactor-01` + `eval-gui-03` entrambi).
+  Temperature entro gate ≤60 °C, `aborted=False`, `source=live`, warning 0.
+- **eval-slot-01 PASS in tutte e 3 le run** (fix keyword/inventario
+  confermato in catena); **`api_not_allowed=0`** (alias `create`
+  efficace, era 6); `invented_api=7`, `circuit_breaker=8`,
+  `write_first=3`, `max_steps=1`.
+- **D2 = FALSE** su questa serie (`all_runs_gui_min_2_3` falso per run1):
+  il D2 verde della serie `194235Z` su `3f5b6da` **non e' riconfermato**
+  su `da9e5aa`. Regressioni da ritriage: `eval-refactor-01` ora 3/3 FAIL
+  (prima sempre PASS) e `eval-gui-01` instabile (breaker in run1, PASS in
+  run2/run3 e nel singolo live) — correlano col pacchetto marker
+  (`REQUIRED MARKER`/gate) o con variabilita' del modello; serve A/B
+  mirato prima di dichiarare D2 su HEAD.
+- **D4 = FALSE** (`all_runs_gui_3_3`, `no_api_invented`,
+  `no_gate_violations` falsi). Senior non promosso. Artefatti in
+  `data/state/full_d2_20261215T220854Z_da9e5aa/`.

@@ -226,3 +226,22 @@ Il modello SML è promosso se supera tutti e 3 i test atomici:
 Nota: se il modello fallisce il livello 1, non procedere con i livelli 2 e 3.
 Se supera tutti, è candidato per task di orchestrator semplici (swarm command
 diretti, non task di coding complessi).
+
+## 4. Report complessi: tabella + albero decisionale
+
+Per campagne con piu' fasi/fix/misure (Full + D2/D4, leve una per volta),
+il report segue sempre questa struttura:
+
+1. **Intestazione (1 riga)**: stato (completato/in corso/bloccato),
+   percentuale di avanzamento, ETA o prossima misura.
+2. **Tabella piano**: colonne `Fase | Leva/Azione | Misura | Esito | Ramo
+   successivo` — una riga per leva/fase, esiti solo da output reali.
+3. **Albero decisionale ASCII** subito dopo la tabella: nodi = misure o
+   gate (test, singolo caso live, Full suite, verdetto); rami PASS/FAIL
+   con azione conseguente e condizione di stop esplicita; foglie = azioni
+   (commit+push, rilancio catena, registro, stop dichiarato).
+4. **Chiusura (max 3 righe)**: verdetto, commit pushato, artefatti/registro.
+
+Correlati: una leva per volta con misura prima/dopo; registro tentativi
+aggiornato a ogni misura (`RAG/DOCS/TEST_D2_ATTEMPTS.md`); casi, scoring e
+soglie eval immutati; nessun claim senza output reale.
