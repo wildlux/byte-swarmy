@@ -429,7 +429,8 @@ class Worker:
             return "add_docstring"
         if any(k in text for k in (
                 "refactor", "modify", "modifica", "implement",
-                "update", "replace", "rewrite", "estrai", "estrarare")):
+                "update", "replace", "rewrite", "estrai", "estrarre",
+                "@@slot", "riempi")):
             return "patch_code"
         return "write_file"
 
@@ -1919,6 +1920,15 @@ class Worker:
                                  "\nUse ONLY these tool names.\n")
                     except Exception:
                         extra = ""
+                if (canonical_tool == "patch_code"
+                        and "missing args" in tool_result.lower()):
+                    _ppath = str(args[0]) if args else self._task_file_hint(task)
+                    extra += (
+                        "\npatch_code needs THREE args [path, old_text, "
+                        "new_text] (do not merge old+new into one arg): "
+                        '{"thought":"patch","action":"patch_code",'
+                        f'"args":["{_ppath}","<exact text in the file>",'
+                        '"<replacement>"],"done":false}\n')
                 pivot_note = ""
                 if pivot_triggered:
                     if canonical_tool in blocked_actions:
@@ -2867,13 +2877,22 @@ class Worker:
         """Snapshot veloce dello stato del progetto (senza shell)."""
         try:
             root = self.tools.project_root
-            files = []
-            for path in sorted(root.rglob("*")):
-                if ".git" in path.parts or not path.is_file():
+            candidates = []
+            for path in root.rglob("*"):
+                if not path.is_file():
                     continue
-                files.append(str(path.relative_to(root)))
-                if len(files) >= 10:
-                    break
+                rel = path.relative_to(root)
+                parts = rel.parts
+                # Refs/.byteswarm fuori dall'inventario: in workspace eval
+                # occupavano le prime 10 voci e main.py non arrivava mai
+                # nel prompt (il modello indovinava path inesistenti).
+                if ".git" in parts or ".byteswarm" in parts:
+                    continue
+                if len(parts) >= 2 and parts[0] == "GUI" and parts[1] == "refs":
+                    continue
+                candidates.append(rel)
+            candidates.sort(key=lambda r: (len(r.parts), str(r)))
+            files = [str(p) for p in candidates[:10]]
             out = "\n".join(files) if files else "(empty project)"
             try:
                 if (root / "GUI" / "refs").is_dir():
