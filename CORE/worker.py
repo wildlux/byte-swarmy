@@ -488,7 +488,10 @@ class Worker:
             marker = self._task_verify_marker(task)
         except Exception:
             return ""
-        if not marker or marker.startswith("<"):
+        # Solo marker-segnale: per i marker "def ..." l'enforcement nel
+        # prompt/gate ha causato regressioni misurate (A/B Fase2 su
+        # refactor-01: PASS senza pack, FAIL riproducibile con pack).
+        if marker not in ("pyqtSignal", "Signal"):
             return ""
         return (f"REQUIRED MARKER: the result must literally contain "
                 f"`{marker}`. Verify with verify_file_contains(path,"
@@ -507,7 +510,9 @@ class Worker:
             marker = self._task_verify_marker(task)
         except Exception:
             return ""
-        if not marker or marker.startswith("<"):
+        # Solo marker-segnale (vedi _required_marker_line): niente gate
+        # sui marker "def ..." — regressione misurata su refactor-01.
+        if marker not in ("pyqtSignal", "Signal"):
             return ""
         try:
             root = Path(self.tools.project_root)
