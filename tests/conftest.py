@@ -25,10 +25,26 @@ import pytest  # noqa: E402
 @pytest.fixture(scope="session", autouse=True)
 def qapp():
     """QApplication singleton, riutilizzato da tutti i test GUI."""
+    import gc
+
     from PyQt6.QtWidgets import QApplication
 
     app = QApplication.instance() or QApplication([])
     yield app
+    # Teardown pulito: senza questo, i widget top-level mai chiusi dai test
+    # vengono distrutti da Sip a interpreter shutdown (cleanup_on_exit),
+    # con segfault post-summary (exit 139) nonostante i test verdi.
+    # deleteLater (non close): niente closeEvent/QMessageBox a fine sessione.
+    try:
+        for widget in app.topLevelWidgets():
+            try:
+                widget.deleteLater()
+            except Exception:
+                pass
+        app.processEvents()
+        gc.collect()
+    except Exception:
+        pass
 
 
 @pytest.fixture(autouse=True)

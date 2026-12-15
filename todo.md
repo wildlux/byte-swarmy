@@ -177,6 +177,12 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [ ] **Criterio Quasi-Senior**: D3 >= 2/3 + C5 senza regressioni + 3 run consecutivi stabili (D4 parziale).
 
 ### Fase 3 — Launcher Full + D2/D4 (patch `/tmp`, non applicata al repo)
+- **Stato 2026-12-15**: fix zoom/probe committato (`42bb254`); due Full su
+  `42bb254` con 1539 passed ma **exit 139 (SIGSEGV teardown Sip)** post-summary
+  → catena ferma, D2/D4 non avviati. Fix in corso: cache zoom a proprieta' Qt
+  per-widget (niente `WeakKeyDictionary` su QObject) + teardown sessione in
+  `tests/conftest.py`; mirati zoom/probe/temi verdi (17 passed). Dettagli nel
+  registro `RAG/DOCS/TEST_D2_ATTEMPTS.md`.
 - [ ] **Review/applicare launcher resiliente**:
   `/tmp/opencode/run_full_d2_simple.sh.diff`
   (alias `/tmp/opencode/launcher_improvements.diff`; patch in-place

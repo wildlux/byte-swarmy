@@ -391,18 +391,21 @@ def _snapshot_app_state(app) -> dict:
                 pass
     except Exception:
         pass
-    zoom_cache = getattr(app, "_zoom_base_styles", _APP_STATE_MISSING)
-    if zoom_cache is not _APP_STATE_MISSING:
-        # Il probe usa una cache zoom propria: non mutare quella del chiamante.
-        try:
-            delattr(app, "_zoom_base_styles")
-        except Exception:
-            pass
+    # Il probe usa stato zoom proprio: non mutare flag/cache del chiamante.
+    app_attrs = {}
+    for name in ("_zoom_base_styles", "_bsw_zoom_active"):
+        value = getattr(app, name, _APP_STATE_MISSING)
+        app_attrs[name] = value
+        if value is not _APP_STATE_MISSING:
+            try:
+                delattr(app, name)
+            except Exception:
+                pass
     return {
         "font": app.font(),
         "style_sheet": app.styleSheet(),
         "palette": app.palette(),
-        "zoom_cache": zoom_cache,
+        "app_attrs": app_attrs,
         "widget_styles": widget_styles,
     }
 
@@ -427,17 +430,17 @@ def _restore_app_state(app, state: dict) -> None:
         app.setPalette(state["palette"])
     except Exception:
         pass
-    zoom_cache = state.get("zoom_cache", _APP_STATE_MISSING)
-    if zoom_cache is _APP_STATE_MISSING:
-        try:
-            delattr(app, "_zoom_base_styles")
-        except Exception:
-            pass
-    else:
-        try:
-            app._zoom_base_styles = zoom_cache
-        except Exception:
-            pass
+    for name, value in state.get("app_attrs", {}).items():
+        if value is _APP_STATE_MISSING:
+            try:
+                delattr(app, name)
+            except Exception:
+                pass
+        else:
+            try:
+                setattr(app, name, value)
+            except Exception:
+                pass
 
 
 def probe_control_center(out_dir: Path, *, width: int = 1450, height: int = 900,

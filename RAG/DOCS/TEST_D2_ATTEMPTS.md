@@ -1549,3 +1549,26 @@ non sono modificati.
 | `tests/test_zoom.py::TestZoom::test_apply_zoom_modifica_font_app` | Regressione + criterio GUI D2; GUI richiede comunque eval live. | Tentativo per D2; non prova D2 da solo. |
 | `tests/test_zoom.py::TestZoom::test_pulsanti_zoom_esistono` | Regressione + criterio GUI D2; GUI richiede comunque eval live. | Tentativo per D2; non prova D2 da solo. |
 | `tests/test_zoom.py::TestZoom::test_gui_settings_caricata` | Regressione + criterio GUI D2; GUI richiede comunque eval live. | Tentativo per D2; non prova D2 da solo. |
+
+---
+
+## Tentativi Full + D2/D4 — 2026-12-15 (serie `42bb254`)
+
+- Serie `20261215T154854Z_42bb254` (commit `42bb254`, profilo `power-saver`):
+  Full **1539 passed, 3 skipped, 1 xfailed, 1080 subtests passed in 3425.78s**,
+  ma processo pytest terminato con **SIGSEGV (exit 139)** nel teardown Sip
+  (`cleanup_on_exit → cleanup_qobject → sip_api_get_address`) dopo la summary.
+  `FULL_SUITE_EXIT=139` → catena fermata
+  (`STOP full_suite_or_targeted_pyflakes_not_green`); **D2/D4 non avviati**.
+- Serie `20261215T170706Z_42bb254` (stesso commit): identica dinamica —
+  **1539 passed in 4325.45s**, poi SIGSEGV exit 139 in teardown. Catena
+  fermata; **D2/D4 non avviati**. Backtrace core: `sip_api_get_address(w=0x60)`.
+- Causa ricondotta alla cache zoom `WeakKeyDictionary` su `QObject` (callback
+  Python durante la distruzione Sip a shutdown) e all'assenza di teardown dei
+  widget top-level. Fix: base/applied zoom come proprieta' dinamiche Qt
+  per-widget in `GUI/cc_zoom.py` (niente registry Python), snapshot attributi
+  generalizzato in `tools/gui_runtime_probe.py`, teardown sessione
+  (`deleteLater` top-level + `gc`) in `tests/conftest.py`. Mirati
+  `test_zoom` + restore-probe + `TestThemeLiveSwitch`: **17 passed, exit 0**.
+- Soglie, scoring, `evals/cases.json`, marker, `MAX_STEPS`, `WRITE_FIRST_*`
+  invariati; nessun `passed` sintetico, nessun fallback conteggiato.

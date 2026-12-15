@@ -7,12 +7,17 @@ da tastiera ed event filter globale. Mixin: comportamento invariato.
 from __future__ import annotations
 
 import re
-import weakref
 
 from PyQt6.QtCore import QObject
 from PyQt6.QtWidgets import QApplication
 
 _ZOOM_FS_RE = re.compile(r"(font-size\s*:\s*)(\d+(?:\.\d+)?)\s*(px|pt)")
+# Base/applied dello zoom come proprieta' dinamiche DEL widget C++:
+# muoiono con l'oggetto Qt, niente registry Python (una WeakKeyDictionary
+# su QObject fa rientrare callback Python durante la distruzione Sip a
+# shutdown -> segfault in cleanup_on_exit nonostante i test verdi).
+_ZOOM_BASE_PROP = "_bsw_zoom_base_style"
+_ZOOM_APPLIED_PROP = "_bsw_zoom_applied_style"
 
 
 def _zoom_scale_css(css: str, factor: float) -> str:
@@ -226,7 +231,7 @@ class ZoomMixin:
         app = QApplication.instance()
         if app is None:
             return
-        if getattr(app, "_zoom_base_styles", None) is None:
+        if not getattr(app, "_bsw_zoom_active", False):
             return  # zoom non ancora applicato: _apply_zoom gira all'avvio
         factor = max(0.5, min(2.0, level / 100.0))
         _zoom_apply_inline_styles(app, factor)
@@ -235,32 +240,27 @@ class ZoomMixin:
 def _zoom_apply_inline_styles(app, factor: float) -> None:
     """Riscala gli stylesheet inline dei widget dalla base a 100%.
 
-    La cache e' una ``WeakKeyDictionary`` per-widget (non ``id(widget)``):
-    gli id Python dei widget distrutti vengono riusati e facevano ereditare
-    a widget nuovi gli stili di widget vecchi (zone bianche dopo il probe).
-    Ogni voce tiene ``(base, ultimo_applicato)``: se lo stylesheet del
-    widget e' cambiato fuori dallo zoom (es. tema live), il nuovo valore
-    diventa la base, evitando doppi riscalamenti al cambio tema.
+    Base e ultimo-applicato vivono come proprieta' dinamiche sul widget
+    stesso: niente registry Python per-``id()`` (gli id dei widget
+    distrutti vengono riusati -> stili ereditati, zone bianche dopo il
+    probe) e niente callback in distruzione Sip a shutdown. Se lo
+    stylesheet e' cambiato fuori dallo zoom (es. tema live), il nuovo
+    valore diventa la base: niente doppi riscalamenti al cambio tema.
     """
-    cache = getattr(app, "_zoom_base_styles", None)
-    if not isinstance(cache, weakref.WeakKeyDictionary):
-        cache = weakref.WeakKeyDictionary()
-        app._zoom_base_styles = cache
+    app._bsw_zoom_active = True
     for widget in app.allWidgets():
         try:
             ss = widget.styleSheet()
-            entry = cache.get(widget)
-            if entry is None:
+            base = widget.property(_ZOOM_BASE_PROP)
+            applied = widget.property(_ZOOM_APPLIED_PROP)
+            if base is None or ss != applied:
                 base = ss
-            else:
-                base, applied = entry
-                if ss != applied:
-                    base = ss
             if "font-size" in base:
                 new_ss = _zoom_scale_css(base, factor)
             else:
                 new_ss = ss
-            cache[widget] = (base, new_ss)
+            widget.setProperty(_ZOOM_BASE_PROP, base)
+            widget.setProperty(_ZOOM_APPLIED_PROP, new_ss)
             if new_ss != ss:
                 widget.setStyleSheet(new_ss)
         except Exception:

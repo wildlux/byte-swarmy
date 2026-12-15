@@ -185,17 +185,17 @@ def test_probe_control_center_restores_global_app_state(tmp_path: Path):
         "font": app.font().pointSize(),
         "style_sheet": app.styleSheet(),
         "palette": app.palette().color(app.palette().ColorRole.Window),
-        "zoom_cache": getattr(app, "_zoom_base_styles", missing),
+        "zoom_flag": getattr(app, "_bsw_zoom_active", missing),
     }
     try:
         grp.probe_control_center(tmp_path, width=1450, height=900, zoom=170)
         assert app.font().pointSize() == before["font"]
         assert app.styleSheet() == before["style_sheet"]
         assert app.palette().color(app.palette().ColorRole.Window) == before["palette"]
-        if before["zoom_cache"] is missing:
-            assert not hasattr(app, "_zoom_base_styles")
+        if before["zoom_flag"] is missing:
+            assert not hasattr(app, "_bsw_zoom_active")
         else:
-            assert getattr(app, "_zoom_base_styles") is before["zoom_cache"]
+            assert getattr(app, "_bsw_zoom_active") is before["zoom_flag"]
         assert other.styleSheet() == "QLabel { font-size: 12px; color: #123456; }"
     finally:
         other.close()
