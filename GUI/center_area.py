@@ -637,14 +637,10 @@ class CenterArea(QWidget):
         # Dopo il cambio tema, il QSS della finestra e' tornato a 100% base:
         # aggiorna la base dello zoom e ri-applica lo zoom corrente, altrimenti
         # i font-size del tema non scalati "resettano" lo zoom visivo.
-        # Invalida la cache degli stylesheet inline catturati dallo zoom:
-        # senza questo, dopo lo switch di tema _apply_zoom ri-applicava gli
-        # stile inline catturati col tema VECCHIO (es. chiaro) sopra il QSS
-        # del tema nuovo (es. scuro) → zone bianche nei temi scuri.
-        from PyQt6.QtWidgets import QApplication as _QApp
-        _app = _QApp.instance()
-        if _app is not None and hasattr(_app, "_zoom_base_styles"):
-            _app._zoom_base_styles.clear()
+        # La cache inline dello zoom e' per-widget e rileva da sola gli
+        # stylesheet cambiati fuori dallo zoom (es. tema live): niente clear,
+        # che a zoom != 100 ripartirebbe da stili gia' scalati riscalandoli
+        # una seconda volta (zone bianche/overflow dopo piu' cambi tema).
         try:
             if hasattr(main, "gui_settings"):
                 main._zoom_original_stylesheet = main.styleSheet()

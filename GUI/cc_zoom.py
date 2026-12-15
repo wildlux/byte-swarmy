@@ -7,6 +7,7 @@ da tastiera ed event filter globale. Mixin: comportamento invariato.
 from __future__ import annotations
 
 import re
+import weakref
 
 from PyQt6.QtCore import QObject
 from PyQt6.QtWidgets import QApplication
@@ -145,19 +146,7 @@ class ZoomMixin:
             #    La base 100% viene catturata al primo incontro (il valore
             #    scritto nel codice e' sempre a 100%); ogni zoom riscala
             #    SEMPRE dalla base con fattore assoluto level/100.
-            if not hasattr(app, "_zoom_base_styles"):
-                app._zoom_base_styles = {}
-            for widget in app.allWidgets():
-                try:
-                    ss = widget.styleSheet()
-                    base = app._zoom_base_styles.setdefault(id(widget), ss) or ""
-                    if "font-size" not in base:
-                        continue
-                    new_ss = _zoom_scale_css(base, factor)
-                    if new_ss != ss:
-                        widget.setStyleSheet(new_ss)
-                except Exception:
-                    pass
+            _zoom_apply_inline_styles(app, factor)
 
             # 2) QSS della MAIN WINDOW (tema + window_chrome): qui vive il
             #    tema (dark.qss ecc. con font-size in pt). Il suo CSS vince
@@ -237,18 +226,42 @@ class ZoomMixin:
         app = QApplication.instance()
         if app is None:
             return
-        base_styles = getattr(app, "_zoom_base_styles", None)
-        if base_styles is None:
+        if getattr(app, "_zoom_base_styles", None) is None:
             return  # zoom non ancora applicato: _apply_zoom gira all'avvio
         factor = max(0.5, min(2.0, level / 100.0))
-        for widget in app.allWidgets():
-            try:
-                ss = widget.styleSheet()
-                base = base_styles.setdefault(id(widget), ss) or ""
-                if "font-size" not in base:
-                    continue
+        _zoom_apply_inline_styles(app, factor)
+
+
+def _zoom_apply_inline_styles(app, factor: float) -> None:
+    """Riscala gli stylesheet inline dei widget dalla base a 100%.
+
+    La cache e' una ``WeakKeyDictionary`` per-widget (non ``id(widget)``):
+    gli id Python dei widget distrutti vengono riusati e facevano ereditare
+    a widget nuovi gli stili di widget vecchi (zone bianche dopo il probe).
+    Ogni voce tiene ``(base, ultimo_applicato)``: se lo stylesheet del
+    widget e' cambiato fuori dallo zoom (es. tema live), il nuovo valore
+    diventa la base, evitando doppi riscalamenti al cambio tema.
+    """
+    cache = getattr(app, "_zoom_base_styles", None)
+    if not isinstance(cache, weakref.WeakKeyDictionary):
+        cache = weakref.WeakKeyDictionary()
+        app._zoom_base_styles = cache
+    for widget in app.allWidgets():
+        try:
+            ss = widget.styleSheet()
+            entry = cache.get(widget)
+            if entry is None:
+                base = ss
+            else:
+                base, applied = entry
+                if ss != applied:
+                    base = ss
+            if "font-size" in base:
                 new_ss = _zoom_scale_css(base, factor)
-                if new_ss != ss:
-                    widget.setStyleSheet(new_ss)
-            except Exception:
-                pass
+            else:
+                new_ss = ss
+            cache[widget] = (base, new_ss)
+            if new_ss != ss:
+                widget.setStyleSheet(new_ss)
+        except Exception:
+            pass

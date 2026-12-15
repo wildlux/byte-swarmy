@@ -377,18 +377,100 @@ def probe_plancia(out_dir: Path, *, width: int = 1450, height: int = 900,
                          zoom=zoom, ocr=ocr)
 
 
+_APP_STATE_MISSING = object()
+
+
+def _snapshot_app_state(app) -> dict:
+    """Salva lo stato globale QApplication toccato da ControlCenter/zoom."""
+    widget_styles = []
+    try:
+        for widget in app.allWidgets():
+            try:
+                widget_styles.append((widget, widget.styleSheet()))
+            except Exception:
+                pass
+    except Exception:
+        pass
+    zoom_cache = getattr(app, "_zoom_base_styles", _APP_STATE_MISSING)
+    if zoom_cache is not _APP_STATE_MISSING:
+        # Il probe usa una cache zoom propria: non mutare quella del chiamante.
+        try:
+            delattr(app, "_zoom_base_styles")
+        except Exception:
+            pass
+    return {
+        "font": app.font(),
+        "style_sheet": app.styleSheet(),
+        "palette": app.palette(),
+        "zoom_cache": zoom_cache,
+        "widget_styles": widget_styles,
+    }
+
+
+def _restore_app_state(app, state: dict) -> None:
+    """Ripristina font, QSS, palette, cache zoom e stili dei widget esistenti."""
+    for widget, ss in state.get("widget_styles", []):
+        try:
+            if widget.styleSheet() != ss:
+                widget.setStyleSheet(ss)
+        except Exception:
+            pass
+    try:
+        app.setFont(state["font"])
+    except Exception:
+        pass
+    try:
+        app.setStyleSheet(state["style_sheet"])
+    except Exception:
+        pass
+    try:
+        app.setPalette(state["palette"])
+    except Exception:
+        pass
+    zoom_cache = state.get("zoom_cache", _APP_STATE_MISSING)
+    if zoom_cache is _APP_STATE_MISSING:
+        try:
+            delattr(app, "_zoom_base_styles")
+        except Exception:
+            pass
+    else:
+        try:
+            app._zoom_base_styles = zoom_cache
+        except Exception:
+            pass
+
+
 def probe_control_center(out_dir: Path, *, width: int = 1450, height: int = 900,
                          zoom: int | None = None, ocr: bool = False) -> dict:
     from GUI.control_center import ControlCenter
-    _app()
-    window = ControlCenter(); window.setObjectName("control_center")
+    app = _app()
+    state = _snapshot_app_state(app)
+    window = None
     name = (f"control_center_w{width}_h{height}" +
             (f"_z{zoom}" if zoom else ""))
     try:
+        window = ControlCenter()
+        window.setObjectName("control_center")
         return capture_state(window, out_dir, name=name, width=width,
                              height=height, zoom=zoom, ocr=ocr)
     finally:
-        window.close()
+        guard = None
+        if window is not None:
+            try:
+                guard = getattr(window, "wheel_guard", None)
+            except Exception:
+                guard = None
+            try:
+                window.close()
+                app.processEvents()
+            except Exception:
+                pass
+        if guard is not None:
+            try:
+                app.removeEventFilter(guard)
+            except Exception:
+                pass
+        _restore_app_state(app, state)
 
 
 def probe_clarification(out_dir: Path, *, width: int = 500, height: int = 500,

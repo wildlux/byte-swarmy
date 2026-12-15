@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -135,3 +136,29 @@ class TestZoom:
         assert self.window.gui_settings.theme in ("dark", "light")
         assert self.window.gui_settings.zoom_level > 0
         assert self.window.gui_settings.font_size > 0
+
+    def test_cambio_tema_a_zoom_120_non_compone_il_font(self):
+        """I cambi tema live non devono riscalare due volte gli stili inline.
+
+        Regression: la cache zoom veniva svuotata ad ogni cambio tema; a
+        zoom != 100 la base catturata era già riscalata e i font crescevano
+        ad ogni switch (fino a rompere il layout).
+        """
+        from GUI.theme import theme as T
+
+        widget = self.window.center.panel_pages["config"].search_count
+
+        def _font_px() -> float:
+            match = re.search(r"font-size:\s*([0-9.]+)px", widget.styleSheet())
+            assert match is not None, widget.styleSheet()
+            return float(match.group(1))
+
+        self.window.gui_settings.zoom_level = 120
+        self.window._apply_zoom(120)
+        assert abs(_font_px() - 14.4) < 1e-6
+        for theme in T.available_themes():
+            self.window.center._apply_theme_live(theme)
+        assert abs(_font_px() - 14.4) < 1e-6
+
+        self.window._zoom_reset()
+        assert abs(_font_px() - 12.0) < 1e-6

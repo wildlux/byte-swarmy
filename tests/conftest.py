@@ -31,6 +31,21 @@ def qapp():
     yield app
 
 
+@pytest.fixture(autouse=True)
+def _isolate_gui_settings(tmp_path, monkeypatch):
+    """Isola CONFIG/settings.json reale: ogni test parte dai default.
+
+    Evita che lo stato utente (es. zoom_level != 100) o i test che
+    persistono preferenze GUI (test_zoom, combo tema) contaminino gli
+    altri test e il file di configurazione dell'utente.
+    """
+    from GUI import settings_store
+
+    monkeypatch.setattr(
+        settings_store, "SETTINGS_FILE", str(tmp_path / "settings.json"))
+    yield
+
+
 collect_ignore = [
     str(ROOT / "tests" / "archiviati"),
     str(ROOT / "project"),

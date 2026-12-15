@@ -166,6 +166,42 @@ def test_probe_control_center_runtime_and_zoom_metrics(tmp_path: Path):
     )
 
 
+def test_probe_control_center_restores_global_app_state(tmp_path: Path):
+    """Il probe non deve lasciare zoom/font/QSS/cache al chiamante.
+
+    Regression: dopo probe_control_center(zoom=170) i test GUI successivi
+    ereditavano font e cache zoom (zone bianche in test_user_workflow).
+    """
+    from PyQt6.QtWidgets import QLabel
+
+    app = _app()
+    other = QLabel("widget persistente")
+    other.setObjectName("probe_state_sentinel")
+    other.setStyleSheet("QLabel { font-size: 12px; color: #123456; }")
+    other.show()
+    app.processEvents()
+    missing = object()
+    before = {
+        "font": app.font().pointSize(),
+        "style_sheet": app.styleSheet(),
+        "palette": app.palette().color(app.palette().ColorRole.Window),
+        "zoom_cache": getattr(app, "_zoom_base_styles", missing),
+    }
+    try:
+        grp.probe_control_center(tmp_path, width=1450, height=900, zoom=170)
+        assert app.font().pointSize() == before["font"]
+        assert app.styleSheet() == before["style_sheet"]
+        assert app.palette().color(app.palette().ColorRole.Window) == before["palette"]
+        if before["zoom_cache"] is missing:
+            assert not hasattr(app, "_zoom_base_styles")
+        else:
+            assert getattr(app, "_zoom_base_styles") is before["zoom_cache"]
+        assert other.styleSheet() == "QLabel { font-size: 12px; color: #123456; }"
+    finally:
+        other.close()
+        app.processEvents()
+
+
 def test_ocr_optional_uses_tesseract_stdout_and_writes_file(tmp_path: Path, monkeypatch):
     png_path = tmp_path / "shot.png"; png_path.write_bytes(b"png")
     out_path = tmp_path / "shot.ocr.txt"
