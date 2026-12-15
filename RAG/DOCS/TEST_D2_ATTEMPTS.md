@@ -1591,3 +1591,29 @@ non sono modificati.
   smoke `/api/generate` reale OK (`Pong`, 9.75s). Rilancio D2 con riuso
   esplicito della Full verde (`FULL_SUITE_EXIT=0 FULL_SUITE_LOG=...`,
   delta di commit solo documentale).
+
+### Serie `20261215T194235Z_3f5b6da` — D2 VERDE reale, D4 rosso
+
+- Commit `3f5b6da` (solo doc sopra `87f8ed1`), profilo `power-saver`,
+  modello `worker_coder`, sorgente `live`; Full verde riusata
+  (`FULL_SUITE_EXIT=0`, 1539 passed in 3640.62s, log in
+  `data/state/full_d2_20261215T183319Z_87f8ed1/full_suite.log`).
+- 3 run consecutive reali, identiche: **9/11 passed, GUI 2/3**,
+  `aborted=False`, temperature `temp_c/temp_max_c` 58.1/60.0, 59.3/60.0,
+  58.9/60.0 °C (entro gate ≤60); sui PASS `marker_found=True`,
+  `attempts=1`, `error=None` (violazioni `passed_without_marker=0`,
+  `passed_with_attempts_gt_1=0`, `passed_with_error=0`; warning 0).
+- Falliti in tutte e 3 le run: `eval-gui-03` (marker non trovato) ed
+  `eval-slot-01` (`write-first: 3 read-only actions and no file written`).
+- **D2 = TRUE** (tutti i check veri). **D4 = FALSE**:
+  `all_runs_gui_3_3` falso (GUI 2/3), `no_api_invented` falso
+  (`api_not_allowed=6`, `invented_api=4` nei log),
+  `no_gate_violations` falso (`circuit_breaker=3`, `write_first=13`);
+  `all_runs_min_8_11` vero (9/11), `no_warnings` vero.
+- Artefatti: `verdict.json`/`verdict.txt`, `run1-3.json`, `run1-3.log`,
+  `eval_by_slot/run1-3.json` in
+  `data/state/full_d2_20261215T194235Z_3f5b6da/`. `evals/cases.json`
+  invariato (sha256 prima/dopo identici nel launcher).
+- **Senior non promosso** (D4 rosso). Prossime leve D4, una per volta:
+  task `eval-gui-03`, comportamento write-first di `eval-slot-01`,
+  API non in allow-list / inventate del worker.

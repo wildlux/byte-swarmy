@@ -61,9 +61,10 @@ ora. Non dichiarare supporto completo senza test e evidenza reali.
       `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q --tb=short tests/ --ignore=tests/test_theme_sync.py --ignore=tests/archiviati`
       e riportare passed/failed reali. Baseline attesa: ~1392 passed, 23 failed
       e 5 errori già noti/pre-esistenti da confermare uno per uno.
-- [ ] **Middle/D2**: dopo un'attestazione RPM fisica fresca (≤30 min) lanciare
-      `tools/run_eval.py --live` (11 casi con marker) e, se ≥6/11, eseguire
-      **3 run consecutive** con lo stesso profilo per chiudere D2.
+- [x] **Middle/D2**: **D2 VERDE reale 2026-12-15** — serie
+      `20261215T194235Z_3f5b6da`, 3 run consecutive live `worker_coder`
+      9/11, GUI 2/3, `aborted=False`, temperature entro gate ≤60 °C,
+      Full suite verde exit 0. Dettagli in `RAG/DOCS/TEST_D2_ATTEMPTS.md`.
 - Nota: `tools/run_eval.py --json` è già verde (13 casi, 8 assi, 3 granularità);
   i modelli locali ci sono (nessun download). Le correzioni dopo il Cycle 146
   (breaker `write_file`, guardie GUI, prompt one-shot, traduzione inglese) non
@@ -164,7 +165,11 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 ### Fase 1 — Middle (gate minimi)
 - [ ] **B4/B6 bench**: 1 run live accettato (no timeout/fallback/violazione termica) + numeri riportati in `BENCH.md` (schema).
 - [ ] **B5 prompt A/B**: su set piccolo (>=10 task) delta misurato; promuovere solo se >= +10% e nessuna regressione grave.
-- [ ] **D2 stabilità**: 3 run consecutivi, stesso profilo, >= 6/11 task reali corretti.
+- [x] **D2 stabilità**: 3 run consecutivi 9/11 GUI 2/3 (serie
+      `20261215T194235Z_3f5b6da`, 2026-12-15); D2 verde.
+- [ ] **D4**: misurato 2026-12-15 **rosso** — 9/11 ok ma GUI 2/3 (serve 3/3),
+      `api_not_allowed=6`, `invented_api=4`, `circuit_breaker=3`,
+      `write_first=13` nei log; Senior non promosso.
 - [ ] **D1 misura per-slot**: `tools/eval_by_slot.py` eseguito su risultati reali; salvare report (per-slot/per-plugin).
 - [ ] **Qualità statica**: pyflakes/compile puliti sui file toccati; warning/import-check noti tracciati (D5) senza nuove regressioni.
 - [ ] **Criterio Middle**: B4+B5+D1 verdi + D2 >= 6/11 su 3 run consecutivi.
