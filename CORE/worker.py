@@ -302,6 +302,8 @@ class Worker:
         else:
             task_line = title or desc[:300]
         task_block = f"TASK: {task_line}\n\n" if task_line else ""
+        if task:
+            task_block += self._required_marker_line(task)
         tools_block = (
             "TOOLS (code=full name, use CODE in action):\n"
             f"{tools_str}\n\n" if tools_str else ""
@@ -331,6 +333,7 @@ class Worker:
         "read": "read_file",
         "read_slice": "read_file_slice",
         "write": "write_file",
+        "create": "write_file",
         "patch": "patch_code",
         "doc": "add_docstring",
         "show": "show_symbol",
@@ -467,9 +470,58 @@ class Worker:
             return "def validate_input"
         if "greet" in text:
             return "def greet"
+        if "segnal" in text or "signal" in text:
+            return "Signal" if "pyside" in text else "pyqtSignal"
         if "class" in text:
             return "class "
         return "<marker-or-text-introduced-by-the-change>"
+
+    def _required_marker_line(self, task) -> str:
+        """Riga prompt col marker derivabile dal task (mai placeholder).
+
+        Senza questo, i modelli piccoli scrivono file plausibili ma privi
+        del contenuto richiesto (es. finestra PyQt senza pyqtSignal) e
+        chiudono done=true convinti. Il marker viene SOLO dal testo del
+        task o da campi espliciti del task: mai dal punteggio eval.
+        """
+        try:
+            marker = self._task_verify_marker(task)
+        except Exception:
+            return ""
+        if not marker or marker.startswith("<"):
+            return ""
+        return (f"REQUIRED MARKER: the result must literally contain "
+                f"`{marker}`. Verify with verify_file_contains(path,"
+                f"\"{marker}\") before done=true.\n")
+
+    def _missing_required_marker(self, task, written_paths) -> str:
+        """Marker concreto derivabile ma assente dai file scritti nel task.
+
+        Controlla SOLO i path scritti in questo execute(): le fixture del
+        workspace possono contenere lo stesso marker e darebbero falsi ok.
+        Ritorna il marker mancante, o "" se presente/non derivabile.
+        """
+        if not written_paths:
+            return ""
+        try:
+            marker = self._task_verify_marker(task)
+        except Exception:
+            return ""
+        if not marker or marker.startswith("<"):
+            return ""
+        try:
+            root = Path(self.tools.project_root)
+        except Exception:
+            return ""
+        for rel in written_paths:
+            try:
+                path = root / str(rel)
+                if path.is_file() and marker in path.read_text(
+                        encoding="utf-8", errors="replace"):
+                    return ""
+            except Exception:
+                continue
+        return marker
 
     def _write_first_hint(self, task, reason: str, *,
                           read_output: str = "",
@@ -527,12 +579,20 @@ class Worker:
                 '"args":["<path>","<function_name>","<docstring>"],"done":false}'
             )
         path = self._task_file_hint(task)
+        verify_marker = self._task_verify_marker(task)
+        verify_example = json.dumps({
+            "thought": "verify",
+            "action": "verify_file_contains",
+            "args": [path, verify_marker],
+            "done": False,
+        }, ensure_ascii=False, separators=(",", ":"))
         return (
             "WRITE FIRST — no file has been written yet "
             f"({reason}). Stop reading and create the complete file with "
             "write_file.\n"
             'JSON example: {"thought":"write the file","action":"write_file",'
-            f'"args":["{path}","<complete file content>"],"done":false}}'
+            f'"args":["{path}","<complete file content>"],"done":false}}\n'
+            f"Then verify a real marker: {verify_example}"
         )
 
     def _pivot_hint(self, task, canonical_tool: str,
@@ -1123,6 +1183,7 @@ class Worker:
                 f"{len(self.task_plan.missing())} item obbligatori")
 
         wrote_file = False
+        written_paths = set()    # file scritti in questo task (gate marker)
         readonly_steps = 0       # letture consecutive senza alcuna scrittura
         write_first_blocks = 0   # letture negate dal gate write-first
         patch_task = self._task_write_action(task) == "patch_code"
@@ -1168,6 +1229,7 @@ class Worker:
         verification_retries = 0  # A1: retry dedicati a `not_tested`
         correction_reasons: list[str] = []  # A2: reason della triple
         plan_retries = 0  # C1: done respinti dalla checklist
+        marker_retries = 0  # marker richiesto assente dai file scritti
 
         # MAX_STEPS dinamico via tuner (se disponibile), altrimenti default.
         try:
@@ -1335,6 +1397,37 @@ class Worker:
             self.log.info(f"[{self.agent_id}] thought: {action.get('thought', '')[:200]}")
 
             if action.get("done"):
+                # --- MARKER GATE: contenuto richiesto dal task ---
+                # Marker derivato dal testo del task (mai dal punteggio):
+                # se manca nei file scritti il done e' prematuro. Bounded
+                # (2 retry), poi fail-open come gli altri gate.
+                _missing_marker = (self._missing_required_marker(
+                    task, written_paths) if wrote_file else "")
+                if _missing_marker:
+                    if marker_retries < 2:
+                        marker_retries += 1
+                        self.log.info(
+                            f"[{self.agent_id}] done=true rifiutato: "
+                            f"marker `{_missing_marker}` assente dai file "
+                            f"scritti (retry {marker_retries}/2)")
+                        self.memory.add_event({
+                            "type": "missing_required_marker",
+                            "content": _missing_marker,
+                        })
+                        prompt = (
+                            "REQUIRED MARKER MISSING — cannot declare done yet.\n"
+                            f"The written file must literally contain `{_missing_marker}`.\n"
+                            "Patch the file to add it, then verify with "
+                            f"verify_file_contains(path,\"{_missing_marker}\"), "
+                            "then declare done again.\n\n"
+                            "Next step (JSON only):"
+                        )
+                        correction_reasons.append(prompt)
+                        continue
+                    self.log.warning(
+                        f"[{self.agent_id}] done with marker `{_missing_marker}` "
+                        "still missing (retries exhausted)")
+
                 # --- P1-2: IMPORT-CHECK (nomi indefiniti) ---
                 # Stesso contratto del test-gate C78: non si dichiara done
                 # con API allucinate. Due tentativi di correzione, poi
@@ -1790,6 +1883,8 @@ class Worker:
                 # memoria per il feedback loop T2 (prompt di correzione)
                 if args and len(args) > 1:
                     self.last_code = str(args[1])[:2000]
+                if args:
+                    written_paths.add(str(args[0]))
 
                 # 🆕 Cycle 57: test generation per il nuovo percorso scritto.
                 # Dopo ogni write_file riuscita su un modulo Python, il worker
@@ -1927,8 +2022,8 @@ class Worker:
                         "\npatch_code needs THREE args [path, old_text, "
                         "new_text] (do not merge old+new into one arg): "
                         '{"thought":"patch","action":"patch_code",'
-                        f'"args":["{_ppath}","<exact text in the file>",'
-                        '"<replacement>"],"done":false}\n')
+                        f'"args":["{_ppath}","old_line","new_line"],'
+                        '"done":false}\n')
                 pivot_note = ""
                 if pivot_triggered:
                     if canonical_tool in blocked_actions:
@@ -1976,10 +2071,20 @@ class Worker:
                 if (tool_name in {"write_file", "patch_code", "add_docstring"}
                         and str(tool_result).startswith("OK:")
                         and "IMPORT-CHECK WARNING" not in str(tool_result)):
-                    done_hint = (
-                        "If the requested change is complete and correct, "
-                        "reply NOW with JSON done=true "
-                        "(do not make more unnecessary tool calls).\n")
+                    _missing_marker = self._missing_required_marker(
+                        task, written_paths)
+                    if _missing_marker:
+                        done_hint = (
+                            f"REQUIRED MARKER MISSING: the written file "
+                            f"must literally contain `{_missing_marker}`. "
+                            "Patch it now to add it, then verify with "
+                            f"verify_file_contains(path,\"{_missing_marker}\"). "
+                            "Do NOT declare done yet.\n")
+                    else:
+                        done_hint = (
+                            "If the requested change is complete and correct, "
+                            "reply NOW with JSON done=true "
+                            "(do not make more unnecessary tool calls).\n")
                 write_first_note = ""
                 if (not wrote_file
                         and readonly_steps >= self.WRITE_FIRST_WARN_AFTER):
@@ -2625,11 +2730,19 @@ class Worker:
                         skill_block += (
                             "GUI CALL FORMAT (required):\n"
                             '{"thought":"create gui","action":"write_file",'
-                            '"args":["main.py","<CODE>"],"done":false}\n'
-                            'Replace "<CODE>" with the ENTIRE SKILL template '
-                            "above (JSON string with \\n). "
+                            '"args":["main.py","import sys\\n'
+                            'from PyQt6.QtWidgets import QApplication, QWidget\\n'
+                            'class MainWindow(QWidget):\\n    pass\\n'
+                            "if __name__ == '__main__':\\n"
+                            '    app = QApplication(sys.argv)\\n'
+                            '    window = MainWindow()\\n'
+                            '    window.show()\\n'
+                            '    sys.exit(app.exec())"],"done":false}\n'
+                            "Write the ENTIRE SKILL TEMPLATE above as the "
+                            "content (JSON string with \\n), replacing only "
+                            "the {{...}} placeholders. Never send a short "
+                            "or placeholder text. "
                             "Use relative path 'main.py' (never fake/absolute paths). "
-                            "Do not write placeholders or short text. "
                             "After lint_code OK -> done=true.\n\n"
                         )
             # One-shot generici (compatti) per aumentare aderenza formato/tool.
@@ -2648,9 +2761,16 @@ class Worker:
                 oneshot_block = (
                     "## ONE-SHOT (correct format)\n"
                     '{"thought":"write gui","action":"write_file",'
-                    '"args":["main.py","<CODE>"],"done":false}\n'
-                    'Replace "<CODE>" with the ENTIRE template code '
-                    "(do not copy the placeholder).\n"
+                    '"args":["main.py","import sys\\n'
+                    'from PyQt6.QtWidgets import QApplication, QWidget\\n'
+                    'class MainWindow(QWidget):\\n    pass\\n'
+                    "if __name__ == '__main__':\\n"
+                    '    app = QApplication(sys.argv)\\n'
+                    '    window = MainWindow()\\n'
+                    '    window.show()\\n'
+                    '    sys.exit(app.exec())"],"done":false}\n'
+                    "Write the ENTIRE template code as the content "
+                    "(do not send a short or placeholder text).\n"
                     "After lint OK: "
                     '{"thought":"done","action":"none","args":[],"done":true,"result":"gui created"}\n\n'
                 )
@@ -2664,6 +2784,7 @@ class Worker:
         # matchate (evita il bug py-json-store: keyword generiche che
         # hijackano il prompt). Max 2 ref, ciascuno troncato a 600 char.
         refs_block = self._build_refs_block(task)
+        marker_block = self._required_marker_line(task)
 
         # 🆕 Retrieval di codice: simboli rilevanti al task dal code_map.
         # Riduce il contesto (solo chunk pertinenti) → meno RAM/token.
@@ -2701,6 +2822,7 @@ class Worker:
             f"RULES: {Planner.WORKER_CONSTRAINTS} | SKILL: {skill_block}\n"
             f"{oneshot_block}"
             f"REFS (API reference — use these, do not invent):\n{refs_block}\n"
+            f"{marker_block}"
             f"{code_symbols_block}\n"
             "PLAN: 1.write_file 2.read/lint verify 3.done=true\n"
             f"{correction_block}"

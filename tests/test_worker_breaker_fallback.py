@@ -587,3 +587,42 @@ def test_write_first_chiude_dopo_due_letture_bloccate(tmp_path):
     blocked = [e for e in memory.short_term
                if e.get("type") == "write_first_block"]
     assert len(blocked) == 2, blocked
+
+
+def test_done_rifiutato_se_manca_marker_segnale_nel_file_scritto(tmp_path):
+    """Marker gate: done=true senza pyqtSignal nel file scritto viene
+    respinto; dopo la riscrittura con il segnale il done passa."""
+    senza = (
+        "from PyQt6.QtWidgets import QApplication, QWidget\n\n"
+        "class MainWindow(QWidget):\n    pass\n\n"
+        "app = QApplication([])\n"
+    )
+    con_segnale = (
+        "from PyQt6.QtCore import pyqtSignal\n"
+        "from PyQt6.QtWidgets import QApplication, QWidget\n\n"
+        "class MainWindow(QWidget):\n"
+        "    changed = pyqtSignal(str)\n\n"
+        "app = QApplication([])\n"
+    )
+    done = json.dumps({"thought": "fine", "action": "none", "args": [],
+                       "done": True, "result": "fatto"})
+    replies = [
+        _reply("write_file", "main.py", senza),
+        done,  # marker assente -> done rifiutato dal gate
+        _reply("write_file", "main.py", con_segnale),
+        done,  # marker presente -> done accettato
+    ]
+    worker, memory = _make_worker(tmp_path, replies)
+
+    result = worker.execute({
+        "id": "marker-gate",
+        "title": "Finestra con segnali e slot",
+        "description": "Crea una finestra PyQt6 con segnali custom e slot collegati.",
+        "allow_unverified_done": True,
+    })
+
+    assert not result.startswith("ERROR"), result
+    content = (tmp_path / "project" / "main.py").read_text(encoding="utf-8")
+    assert "pyqtSignal" in content
+    assert any(e.get("type") == "missing_required_marker"
+               for e in list(memory.short_term))
