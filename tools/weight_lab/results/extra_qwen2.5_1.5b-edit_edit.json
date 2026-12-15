@@ -1,0 +1,204 @@
+{
+  "model": "qwen2.5:1.5b-edit",
+  "tag": "edit",
+  "ts": "2026-12-15T12:42:56.767442+00:00",
+  "duration_s": 6.1,
+  "passed": 6,
+  "total": 12,
+  "score": 0.5,
+  "loops_detected": true,
+  "results": [
+    {
+      "id": "x_fizz_7",
+      "passed": true,
+      "loop": {
+        "duplicate_line_ratio": 0.286,
+        "tail_selfsimilarity": 0.2,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 14,
+        "total_duration": 366368622
+      },
+      "output": "1\n2\nFizz\n4\nBuzz\nFizz\n7"
+    },
+    {
+      "id": "x_fizz_36",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.459,
+        "tail_selfsimilarity": 0.131,
+        "loops_like": true
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 91,
+        "total_duration": 2154590190
+      },
+      "output": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz\n16\n17\nFizz\n19\nBuzz\nFizz\n22\n23\nFizz\nBuzz\n26\nFizz\n28\n29\nFizzBuzz\n31\n32\nFizz\n34\nBuzz\nFizz\n37"
+    },
+    {
+      "id": "x_rev_apples",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 6,
+        "total_duration": 184795608
+      },
+      "output": "RESULT: apapsel"
+    },
+    {
+      "id": "x_rev_winner",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 5,
+        "total_duration": 157278423
+      },
+      "output": "RESULT: iwren"
+    },
+    {
+      "id": "x_rev_fiabo",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 5,
+        "total_duration": 160510480
+      },
+      "output": "RESULT: foab"
+    },
+    {
+      "id": "x_obo_final",
+      "passed": true,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.095,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 22,
+        "total_duration": 564503642
+      },
+      "output": "```python\nfor i in range(1, final + 1):\n    total += i\n```"
+    },
+    {
+      "id": "x_obo_k2",
+      "passed": true,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.051,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 23,
+        "total_duration": 594217373
+      },
+      "output": "```python\nfor i in range(1, k2 + 1):\n    acc += i\n```"
+    },
+    {
+      "id": "x_obo_zero_last",
+      "passed": true,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.049,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 22,
+        "total_duration": 569009936
+      },
+      "output": "```python\nfor i in range(0, last + 1):\n    total += i\n```"
+    },
+    {
+      "id": "x_sum_300",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 9,
+        "total_duration": 260808624
+      },
+      "output": "RESULT: 46500"
+    },
+    {
+      "id": "x_sum_42",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 7,
+        "total_duration": 197351967
+      },
+      "output": "RESULT: 855"
+    },
+    {
+      "id": "x_count_2",
+      "passed": true,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 5,
+        "total_duration": 165260231
+      },
+      "output": "RESULT: 3"
+    },
+    {
+      "id": "x_inf_loop_q",
+      "passed": true,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.094,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 26,
+        "total_duration": 668001218
+      },
+      "output": "```python\nq = 0\nwhile q < 6:\n    print(q)\n    q += 1\n```"
+    }
+  ]
+}

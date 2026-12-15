@@ -1,0 +1,120 @@
+{
+  "model": "qwen2.5:1.5b",
+  "tag": "baseline",
+  "ts": "2026-12-15T12:26:41.795545+00:00",
+  "duration_s": 12.3,
+  "passed": 3,
+  "total": 6,
+  "score": 0.5,
+  "loops_detected": true,
+  "results": [
+    {
+      "id": "sum_loop",
+      "title": "Loop di somma 1..100",
+      "passed": true,
+      "hint": "expected RESULT: 5050",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.061,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 25,
+        "total_duration": 6770770029
+      },
+      "output": "```python\nresult = sum(range(1, 101))\nRESULT: 5050\n```"
+    },
+    {
+      "id": "fizzbuzz",
+      "title": "FizzBuzz (multipli di 3 e 5)",
+      "passed": false,
+      "hint": "atteso: FizzBuzz, Fizz, Buzz e '7' al primo posto numerico",
+      "loop": {
+        "duplicate_line_ratio": 0.353,
+        "tail_selfsimilarity": 0.178,
+        "loops_like": true
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 53,
+        "total_duration": 1305243535
+      },
+      "output": "```plaintext\n1,  \n2,  \nFizz,  \n4,  \nBuzz,  \nFizz,  \n6,  \nFizz,  \n8,  \nBuzz,  \n10,  \nFizz,  \n11,  \n12,  \nFizzBuzz\n```"
+    },
+    {
+      "id": "count_loop",
+      "title": "Conteggio elementi (loop)",
+      "passed": true,
+      "hint": "expected RESULT: 3",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 5,
+        "total_duration": 175109625
+      },
+      "output": "RESULT: 3"
+    },
+    {
+      "id": "reverse",
+      "title": "Inversione stringa",
+      "passed": false,
+      "hint": "expected RESULT: monitor",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 6,
+        "total_duration": 188686805
+      },
+      "output": "RESULT: mnoir"
+    },
+    {
+      "id": "fix_infinite_loop",
+      "title": "Fix loop infinito",
+      "passed": true,
+      "hint": "expected the increment instruction for i (e.g. i += 1)",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.05,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 64,
+        "total_duration": 1581191652
+      },
+      "output": "```python\ni = 0\nwhile i < 10:\n    print(i)\n    i += 1\n```\n\nThe minimal change made was to increment `i` by 1 after each iteration of the loop, ensuring that the loop will eventually terminate when `i` reaches 10."
+    },
+    {
+      "id": "off_by_one",
+      "title": "Off-by-one negli indici",
+      "passed": false,
+      "hint": "expected range(1, n + 1)",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.028,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 92,
+        "total_duration": 2253265684
+      },
+      "output": "The provided code is already correct and does not need fixing. The `for` loop iterates over all integers from 1 up to (but not including) `n`, and adds each integer to the variable `total`. Here's the original, unmodified code:\n\n```python\nfor i in range(1, n):\n    total += i\n```\n\nThis loop will correctly sum all numbers from 1 to `n-1` inclusive."
+    }
+  ]
+}

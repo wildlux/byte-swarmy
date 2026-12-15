@@ -1,0 +1,204 @@
+{
+  "model": "qwen2.5:1.5b",
+  "tag": "baseline",
+  "ts": "2026-12-15T12:39:20.325602+00:00",
+  "duration_s": 24.6,
+  "passed": 3,
+  "total": 12,
+  "score": 0.25,
+  "loops_detected": true,
+  "results": [
+    {
+      "id": "x_fizz_7",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.4,
+        "tail_selfsimilarity": 0.258,
+        "loops_like": true
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 28,
+        "total_duration": 6976402426
+      },
+      "output": "```\n1,  \n2,  \nFizz,  \n4,  \nBuzz,  \nFizz,  \n6,  \nFizzBuzz\n```"
+    },
+    {
+      "id": "x_fizz_36",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.2,
+        "tail_selfsimilarity": 0.072,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 199,
+        "total_duration": 4686948756
+      },
+      "output": "```\n1,   2,   Fizz,    4,   FizzBuzz, \n5,   Fizz,    7,   Fizz,    9,   FizzBuzz, \n10,  Fizz,   11,   Fizz,   13,   FizzBuzz, \n14,  Fizz,   16,   Fizz,   18,   FizzBuzz, \n19,  Fizz,   21,   Fizz,   23,   FizzBuzz, \n25,  Fizz,   27,   Fizz,   29,   FizzBuzz, \n30,  Fizz,   31,   Fizz,   33,   FizzBuzz, \n34,  Fizz,   36,   Fizz\n```"
+    },
+    {
+      "id": "x_rev_apples",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 6,
+        "total_duration": 196392047
+      },
+      "output": "RESULT: paippes"
+    },
+    {
+      "id": "x_rev_winner",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 6,
+        "total_duration": 183735772
+      },
+      "output": "RESULT: winiร"
+    },
+    {
+      "id": "x_rev_fiabo",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 6,
+        "total_duration": 181947157
+      },
+      "output": "RESULT: foibao"
+    },
+    {
+      "id": "x_obo_final",
+      "passed": true,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.027,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 135,
+        "total_duration": 3287631639
+      },
+      "output": "The provided code snippet is almost correct but lacks the necessary closing parenthesis at the end of the `for` statement and does not include a loop body that performs any action. Here's the corrected version:\n\n```python\ntotal = 0\nfinal = 10  # Example final value\n\nfor i in range(1, final + 1):\n    total += i\n\nprint(total)\n```\n\nIn this code:\n- `total` is initialized to 0.\n- The loop runs from 1 to `final + 1`, inclusive.\n- Each iteration adds the current value of `i` to `total`.\n- Finally, the sum is printed."
+    },
+    {
+      "id": "x_obo_k2",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.065,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 115,
+        "total_duration": 2803997844
+      },
+      "output": "The provided code snippet is almost correct, but there's a small issue that needs to be addressed. The `range` function generates numbers starting from 0 and going up to (but not including) the specified end value. To iterate over all numbers from 1 to `k2`, inclusive, you should start the range at 0 instead of 1.\n\nHere is the corrected code:\n\n```python\nfor i in range(k2):\n    acc += i\n```\n\nThis will correctly iterate over all integers from 0 up to and including `k2`."
+    },
+    {
+      "id": "x_obo_zero_last",
+      "passed": true,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.072,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 123,
+        "total_duration": 2996658910
+      },
+      "output": "To fix the `for` loop so that it iterates over all numbers from 0 to `last`, you need to change the upper limit of the `range()` function. The current implementation is correct for iterating up to but not including `last`. Here's the corrected version:\n\n```python\ntotal = 0\nfor i in range(0, last + 1):\n    total += i\n```\n\nIn this code:\n- `last` is incremented by 1 before being passed to `range()`, ensuring that all numbers from 0 up to and including `last` are included."
+    },
+    {
+      "id": "x_sum_300",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.107,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 23,
+        "total_duration": 600233472
+      },
+      "output": "```python\nresult = sum(range(1, 301))\nprint(\"RESULT:\", result)\n```"
+    },
+    {
+      "id": "x_sum_42",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.103,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 24,
+        "total_duration": 609127277
+      },
+      "output": "```python\nresult = sum(range(1, 43))\nprint(f\"RESULT: {result}\")\n```"
+    },
+    {
+      "id": "x_count_2",
+      "passed": true,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 5,
+        "total_duration": 172385119
+      },
+      "output": "RESULT: 3"
+    },
+    {
+      "id": "x_inf_loop_q",
+      "passed": false,
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.052,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b",
+        "done_reason": "stop",
+        "eval_count": 73,
+        "total_duration": 1793787308
+      },
+      "output": "```python\nq = 0\nwhile q <= 5:  # Change to \"q <= 5\" for a proper loop condition\n    print(q)\n```\n\nThe minimal change made was changing `q < 6` to `q <= 5`. This ensures the loop will terminate after printing all numbers from 0 to 5."
+    }
+  ]
+}

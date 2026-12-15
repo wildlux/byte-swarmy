@@ -1,0 +1,120 @@
+{
+  "model": "qwen2.5:1.5b-edit",
+  "tag": "edit",
+  "ts": "2026-12-15T12:42:50.589800+00:00",
+  "duration_s": 6.8,
+  "passed": 5,
+  "total": 6,
+  "score": 0.833,
+  "loops_detected": true,
+  "results": [
+    {
+      "id": "sum_loop",
+      "title": "Loop di somma 1..100",
+      "passed": true,
+      "hint": "expected RESULT: 5050",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 8,
+        "total_duration": 4322255905
+      },
+      "output": "RESULT: 5050"
+    },
+    {
+      "id": "fizzbuzz",
+      "title": "FizzBuzz (multipli di 3 e 5)",
+      "passed": true,
+      "hint": "atteso: FizzBuzz, Fizz, Buzz e '7' al primo posto numerico",
+      "loop": {
+        "duplicate_line_ratio": 0.4,
+        "tail_selfsimilarity": 0.171,
+        "loops_like": true
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 34,
+        "total_duration": 851223778
+      },
+      "output": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz"
+    },
+    {
+      "id": "count_loop",
+      "title": "Conteggio elementi (loop)",
+      "passed": true,
+      "hint": "expected RESULT: 3",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 5,
+        "total_duration": 172805058
+      },
+      "output": "RESULT: 3"
+    },
+    {
+      "id": "reverse",
+      "title": "Inversione stringa",
+      "passed": false,
+      "hint": "expected RESULT: monitor",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 5,
+        "total_duration": 166562513
+      },
+      "output": "RESULT: nomitor"
+    },
+    {
+      "id": "fix_infinite_loop",
+      "title": "Fix loop infinito",
+      "passed": true,
+      "hint": "expected the increment instruction for i (e.g. i += 1)",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.094,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 27,
+        "total_duration": 694570416
+      },
+      "output": "```python\ni = 0\nwhile i < 10:\n    print(i)\n    i += 1\n```"
+    },
+    {
+      "id": "off_by_one",
+      "title": "Off-by-one negli indici",
+      "passed": true,
+      "hint": "expected range(1, n + 1)",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.067,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-edit",
+        "done_reason": "stop",
+        "eval_count": 22,
+        "total_duration": 575967557
+      },
+      "output": "```python\nfor i in range(1, n + 1):\n    total += i\n```"
+    }
+  ]
+}

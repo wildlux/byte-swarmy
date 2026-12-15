@@ -56,6 +56,13 @@ tail -f logs/byte-swarmy.log &                    # durante un run
 .venv/bin/python tools/repo_map.py --out state/repo_map.md
 .venv/bin/python tools/repo_map.py --json --days 3   # per scripting
 
+# ── Weight Lab: QLoRA -> GGUF -> nuovo tag Ollama ───────────────
+.venv/bin/python -m tools.weight_lab --help
+.venv/bin/python -m tools.weight_lab doctor --workspace <lab>
+.venv/bin/python -m tools.weight_lab smoke --model qwen2.5:1.5b-edit
+.venv/bin/python -m tools.weight_lab report  # riepilogo/snapshot risultati
+# Dettagli, ricetta e limiti: RAG/DOCS/WEIGHT_LAB.md
+
 # ── Audit statico (stile, sicurezza, igiene git) ────────────────
 .venv/bin/python tools/lint_style.py        # stile/leggibilità + guardia tema
 .venv/bin/python tools/lint_style.py --fix  # auto-fix trailing ws + newline

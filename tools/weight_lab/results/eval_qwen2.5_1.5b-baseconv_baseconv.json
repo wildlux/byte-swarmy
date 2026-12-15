@@ -1,0 +1,120 @@
+{
+  "model": "qwen2.5:1.5b-baseconv",
+  "tag": "baseconv",
+  "ts": "2026-12-15T12:46:12.969713+00:00",
+  "duration_s": 12.2,
+  "passed": 3,
+  "total": 6,
+  "score": 0.5,
+  "loops_detected": true,
+  "results": [
+    {
+      "id": "sum_loop",
+      "title": "Loop di somma 1..100",
+      "passed": true,
+      "hint": "expected RESULT: 5050",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-baseconv",
+        "done_reason": "stop",
+        "eval_count": 8,
+        "total_duration": 6845243628
+      },
+      "output": "RESULT: 5050"
+    },
+    {
+      "id": "fizzbuzz",
+      "title": "FizzBuzz (multipli di 3 e 5)",
+      "passed": false,
+      "hint": "atteso: FizzBuzz, Fizz, Buzz e '7' al primo posto numerico",
+      "loop": {
+        "duplicate_line_ratio": 0.353,
+        "tail_selfsimilarity": 0.178,
+        "loops_like": true
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-baseconv",
+        "done_reason": "stop",
+        "eval_count": 53,
+        "total_duration": 1296102726
+      },
+      "output": "```plaintext\n1,  \n2,  \nFizz,  \n4,  \nBuzz,  \nFizz,  \n7,  \n8,  \nFizz,  \nBuzz,  \n11,  \nFizz,  \n13,  \n14,  \nFizzBuzz\n```"
+    },
+    {
+      "id": "count_loop",
+      "title": "Conteggio elementi (loop)",
+      "passed": true,
+      "hint": "expected RESULT: 3",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-baseconv",
+        "done_reason": "stop",
+        "eval_count": 5,
+        "total_duration": 175056251
+      },
+      "output": "RESULT: 3"
+    },
+    {
+      "id": "reverse",
+      "title": "Inversione stringa",
+      "passed": false,
+      "hint": "expected RESULT: monitor",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.0,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-baseconv",
+        "done_reason": "stop",
+        "eval_count": 6,
+        "total_duration": 192496887
+      },
+      "output": "RESULT: mnoir"
+    },
+    {
+      "id": "fix_infinite_loop",
+      "title": "Fix loop infinito",
+      "passed": true,
+      "hint": "expected the increment instruction for i (e.g. i += 1)",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.094,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-baseconv",
+        "done_reason": "stop",
+        "eval_count": 27,
+        "total_duration": 700120405
+      },
+      "output": "```python\ni = 0\nwhile i < 10:\n    print(i)\n    i += 1\n```"
+    },
+    {
+      "id": "off_by_one",
+      "title": "Off-by-one negli indici",
+      "passed": false,
+      "hint": "expected range(1, n + 1)",
+      "loop": {
+        "duplicate_line_ratio": 0.0,
+        "tail_selfsimilarity": 0.025,
+        "loops_like": false
+      },
+      "meta": {
+        "model": "qwen2.5:1.5b-baseconv",
+        "done_reason": "stop",
+        "eval_count": 122,
+        "total_duration": 2962537199
+      },
+      "output": "To fix the issue and ensure that the loop iterates over all numbers from 1 to `n` inclusive, you need to adjust the range function parameters. The current line of code is using `range(1, n)`, which will generate a sequence starting at 1 up to but not including `n`. To include `n` in the iteration, you should use `range(n)` instead.\n\nHere's the corrected version:\n\n```python\nfor i in range(n):\n    total += i\n```\n\nThis code will correctly iterate over all numbers from 1 to `n`, inclusive."
+    }
+  ]
+}

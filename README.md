@@ -41,6 +41,7 @@
 - [Architettura e come funziona](#architettura-e-come-funziona)
 - [Requisiti e installazione](#requisiti-e-installazione)
 - [Utilizzo](#utilizzo)
+- [Weight Lab (LLM locali)](#weight-lab-llm-locali)
 - [Sicurezza](#sicurezza)
 - [Struttura del progetto](#struttura-del-progetto)
 - [Sviluppo e test](#sviluppo-e-test)
@@ -50,7 +51,8 @@
 📄 **Documenti chiave**: [`RAG/DOCS/MIGLIORAMENTI.md`](RAG/DOCS/MIGLIORAMENTI.md)
 (grafico + registro dei miglioramenti Cycle 70→86) ·
 [`RAG/DOCS/IMPLEMENTED.md`](RAG/DOCS/IMPLEMENTED.md) (log completo dei cicli) ·
-[`RAG/DOCS/BENCH.md`](RAG/DOCS/BENCH.md) (benchmark)
+[`RAG/DOCS/BENCH.md`](RAG/DOCS/BENCH.md) (benchmark) ·
+[`RAG/DOCS/WEIGHT_LAB.md`](RAG/DOCS/WEIGHT_LAB.md) (Weight Lab QLoRA/GGUF)
 
 ---
 
@@ -914,6 +916,31 @@ scripts/dev/sync.sh --log
 
 ---
 
+## Weight Lab (LLM locali)
+
+Laboratorio integrato per creare/migliorare LLM locali con la ricetta
+**dataset → QLoRA/LoRA → merge → GGUF Q4_K_M → nuovo tag Ollama** (senza
+sovrascrivere il modello originale). Comprende generatore dataset, training,
+merge, export con guardia sul tag base, eval harness/extra, smoke CLI reale via
+`ollama run` e report before/after.
+
+```bash
+.venv/bin/python -m tools.weight_lab --help
+.venv/bin/python -m tools.weight_lab report \
+  --before tools/weight_lab/results/eval_qwen2.5_1.5b_baseline.json \
+  --after  tools/weight_lab/results/eval_qwen2.5_1.5b-edit_edit.json
+.venv/bin/python -m tools.weight_lab smoke --model qwen2.5:1.5b-edit
+```
+
+Risultati reali registrati: harness 6 casi `qwen2.5:1.5b` 3/6 →
+`qwen2.5:1.5b-edit` 5/6; extra held-out 12 task 3/12 → 6/12; controllo
+conversione `baseconv` 3/6. Lo smoke CLI `ollama run` conferma però i limiti:
+`reverse`, somme grandi e `25^25` restano sbagliati (anche per l'originale) e
+la run CLI è non deterministica. Dettagli, ricetta, comandi e limiti onesti:
+**[RAG/DOCS/WEIGHT_LAB.md](RAG/DOCS/WEIGHT_LAB.md)**.
+
+---
+
 ## Sicurezza
 
 > **Regola 0 — la difesa è sempre attiva.**
@@ -1043,6 +1070,7 @@ byte-swarmy/
 │   └── backups/             # tar.gz snapshots (ultimi 7)
 ├── project/                 # Codice prodotto dai worker (sandboxed, gitignored)
 ├── tools/                   # Tool operativi (repo_map, lint, security, eval)
+│   └── weight_lab/          # Weight Lab: QLoRA/merge/GGUF/eval/smoke CLI
 ├── scripts/                 # Setup, hardening, sync, migrazioni
 ├── RAG/DOCS/                    # Architettura, operations, report, IMPLEMENTED
 ├── SKILLS/                  # Skill Python/PyQt per i worker
