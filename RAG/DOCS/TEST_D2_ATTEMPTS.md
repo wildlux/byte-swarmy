@@ -1572,3 +1572,22 @@ non sono modificati.
   `test_zoom` + restore-probe + `TestThemeLiveSwitch`: **17 passed, exit 0**.
 - Soglie, scoring, `evals/cases.json`, marker, `MAX_STEPS`, `WRITE_FIRST_*`
   invariati; nessun `passed` sintetico, nessun fallback conteggiato.
+
+### Serie `20261215T183319Z_87f8ed1` — Full VERDE, D2 invalida per Ollama fermo
+
+- Commit `87f8ed1` (fix teardown: proprieta' Qt per-widget + teardown
+  sessione): **Full suite VERDE, `FULL_SUITE_EXIT=0` — 1539 passed,
+  3 skipped, 1 xfailed, 1080 subtests passed in 3640.62s**. Il fix del
+  segfault teardown (exit 139) e' verificato su suite completa.
+- Le 3 run live successive: **0/11, GUI 0/3 in tutte**, ma ogni caso e'
+  `ERROR: model unavailable: <urlopen error [Errno 111] Connection refused>`
+  — `ollama.service` era stato fermato alle 18:39:25 (prima delle run).
+  Verdetto serie `D2=False, D4=False` con soglie non raggiunte per assenza
+  del modello, **non una misura del modello**; violazioni gate/API/warning
+  tutte 0, temperature entro gate, `aborted=False`, `source=live`.
+- Recovery: `ollama serve` riavviato con
+  `OLLAMA_MODELS=/usr/share/ollama/.ollama/models` (dir del servizio di
+  sistema, `HOME=/usr/share/ollama`); tag `qwen2.5-coder:3b` presente,
+  smoke `/api/generate` reale OK (`Pong`, 9.75s). Rilancio D2 con riuso
+  esplicito della Full verde (`FULL_SUITE_EXIT=0 FULL_SUITE_LOG=...`,
+  delta di commit solo documentale).

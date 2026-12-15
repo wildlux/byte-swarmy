@@ -177,11 +177,13 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [ ] **Criterio Quasi-Senior**: D3 >= 2/3 + C5 senza regressioni + 3 run consecutivi stabili (D4 parziale).
 
 ### Fase 3 — Launcher Full + D2/D4 (patch `/tmp`, non applicata al repo)
-- **Stato 2026-12-15**: fix zoom/probe committato (`42bb254`); due Full su
-  `42bb254` con 1539 passed ma **exit 139 (SIGSEGV teardown Sip)** post-summary
-  → catena ferma, D2/D4 non avviati. Fix in corso: cache zoom a proprieta' Qt
-  per-widget (niente `WeakKeyDictionary` su QObject) + teardown sessione in
-  `tests/conftest.py`; mirati zoom/probe/temi verdi (17 passed). Dettagli nel
+- **Stato 2026-12-15**: fix teardown committato (`87f8ed1`: cache zoom a
+  proprieta' Qt per-widget + teardown sessione `conftest`); **Full suite VERDE
+  exit 0** (1539 passed, 3640.62s) sulla serie `20261215T183319Z_87f8ed1`.
+  Le 3 run D2 di quella serie sono 0/11 per `Connection refused`
+  (`ollama.service` fermato alle 18:39), non una misura del modello.
+  `ollama serve` riavviato su `/usr/share/ollama/.ollama/models`, smoke
+  `qwen2.5-coder:3b` OK; rilancio D2 con riuso Full verde. Dettagli nel
   registro `RAG/DOCS/TEST_D2_ATTEMPTS.md`.
 - [ ] **Review/applicare launcher resiliente**:
   `/tmp/opencode/run_full_d2_simple.sh.diff`
