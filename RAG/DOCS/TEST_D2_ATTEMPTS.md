@@ -1647,3 +1647,19 @@ non sono modificati.
 - **D4 = FALSE** (`all_runs_gui_3_3`, `no_api_invented`,
   `no_gate_violations` falsi). Senior non promosso. Artefatti in
   `data/state/full_d2_20261215T220854Z_da9e5aa/`.
+
+### Fase 2 (ritriage regressioni) — A/B `refactor-01`, debug `gui-01`
+
+- `eval-refactor-01`: FAIL riproducibile col marker pack attivo
+  (frammento senza `def validate_input`); **PASS con pack disattivato**
+  (9 step) e **PASS col pack ristretto ai soli marker-segnale**.
+  Causa: `REQUIRED MARKER`/gate sui marker `def ...` disturbavano i
+  patch-task. Fix: enforcement solo per `pyqtSignal`/`Signal`.
+- `eval-gui-01`: instabile (PASS/FAIL alternati, breaker su scritture
+  ripetute/tronche). Traccia debug: i suggerimenti `(pip install
+  bandit/mypy)` nell'output di `lint_code` desviavano il modello su
+  `.bashrc`/`requirements.txt`. Fix: output lint neutro
+  (`skipped (not installed)`, `CORE/tools.py`). Il marker pack e'
+  irrilevante per questo caso (nessun marker derivabile dal testo).
+- Il verdetto D2/D4 su HEAD resta quello della serie `220854Z` finche'
+  la seconda Fase A (Full + 3 run su nuovo HEAD) non e' completata.

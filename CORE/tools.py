@@ -1667,7 +1667,7 @@ class ToolSet:
                 )
                 if "No module named bandit" in r:
                     report.append(
-                        "BANDIT: not installed (pip install bandit). "
+                        "BANDIT: skipped (not installed). "
                         "Partial static gate: py_compile only."
                     )
                 elif "No issues identified." in r or "Total issues: 0" in r:
@@ -1687,7 +1687,7 @@ class ToolSet:
                 )
                 if "No module named mypy" in r:
                     report.append(
-                        "MYPY: not installed (pip install mypy). "
+                        "MYPY: skipped (not installed). "
                         "Type check not run."
                     )
                 elif "Success: no issues found" in r or r.strip().endswith("exit_code=0"):

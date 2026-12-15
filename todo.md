@@ -167,12 +167,14 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [ ] **B5 prompt A/B**: su set piccolo (>=10 task) delta misurato; promuovere solo se >= +10% e nessuna regressione grave.
 - [x] **D2 stabilità**: verde su `3f5b6da` (9/11 GUI 2/3 x3, serie
       `194235Z`); **non riconfermato** su `da9e5aa` (run1 GUI 1/3 →
-      D2=False, serie `220854Z`): ritriage regressioni (refactor 3/3 FAIL,
-      gui-01 instabile) prima di dichiarare D2 su HEAD.
+      D2=False, serie `220854Z`). Fase2: refactor risolto (A/B, pack
+      ristretto ai marker-segnale), gui-01 instabile (fix output lint);
+      D2 da riconfermare con seconda Fase A su HEAD.
 - [ ] **D4**: misurato **rosso** su entrambe le serie — GUI 2/3 (serve 3/3,
       `eval-gui-03`), API/breaker nei log; su `da9e5aa` slot-01 PASS x3 e
       `api_not_allowed=0`, ma `invented_api=7`, `circuit_breaker=8`.
-      Senior non promosso.
+      Senior non promosso. Fase2 chiusa su refactor (A/B PASS col pack
+      ristretto); seconda Fase A in lancio per il verdetto su HEAD.
 - [ ] **D1 misura per-slot**: `tools/eval_by_slot.py` eseguito su risultati reali; salvare report (per-slot/per-plugin).
 - [ ] **Qualità statica**: pyflakes/compile puliti sui file toccati; warning/import-check noti tracciati (D5) senza nuove regressioni.
 - [ ] **Criterio Middle**: B4+B5+D1 verdi + D2 >= 6/11 su 3 run consecutivi.
