@@ -1138,9 +1138,10 @@ class Worker:
         if fl_target:
             return self._execute_fast_lane(task, fl_target, fl_cfg)
 
-        # Fase B: task GUI con segnali -> single-shot col template skill
-        # (niente protocollo JSON: i modelli piccoli fondono gli argomenti
-        # patch_code e troncano le write_file JSON). Solo creazione.
+        # Fase B: creazioni GUI con skill pyqt6 e task @@slot ->
+        # single-shot col template/contenuto attuale (niente protocollo
+        # JSON: i modelli piccoli fondono gli argomenti patch_code e
+        # troncano le write_file JSON).
         skill_target = self._skill_single_shot_target(task)
         if skill_target:
             return self._execute_skill_single_shot(
@@ -2492,30 +2493,31 @@ class Worker:
         return base
 
     def _skill_single_shot_target(self, task):
-        """(path, skill_block) se creazione GUI con marker-segnale, else None."""
+        """(path, skill_block) per corsia single-shot, else None.
+
+        Due strade: (a) creazione GUI con skill pyqt6 matchata;
+        (b) task @@slot su template esistente (skill_block vuoto, il
+        prompt usa il contenuto attuale del file). Il loop JSON/ReAct
+        resta per tutto il resto.
+        """
         # Client senza call() (fake di test): resta nel loop ReAct.
         if not hasattr(self.models, "call"):
             return None
         try:
-            if self._task_write_action(task) != "write_file":
-                return None
-            if self._task_verify_marker(task) not in ("pyqtSignal", "Signal"):
-                return None
-            # Solo segnali CUSTOM dichiarati nel testo: con "segnali" da
-            # solo (es. gui-02: clicked.connect) la corsia e il suo gate
-            # pyqtSignal sarebbero fuori target (misurato: gui-02 FAIL).
             _text = (str(task.get("title", "") or "") + " "
                      + str(task.get("description", "") or "")).lower()
-            if "custom" not in _text:
+            _path = (str(task.get("file", "") or "").strip()
+                     or self._task_file_hint(task))
+            if "@@slot" in _text:
+                return (_path, "")
+            if self._task_write_action(task) != "write_file":
                 return None
             from CORE.skills import find_skill, format_skill_block
             sk = find_skill(str(task.get("title", "") or ""),
                             str(task.get("description", "") or ""))
             if sk is None or not str(sk.get("id", "")).startswith("pyqt6"):
                 return None
-            return (str(task.get("file", "") or "").strip()
-                    or self._task_file_hint(task),
-                    format_skill_block(sk))
+            return (_path, format_skill_block(sk))
         except Exception:
             return None
 
@@ -2526,20 +2528,33 @@ class Worker:
         """
         attempts = 0
         last_error = ""
+        _text = (str(task.get("title", "") or "") + " "
+                 + str(task.get("description", "") or "")).lower()
+        _marker = self._task_verify_marker(task)
+        _enforce = ""
+        if _marker in ("pyqtSignal", "Signal") and "custom" in _text:
+            _enforce = _marker
+        elif "@@slot" in _text and _marker and not _marker.startswith("<"):
+            _enforce = _marker
         for attempt in range(max(1, int(getattr(cfg, "max_attempts", 2)))):
             attempts += 1
             self.last_attempts = attempts
             prompt = (
                 "You are a programmer. Write the complete Python file for "
-                "the task below, following the TEMPLATE pattern (copy its "
-                "structure, replace only {{...}} placeholders).\n"
+                "the task below, following the pattern below (template "
+                "and/or current content; preserve everything outside the "
+                "part to change, replace only {{...}} placeholders).\n"
                 "Return ONLY the complete new file content, no explanations, "
                 "no markdown blocks.\n\n"
                 f"FILE: {rel_path}\n"
                 f"TASK: {task.get('title', '')}\n"
                 f"DESCRIPTION: {task.get('description', '')}\n\n"
-                f"SKILL TEMPLATE:\n{skill_block}\n"
             )
+            if skill_block:
+                prompt += f"SKILL TEMPLATE:\n{skill_block}\n"
+            _current = self._read_target_content(rel_path)
+            if _current:
+                prompt += f"CURRENT CONTENT:\n```python\n{_current}\n```\n"
             if last_error:
                 prompt += (f"\nPrevious attempt rejected:\nERROR:\n"
                            f"{last_error[:400]}\n")
@@ -2562,9 +2577,8 @@ class Worker:
             if not content:
                 last_error = "risposta vuota dal modello"
                 continue
-            marker = self._task_verify_marker(task)
-            if marker in ("pyqtSignal", "Signal") and marker not in content:
-                last_error = f"missing required marker {marker}"
+            if _enforce and _enforce not in content:
+                last_error = f"missing required marker {_enforce}"
                 self.log.warning(
                     f"[{self.agent_id}] skill single-shot attempt "
                     f"{attempt+1}: {last_error}")

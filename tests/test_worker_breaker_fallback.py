@@ -654,19 +654,68 @@ def test_skill_single_shot_gui_segnale_scrive_file_con_pyqtSignal(tmp_path):
     assert "pyqtSignal" in content
 
 
-def test_skill_single_shot_non_si_attiva_senza_segnali_custom(tmp_path):
-    """Trigger Fase B: 'segnali' senza 'custom' (gui-02) resta nel loop
-    ReAct — imporre pyqtSignal li farebbe fallire (misurato live)."""
+def test_skill_single_shot_gui_layout_scrive_senza_imporre_pyqtSignal(tmp_path):
+    """Corsia allargata: gui-02 (segnali senza 'custom') entra nella lane
+    ma senza enforcement pyqtSignal — il suo marker e' il layout."""
     worker, _memory = _make_worker(tmp_path, [])
+    raw = ("from PyQt6.QtWidgets import QLineEdit, QPushButton, QVBoxLayout, "
+           "QWidget, QLabel\n\n"
+           "class Widget(QWidget):\n"
+           "    def __init__(self):\n"
+           "        super().__init__()\n"
+           "        layout = QVBoxLayout(self)\n"
+           "        self.edit = QLineEdit()\n"
+           "        self.button = QPushButton('Vai')\n"
+           "        self.label = QLabel('')\n"
+           "        layout.addWidget(self.edit)\n")
 
     class _CallModel:
         def call(self, **kwargs):
-            return ""
+            return raw
 
     worker.models = _CallModel()
-    target = worker._skill_single_shot_target({
+    result = worker.execute({
+        "id": "skill-single-shot-layout",
         "title": "Widget con layout verticale e segnali",
         "description": "Crea un widget PyQt6 con QVBoxLayout, un QLineEdit "
                        "e un QPushButton che aggiorna una QLabel.",
+        "allow_unverified_done": True,
     })
-    assert target is None
+
+    assert result.startswith("File scritto in corsia skill single-shot"), result
+    content = (tmp_path / "project" / "main.py").read_text(encoding="utf-8")
+    assert "QVBoxLayout" in content
+
+
+def test_skill_single_shot_slot_riempie_template_esistente(tmp_path):
+    """Task @@slot: la lane riceve il contenuto attuale e scrive la
+    versione completa con la funzione richiesta (niente patch_code)."""
+    worker, _memory = _make_worker(tmp_path, [])
+    project = tmp_path / "project"
+    (project / "main.py").write_text(
+        "# @@slot: greet\n\n"
+        "def main():\n    pass\n\n"
+        "if __name__ == \"__main__\":\n    main()\n",
+        encoding="utf-8")
+    raw = ("def greet():\n"
+           "    print('Hello, World!')\n\n"
+           "def main():\n    greet()\n\n"
+           "if __name__ == \"__main__\":\n    main()\n")
+
+    class _CallModel:
+        def call(self, **kwargs):
+            return raw
+
+    worker.models = _CallModel()
+    result = worker.execute({
+        "id": "skill-single-shot-slot",
+        "title": "Riempi uno slot function in un template",
+        "description": "Dato un template con # @@slot: greet, riempi lo slot "
+                       "con una funzione greet.",
+        "allow_unverified_done": True,
+    })
+
+    assert result.startswith("File scritto in corsia skill single-shot"), result
+    content = (tmp_path / "project" / "main.py").read_text(encoding="utf-8")
+    assert "def greet" in content
+    assert "def main" in content
