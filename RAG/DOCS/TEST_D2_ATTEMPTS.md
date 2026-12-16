@@ -1738,3 +1738,9 @@ non sono modificati.
 - Test mirati verdi (breaker/verification/testgen/slot-pipeline,
   oltre 90 test). Verdetto D4 subordinato alla catena completa su
   questo HEAD.
+- Incidente catena `20261216T140153Z`: Full **rossa (2 failed)** —
+  `test_worker_plugins::test_allowlist_blocca_tool_fuori_dal_plugin`
+  e `test_usability_hardcore::test_circuit_breaker...` intercettati
+  dalla corsia con fake model. Fix: corsia solo con client reale
+  `ModelClient`, un tentativo solo, fallback al loop ReAct in caso di
+  errore. Nessuna run in quella serie (STOP prima di D2-1).

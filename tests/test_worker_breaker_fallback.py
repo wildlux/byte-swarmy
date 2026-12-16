@@ -17,6 +17,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from CORE.memory import AgentMemory  # noqa: E402
+from CORE.ollama_client import ModelClient  # noqa: E402
 from CORE.tools import ToolSet  # noqa: E402
 from CORE.worker import Worker  # noqa: E402
 
@@ -664,7 +665,10 @@ def test_skill_single_shot_gui_segnale_scrive_file_con_pyqtSignal(tmp_path):
            "    changed = pyqtSignal(str)\n\n"
            "app = QApplication([])\n")
 
-    class _SingleShotModel:
+    class _SingleShotModel(ModelClient):
+        def __init__(self):
+            pass
+
         def call(self, **kwargs):
             return raw
 
@@ -696,7 +700,10 @@ def test_skill_single_shot_gui_layout_scrive_senza_imporre_pyqtSignal(tmp_path):
            "        self.label = QLabel('')\n"
            "        layout.addWidget(self.edit)\n")
 
-    class _CallModel:
+    class _CallModel(ModelClient):
+        def __init__(self):
+            pass
+
         def call(self, **kwargs):
             return raw
 
@@ -729,7 +736,10 @@ def test_skill_single_shot_slot_riempie_template_esistente(tmp_path):
            "def main():\n    greet()\n\n"
            "if __name__ == \"__main__\":\n    main()\n")
 
-    class _CallModel:
+    class _CallModel(ModelClient):
+        def __init__(self):
+            pass
+
         def call(self, **kwargs):
             return raw
 

@@ -1144,8 +1144,16 @@ class Worker:
         # troncano le write_file JSON).
         skill_target = self._skill_single_shot_target(task)
         if skill_target:
-            return self._execute_skill_single_shot(
+            _lane_res = self._execute_skill_single_shot(
                 task, skill_target[0], skill_target[1], fl_cfg)
+            if not str(_lane_res).startswith("ERROR"):
+                return _lane_res
+            # Fallthrough: corsia fallita -> loop ReAct normale (reset
+            # attempts: il conteggio resta sul percorso che scrive).
+            self.log.warning(
+                f"[{self.agent_id}] skill single-shot fallita, fallback "
+                f"al loop ReAct: {str(_lane_res)[:160]}")
+            self.last_attempts = 1
 
         if self._direct_mode_enabled():
             return self._execute_direct(task)
@@ -2521,8 +2529,13 @@ class Worker:
         prompt usa il contenuto attuale del file). Il loop JSON/ReAct
         resta per tutto il resto.
         """
-        # Client senza call() (fake di test): resta nel loop ReAct.
-        if not hasattr(self.models, "call"):
+        # Solo client reale: i fake di test (code di reply via call())
+        # consumerebbero la prima risposta e falserebbero loop/allowlist.
+        try:
+            from CORE.ollama_client import ModelClient
+            if not isinstance(self.models, ModelClient):
+                return None
+        except Exception:
             return None
         try:
             _text = (str(task.get("title", "") or "") + " "
@@ -2543,8 +2556,11 @@ class Worker:
             return None
 
     def _execute_skill_single_shot(self, task, rel_path, skill_block, cfg):
-        """Single-shot col template: codice grezzo, write via ToolSet, retry.
+        """Single-shot col template: codice grezzo, write via ToolSet.
 
+        Un solo tentativo di proposito: un retry riuscito conterebbe
+        come attempts=2 (fallimento per il contratto di verifica), e
+        in caso di errore il chiamante ricade nel loop ReAct.
         Stesso contratto di execute(): stringa, prefisso ERROR se fallisce.
         """
         attempts = 0
@@ -2557,7 +2573,7 @@ class Worker:
             _enforce = _marker
         elif "@@slot" in _text and _marker and not _marker.startswith("<"):
             _enforce = _marker
-        for attempt in range(max(1, int(getattr(cfg, "max_attempts", 2)))):
+        for attempt in range(1):
             attempts += 1
             self.last_attempts = attempts
             prompt = (

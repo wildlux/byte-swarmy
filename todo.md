@@ -172,7 +172,7 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
       `write_first=4`; `api_not_allowed=0`. Senior non promosso.
       Leve Senior (corsia allargata, Cycle57 fail-open, dedupe WF,
       esempi concreti): singoli live tutti PASS con pattern 0;
-      verdetto alla catena completa su questo HEAD.
+      verdetto alla catena completa sul HEAD con fix corsia/fake.
 - [ ] **D1 misura per-slot**: `tools/eval_by_slot.py` eseguito su risultati reali; salvare report (per-slot/per-plugin).
 - [ ] **Qualità statica**: pyflakes/compile puliti sui file toccati; warning/import-check noti tracciati (D5) senza nuove regressioni.
 - [ ] **Criterio Middle**: B4+B5+D1 verdi + D2 >= 6/11 su 3 run consecutivi.
