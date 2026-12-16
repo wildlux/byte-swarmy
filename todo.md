@@ -61,9 +61,9 @@ ora. Non dichiarare supporto completo senza test e evidenza reali.
       `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q --tb=short tests/ --ignore=tests/test_theme_sync.py --ignore=tests/archiviati`
       e riportare passed/failed reali. Baseline attesa: ~1392 passed, 23 failed
       e 5 errori già noti/pre-esistenti da confermare uno per uno.
-- [x] **Middle/D2**: **D2 VERDE riconfermato 2026-12-16 su `309f987`**
-      (serie `20261216T094706Z`: 10/11 GUI 2/3 x3, Full exit 0; unico FAIL
-      `eval-gui-03`). Dettagli in `RAG/DOCS/TEST_D2_ATTEMPTS.md`.
+- [x] **Middle/D2**: **D2 VERDE riconfermato 2026-12-16 su `155f22c`**
+      (serie `20261216T112438Z`: 11/11, 11/11, 10/11 GUI 3/3-3/3-2/3,
+      Full exit 0). Dettagli in `RAG/DOCS/TEST_D2_ATTEMPTS.md`.
 - Nota: `tools/run_eval.py --json` è già verde (13 casi, 8 assi, 3 granularità);
   i modelli locali ci sono (nessun download). Le correzioni dopo il Cycle 146
   (breaker `write_file`, guardie GUI, prompt one-shot, traduzione inglese) non
@@ -164,13 +164,13 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 ### Fase 1 — Middle (gate minimi)
 - [ ] **B4/B6 bench**: 1 run live accettato (no timeout/fallback/violazione termica) + numeri riportati in `BENCH.md` (schema).
 - [ ] **B5 prompt A/B**: su set piccolo (>=10 task) delta misurato; promuovere solo se >= +10% e nessuna regressione grave.
-- [x] **D2 stabilità**: verde riconfermato su `309f987` — 10/11 GUI 2/3
-      x3 consecutive (serie `20261216T094706Z`, 2026-12-16), Full exit 0.
-- [ ] **D4**: misurato **rosso** — 10/11 ma GUI 2/3 (`eval-gui-03` unico
-      FAIL), `invented_api=4`, `circuit_breaker=3`, `write_first=3`;
-      `api_not_allowed=0`. Senior non promosso. Fase B: gui-03 PASS x2 in
-      corsia single-shot, trigger ristretto (custom) con gui-02 PASS;
-      verdetto D4 alla catena completa su questo HEAD.
+- [x] **D2 stabilità**: verde riconfermato su `155f22c` — 11/11, 11/11,
+      10/11 consecutive (serie `20261216T112438Z`, 2026-12-16), Full exit 0.
+- [ ] **D4**: misurato **rosso** su `155f22c` — gui-03 PASS 3/3 (Fase B in
+      catena), blocker residuo `eval-gui-01` instabile (breaker run3):
+      GUI 3/3-3/3-2/3, `invented_api=4`, `circuit_breaker=7`,
+      `write_first=4`; `api_not_allowed=0`. Senior non promosso.
+      Prossima leva: loop scritture identiche respinte su gui-01.
 - [ ] **D1 misura per-slot**: `tools/eval_by_slot.py` eseguito su risultati reali; salvare report (per-slot/per-plugin).
 - [ ] **Qualità statica**: pyflakes/compile puliti sui file toccati; warning/import-check noti tracciati (D5) senza nuove regressioni.
 - [ ] **Criterio Middle**: B4+B5+D1 verdi + D2 >= 6/11 su 3 run consecutivi.
@@ -183,12 +183,12 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [ ] **Criterio Quasi-Senior**: D3 >= 2/3 + C5 senza regressioni + 3 run consecutivi stabili (D4 parziale).
 
 ### Fase 3 — Launcher Full + D2/D4 (patch `/tmp`, non applicata al repo)
-- **Stato 2026-12-16**: **D2 VERDE riconfermato** su `309f987` (serie
-  `20261216T094706Z`: Full exit 0, 1540 passed; 10/11 GUI 2/3 x3, unico
-  FAIL `eval-gui-03`). **D4=False**: GUI 2/3, `invented_api=4`,
-  `circuit_breaker=3`, `write_first=3`; Senior non promosso. Fase2 chiusa
-  (A/B refactor, lint neutro). Report complessi: tabella+albero in
-  `RAG/DOCS/OPERATIONS.md` §4. Dettagli: `RAG/DOCS/TEST_D2_ATTEMPTS.md`.
+- **Stato 2026-12-16**: **D2 VERDE riconfermato** su `155f22c` (serie
+  `20261216T112438Z`: Full exit 0, 1542 passed; 11/11, 11/11, 10/11).
+  **D4=False**: gui-03 PASS 3/3 (Fase B), blocker residuo gui-01
+  instabile (breaker run3) + `invented_api=4`, `circuit_breaker=7`,
+  `write_first=4`; Senior non promosso. Report complessi: tabella+albero
+  in `RAG/DOCS/OPERATIONS.md` §4. Dettagli: `RAG/DOCS/TEST_D2_ATTEMPTS.md`.
 - [ ] **Review/applicare launcher resiliente**:
   `/tmp/opencode/run_full_d2_simple.sh.diff`
   (alias `/tmp/opencode/launcher_improvements.diff`; patch in-place

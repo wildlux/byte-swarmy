@@ -1700,3 +1700,23 @@ non sono modificati.
 - Test: `test_worker_breaker_fallback` 22 passed (gate marker, corsia
   single-shot, non-attivazione senza "custom"). Il verdetto D4 resta
   subordinato alla catena completa (Full + 3 run) su questo codice.
+
+### Serie `20261216T112438Z_155f22c` — D2 TRUE, D4 FALSE (gui-01 instabile)
+
+- Commit `155f22c` (Fase B single-shot), Full **exit 0 — 1542 passed**
+  (4268.71s), profilo `power-saver`.
+- Run1 **11/11 GUI 3/3**, Run2 **11/11 GUI 3/3**, Run3 **10/11 GUI 2/3**
+  (unico FAIL `eval-gui-01`: breaker, `write_file` ripetuta 3x con
+  stessi args e bloccata). **eval-gui-03 PASS 3/3 in catena** via
+  corsia single-shot; slot/refactor PASS 3/3. Temperature entro gate,
+  `aborted=False`, warning 0.
+- **D2 = TRUE** (tutti i check veri). `api_not_allowed=0`.
+  Pattern dai log: `invented_api=4` (import-check: main.py gui-01 x2
+  file, test_math.py x2 run), `circuit_breaker=7`, `write_first=4`.
+- **D4 = FALSE**: `all_runs_gui_3_3` falso (run3 gui-01),
+  `no_api_invented` falso (4), `no_gate_violations` falso (7+4);
+  soglia 8/11 vera (11/11, 11/11, 10/11). Senior non promosso.
+- Residuo D4: instabilita' di `eval-gui-01` (stesso breaker gia' visto
+  in run1 della serie `220854Z`; la fix lint non ha chiuso il loop di
+  scritture identiche respinte). Artefatti in
+  `data/state/full_d2_20261216T112438Z_155f22c/`.
