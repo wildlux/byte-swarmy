@@ -1663,3 +1663,25 @@ non sono modificati.
   irrilevante per questo caso (nessun marker derivabile dal testo).
 - Il verdetto D2/D4 su HEAD resta quello della serie `220854Z` finche'
   la seconda Fase A (Full + 3 run su nuovo HEAD) non e' completata.
+
+### Serie `20261216T094706Z_309f987` — D2 RICONFERMATO (10/11 x3), D4 rosso
+
+- Commit `309f987`, Full **exit 0 — 1540 passed** (3432.78s), profilo
+  `power-saver`; launcher ricostruito dall'archivio repo
+  (`RAG/DOCS/LAUNCHER_FULL_D2_D4.sh`, sha256 `4fa928a3...` identico alla
+  copia `/tmp` persa nella pulizia notturna, solo ROOT corretto).
+- 3 run consecutive reali: **10/11, GUI 2/3** in tutte; unico FAIL
+  `eval-gui-03`. `eval-slot-01`, `eval-refactor-01`, `eval-gui-01` e
+  `eval-gui-02` PASS 3/3 (fix Fase2 efficaci). Temperature
+  54.5-59.5/60.0 °C, `aborted=False`, `source=live`, warning 0;
+  sui PASS marker veri, attempts=1, error=None.
+- **D2 = TRUE riconfermato su HEAD** (tutti i check veri).
+  `api_not_allowed=0`; `invented_api=4`, `circuit_breaker=3`,
+  `write_first=3` (pattern dai log, dal caso gui-03).
+- **D4 = FALSE**: `all_runs_gui_3_3` falso (`eval-gui-03`),
+  `no_api_invented` falso (4), `no_gate_violations` falso (3+3);
+  soglia 8/11 vera (10/11). Senior non promosso.
+- Artefatti in `data/state/full_d2_20261216T094706Z_309f987/`.
+  Unica leva D4 residua: esperimento Fase B (single-shot con template
+  skill, niente protocollo JSON) su `eval-gui-03`, misurato prima su
+  singolo caso; nessun claim finche' non e' misurato.
