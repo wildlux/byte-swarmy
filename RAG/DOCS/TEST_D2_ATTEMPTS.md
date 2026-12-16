@@ -1720,3 +1720,21 @@ non sono modificati.
   in run1 della serie `220854Z`; la fix lint non ha chiuso il loop di
   scritture identiche respinte). Artefatti in
   `data/state/full_d2_20261216T112438Z_155f22c/`.
+
+### Leve Senior (corsia allargata, Cycle57 fail-open, dedupe WF)
+
+- **Corsia single-shot allargata**: tutte le creazioni GUI con skill
+  pyqt6 (`gui-01`/`gui-02`/`gui-03`) e i task `@@slot` (`slot-01`, con
+  contenuto attuale nel prompt). Enforcement marker solo per segnali
+  custom (`gui-03`) e slot (`def greet`); `gui-02` senza enforcement.
+  Misure live singoli: gui-01 PASS x2, gui-02 PASS, gui-03 PASS,
+  slot-01 PASS — tutti `attempts=1`, pattern CB/WF/IA = 0.
+- **Cycle57 fail-open**: l'errore di test-generation non sostituisce
+  piu' l'esito OK della write (log warning soltanto).
+- **Write-first dedupe**: riletture sullo stesso path gia' letto con
+  successo non consumano budget; esempi prompt `code...` sostituiti con
+  codice valido minimo e divieto di creare file di test nel done_hint.
+  Misure live: `api-01` PASS x2 e `minimal-01` PASS x2, pattern = 0.
+- Test mirati verdi (breaker/verification/testgen/slot-pipeline,
+  oltre 90 test). Verdetto D4 subordinato alla catena completa su
+  questo HEAD.

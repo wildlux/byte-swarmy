@@ -249,7 +249,7 @@ class Worker:
     SYSTEM = (
         "You are a coding agent working inside a sandboxed project directory.\n"
         "Reply with ONE JSON object per turn and NOTHING else:\n"
-        '{"thought":"short","action":"write","args":["main.py","code..."],"done":false}\n\n'
+        '{"thought":"short","action":"write","args":["main.py","def main():\\n    pass\\n"],"done":false}\n\n'
         "TOOLS (code=full name, use CODE in action):\n"
         "  read=read_file(path)               read_slice=read_file_slice(path,start,end)\n"
         "  write=write_file(path,content)     patch=patch_code(path,old,new)\n"
@@ -324,7 +324,7 @@ class Worker:
         return (
             "You are a coding agent working inside a sandboxed project directory.\n"
             "Reply with ONE JSON object per turn and NOTHING else:\n"
-            '{"thought":"short","action":"write","args":["main.py","code..."],"done":false}\n\n'
+            '{"thought":"short","action":"write","args":["main.py","def main():\\n    pass\\n"],"done":false}\n\n'
             f"{task_block}{tools_block}{rules}{plan_block}{plugin_block}"
         )
 
@@ -1026,7 +1026,7 @@ class Worker:
         _cached_result = (
             "You are a coding agent working inside a sandboxed project directory.\n"
             "Reply with ONE JSON object per turn and NOTHING else:\n"
-            '{"thought":"short","action":"write","args":["main.py","code..."],"done":false}\n\n'
+            '{"thought":"short","action":"write","args":["main.py","def main():\\n    pass\\n"],"done":false}\n\n'
             "TOOLS (code=full name, use CODE in action):\n"
             + tools_str + "\n\n"
             + rules
@@ -1204,6 +1204,7 @@ class Worker:
         relevant_file_read = False
         relevant_read_output = ""
         relevant_read_path = ""
+        relevant_read_paths = set()  # path letti OK: dedupe write-first
         last_tool_result = ""
         self.last_code = ""      # ultimo codice scritto (feedback loop T2)
         # --- CIRCUIT BREAKER STATE ---
@@ -1873,8 +1874,19 @@ class Worker:
 
             # Write-first: conta le AZIONI read-only eseguite (anche fallite:
             # un file assente letto 3 volte è comunque tempo sprecato).
+            # Dedupe: rileggere lo STESSO path gia' letto con successo
+            # (fette diverse) non consuma budget — il modello che studia
+            # un file a chunk non deve beccarsi il deny (misurato: api-01).
             if canonical_tool in self.READ_ONLY_TOOLS:
-                readonly_steps += 1
+                _read_path = str(args[0]) if args else ""
+                _is_file_read = canonical_tool in {
+                    "read_file", "read_file_slice", "read_document"}
+                _read_ok = not str(tool_result or "").startswith("ERROR")
+                if not (_is_file_read and _read_ok
+                        and _read_path in relevant_read_paths):
+                    readonly_steps += 1
+                if _is_file_read and _read_ok and _read_path:
+                    relevant_read_paths.add(_read_path)
 
             # Write-first per patch: le letture precedenti non contano finché
             # non esiste contenuto pertinente; poi il match `old_text` può
@@ -1916,8 +1928,15 @@ class Worker:
                                     fp, self.last_code or ""
                                 )
                                 if tg_res.startswith("ERROR"):
-                                    tool_result = tg_res
-                                    last_tool_result = tg_res
+                                    # Fail-open (come il commento qui sotto):
+                                    # la write e' andata a buon fine, non
+                                    # trasformarla in ERROR per il modello —
+                                    # lo induceva a riscrivere il file e a
+                                    # generare test rotti (misurato: A/B
+                                    # Fase2, import-check test_math/gui-01).
+                                    self.log.warning(
+                                        f"[{self.agent_id}] test generation "
+                                        f"non bloccante: {tg_res[:200]}")
                     except Exception as e:
                         # Fail-open: test generation mai bloccante.
                         self.log.warning(f"test generation failed-open: {e}")
@@ -2098,7 +2117,9 @@ class Worker:
                         done_hint = (
                             "If the requested change is complete and correct, "
                             "reply NOW with JSON done=true "
-                            "(do not make more unnecessary tool calls).\n")
+                            "(do not make more unnecessary tool calls; do not "
+                            "create test files: the system generates and "
+                            "runs tests automatically).\n")
                 write_first_note = ""
                 if (not wrote_file
                         and readonly_steps >= self.WRITE_FIRST_WARN_AFTER):

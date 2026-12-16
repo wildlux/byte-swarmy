@@ -589,6 +589,33 @@ def test_write_first_chiude_dopo_due_letture_bloccate(tmp_path):
     assert len(blocked) == 2, blocked
 
 
+def test_write_first_dedupe_stesso_path_non_blocca(tmp_path):
+    """Rileggere lo stesso file a fette diverse non consuma il budget
+    write-first (misurato su api-01: deny dopo 3 slice dello stesso file)."""
+    replies = [
+        _reply("read_file_slice", "api.py", 1, 10),
+        _reply("read_file_slice", "api.py", 11, 20),
+        _reply("read_file_slice", "api.py", 21, 30),
+        _reply("read_file_slice", "api.py", 5, 15),
+        _reply("write_file", "main.py", "def main():\n    pass\n"),
+    ]
+    worker, memory = _make_worker(tmp_path, replies)
+    project = tmp_path / "project"
+    (project / "api.py").write_text("x = 1\n" * 30, encoding="utf-8")
+
+    result = worker.execute({
+        "id": "write-first-dedupe",
+        "title": "Usa api.py",
+        "description": "Crea main.py usando api.py come riferimento.",
+        "allow_unverified_done": True,
+    })
+
+    assert not result.startswith("ERROR"), result
+    assert (project / "main.py").is_file()
+    assert not any(e.get("type") == "write_first_block"
+                   for e in list(memory.short_term))
+
+
 def test_done_rifiutato_se_manca_marker_segnale_nel_file_scritto(tmp_path):
     """Marker gate: done=true senza pyqtSignal nel file scritto viene
     respinto; dopo la riscrittura con il segnale il done passa."""
