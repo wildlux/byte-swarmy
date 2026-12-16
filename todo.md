@@ -168,8 +168,9 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
       x3 consecutive (serie `20261216T094706Z`, 2026-12-16), Full exit 0.
 - [ ] **D4**: misurato **rosso** — 10/11 ma GUI 2/3 (`eval-gui-03` unico
       FAIL), `invented_api=4`, `circuit_breaker=3`, `write_first=3`;
-      `api_not_allowed=0`. Senior non promosso. Leva residua: Fase B
-      single-shot skill su gui-03 (misura su singolo caso prima di claim).
+      `api_not_allowed=0`. Senior non promosso. Fase B: gui-03 PASS x2 in
+      corsia single-shot, trigger ristretto (custom) con gui-02 PASS;
+      verdetto D4 alla catena completa su questo HEAD.
 - [ ] **D1 misura per-slot**: `tools/eval_by_slot.py` eseguito su risultati reali; salvare report (per-slot/per-plugin).
 - [ ] **Qualità statica**: pyflakes/compile puliti sui file toccati; warning/import-check noti tracciati (D5) senza nuove regressioni.
 - [ ] **Criterio Middle**: B4+B5+D1 verdi + D2 >= 6/11 su 3 run consecutivi.

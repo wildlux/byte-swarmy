@@ -626,3 +626,47 @@ def test_done_rifiutato_se_manca_marker_segnale_nel_file_scritto(tmp_path):
     assert "pyqtSignal" in content
     assert any(e.get("type") == "missing_required_marker"
                for e in list(memory.short_term))
+
+
+def test_skill_single_shot_gui_segnale_scrive_file_con_pyqtSignal(tmp_path):
+    """Fase B: task segnali + skill pyqt6 -> corsia single-shot (no JSON)."""
+    worker, memory = _make_worker(tmp_path, [])
+    raw = ("from PyQt6.QtCore import pyqtSignal\n"
+           "from PyQt6.QtWidgets import QApplication, QWidget\n\n"
+           "class MainWindow(QWidget):\n"
+           "    changed = pyqtSignal(str)\n\n"
+           "app = QApplication([])\n")
+
+    class _SingleShotModel:
+        def call(self, **kwargs):
+            return raw
+
+    worker.models = _SingleShotModel()
+    result = worker.execute({
+        "id": "skill-single-shot",
+        "title": "Finestra con segnali e slot",
+        "description": "Crea una finestra PyQt6 con segnali custom e slot collegati.",
+        "allow_unverified_done": True,
+    })
+
+    assert result.startswith("File scritto in corsia skill single-shot"), result
+    content = (tmp_path / "project" / "main.py").read_text(encoding="utf-8")
+    assert "pyqtSignal" in content
+
+
+def test_skill_single_shot_non_si_attiva_senza_segnali_custom(tmp_path):
+    """Trigger Fase B: 'segnali' senza 'custom' (gui-02) resta nel loop
+    ReAct — imporre pyqtSignal li farebbe fallire (misurato live)."""
+    worker, _memory = _make_worker(tmp_path, [])
+
+    class _CallModel:
+        def call(self, **kwargs):
+            return ""
+
+    worker.models = _CallModel()
+    target = worker._skill_single_shot_target({
+        "title": "Widget con layout verticale e segnali",
+        "description": "Crea un widget PyQt6 con QVBoxLayout, un QLineEdit "
+                       "e un QPushButton che aggiorna una QLabel.",
+    })
+    assert target is None

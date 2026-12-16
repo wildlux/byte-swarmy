@@ -1685,3 +1685,18 @@ non sono modificati.
   Unica leva D4 residua: esperimento Fase B (single-shot con template
   skill, niente protocollo JSON) su `eval-gui-03`, misurato prima su
   singolo caso; nessun claim finche' non e' misurato.
+
+### Fase B (single-shot skill) — `eval-gui-03` PASS, `eval-gui-02` recuperato
+
+- Corsia dedicata in `CORE/worker.py`: task di creazione GUI con skill
+  pyqt6, marker-segnale derivabile e parola "custom" nel testo ->
+  generazione single-shot col template skill (codice grezzo, niente
+  JSON), write via ToolSet, retry con feedback; fallback al loop ReAct
+  se il client non supporta `call()`.
+- Misure live su singoli casi: `eval-gui-03` **PASS x2** (marker
+  `pyqtSignal` presente). La prima versione del trigger (senza filtro
+  "custom") faceva FAIL `eval-gui-02` per marker imposto fuori target;
+  col filtro corretto `eval-gui-02` **PASS** nel loop ReAct.
+- Test: `test_worker_breaker_fallback` 22 passed (gate marker, corsia
+  single-shot, non-attivazione senza "custom"). Il verdetto D4 resta
+  subordinato alla catena completa (Full + 3 run) su questo codice.

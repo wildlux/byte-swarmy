@@ -1138,6 +1138,14 @@ class Worker:
         if fl_target:
             return self._execute_fast_lane(task, fl_target, fl_cfg)
 
+        # Fase B: task GUI con segnali -> single-shot col template skill
+        # (niente protocollo JSON: i modelli piccoli fondono gli argomenti
+        # patch_code e troncano le write_file JSON). Solo creazione.
+        skill_target = self._skill_single_shot_target(task)
+        if skill_target:
+            return self._execute_skill_single_shot(
+                task, skill_target[0], skill_target[1], fl_cfg)
+
         if self._direct_mode_enabled():
             return self._execute_direct(task)
 
@@ -2482,6 +2490,108 @@ class Worker:
                 f"{base}"
             )
         return base
+
+    def _skill_single_shot_target(self, task):
+        """(path, skill_block) se creazione GUI con marker-segnale, else None."""
+        # Client senza call() (fake di test): resta nel loop ReAct.
+        if not hasattr(self.models, "call"):
+            return None
+        try:
+            if self._task_write_action(task) != "write_file":
+                return None
+            if self._task_verify_marker(task) not in ("pyqtSignal", "Signal"):
+                return None
+            # Solo segnali CUSTOM dichiarati nel testo: con "segnali" da
+            # solo (es. gui-02: clicked.connect) la corsia e il suo gate
+            # pyqtSignal sarebbero fuori target (misurato: gui-02 FAIL).
+            _text = (str(task.get("title", "") or "") + " "
+                     + str(task.get("description", "") or "")).lower()
+            if "custom" not in _text:
+                return None
+            from CORE.skills import find_skill, format_skill_block
+            sk = find_skill(str(task.get("title", "") or ""),
+                            str(task.get("description", "") or ""))
+            if sk is None or not str(sk.get("id", "")).startswith("pyqt6"):
+                return None
+            return (str(task.get("file", "") or "").strip()
+                    or self._task_file_hint(task),
+                    format_skill_block(sk))
+        except Exception:
+            return None
+
+    def _execute_skill_single_shot(self, task, rel_path, skill_block, cfg):
+        """Single-shot col template: codice grezzo, write via ToolSet, retry.
+
+        Stesso contratto di execute(): stringa, prefisso ERROR se fallisce.
+        """
+        attempts = 0
+        last_error = ""
+        for attempt in range(max(1, int(getattr(cfg, "max_attempts", 2)))):
+            attempts += 1
+            self.last_attempts = attempts
+            prompt = (
+                "You are a programmer. Write the complete Python file for "
+                "the task below, following the TEMPLATE pattern (copy its "
+                "structure, replace only {{...}} placeholders).\n"
+                "Return ONLY the complete new file content, no explanations, "
+                "no markdown blocks.\n\n"
+                f"FILE: {rel_path}\n"
+                f"TASK: {task.get('title', '')}\n"
+                f"DESCRIPTION: {task.get('description', '')}\n\n"
+                f"SKILL TEMPLATE:\n{skill_block}\n"
+            )
+            if last_error:
+                prompt += (f"\nPrevious attempt rejected:\nERROR:\n"
+                           f"{last_error[:400]}\n")
+            prompt += "\nNEW CONTENT:"
+            try:
+                raw = self.models.call(
+                    model_key=self.model_key,
+                    prompt=prompt,
+                    system=("You are a coding assistant. Output only the "
+                            "new file content."),
+                    max_tokens=int(getattr(cfg, "max_tokens", 1500)),
+                )
+            except Exception as e:
+                last_error = f"chiamata LLM fallita: {e}"
+                self.log.warning(
+                    f"[{self.agent_id}] skill single-shot attempt "
+                    f"{attempt+1} errore: {e}")
+                continue
+            content = self._strip_fences(raw)
+            if not content:
+                last_error = "risposta vuota dal modello"
+                continue
+            marker = self._task_verify_marker(task)
+            if marker in ("pyqtSignal", "Signal") and marker not in content:
+                last_error = f"missing required marker {marker}"
+                self.log.warning(
+                    f"[{self.agent_id}] skill single-shot attempt "
+                    f"{attempt+1}: {last_error}")
+                continue
+            result = self.tools.write_file(rel_path, content)
+            if not str(result).startswith("ERROR"):
+                self.last_code = content
+                self.memory.add_event({
+                    "type": "task_end",
+                    "content": (f"skill single-shot: {rel_path} "
+                                f"tentativi={attempts} "
+                                f"model={self.model_key}"),
+                })
+                preview = (content[:160] + "..."
+                           if len(content) > 160 else content)
+                return (f"File scritto in corsia skill single-shot: "
+                        f"{rel_path} (tentativi: {attempts})\n{preview}")
+            last_error = str(result)
+            self.log.warning(
+                f"[{self.agent_id}] skill single-shot attempt "
+                f"{attempt+1} rifiutato: {last_error[:200]}")
+        self.memory.add_event({
+            "type": "task_failed",
+            "content": (f"skill single-shot fallita: {rel_path} "
+                        f"tentativi={attempts} errore={last_error[:200]}"),
+        })
+        return f"ERROR: skill single-shot fallita su {rel_path}: {last_error}"
 
     def _execute_fast_lane(self, task: dict, rel_path: str, cfg) -> str:
         """Corsia veloce: prompt nudo → 1 colpo → write sicura → retry.
