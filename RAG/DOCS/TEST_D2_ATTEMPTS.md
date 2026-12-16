@@ -1738,6 +1738,22 @@ non sono modificati.
 - Test mirati verdi (breaker/verification/testgen/slot-pipeline,
   oltre 90 test). Verdetto D4 subordinato alla catena completa su
   questo HEAD.
+
+### Serie `20261216T151154Z_0bf9f54` — D2 TRUE riconfermato, D4 rosso per invented_api
+
+- Commit `0bf9f54` (tutte le leve: corsia allargata, Cycle57 fail-open,
+  dedupe WF, esempi concreti, fix fake-model), Full **exit 0 — 1544 passed** (4357.35s), profilo `power-saver`.
+- 3 run consecutive reali: **Run1 9/11 GUI 3/3, Run2 9/11 GUI 3/3, Run3 9/11 GUI 3/3** (identiche).
+  - **eval-gui-03 PASS 3/3** (Fase B single-shot confermata in catena)
+  - **eval-gui-01 PASS 3/3** (stabile, niente breaker)
+  - **eval-slot-01 PASS 3/3**
+  - Falliti sistematici: `eval-refactor-01`, `eval-api-02`
+- Temperature entro gate (53-57°C / max 60°C), `aborted=False`, `source=live`, warning 0.
+- **D2 = TRUE** (tutti i check veri). `api_not_allowed=0`.
+  Pattern dai log: `invented_api=1` (unico ostacolo D4), `circuit_breaker=0`, `write_first=0`.
+- **D4 = FALSE**: `all_runs_gui_3_3` vero (GUI 3/3), ma `no_api_invented` falso (1), `no_gate_violations` vero.
+  Soglia 8/11 vera (9/11). Senior non promosso.
+- Residuo D4: 1 `invented_api` nei log (import-check su file generato). Artefatti in `data/state/full_d2_20261216T151154Z_0bf9f54/`.
 - Incidente catena `20261216T140153Z`: Full **rossa (2 failed)** —
   `test_worker_plugins::test_allowlist_blocca_tool_fuori_dal_plugin`
   e `test_usability_hardcore::test_circuit_breaker...` intercettati
