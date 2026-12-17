@@ -76,10 +76,17 @@ def main() -> int:
     abort_reason = None
     started = _utc()
     for case in cases:
-        thermal = sample_thermal()
-        if thermal["temp_c"] > MAX_TEMP_C or thermal.get("temp_max_c", thermal["temp_c"]) > MAX_TEMP_C:
+        # cooldown/wait gate (come run_eval): aspetta che rientri
+        gate_ok = False
+        for _ in range(90):
+            thermal = sample_thermal()
+            if thermal["temp_c"] <= MAX_TEMP_C and thermal.get("temp_max_c", thermal["temp_c"]) <= MAX_TEMP_C:
+                gate_ok = True
+                break
+            time.sleep(10)
+        if not gate_ok:
             aborted = True
-            abort_reason = f"temp gate {thermal}"
+            abort_reason = f"temp gate timeout {thermal}"
             break
         ws = prepare_case_workspace(f"c5_{args.mode}_{case['id']}")
         # isolate tool root per case workspace
