@@ -800,14 +800,24 @@ class Worker:
     def _b5_prompt_variant(self) -> str:
         """B5 A/B: variabile prompt opzionale (default OFF = baseline A)."""
         import os
-        if os.environ.get("BSWARM_B5_NOTESTREPORT", "").strip() not in ("1", "true", "yes"):
-            return ""
-        return (
-            "\n\n## B5-VARIANT (notestreport)\n"
-            "- Non creare file `test_report` né file fuori dal task.\n"
-            "- Scrivi solo i file richiesti dal task; se il file richiesto esiste, modificalo.\n"
-            "- Non cercare test_report: usa `done` quando il task richiesto è completo.\n"
-        )
+        v_notest = os.environ.get("BSWARM_B5_NOTESTREPORT", "").strip() in ("1", "true", "yes")
+        v_apistrict = os.environ.get("BSWARM_B5_API_STRICT", "").strip() in ("1", "true", "yes")
+        out = ""
+        if v_notest:
+            out += (
+                "\n\n## B5-VARIANT (notestreport)\n"
+                "- Non creare file `test_report` né file fuori dal task.\n"
+                "- Scrivi solo i file richiesti dal task; se il file richiesto esiste, modificalo.\n"
+                "- Non cercare test_report: usa `done` quando il task richiesto è completo.\n"
+            )
+        if v_apistrict:
+            out += (
+                "\n\n## B5-VARIANT (api_strict)\n"
+                "- Usa SOLO nomi/API presenti nei ref o nel codice letto; non inventare funzioni/classi/parametri.\n"
+                "- Se il task chiede un nome/simbolo specifico, quel nome deve comparire nel file scritto.\n"
+                "- Prima di `done`, verifica con `read_file` che il file contenga il simbolo richiesto.\n"
+            )
+        return out
 
     def _classify_task_tools(self, task: dict) -> set:
         """T1: seleziona i tool rilevanti per il tipo di task.
