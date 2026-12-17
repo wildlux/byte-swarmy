@@ -7,11 +7,10 @@ Chiudere "Middle pieni": delta misurato su >=10 task reali, 1 variabile.
 - `evals/b5_ab_set.json` (11 casi marker, esclusi gate/clarify).
 
 ## Variante
-- **A (baseline)**: config/prompt corrente (`worker_coder=qwen2.5-coder:3b`, profilo power-saver).
-- **B (1 variabile)**: DA DICHIARARE prima del run. Candidati (sceglierne UNO):
-  1. prompt: vietare esplicitamente la creazione di file `test_report`/path fuori task negli eval
-  2. prompt: rafforzare "usa solo API da ref/contesto, non inventare nomi"
-  3. config: `max_steps`/retry diverso (solo se misurato)
+- **A (baseline)**: config/prompt corrente (`worker_coder=qwen2.5-coder:3b`, profilo power-saver), `BSWARM_B5_NOTESTREPORT` non settato.
+- **B (1 variabile, preparata)**: `BSWARM_B5_NOTESTREPORT=1` (aggiunge regola: no `test_report` / no file fuori task). Default OFF; nessun effetto su A.
+  - Evidenza: in P1 api-02 il modello entrava in loop `test_report` (event store).
+  - Codice: `CORE/worker.py::_b5_prompt_variant()` (solo se env=1).
 
 Regola: 1 sola variabile A->B. Nessun cambio a scoring/soglie/casi/marker.
 
@@ -29,7 +28,7 @@ Regola: 1 sola variabile A->B. Nessun cambio a scoring/soglie/casi/marker.
   --results data/state/b5_A.json
 
 # applica SOLO la variabile B, poi:
-.venv/bin/python tools/run_eval.py --live --model-key worker_coder \
+BSWARM_B5_NOTESTREPORT=1 .venv/bin/python tools/run_eval.py --live --model-key worker_coder \
   (... stessi --only-case ...) --results data/state/b5_B.json
 
 # confronto

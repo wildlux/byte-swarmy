@@ -797,6 +797,18 @@ class Worker:
             f"Plugin allow-list: {allowed}\n"
         )
 
+    def _b5_prompt_variant(self) -> str:
+        """B5 A/B: variabile prompt opzionale (default OFF = baseline A)."""
+        import os
+        if os.environ.get("BSWARM_B5_NOTESTREPORT", "").strip() not in ("1", "true", "yes"):
+            return ""
+        return (
+            "\n\n## B5-VARIANT (notestreport)\n"
+            "- Non creare file `test_report` né file fuori dal task.\n"
+            "- Scrivi solo i file richiesti dal task; se il file richiesto esiste, modificalo.\n"
+            "- Non cercare test_report: usa `done` quando il task richiesto è completo.\n"
+        )
+
     def _classify_task_tools(self, task: dict) -> set:
         """T1: seleziona i tool rilevanti per il tipo di task.
 
@@ -1033,6 +1045,7 @@ class Worker:
             + tools_str + "\n\n"
             + rules
             + self._plugin_prompt_block(task)
+            + self._b5_prompt_variant()
         )
         self._system_prompt_cache[cache_key] = _cached_result
         return _cached_result
