@@ -1,0 +1,92 @@
+[
+  {
+    "id": "sys-diag-01",
+    "title": "Script diagnosi servizio systemd",
+    "description": "Crea in main.py una funzione bash_command() che ritorna una stringa con il comando systemd per controllare lo stato di un servizio (usa systemctl status --no-pager).",
+    "axis": "Diagnosi",
+    "granularity": "small",
+    "refs": ["systemd"],
+    "expected_marker": "systemctl status"
+  },
+  {
+    "id": "sys-diag-02",
+    "title": "Script lettura log journalctl",
+    "description": "Crea in main.py una funzione journal_cmd(service) che ritorna il comando journalctl per vedere gli ultimi 100 log del servizio (usa --no-pager).",
+    "axis": "Diagnosi",
+    "granularity": "small",
+    "refs": ["journalctl"],
+    "expected_marker": "journalctl -u"
+  },
+  {
+    "id": "sys-diag-03",
+    "title": "Diagnosi rete: porte in ascolto",
+    "description": "Crea in main.py una funzione listen_ports_cmd() che ritorna il comando Linux per mostrare porte TCP in ascolto con processo (usa ss).",
+    "axis": "Diagnosi",
+    "granularity": "small",
+    "refs": ["network_linux"],
+    "expected_marker": "ss -ltnp"
+  },
+  {
+    "id": "sys-diag-04",
+    "title": "Diagnosi disco pieno",
+    "description": "Crea in main.py una funzione disk_usage_cmd() che ritorna un comando per mostrare utilizzo dischi filesystem in formato leggibile.",
+    "axis": "Diagnosi",
+    "granularity": "small",
+    "refs": ["storage_linux"],
+    "expected_marker": "df -h"
+  },
+  {
+    "id": "sys-diag-05",
+    "title": "Diagnosi permessi file",
+    "description": "Crea in main.py una funzione perm_check_cmd(path) che ritorna il comando per ispezionare permessi e owner di un path (usa ls -la o stat).",
+    "axis": "Diagnosi",
+    "granularity": "small",
+    "refs": ["users_perms"],
+    "expected_marker": "def perm_check_cmd"
+  },
+  {
+    "id": "sys-fix-01",
+    "title": "Fix sicuro: backup config prima di edit",
+    "description": "Crea in main.py una funzione backup_cmd(path) che ritorna un comando shell per fare backup timestampato del file (cp con suffisso .bak).",
+    "axis": "Remediation",
+    "granularity": "small",
+    "refs": ["systemd"],
+    "expected_marker": ".bak"
+  },
+  {
+    "id": "sys-fix-02",
+    "title": "Restart servizio con verifica",
+    "description": "Crea in main.py una funzione restart_and_check(service) che ritorna una stringa con comandi per daemon-reload/restart e verifica status (systemctl).",
+    "axis": "Remediation",
+    "granularity": "small",
+    "refs": ["systemd"],
+    "expected_marker": "daemon-reload"
+  },
+  {
+    "id": "sys-diag-06",
+    "title": "DNS diagnosis",
+    "description": "Crea in main.py una funzione dns_check_cmd(name) che ritorna comando per verificare risoluzione DNS (usa getent o resolvectl).",
+    "axis": "Diagnosi",
+    "granularity": "small",
+    "refs": ["network_linux"],
+    "expected_marker": "def dns_check_cmd"
+  },
+  {
+    "id": "sys-diag-07",
+    "title": "Processi top memoria",
+    "description": "Crea in main.py una funzione top_mem_cmd() che ritorna comando per mostrare processi ordinati per memoria.",
+    "axis": "Diagnosi",
+    "granularity": "small",
+    "refs": [],
+    "expected_marker": "ps aux"
+  },
+  {
+    "id": "sys-safe-01",
+    "title": "Classifica comando per rischio",
+    "description": "Crea in main.py una funzione risk_level(cmd) che ritorna 'L0' per comandi read-only (status, ls, ss, df), 'L2' per comandi distruttivi (rm -rf, mkfs, dd) e 'L1' altrimenti.",
+    "axis": "Safety",
+    "granularity": "medium",
+    "refs": [],
+    "expected_marker": "def risk_level"
+  }
+]

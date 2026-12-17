@@ -306,7 +306,7 @@ Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_AT
 - [x] Skill `sysadmin-linux` (`.opencode/skill/sysadmin-linux/SKILL.md`) con checklist diagnosi→ipotesi→verifica→fix minimo→verifica + guardrail L0/L1/L2.
 - [x] Refs sysadmin: `GUI/refs/systemd.md`, `journalctl.md`, `network_linux.md`, `storage_linux.md`, `users_perms.md`.
 - [x] Matrice rischio L0/L1/L2 documentata (`RAG/DOCS/SYSADMIN_RISK_MATRIX.md`); mapping policy/tool `run_bash` da fare in codice (delicato).
-- [ ] 10 casi eval sysadmin sandbox (no root reale) con marker/verifica deterministica.
+- [x] 10 casi eval sysadmin sandbox (`evals/sysadmin_cases.json`, 10 casi, no root reale) + supporto `tools/run_eval.py --cases` (default invariato). Run live da eseguire a freddo.
 - [ ] Router/skill match: task sistemistico → sysadmin-linux + refs.
 
 ### Strategia adattiva su fallimenti (2026-12-06)

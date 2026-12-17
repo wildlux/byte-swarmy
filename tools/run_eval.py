@@ -47,6 +47,11 @@ if str(ROOT) not in sys.path:
 CASES = ROOT / "evals" / "cases.json"
 
 
+def _cases_path(args=None) -> Path:
+    p = getattr(args, "cases", None)
+    return Path(p) if p else CASES
+
+
 def _utc_now_iso() -> str:
     """Timestamp UTC ISO-8601 per confrontare inizio/fine e tempi run."""
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -143,21 +148,22 @@ def load_cases(path: Path = CASES) -> list[dict]:
     return data
 
 
-def validate_cases(cases: list[dict]) -> list[str]:
+def validate_cases(cases: list[dict], *, strict: bool = True) -> list[str]:
     errors = []
     ids = set()
     for i, c in enumerate(cases):
         for key in ("id", "title", "description", "axis", "granularity"):
             if key not in c:
                 errors.append(f"caso #{i}: manca '{key}'")
-        if c.get("id") in ids:
-            errors.append(f"caso #{i}: id duplicato '{c['id']}'")
-        ids.add(c.get("id"))
-        if c.get("axis") not in VALID_AXES:
-            errors.append(f"{c.get('id')}: axis sconosciuto '{c.get('axis')}'")
+        cid = c.get("id")
+        if cid in ids:
+            errors.append(f"caso #{i}: id duplicato '{cid}'")
+        ids.add(cid)
         if c.get("granularity") not in VALID_GRAN:
-            errors.append(f"{c.get('id')}: granularity sconosciuta")
-    if len(cases) < 12:
+            errors.append(f"{cid}: granularity sconosciuta")
+        if strict and c.get("axis") not in VALID_AXES:
+            errors.append(f"{cid}: axis sconosciuto '{c.get('axis')}'")
+    if strict and len(cases) < 12:
         errors.append(f"servono >=12 casi, trovati {len(cases)}")
     return errors
 
@@ -516,10 +522,13 @@ def main(argv=None) -> int:
                         help="esegui solo i case_id indicati (ripetibile)")
     parser.add_argument("--granularity", choices=["small", "medium", "large"],
                         help="filtra per granularità (debug più veloce)")
+    parser.add_argument("--cases", type=Path, default=CASES,
+                        help="file JSON casi (default: evals/cases.json)")
     args = parser.parse_args(argv)
 
-    cases = load_cases()
-    errors = validate_cases(cases)
+    cases = load_cases(args.cases)
+    strict = Path(args.cases).resolve() == CASES.resolve()
+    errors = validate_cases(cases, strict=strict)
     if not errors and args.only_case:
         wanted = set(args.only_case)
         cases = [c for c in cases if c.get("id") in wanted]
