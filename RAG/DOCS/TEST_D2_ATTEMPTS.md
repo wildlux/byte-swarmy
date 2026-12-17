@@ -1775,3 +1775,42 @@ non sono modificati.
   impiega 95-138s per UN caso (~3-4x piu' lento) e peggiora i pattern.
 - Decisione: **scartato**; `CONFIG/config.toml` ripristinato (nessuna
   modifica permanente). `worker_coder` resta `qwen2.5-coder:3b`.
+
+### Leva stabilità 3B post-`c0f78aa` (2026-12-17) — passata 11/11 pulita
+
+- **Leva niente-nudge test (`c0f78aa`)**, misure live singoli:
+  - `eval-minimal-01` x3 + `eval-minimal-02` x1: PASS 4/4, `attempts=1`,
+    **IA=0**, **TESTFILE=0**, ma **CB=1 in tutte e 4** (nuovo pattern).
+  - Diagnosi da `data/state/memory_event_store.db`:
+    - `minimal-01`: il 3B chiama `patch_code(path, contenuto)` con **2
+      argomenti** (manca `old_text`) -> 3 ERROR -> hard block -> retry
+      bloccato (`circuit breaker:`).
+    - `minimal-02`: `add_docstring` riceve l'intera funzione al posto della
+      docstring (file corrotto) e poi 3 `read_file` dello stesso path con
+      `add_docstring` in mezzo -> `CIRCUIT BREAKER` per ripetizione.
+- **Fix applicati (sorgente stabilità, nessuna soglia/scoring toccata):**
+  - `CORE/worker.py`: adapter `patch_code(path, content)` (2 argomenti)
+    -> `write_file`; reset di `repeated_actions` dopo una scrittura OK;
+    wrapper `_call_tool` che converte sempre l'output in `str` (prima
+    `verify_file_contains` ritornava bool -> `AttributeError: 'bool'
+    object has no attribute 'startswith'` su `eval-arch-01`).
+  - `CORE/tools.py`: `add_docstring` rifiuta docstring che sono codice
+    (def/class/return/import/triple-quote).
+  - Prompt eval ripristinato a "Run tests after writing" per non spostare
+    le traiettorie buone (`api-01` era regredito col prompt cambiato);
+    resta il fix tool `run_test_suite` senza "Create tests/" e il done_hint
+    senza nudge a creare test.
+- **Misure live:**
+  - `minimal-01` x3: PASS 3/3, `attempts=1`, ~21s, CB=0 WF=0 IA=0 TESTFILE=0.
+  - `minimal-02` x2: PASS 2/2, `attempts=1`, ~21s, CB=0 WF=0 IA=0 TESTFILE=0.
+  - Passata 11 casi (`leva4c`, prompt nuovo): 9/11 GUI 3/3, CB=0 WF=0 IA=0,
+    ma `api-01` FAIL (regressione da prompt) -> prompt ripristinato.
+  - Passata 11 casi (`leva4d`): 9/11 GUI 3/3, CB=0 WF=0 IA=0, `arch-01`
+    FAIL per `AttributeError` bool->str, `api-02` FAIL sistematico.
+  - Passata 11 casi (`leva4e`, fix bool->str): **11/11**, `attempts=1` su
+    tutti, `aborted=False`, **CB=0 WF=0 IA=0**, 0 warning, temp gate 59/60 °C.
+- Test mirati: `test_worker_breaker_fallback`, `test_add_docstring_track`,
+  `test_worker_testgen_optin` verdi; `pyflakes`/`py_compile` puliti.
+- Nessun verdetto D4: la catena completa (Full + 3 run) su questo HEAD e'
+  il passo successivo; D2 resta quello della serie `151154Z` finche' la
+  nuova catena non la riconferma.

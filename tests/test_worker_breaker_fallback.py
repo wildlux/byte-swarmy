@@ -63,6 +63,89 @@ def _make_worker(tmp_path, replies):
                   enable_test_generation=False), memory
 
 
+def test_patch_code_due_argomenti_diventa_write_file(tmp_path):
+    """Il 3B chiama patch_code(path, contenuto) con 2 argomenti: va
+    trattato come write_file, senza streak di ERROR ne' breaker."""
+    replies = [
+        _reply("patch_code", "math.py",
+               "def add(a, b):\n    return a + b\n"),
+        json.dumps({"thought": "fatto", "action": "none", "args": [],
+                    "done": True, "result": "creato"}),
+    ]
+    worker, memory = _make_worker(tmp_path, replies)
+    project = tmp_path / "project"
+    (project / "math.py").write_text("# math utils\n", encoding="utf-8")
+
+    result = worker.execute({
+        "id": "patch-2args",
+        "title": "Crea add",
+        "description": "Scrivi add in math.py",
+        "allow_unverified_done": True,
+    })
+
+    assert not result.startswith("ERROR"), result
+    assert "def add" in (project / "math.py").read_text(encoding="utf-8")
+    assert not any(e.get("type") == "repeated_tool_failure"
+                   for e in memory.short_term)
+
+
+def test_letture_ripetute_dopo_write_non_scattano_breaker(tmp_path):
+    """Una scrittura riuscita azzera i contatori di ripetizione: rileggere
+    lo stesso path dopo una modifica non e' 'stesso risultato'."""
+    replies = [
+        _reply("read_file", "a.py"),
+        _reply("write_file", "a.py", "def add(a, b):\n    return a + b\n"),
+        _reply("read_file", "a.py"),
+        _reply("read_file", "a.py"),
+        json.dumps({"thought": "fatto", "action": "none", "args": [],
+                    "done": True, "result": "creato"}),
+    ]
+    records: list[str] = []
+
+    class _Capture(logging.Handler):
+        def emit(self, record):
+            records.append(record.getMessage())
+
+    handler = _Capture()
+    logger.addHandler(handler)
+    try:
+        worker, memory = _make_worker(tmp_path, replies)
+        (tmp_path / "project" / "a.py").write_text("x = 1\n", encoding="utf-8")
+        result = worker.execute({
+            "id": "read-after-write",
+            "title": "Crea add",
+            "description": "Scrivi add in a.py",
+            "allow_unverified_done": True,
+        })
+    finally:
+        logger.removeHandler(handler)
+
+    assert not result.startswith("ERROR"), result
+    assert not any("circuit breaker" in m.lower() for m in records), records
+    assert not any(e.get("type", "").startswith("circuit_breaker")
+                   for e in memory.short_term)
+
+
+def test_tool_bool_diventa_str_senza_attributeerror(tmp_path):
+    """verify_file_contains ritorna bool: il loop ReAct non deve crashare
+    con AttributeError su .startswith() (eval-arch-01)."""
+    replies = [
+        _reply("write_file", "state.py", "class State:\n    pass\n"),
+        _reply("verify_file_contains", "state.py", "class State"),
+        json.dumps({"thought": "verificato", "action": "none", "args": [],
+                    "done": True, "result": "fatto"}),
+    ]
+    worker, _memory = _make_worker(tmp_path, replies)
+    result = worker.execute({
+        "id": "verify-bool",
+        "title": "Refactoring class",
+        "description": "Refactorizza state.py con il pattern CLASS.",
+        "allow_unverified_done": True,
+    })
+    assert not result.startswith("ERROR"), result
+    assert (tmp_path / "project" / "state.py").is_file()
+
+
 def test_breaker_stop_dopo_write_restituisce_completed(tmp_path):
     patch = _reply("patch_code", "calcolo.py", "manca", "x")
     replies = [

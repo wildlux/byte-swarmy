@@ -171,6 +171,11 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
       `invented_api=1` (import-check). GUI 3/3-3/3-3/3, `circuit_breaker=0`,
       `write_first=0`; `api_not_allowed=0`. Senior non promosso.
       Prossima leva: azzerare l'unico `invented_api` residuo.
+      **Aggiornamento 2026-12-17**: leva niente-nudge test + fix stabilità
+      3B (adapter `patch_code` 2 args, reset breaker dopo write OK,
+      `add_docstring` anti-codice, `_call_tool` sempre str) -> passata live
+      11/11 `attempts=1`, CB=0 WF=0 IA=0, warning 0. Catena completa da
+      lanciare per il verdetto D2/D4 su nuovo HEAD.
 - [ ] **D1 misura per-slot**: `tools/eval_by_slot.py` eseguito su risultati reali; salvare report (per-slot/per-plugin).
 - [ ] **Qualità statica**: pyflakes/compile puliti sui file toccati; warning/import-check noti tracciati (D5) senza nuove regressioni.
 - [ ] **Criterio Middle**: B4+B5+D1 verdi + D2 >= 6/11 su 3 run consecutivi.
@@ -183,12 +188,13 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [ ] **Criterio Quasi-Senior**: D3 >= 2/3 + C5 senza regressioni + 3 run consecutivi stabili (D4 parziale).
 
 ### Fase 3 — Launcher Full + D2/D4 (patch `/tmp`, non applicata al repo)
-- **Stato 2026-12-16**: **D2 VERDE confermato** su `0bf9f54` (serie
+- **Stato 2026-12-17**: **D2 VERDE confermato** su `0bf9f54` (serie
   `20261216T151154Z`: Full exit 0, 1544 passed; 9/11 GUI 3/3 x3,
   falliti sistematici `eval-refactor-01`, `eval-api-02`).
-  **D4=False**: unico ostacolo `invented_api=1` (import-check).
-  gui-03 PASS 3/3, gui-01 3/3, slot-01 3/3, 0 breaker/0 write-first.
-  Senior non promosso. Prossima leva: azzerare `invented_api`.
+  **D4=False** su `0bf9f54`: unico ostacolo `invented_api=1` (import-check).
+  Leva successiva (niente-nudge test + fix stabilità 3B) -> passata live
+  **11/11 pulita** (`attempts=1`, CB=0 WF=0 IA=0, warning 0); catena
+  completa Full+3 run da lanciare su nuovo HEAD per il verdetto.
   Report complessi: tabella+albero in `RAG/DOCS/OPERATIONS.md` §4.
   Dettagli: `RAG/DOCS/TEST_D2_ATTEMPTS.md`.
 - [ ] **Review/applicare launcher resiliente**:

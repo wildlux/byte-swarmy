@@ -1795,6 +1795,18 @@ class ToolSet:
         doc = str(docstring).strip().strip(chr(34) + chr(39))
         if not fn:
             return "ERROR: function_name is required"
+        # Rifiuta "docstring" che sono in realta' codice (il 3B passa
+        # l'intera funzione): verrebbe inserita una docstring con dentro
+        # def/return, file corrotto ma sintatticamente valido (minimal-02).
+        _code_like = any(
+            re.match(r"^\s*(?:def|class|return|import|from|@)\b", ln)
+            for ln in doc.splitlines()
+        ) or (chr(34) * 3 in doc) or (chr(39) * 3 in doc)
+        if not doc or _code_like:
+            return (
+                "ERROR: docstring must be a plain-text description "
+                f"(e.g. add_docstring(path, '{fn}', 'Describe {fn}.')), "
+                "not code or another function definition.")
         idx = None
         def_indent = ""
         for i, line in enumerate(lines):
