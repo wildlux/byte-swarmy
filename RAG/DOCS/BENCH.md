@@ -651,3 +651,25 @@ Il verdetto è rigenerato dalle source of truth: `RAG/DOCS/SLOT5_EVAL_REPORT.md`
 | `widget` | 1 | 3 | 0.33 | = | = |
 
 **Lettura onesta**: +1 caso rispetto a Cycle 145 (`eval-refactor-01`), ma ancora 1 caso sotto il baseline Cycle 143 e **nessun miglioramento GUI**. I tool read-only non vengono più chiusi con errore specifico: `eval-api-01` e `eval-gui-03` ora finiscono in `max steps reached`. `eval-minimal-02` resta bloccato su `write_file`, come previsto dal blocco duro mantenuto. Con un solo campione per configurazione non si può attribuire il delta alla leva; non c'è evidenza che raggiunga il 50%.
+
+---
+
+## D2/D4 — Serie 203337Z_6a7eba9 (2026-12-17, evidenza live)
+
+| Parametro | Valore |
+|---|---|
+| Modello | `worker_coder` = `qwen2.5-coder:3b` |
+| Profilo | `power-saver`, gate termico 0 < media/picco <= 60 °C |
+| Full Suite | 1550 passed, 3 skipped, 1 xfailed, 1080 subtests (riusata verde, stessa base codice) |
+| Source | `live`, `aborted=false` x3 |
+| Verdetto | **D2=True, D4=True** |
+
+| Run | Pass | GUI | Fail | Temp media/picco |
+|---|---:|---:|---|---:|
+| D2-1 | 10/11 | 3/3 | eval-api-02 | 57.4 / 60.0 |
+| D2-2 | 10/11 | 3/3 | eval-api-01 | 59.1 / 60.0 |
+| D2-3 | 10/11 | 3/3 | eval-api-02 | 59.0 / 60.0 |
+
+Pattern/violazioni: CB=0, WF=0, invented_api=0, api_not_allowed=0, unverified=0, fallback_done=0, max_steps=0, verification_required=0, warnings=0, passed_without_marker=0, attempts>1=0, passed_with_error=0.
+
+**Lettura onesta**: criterio D4 soddisfatto (>=8/11 x3, GUI 3/3 x3, 0 violazioni/warning). Punto debole residuo: `eval-api-02`/`eval-api-01` variabili (api-02 2/9 nelle 3 serie recenti prima della fix ref; post-fix ref misurato 3/3 mirato). B4/B5/D1: D1 report salvato (`RAG/DOCS/D1_SLOT_REPORT_203337Z.md`); B4 numeri qui; B5 A/B ancora da eseguire.

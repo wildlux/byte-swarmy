@@ -162,7 +162,7 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [ ] **Igiene**: working tree pulito (solo `todo.md` sporco ammesso), test target verdi.
 
 ### Fase 1 — Middle (gate minimi)
-- [ ] **B4/B6 bench**: 1 run live accettato (no timeout/fallback/violazione termica) + numeri riportati in `BENCH.md` (schema).
+- [x] **B4/B6 bench**: run live accettati con gate termico OK; numeri riportati in `BENCH.md` (incl. serie D4 203337Z) + report D1.
 - [ ] **B5 prompt A/B**: su set piccolo (>=10 task) delta misurato; promuovere solo se >= +10% e nessuna regressione grave.
 - [x] **D2 stabilità**: verde riconfermato su `155f22c` — 11/11, 11/11,
       10/11 consecutive (serie `20261216T112438Z`, 2026-12-16), Full exit 0.
@@ -172,13 +172,13 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
       `power-saver`, temp entro gate. Violazioni/pattern tutti 0
       (`invented_api=0`, CB/WF/api_not_allowed/warnings=0). Artefatti:
       `data/state/full_d2_20261217T203337Z_6a7eba9/`.
-- [ ] **D1 misura per-slot**: `tools/eval_by_slot.py` eseguito su risultati reali; salvare report (per-slot/per-plugin).
+- [x] **D1 misura per-slot**: `tools/eval_by_slot.py` eseguito su risultati reali (serie 203337Z, 3 run); report `RAG/DOCS/D1_SLOT_REPORT_203337Z.md`.
 - [ ] **Qualità statica**: pyflakes/compile puliti sui file toccati; warning/import-check noti tracciati (D5) senza nuove regressioni.
-- [ ] **Criterio Middle**: B4+B5+D1 verdi + D2 >= 6/11 su 3 run consecutivi.
+- [ ] **Criterio Middle**: B4+B5+D1 verdi + D2 >= 6/11 su 3 run consecutivi (mancano B4, B5).
 
 ### Fase 2 — Quasi-Senior (dopo Middle)
 - [ ] **C5 planner A/B**: planner on vs off, nessuna regressione; tracciare falsi FAIL/pending da file hints.
-- [ ] **D3 GUI**: >= 2/3 task GUI (py-gui) passano con gate grafico/strutturale (o g2 evidenziato se headless).
+- [x] **D3 GUI**: >= 2/3 task GUI (py-gui) passano — evidenza serie 203337Z: GUI **3/3 x3** (anche 170255Z, 151154Z). Gate strutturale/marker reale.
 - [ ] **Recupero errori**: confermare retry per classe (syntax/runtime/api/gate) con evidenza da log (no loop).
 - [ ] **H4/H6 teacher (opzionale, misurato)**: attivare solo se A/B positivo e risorse/termico ok; altrimenti restare rule-based.
 - [ ] **Criterio Quasi-Senior**: D3 >= 2/3 + C5 senza regressioni + 3 run consecutivi stabili (D4 parziale).
