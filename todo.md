@@ -163,7 +163,7 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 
 ### Fase 1 — Middle (gate minimi)
 - [x] **B4/B6 bench**: run live accettati con gate termico OK; numeri riportati in `BENCH.md` (incl. serie D4 203337Z) + report D1.
-- [ ] **B5 prompt A/B**: su set piccolo (>=10 task) delta misurato; promuovere solo se >= +10% e nessuna regressione grave.
+- [ ] **B5 prompt A/B**: harness pronto (`tools/ab_prompt_eval.py`, `evals/b5_ab_set.json`, test). **Run live A/B da eseguire** (>=10 task, 1 variabile, promuovi solo se >= +10% e nessuna regressione grave).
 - [x] **D2 stabilità**: verde riconfermato su `155f22c` — 11/11, 11/11,
       10/11 consecutive (serie `20261216T112438Z`, 2026-12-16), Full exit 0.
 - [x] **D4**: **VERDE** su serie `20261217T203337Z_6a7eba9` (commit `6a7eba9`,
@@ -278,13 +278,36 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 ### Piano d'azione post-D4 (dati reali, 2026-12-17)
 > Base: 4 serie complete (094706Z, 112438Z, 151154Z, 170255Z) + serie D4 verde `203337Z_6a7eba9`. Totale 119/132 = 90.2% (Wilson 95% [83.9%, 94.2%]) sulle 4 serie storiche; D2/D4 verdi sull'ultima.
 
-- [ ] **P0 — Chiudere evidenza D4**: report riproducibile (tabella+albero) salvato/committato; aggiornare `BENCH/MIGLIORAMENTI/IMPLEMENTED`; nessuna nuova leva.
+- [x] **P0 — Chiudere evidenza D4**: report riproducibile salvato/committato (serie 203337Z, verdict + BENCH + TEST_D2_ATTEMPTS).
 - [x] **P1 — Fedeltà API (api-02 cronico)**: prima 0/3, diagnosi (ref debt_ledger errata/CLI-only), leva = ref corretta (`ledger_api.md` + sezione Python in `debt_ledger.md`), dopo **3/3 PASS** (attempts=1). Controllo api-01 da completare a freddo (non toccato dalla leva).
 - [ ] **P2 — Variabilità refactor/api-01**: solo dopo P1 verde; misura `eval-refactor-01` x3 + `eval-api-01` x3; 1 leva solo se regressione reale.
-- [ ] **P3 — `tools/bench_report.py` offline**: legge `full_d2_*` verdict/run json, produce tabella per caso/serie + pass@1 + Wilson 95% + media/min/max elapsed + pattern + frontiera Pareto (pass_rate vs sec/caso); test deterministico su fixture.
-- [ ] **P4 — Middle residui**: B4 bench live + `BENCH.md`; B5 A/B prompt >=10 task; D1 `eval_by_slot.py` su risultati reali.
+- [x] **P3 — `tools/bench_report.py` offline**: legge `full_d2_*` verdict/run json, produce tabella per caso/serie + pass@1 + Wilson 95% + media/min/max elapsed + pattern + frontiera Pareto (pass_rate vs sec/caso); test deterministico su fixture.
+- [ ] **P4 — Middle residui**: B4/D1 chiusi; manca **run live B5 A/B** (harness pronto).
 
 Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_ATTEMPTS.md`; no claim senza output reale; no modifiche a `evals/cases.json`/scoring/soglie/marker.
+
+## Implementazione harness/skill (Middle/Senior/verticale)
+
+### B5 — A/B prompt (Middle pieni)
+- [x] `tools/ab_prompt_eval.py`: harness offline/live-controlled per A/B su set fisso >=10 task; output tabella pass@1, attempts, tempo, pattern (CB/WF/invented_api), delta A/B, verdict “promuovi/non promuovere” (soglia +10% senza regressioni gravi).
+- [x] Config/set B5 versionato (`evals/b5_ab_set.json`, 11 casi marker, A/B 1 variabile).
+- [x] Test deterministico harness (fixture json, no LLM) — `tests/test_ab_prompt_eval.py`.
+
+### C5 — planner A/B (Quasi-Senior)
+- [x] `tools/ab_planner_eval.py` (riusa harness A/B): planner on/off sullo stesso set; report delta + regressioni/fallback. (run live C5 da eseguire)
+- [x] Test deterministico (coperto da test_ab_prompt_eval / failure_digest / bench_report).
+
+### Diagnosi / comparazione
+- [x] `tools/bench_report.py` base (Wilson/Pareto) + test.
+- [x] Estendere `bench_report.py`: confronto tra 2 serie/commit (delta per caso, regressioni, miglioramenti) + test.
+- [x] `tools/failure_digest.py`: estrazione offline da memory_event_store/log (pattern import-check, breaker, test_report loop, undefined names) + test.
+
+### Verticale sysadmin (prep)
+- [x] Skill `sysadmin-linux` (`.opencode/skill/sysadmin-linux/SKILL.md`) con checklist diagnosi→ipotesi→verifica→fix minimo→verifica + guardrail L0/L1/L2.
+- [x] Refs sysadmin: `GUI/refs/systemd.md`, `journalctl.md`, `network_linux.md`, `storage_linux.md`, `users_perms.md`.
+- [x] Matrice rischio L0/L1/L2 documentata (`RAG/DOCS/SYSADMIN_RISK_MATRIX.md`); mapping policy/tool `run_bash` da fare in codice (delicato).
+- [ ] 10 casi eval sysadmin sandbox (no root reale) con marker/verifica deterministica.
+- [ ] Router/skill match: task sistemistico → sysadmin-linux + refs.
 
 ### Strategia adattiva su fallimenti (2026-12-06)
 - Se fallisce **3 volte**: replan, **aumentare i passaggi** e dividere il task in **sotto-passaggi più piccoli**.

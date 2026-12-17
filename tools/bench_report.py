@@ -130,6 +130,53 @@ def summarize(series_list: list[dict]) -> dict:
     }
 
 
+def compare_summaries(base: dict, cand: dict) -> dict:
+    b = {c["case_id"]: c for c in base.get("cases", [])}
+    c = {c["case_id"]: c for c in cand.get("cases", [])}
+    ids = sorted(set(b) | set(c))
+    rows = []
+    for cid in ids:
+        bb, cc = b.get(cid, {}), c.get(cid, {})
+        br, cr = bb.get("rate"), cc.get("rate")
+        br_d = 0.0 if br is None else br
+        cr_d = 0.0 if cr is None else cr
+        delta = round(cr_d - br_d, 4)
+        rows.append({
+            "case_id": cid,
+            "base_pass": f"{bb.get('passed',0)}/{bb.get('total',0)}" if bb else None,
+            "cand_pass": f"{cc.get('passed',0)}/{cc.get('total',0)}" if cc else None,
+            "base_rate": br,
+            "cand_rate": cr,
+            "delta_rate": delta,
+            "base_mean_s": bb.get("mean_elapsed_s"),
+            "cand_mean_s": cc.get("mean_elapsed_s"),
+        })
+    bt, ct = base.get("totals", {}), cand.get("totals", {})
+    return {
+        "base_totals": bt,
+        "cand_totals": ct,
+        "delta_rate": None if bt.get("rate") is None or ct.get("rate") is None else round(ct["rate"] - bt["rate"], 4),
+        "rows": rows,
+        "regressions": [r["case_id"] for r in rows if (r["delta_rate"] or 0) < 0],
+        "improvements": [r["case_id"] for r in rows if (r["delta_rate"] or 0) > 0],
+    }
+
+
+def render_compare_markdown(comp: dict, base_name="base", cand_name="candidate") -> str:
+    lines = [f"# Bench compare (offline): {base_name} vs {cand_name}", ""]
+    bt, ct = comp.get("base_totals", {}), comp.get("cand_totals", {})
+    lines.append(f"**Base:** {bt.get('passed')}/{bt.get('total')} = {bt.get('rate',0)*100:.1f}%  ")
+    lines.append(f"**Candidate:** {ct.get('passed')}/{ct.get('total')} = {ct.get('rate',0)*100:.1f}%  ")
+    dr = comp.get('delta_rate')
+    lines.append(f"**Delta:** {'' if dr is None else f'{dr*100:+.1f} pp'}")
+    lines += ["", "| Caso | Base | Cand | Base % | Cand % | Delta |", "|---|---:|---:|---:|---:|---:|"]
+    for r in comp["rows"]:
+        dr = r['delta_rate']
+        lines.append(f"| {r['case_id']} | {r.get('base_pass') or '—'} | {r.get('cand_pass') or '—'} | {'' if r['base_rate'] is None else f'{r['base_rate']*100:.1f}%'} | {'' if r['cand_rate'] is None else f'{r['cand_rate']*100:.1f}%'} | {'' if dr is None else f'{dr*100:+.1f}pp'} |")
+    lines += ["", f"Regressioni: {', '.join(comp['regressions']) or '—'}", f"Miglioramenti: {', '.join(comp['improvements']) or '—'}", ""]
+    return "\n".join(lines)
+
+
 def render_markdown(data: dict) -> str:
     lines = ["# Bench report (offline)", ""]
     lines += ["## Serie", "", "| Serie | Commit | D2 | D4 | Run | GUI | Violazioni |", "|---|---|:---:|:---:|---|---|---|"]
@@ -153,24 +200,37 @@ def render_markdown(data: dict) -> str:
     return "\n".join(lines)
 
 
+def _load_many(paths, globpat):
+    items = list(paths)
+    if globpat:
+        items.extend(_glob.glob(globpat))
+    dirs = [Path(p) for p in sorted(dict.fromkeys(items)) if Path(p).is_dir()]
+    return [s for s in (load_series(p) for p in dirs) if s and s["runs"]]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("series", nargs="*", help="dirs full_d2_*")
     ap.add_argument("--glob", dest="globpat", help="glob per serie")
+    ap.add_argument("--compare", nargs=2, metavar=("BASE", "CAND"), help="confronta due serie")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--out", help="scrive markdown su file")
     args = ap.parse_args()
-    paths = list(args.series)
-    if args.globpat:
-        paths.extend(_glob.glob(args.globpat))
-    series_dirs = [Path(p) for p in sorted(dict.fromkeys(paths)) if Path(p).is_dir()]
-    series_list = [s for s in (load_series(p) for p in series_dirs) if s and s["runs"]]
-    data = summarize(series_list)
-    md = render_markdown(data)
+    if args.compare:
+        base = summarize(_load_many([args.compare[0]], None))
+        cand = summarize(_load_many([args.compare[1]], None))
+        comp = compare_summaries(base, cand)
+        md = render_compare_markdown(comp, Path(args.compare[0]).name, Path(args.compare[1]).name)
+        payload = comp
+    else:
+        series_list = _load_many(args.series, args.globpat)
+        data = summarize(series_list)
+        md = render_markdown(data)
+        payload = data
     if args.out:
         Path(args.out).write_text(md, encoding="utf-8")
     if args.json:
-        print(json.dumps(data, ensure_ascii=False, indent=2))
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print(md)
     return 0

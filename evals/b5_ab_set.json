@@ -1,0 +1,27 @@
+{
+  "name": "B5-AB-set-v1",
+  "description": "Set fisso >=10 task per A/B prompt. Basato su casi eval marker esistenti (esclusi gate/clarify).",
+  "min_tasks": 10,
+  "variants": {
+    "A": "baseline (prompt/config corrente)",
+    "B": "1 sola variabile prompt (da dichiarare nel run)"
+  },
+  "case_ids": [
+    "eval-gui-01",
+    "eval-gui-02",
+    "eval-minimal-01",
+    "eval-minimal-02",
+    "eval-refactor-01",
+    "eval-api-01",
+    "eval-api-02",
+    "eval-arch-01",
+    "eval-memory-01",
+    "eval-gui-03",
+    "eval-slot-01"
+  ],
+  "promote_rule": {
+    "min_delta_pp": 10.0,
+    "no_gui_regression": true,
+    "no_case_regressions": true
+  }
+}
