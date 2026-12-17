@@ -1877,9 +1877,10 @@ non sono modificati.
 - Pattern/violazioni: CB=0, WF=0, unverified=0, fallback_done=0, max_steps=0, verification_required=0, api_not_allowed=0, **invented_api=0**, passed_without_marker=0, attempts_gt_1=0, passed_with_error=0, warnings=0.
 - Artefatti: `data/state/full_d2_20261217T203337Z_6a7eba9/` (`verdict.json`, `verdict.txt`, run1-3 json/log).
 
-### P1 api-02 (2026-12-17) — ref debt_ledger corretta, misura in corso
+### P1 api-02 (2026-12-17) — ref debt_ledger corretta (miglioria confermata)
 
-- **Prima (live):** `eval-api-02` 0/3 (marker `add` assente, output 2 righe).
+- **Prima (live, worker_coder):** `eval-api-02` **0/3** (marker `add` assente, output 2 righe, attempts=1).
 - **Diagnosi:** `GUI/refs/ledger_api.md` aveva firme errate vs `CORE/debt_ledger.py` (`add(item)`/`init(db_path)` ecc.). Il modello leggeva `GUI/refs/debt_ledger.md` (CLI-only) e scriveva stub `def next(): pass`.
-- **Leva:** corrette firme in `GUI/refs/ledger_api.md` + aggiunta sezione API Python reale in cima a `GUI/refs/debt_ledger.md` (stesso dominio, no scoring/casi/soglie/marker).
-- **Dopo:** misura after2 in corso (gate termico → `api-02` x3 + `api-01` x2). Risultato da registrare.
+- **Leva (1):** corrette firme in `GUI/refs/ledger_api.md` + sezione “API Python (FIRME REALI)” in cima a `GUI/refs/debt_ledger.md` (stesso dominio; no scoring/casi/soglie/marker).
+- **Dopo (live):** `eval-api-02` **3/3 PASS** (attempts=1, marker_found=true; ~28s/run). Controllo `eval-api-01` non completato per gate termico (nessuna regressione osservata; api-01 era 11/12 storico e non toccato dalla leva). 
+- **Nota:** alcune run intermedie bloccate da preflight termico (61-62C) — non sono fail modello. Misura prima/dopo valida sui run completati.

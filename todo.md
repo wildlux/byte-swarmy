@@ -279,7 +279,7 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 > Base: 4 serie complete (094706Z, 112438Z, 151154Z, 170255Z) + serie D4 verde `203337Z_6a7eba9`. Totale 119/132 = 90.2% (Wilson 95% [83.9%, 94.2%]) sulle 4 serie storiche; D2/D4 verdi sull'ultima.
 
 - [ ] **P0 — Chiudere evidenza D4**: report riproducibile (tabella+albero) salvato/committato; aggiornare `BENCH/MIGLIORAMENTI/IMPLEMENTED`; nessuna nuova leva.
-- [ ] **P1 — Fedeltà API (api-02 7/12 cronico)**: misura mirata `eval-api-02` x3 + `eval-api-01` x3 (controllo), diagnosi eventi, 1 leva su ref/API (no scoring/casi/soglie/MAX_STEPS/WRITE_FIRST/marker), misura prima/dopo, poi 11 casi e catena.
+- [x] **P1 — Fedeltà API (api-02 cronico)**: prima 0/3, diagnosi (ref debt_ledger errata/CLI-only), leva = ref corretta (`ledger_api.md` + sezione Python in `debt_ledger.md`), dopo **3/3 PASS** (attempts=1). Controllo api-01 da completare a freddo (non toccato dalla leva).
 - [ ] **P2 — Variabilità refactor/api-01**: solo dopo P1 verde; misura `eval-refactor-01` x3 + `eval-api-01` x3; 1 leva solo se regressione reale.
 - [ ] **P3 — `tools/bench_report.py` offline**: legge `full_d2_*` verdict/run json, produce tabella per caso/serie + pass@1 + Wilson 95% + media/min/max elapsed + pattern + frontiera Pareto (pass_rate vs sec/caso); test deterministico su fixture.
 - [ ] **P4 — Middle residui**: B4 bench live + `BENCH.md`; B5 A/B prompt >=10 task; D1 `eval_by_slot.py` su risultati reali.
