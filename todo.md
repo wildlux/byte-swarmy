@@ -163,7 +163,7 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 
 ### Fase 1 — Middle (gate minimi)
 - [x] **B4/B6 bench**: run live accettati con gate termico OK; numeri riportati in `BENCH.md` (incl. serie D4 203337Z) + report D1.
-- [ ] **B5 prompt A/B**: harness pronto (`tools/ab_prompt_eval.py`, `evals/b5_ab_set.json`, test). **Run live A/B da eseguire** (>=10 task, 1 variabile, promuovi solo se >= +10% e nessuna regressione grave).
+- [ ] **B5 prompt A/B**: harness+runbook pronti; variante B preparata (`BSWARM_B5_NOTESTREPORT=1`, default OFF). **Manca solo run live A/B a freddo** (>=10 task, delta misurato).
 - [x] **D2 stabilità**: verde riconfermato su `155f22c` — 11/11, 11/11,
       10/11 consecutive (serie `20261216T112438Z`, 2026-12-16), Full exit 0.
 - [x] **D4**: **VERDE** su serie `20261217T203337Z_6a7eba9` (commit `6a7eba9`,
