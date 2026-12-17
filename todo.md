@@ -289,6 +289,35 @@ Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_AT
 ### Strategia adattiva su fallimenti (2026-12-06)
 - Se fallisce **3 volte**: replan, **aumentare i passaggi** e dividere il task in **sotto-passaggi più piccoli**.
 - Registrare il fallimento in `data/state/failure_log.db` (già implementato) per analisi futura.
+
+## 🖥️ Verticalizzazione: sistemistico (Linux/sysadmin) — piano
+
+**Obiettivo:** orchestratore specializzato in ambito sistemistico (diagnostica, hardening, troubleshooting, automazione sicura) con evidenza misurabile.
+**Regola:** nessun comando distruttivo senza conferma esplicita; security/tool layer resta autorità; no claim senza test reali.
+
+### Scope (v1)
+- Diagnostica read-only: systemd/journalctl, processi, rete (`ss/ip/nmcli/resolvectl`), dischi (`lsblk/df/findmnt`), permessi/utenti, pacchetti, cron/timers, log.
+- Interventi reversibili: file config + backup/diff, script shell/python, systemd unit, hardening documentato.
+- Fuori scope v1: azioni distruttive automatiche (rm -rf, mkfs, dd, wipefs, iptables -F, reboot) e modifiche root senza conferma.
+
+### Subito (prep, offline)
+- [ ] Definire matrice rischio comandi: **L0 read-only** / **L1 reversibile** / **L2 rischio (conferma)**; mappare su `run_bash`/policy.
+- [ ] Creare skill `sysadmin-linux` (checklist: diagnosi → ipotesi → verifica → fix minimo → verifica post-fix) + refs (`systemd`, `journalctl`, `networking-linux`, `storage-linux`, `users-perms`).
+- [ ] Definire 10 casi eval sysadmin (deterministici/sandbox) con marker/verifica: es. servizio fallito, porta occupata, permesso errato, unit systemd, cron/timer, DNS rotto, fstab check, disco pieno (simulato), utente/gruppo, log analysis.
+- [ ] Aggiungere fixture sandbox per eval (filesystem finto/log simulati), no root reale.
+
+### Dopo (per arrivare a Middle verticale sistemistico)
+- [ ] B4-sys: 1 run live accettato su 10 task sysadmin (solo L0/L1), numeri in `BENCH.md`.
+- [ ] D1-sys: report per-slot/per-tipo (diagnosi/script/config) con `eval_by_slot.py` o equivalente.
+- [ ] D2-sys: >=6/10 su 3 run consecutivi, 0 comandi L2 non confermati, 0 allucinazioni comando/flag.
+- [ ] Router: task “sistemistico” instradato a skill/refs sysadmin; prompt anti-allucinazione comandi.
+
+### Dopo (per arrivare a Quasi-Senior/Senior verticale sistemistico)
+- [ ] D3-sys: >=2/3 task “fix+verifica” (servizio/config) passano con verifica post-fix deterministica.
+- [ ] D4-sys: 3 run consecutivi >=8/10, 0 violazioni gate sicurezza, 0 comandi distruttivi, 0 API/comandi inventati.
+- [ ] Escalation modello: 3B per diagnosi L0, modello più grande solo per fix complessi (misurato, gate termico).
+- [ ] Evidence pack: log, comandi eseguiti, diff, verifica post-fix, report riproducibile.
+- [ ] Hardening: allowlist/denylist comandi sysadmin, audit log, dry-run/preflight per L1/L2.
 - Per **refactoring** troppo grande: generare prima una **mini tabella di comandi bash** (sequenza meccanica), compattarla e passarla all'LLM di turno come piano eseguibile.
 - Preferire run singole (`--only-case` / `--limit`) per debug veloce, poi batch completa.
 - **Planner**: scrivere da subito passaggi **estremamente dettagliati** (bozza completa), poi esploderli/implementarli uno per uno; ogni passo deve essere verificabile.
