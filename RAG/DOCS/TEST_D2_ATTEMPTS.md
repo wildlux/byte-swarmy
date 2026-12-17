@@ -1891,3 +1891,10 @@ non sono modificati.
 - **B (`BSWARM_B5_NOTESTREPORT=1`):** 9/11 GUI 3/3, aborted=false (`data/state/b5_B.json`). Fail: `eval-api-01`, `eval-api-02`.
 - **Delta:** -18.2 pp. Regressioni: eval-api-01, eval-api-02. Miglioramenti: nessuno. Regressione GUI: no.
 - **Verdetto:** **NON PROMUOVERE** (regressioni gravi; delta negativo). Variante resta env-gated default OFF (baseline invariata).
+
+### B5 A/B prompt (2026-12-18, commit f6ecc8e) — API_STRICT: NON PROMUOVERE
+
+- **A2 (baseline, env OFF):** 11/11 GUI 3/3, aborted=false (`data/state/b5_A2.json`).
+- **B2 (`BSWARM_B5_API_STRICT=1`):** 10/11 GUI 3/3, aborted=false (`data/state/b5_B2.json`). Fail: `eval-api-01`.
+- **Delta:** -9.1 pp. Regressione: eval-api-01. Nessun miglioramento. No regressione GUI.
+- **Verdetto:** **NON PROMUOVERE**. Variante env-gated default OFF; baseline invariata.
