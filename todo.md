@@ -163,7 +163,7 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 
 ### Fase 1 — Middle (gate minimi)
 - [x] **B4/B6 bench**: run live accettati con gate termico OK; numeri riportati in `BENCH.md` (incl. serie D4 203337Z) + report D1.
-- [ ] **B5 prompt A/B**: misurato (A 11/11 vs B 9/11, -18.2pp, regressioni api-01/api-02) → **NON PROMOSSO**. Serve altra variabile B (1 sola) + nuovo A/B.
+- [ ] **B5 prompt A/B**: 2 A/B misurati, nessun promosso (notestreport -18.2pp; api_strict -9.1pp, reg api-01). Serve variabile B diversa/evidenza nuova.
 - [x] **D2 stabilità**: verde riconfermato su `155f22c` — 11/11, 11/11,
       10/11 consecutive (serie `20261216T112438Z`, 2026-12-16), Full exit 0.
 - [x] **D4**: **VERDE** su serie `20261217T203337Z_6a7eba9` (commit `6a7eba9`,
