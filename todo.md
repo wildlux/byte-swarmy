@@ -171,8 +171,11 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
       `invented_api=1` (run1, `eval-api-01`, warning import-check transitorio
       su nome non risolto; run2/run3 PASS). CB/WF/api_not_allowed/warnings=0.
       Leva applicata (log import-check neutro, gate `pending_import_issues`
-      invariato, probe OK, 52 test verdi). **Prossimo:** una sola catena
-      completa (Full+3 run) su nuovo HEAD; se rosso -> stop dichiarato.
+      invariato, probe OK, 52 test verdi). Catena `191846Z_2781d14`: Full 1550
+      passed, run1 10/11 GUI 3/3, run2 10/11 GUI 3/3, pattern 0, ma D2-3
+      rifiutata da preflight termico (61.2/66.0C) → serie invalida (no verdetto).
+      **Prossimo:** rilancio catena riusando Full verde (stessa commit, no nuova
+      leva); se D4 rosso per sorgente reale → stop dichiarato.
 - [ ] **D1 misura per-slot**: `tools/eval_by_slot.py` eseguito su risultati reali; salvare report (per-slot/per-plugin).
 - [ ] **Qualità statica**: pyflakes/compile puliti sui file toccati; warning/import-check noti tracciati (D5) senza nuove regressioni.
 - [ ] **Criterio Middle**: B4+B5+D1 verdi + D2 >= 6/11 su 3 run consecutivi.

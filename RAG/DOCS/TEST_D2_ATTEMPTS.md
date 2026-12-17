@@ -1856,3 +1856,12 @@ non sono modificati.
 - Test: `test_toolset_gates` + breaker/testgen = 52 passed, pyflakes/py_compile puliti.
 - Prossimo passo: **una sola** catena completa (Full+3 run) su questo HEAD;
   se D4 ancora rosso per altra sorgente -> stop dichiarato.
+
+### Serie `20261217T191846Z_2781d14` — INVALIDA (termico pre-D2-3), run1-2 puliti
+
+- Full **exit 0 — 1550 passed, 3 skipped, 1 xfailed, 1080 subtests**.
+- Run1 **10/11 GUI 3/3** (FAIL `eval-api-02`), temp 54.0/59.0 C, pattern CB/WF/IA/unresolved=0.
+- Run2 **10/11 GUI 3/3** (FAIL `eval-api-02`), temp 58.6/60.0 C, pattern CB/WF/IA/unresolved=0.
+- D2-3 **non eseguito**: preflight termico rifiutato (media 61.2 C, picco 66.0 C > 60). Serie non valida (solo 2 run).
+- Nessun verdetto D4 (launcher stop). Evidenza utile: 2 run consecutivi puliti, 0 invented_api, 0 unresolved-identifier log.
+- Azione: rilancio catena riusando la Full verde (`FULL_SUITE_EXIT=0` + log esistente), stessa commit/profilo/modello; nessuna nuova leva.
