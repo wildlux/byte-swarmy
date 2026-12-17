@@ -25,10 +25,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from CORE.orchestrator import load_config, setup_logger  # noqa: E402
-from CORE.models import Models  # noqa: E402
-from CORE.tools import ToolRegistry  # noqa: E402
+from CORE.ollama_client import ModelClient  # noqa: E402
+from CORE.tools import ToolSet  # noqa: E402
 from CORE.worker import Worker  # noqa: E402
 from CORE.generic_planner import GenericTaskPlanner  # noqa: E402
+from CORE.memory import AgentMemory  # noqa: E402
 from tools.run_eval import require_gate, prepare_case_workspace, sample_thermal, MAX_TEMP_C  # noqa: E402
 
 
@@ -61,14 +62,11 @@ def main() -> int:
 
     require_gate()  # preflight
     config = load_config("CONFIG/config.toml")
-    # toggle planner
     cfg = json.loads(json.dumps(config))
     cfg.setdefault("planner", {})
     cfg["planner"]["enabled"] = (args.mode == "on")
-    # keep decision model config as-is; ON means enabled+decision model present
     logger = setup_logger(cfg)
-    models = Models(cfg, logger)
-    tools = ToolRegistry()
+    models = ModelClient(cfg, logger)
     planner = GenericTaskPlanner(cfg, models, logger)
 
     out = Path(args.out)
@@ -84,8 +82,14 @@ def main() -> int:
             abort_reason = f"temp gate {thermal}"
             break
         ws = prepare_case_workspace(f"c5_{args.mode}_{case['id']}")
-        task = {"id": case["id"], "title": case["title"], "description": case["description"], "project": str(ws)}
-        # decomposition
+        # isolate tool root per case workspace
+        case_cfg = json.loads(json.dumps(cfg))
+        case_cfg.setdefault("paths", {})["project_root"] = str(ws)
+        tools = ToolSet(case_cfg, logger)
+        memory = AgentMemory(agent_id=f"c5-{args.mode}-{case['id']}",
+                             state_dir=Path(case_cfg.get("paths", {}).get("state_dir", "data/state")),
+                             model_client=models, logger=logger)
+        task = {"id": case["id"], "title": case["title"], "description": case["description"]}
         subtasks = [task]
         n_subtasks = 1
         if args.mode == "on" and planner.is_enabled():
@@ -101,7 +105,7 @@ def main() -> int:
         err = None
         try:
             for i, st in enumerate(subtasks, 1):
-                wk = Worker(f"c5-{args.mode}-{case['id']}-{i}", args.model_key, tools, models, logger, cfg)
+                wk = Worker(f"c5-{args.mode}-{case['id']}-{i}", args.model_key, tools, memory, models, logger)
                 wk.execute(st)
         except Exception as e:
             err = str(e)
