@@ -271,6 +271,9 @@ class ToolSet:
         # P1-2: file .py toccati nel task corrente → gate import-check
         # (nomi indefiniti) eseguito a ogni scrittura e al `done`.
         self.touched_python: dict[str, str] = {}
+        # Eval/opt-out: il worker sincronizza questo flag da
+        # enable_test_generation. False = niente nudge a creare tests/.
+        self.test_generation_enabled = True
 
         # Robustezza #2: snapshot pre-write (backup deterministico).
         self._backup_session_ts = int(time.time())
@@ -1628,6 +1631,13 @@ class ToolSet:
                 return f"PYTEST REPORT:\n{tail}"
 
             # 3. Nessuna suite nel progetto
+            if not getattr(self, "test_generation_enabled", True):
+                return (
+                    "INFO: no tests/ directory in project "
+                    f"({root.name}); test generation is disabled for this "
+                    "task. Do not create test files. If the requested change "
+                    "is complete, declare done."
+                )
             return (
                 "ERROR: no tests/ directory in project "
                 f"({root.name}). Create tests/ before requesting "

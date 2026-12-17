@@ -1760,3 +1760,18 @@ non sono modificati.
   dalla corsia con fake model. Fix: corsia solo con client reale
   `ModelClient`, un tentativo solo, fallback al loop ReAct in caso di
   errore. Nessuna run in quella serie (STOP prima di D2-1).
+
+### A/B modello `qwen3.5-16k` (`worker_qwen35`, 2026-12-17) — scartato
+
+- Ipotesi: modello piu' nuovo (4.2B, tools) per azzerare l'`invented_api`.
+  Con `think=true` `/api/chat` restituisce `content` vuoto (la CoT
+  consuma i token); serve `think=false`.
+- Misure live (`--model-key worker_qwen35`, singoli):
+  - `eval-minimal-01` x2: PASS, `attempts=1`, **IA=1 in entrambe**
+    (`utils/math.py`), 109.8s e 95.2s;
+  - `eval-refactor-01`: FAIL max steps, **WF=2**, 137.9s;
+  - `eval-api-02`: FAIL write-first, **WF=3**.
+- Confronto: la catena 3b fa 11 casi in 381.9s (~35s/caso); qwen3.5
+  impiega 95-138s per UN caso (~3-4x piu' lento) e peggiora i pattern.
+- Decisione: **scartato**; `CONFIG/config.toml` ripristinato (nessuna
+  modifica permanente). `worker_coder` resta `qwen2.5-coder:3b`.

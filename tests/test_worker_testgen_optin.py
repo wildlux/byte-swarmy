@@ -86,6 +86,31 @@ def test_flag_off_salta_il_generatore_dopo_write(tmp_path):
     assert calls == []
 
 
+def test_flag_off_toglie_il_nudge_a_creare_test(tmp_path):
+    worker = _make_worker(tmp_path, [], enable_test_generation=False)
+    task = {"id": "t", "title": "Crea add",
+            "description": "Scrivi add in calcolo.py"}
+    system = worker._build_system(task)
+    assert "Do not create test files" in system
+    assert "Run test" not in system
+    msg = worker.tools.run_test_suite()
+    assert msg.startswith("INFO:")
+    assert "Create tests/" not in msg
+    assert "Do not create test files" in msg
+
+
+def test_default_mantiene_il_nudge_test(tmp_path):
+    worker = _make_worker(tmp_path, [])
+    task = {"id": "t", "title": "Crea add",
+            "description": "Scrivi add in calcolo.py"}
+    system = worker._build_system(task)
+    assert worker._tests_rule() == "Run tests after writing."
+    assert "Run tests after writing." in system
+    assert worker.tools.test_generation_enabled is True
+    msg = worker.tools.run_test_suite()
+    assert "Create tests/" in msg
+
+
 def test_default_attivo_chiama_il_generatore_una_volta(tmp_path):
     calls: list[tuple] = []
     worker = _make_worker(
