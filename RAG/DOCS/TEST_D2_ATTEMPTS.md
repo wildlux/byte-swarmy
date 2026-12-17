@@ -1865,3 +1865,14 @@ non sono modificati.
 - D2-3 **non eseguito**: preflight termico rifiutato (media 61.2 C, picco 66.0 C > 60). Serie non valida (solo 2 run).
 - Nessun verdetto D4 (launcher stop). Evidenza utile: 2 run consecutivi puliti, 0 invented_api, 0 unresolved-identifier log.
 - Azione: rilancio catena riusando la Full verde (`FULL_SUITE_EXIT=0` + log esistente), stessa commit/profilo/modello; nessuna nuova leva.
+
+### Serie `20261217T203337Z_6a7eba9` — D2 TRUE, D4 TRUE (Senior evidence)
+
+- Full **riusata verde** (1550 passed, 3 skipped, 1 xfailed, 1080 subtests) dalla serie 191846Z; stessa base codice (diff solo docs tra 2781d14 e 6a7eba9).
+- 3 run consecutive reali (11 casi, `source=live`, `aborted=false`, `worker_coder`, `power-saver`):
+  - Run1 **10/11 GUI 3/3** (FAIL `eval-api-02`), temp 57.4/60.0 C
+  - Run2 **10/11 GUI 3/3** (FAIL `eval-api-01`), temp 59.1/60.0 C
+  - Run3 **10/11 GUI 3/3** (FAIL `eval-api-02`), temp 59.0/60.0 C
+- **D2 = TRUE** (tutti i check). **D4 = TRUE** (tutti i check).
+- Pattern/violazioni: CB=0, WF=0, unverified=0, fallback_done=0, max_steps=0, verification_required=0, api_not_allowed=0, **invented_api=0**, passed_without_marker=0, attempts_gt_1=0, passed_with_error=0, warnings=0.
+- Artefatti: `data/state/full_d2_20261217T203337Z_6a7eba9/` (`verdict.json`, `verdict.txt`, run1-3 json/log).

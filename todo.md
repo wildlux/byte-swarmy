@@ -166,16 +166,12 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [ ] **B5 prompt A/B**: su set piccolo (>=10 task) delta misurato; promuovere solo se >= +10% e nessuna regressione grave.
 - [x] **D2 stabilità**: verde riconfermato su `155f22c` — 11/11, 11/11,
       10/11 consecutive (serie `20261216T112438Z`, 2026-12-16), Full exit 0.
-- [ ] **D4**: **rosso** su serie `20261217T170255Z_52987e8` (D2 TRUE
-      9/11-10/11-11/11, GUI 3/3x3, Full 1550 passed). Unico check falso:
-      `invented_api=1` (run1, `eval-api-01`, warning import-check transitorio
-      su nome non risolto; run2/run3 PASS). CB/WF/api_not_allowed/warnings=0.
-      Leva applicata (log import-check neutro, gate `pending_import_issues`
-      invariato, probe OK, 52 test verdi). Catena `191846Z_2781d14`: Full 1550
-      passed, run1 10/11 GUI 3/3, run2 10/11 GUI 3/3, pattern 0, ma D2-3
-      rifiutata da preflight termico (61.2/66.0C) → serie invalida (no verdetto).
-      **Prossimo:** rilancio catena riusando Full verde (stessa commit, no nuova
-      leva); se D4 rosso per sorgente reale → stop dichiarato.
+- [x] **D4**: **VERDE** su serie `20261217T203337Z_6a7eba9` (commit `6a7eba9`,
+      Full riusata verde 1550 passed). 3 run consecutive: **10/11, 10/11, 10/11**
+      (GUI 3/3, 3/3, 3/3), `aborted=false`, `source=live`, `worker_coder`,
+      `power-saver`, temp entro gate. Violazioni/pattern tutti 0
+      (`invented_api=0`, CB/WF/api_not_allowed/warnings=0). Artefatti:
+      `data/state/full_d2_20261217T203337Z_6a7eba9/`.
 - [ ] **D1 misura per-slot**: `tools/eval_by_slot.py` eseguito su risultati reali; salvare report (per-slot/per-plugin).
 - [ ] **Qualità statica**: pyflakes/compile puliti sui file toccati; warning/import-check noti tracciati (D5) senza nuove regressioni.
 - [ ] **Criterio Middle**: B4+B5+D1 verdi + D2 >= 6/11 su 3 run consecutivi.
@@ -188,11 +184,11 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [ ] **Criterio Quasi-Senior**: D3 >= 2/3 + C5 senza regressioni + 3 run consecutivi stabili (D4 parziale).
 
 ### Fase 3 — Launcher Full + D2/D4 (patch `/tmp`, non applicata al repo)
-- **Stato 2026-12-17**: **D2 VERDE** riconfermato su `52987e8` (serie
-  `20261217T170255Z`: Full exit 0, 1550 passed; 9/11-10/11-11/11, GUI 3/3x3).
-  **D4=False** per `invented_api=1` transitorio (run1 api-01, import-check).
-  Leva applicata: log import-check neutro (gate invariato). Serve una sola
-  catena completa su nuovo HEAD per verdetto finale.
+- **Stato 2026-12-17**: **D2 VERDE** e **D4 VERDE** (serie
+  `20261217T203337Z_6a7eba9`: Full riusata verde 1550 passed; 3 run
+  10/11-10/11-10/11, GUI 3/3x3, pattern/violazioni 0, warnings 0, gate termico OK).
+  Criterio Senior del todo (D4 verde + report live riproducibile) soddisfatto
+  da evidenza live. Restano aperti B4/B5/D1 per “Middle pieni”.
   Dettagli: `RAG/DOCS/TEST_D2_ATTEMPTS.md`.
 - [ ] **Review/applicare launcher resiliente**:
   `/tmp/opencode/run_full_d2_simple.sh.diff`
@@ -268,9 +264,9 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
     a Full + D2 + D4 sul repo live; Full accelerata non implica D2/D4 accelerate.
 
 ### Fase 3 — Senior (solo dopo evidenza)
-- [ ] **D4**: 3 run consecutivi >= 8/11 task reali corretti.
+- [x] **D4**: 3 run consecutivi >= 8/11 task reali corretti (10/11, 10/11, 10/11; GUI 3/3x3; 0 violazioni; `20261217T203337Z_6a7eba9`).
 - [ ] **Hardening**: CI gate verdi, nessun fallback silenzioso, debt ledger aggiornato.
-- [ ] **Criterio Senior**: D4 verde + report live riproducibile.
+- [x] **Criterio Senior**: D4 verde + report live riproducibile (`20261217T203337Z_6a7eba9`).
 
 ### Ordine operativo consigliato (prossima sessione)
 1. Fase 0 (termico+modelli+tree pulito).
@@ -278,6 +274,17 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 3. D1 report per-slot sul risultato.
 4. Se stabile: B5 A/B piccolo, poi D2 (3 run).
 5. Solo dopo Middle: C5 + D3 per Quasi-Senior.
+
+### Piano d'azione post-D4 (dati reali, 2026-12-17)
+> Base: 4 serie complete (094706Z, 112438Z, 151154Z, 170255Z) + serie D4 verde `203337Z_6a7eba9`. Totale 119/132 = 90.2% (Wilson 95% [83.9%, 94.2%]) sulle 4 serie storiche; D2/D4 verdi sull'ultima.
+
+- [ ] **P0 — Chiudere evidenza D4**: report riproducibile (tabella+albero) salvato/committato; aggiornare `BENCH/MIGLIORAMENTI/IMPLEMENTED`; nessuna nuova leva.
+- [ ] **P1 — Fedeltà API (api-02 7/12 cronico)**: misura mirata `eval-api-02` x3 + `eval-api-01` x3 (controllo), diagnosi eventi, 1 leva su ref/API (no scoring/casi/soglie/MAX_STEPS/WRITE_FIRST/marker), misura prima/dopo, poi 11 casi e catena.
+- [ ] **P2 — Variabilità refactor/api-01**: solo dopo P1 verde; misura `eval-refactor-01` x3 + `eval-api-01` x3; 1 leva solo se regressione reale.
+- [ ] **P3 — `tools/bench_report.py` offline**: legge `full_d2_*` verdict/run json, produce tabella per caso/serie + pass@1 + Wilson 95% + media/min/max elapsed + pattern + frontiera Pareto (pass_rate vs sec/caso); test deterministico su fixture.
+- [ ] **P4 — Middle residui**: B4 bench live + `BENCH.md`; B5 A/B prompt >=10 task; D1 `eval_by_slot.py` su risultati reali.
+
+Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_ATTEMPTS.md`; no claim senza output reale; no modifiche a `evals/cases.json`/scoring/soglie/marker.
 
 ### Strategia adattiva su fallimenti (2026-12-06)
 - Se fallisce **3 volte**: replan, **aumentare i passaggi** e dividere il task in **sotto-passaggi più piccoli**.
