@@ -1,0 +1,12 @@
+[
+  {"id":"c5-01","title":"Crea modulo math utils","description":"Crea project/utils/calc.py con funzioni add(a,b) e sub(a,b) e aggiungi import in project/main.py.","expected_marker":"def add"},
+  {"id":"c5-02","title":"Crea e collega modulo","description":"Crea project/utils/format.py con funzione title_case(s) che ritorna s.title() e usala in project/main.py in una funzione demo().","expected_marker":"def title_case"},
+  {"id":"c5-03","title":"Aggiungi funzione e testo","description":"In project/utils/math.py aggiungi funzione mul(a,b) che ritorna a*b e assicurati che project/main.py possa importarla.","expected_marker":"def mul"},
+  {"id":"c5-04","title":"Refactor piccolo multi-file","description":"Sposta/crea la funzione greet in project/utils/greet.py (se manca) e fai in modo che project/main.py definisca main() che chiama greet('world').","expected_marker":"def main"},
+  {"id":"c5-05","title":"Crea classe semplice","description":"Crea project/utils/store.py con classe Store che ha __init__(self) con self.items=[] e metodo add(self,item) che fa append.","expected_marker":"class Store"},
+  {"id":"c5-06","title":"Costanti e funzione","description":"Crea project/utils/config.py con DEFAULT_NAME='byte' e funzione get_name() che ritorna DEFAULT_NAME.","expected_marker":"DEFAULT_NAME"},
+  {"id":"c5-07","title":"Validazione input","description":"Crea project/utils/validate.py con funzione is_positive(n) che ritorna True se n > 0 altrimenti False.","expected_marker":"def is_positive"},
+  {"id":"c5-08","title":"Helper stringa","description":"Crea project/utils/strings.py con funzione slug(s) che ritorna s.lower().replace(' ','-').","expected_marker":"def slug"},
+  {"id":"c5-09","title":"Piccola API interna","description":"In project/main.py crea funzione run() che ritorna un dict con chiave 'status' e valore 'ok'.","expected_marker":"def run"},
+  {"id":"c5-10","title":"Composizione funzioni","description":"Crea project/utils/compose.py con funzione shout(s) che ritorna s.upper() + '!' e funzione greet_loud(name) che usa shout.","expected_marker":"def greet_loud"}
+]
