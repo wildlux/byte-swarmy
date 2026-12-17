@@ -295,9 +295,9 @@ Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_AT
 - [x] Test deterministico harness (fixture json, no LLM) — `tests/test_ab_prompt_eval.py`.
 
 ### C5 — planner A/B (Quasi-Senior) — reale
-- [ ] Definire set C5: >=10 task complessi che attivano decomposizione planner (multi-step/multi-file), formato JSON (`evals/c5_tasks.json`).
-- [ ] Harness C5 reale: esegue set via orchestrator/dispatcher con `generic_planner.enabled` ON vs OFF, salva risultati JSON (pass/fail, attempts, tempo, fallback, subtasks_count). No run_eval (worker-only).
-- [ ] Preflight: gate termico, modello/config identici, 1 solo runner.
+- [x] Definire set C5: 10 task (`evals/c5_tasks.json`).
+- [x] Harness C5 reale: `tools/run_c5_ab.py` (ON/OFF, salva JSON; compile/pyflakes OK; smoke bloccato da gate termico 64C, non validato live).
+- [ ] Preflight: gate termico, modello/config identici, 1 solo runner. (bloccato: temp 64C)
 - [ ] Misura A (planner ON) su 10 task.
 - [ ] Misura B (planner OFF) su 10 task.
 - [ ] Confronto con `tools/ab_planner_eval.py` / report: nessuna regressione grave; se regressione → non promuovere cambio.
