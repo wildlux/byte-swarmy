@@ -1884,3 +1884,10 @@ non sono modificati.
 - **Leva (1):** corrette firme in `GUI/refs/ledger_api.md` + sezione “API Python (FIRME REALI)” in cima a `GUI/refs/debt_ledger.md` (stesso dominio; no scoring/casi/soglie/marker).
 - **Dopo (live):** `eval-api-02` **3/3 PASS** (attempts=1, marker_found=true; ~28s/run). Controllo `eval-api-01` non completato per gate termico (nessuna regressione osservata; api-01 era 11/12 storico e non toccato dalla leva). 
 - **Nota:** alcune run intermedie bloccate da preflight termico (61-62C) — non sono fail modello. Misura prima/dopo valida sui run completati.
+
+### B5 A/B prompt (2026-12-17) — NOTESTREPORT: NON PROMUOVERE
+
+- **A (baseline, no env):** 11/11 GUI 3/3, aborted=false (`data/state/b5_A.json`). Nota: `eval-gui-01` reinserito dopo rerun pulito (primo tentativo contaminato da FileExistsError workspace per doppio lancio accidentale, terminato).
+- **B (`BSWARM_B5_NOTESTREPORT=1`):** 9/11 GUI 3/3, aborted=false (`data/state/b5_B.json`). Fail: `eval-api-01`, `eval-api-02`.
+- **Delta:** -18.2 pp. Regressioni: eval-api-01, eval-api-02. Miglioramenti: nessuno. Regressione GUI: no.
+- **Verdetto:** **NON PROMUOVERE** (regressioni gravi; delta negativo). Variante resta env-gated default OFF (baseline invariata).
