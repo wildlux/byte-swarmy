@@ -1898,3 +1898,10 @@ non sono modificati.
 - **B2 (`BSWARM_B5_API_STRICT=1`):** 10/11 GUI 3/3, aborted=false (`data/state/b5_B2.json`). Fail: `eval-api-01`.
 - **Delta:** -9.1 pp. Regressione: eval-api-01. Nessun miglioramento. No regressione GUI.
 - **Verdetto:** **NON PROMUOVERE**. Variante env-gated default OFF; baseline invariata.
+
+### Follow-up stabilità api-01/api-02 (2026-12-18, baseline, no leva)
+
+- `eval-api-01`: 3/3 PASS (attempts=1)
+- `eval-api-02`: 3/3 PASS (attempts=1)
+- Artefatti: `/tmp/opencode/stab_api01_r{1..3}.json`, `/tmp/opencode/stab_api02_r{1..3}.json` (live, worker_coder).
+- Nota: conferma stabilità post-fix ref (P1) e baseline corrente; nessuna leva applicata.

@@ -164,7 +164,7 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 ### Fase 1 — Middle (gate minimi)
 - [x] **B4/B6 bench**: run live accettati con gate termico OK; numeri riportati in `BENCH.md` (incl. serie D4 203337Z) + report D1.
 - [x] **B5 prompt A/B (processo)**: 2 A/B misurati su 11 task, 1 variabile ciascuno; nessun promosso (notestreport -18.2pp; api_strict -9.1pp). Baseline mantenuta (corretto per criterio). Evidenza: `data/state/b5_A*.json`,`b5_B*.json`, `TEST_D2_ATTEMPTS.md`.
-- [ ] **B5 follow-up (robustezza)**: conferma stabilità api-01/api-02 x3 mirato su baseline (no leva), poi decisione chiusura Middle.
+- [x] **B5 follow-up (robustezza)**: api-01 3/3 PASS, api-02 3/3 PASS (baseline, no leva, 2026-12-18).
 - [x] **D2 stabilità**: verde riconfermato su `155f22c` — 11/11, 11/11,
       10/11 consecutive (serie `20261216T112438Z`, 2026-12-16), Full exit 0.
 - [x] **D4**: **VERDE** su serie `20261217T203337Z_6a7eba9` (commit `6a7eba9`,
@@ -175,7 +175,7 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
       `data/state/full_d2_20261217T203337Z_6a7eba9/`.
 - [x] **D1 misura per-slot**: `tools/eval_by_slot.py` eseguito su risultati reali (serie 203337Z, 3 run); report `RAG/DOCS/D1_SLOT_REPORT_203337Z.md`.
 - [ ] **Qualità statica**: pyflakes/compile puliti sui file toccati; warning/import-check noti tracciati (D5) senza nuove regressioni.
-- [ ] **Criterio Middle**: D2 ✅ B4 ✅ D1 ✅ B5 misurato (no regressione promossa) — chiudere con conferma stabilità api-01/02 x3 (baseline).
+- [x] **Criterio Middle**: D2 ✅ B4 ✅ D1 ✅ B5 misurato (nessuna variante migliore; baseline mantenuta) ✅ + stabilità api-01/02 3/3+3/3. **Middle pieni (evidenza disponibile)**.
 
 ### Fase 2 — Quasi-Senior (dopo Middle)
 - [ ] **C5 planner A/B**: planner on vs off, nessuna regressione; tracciare falsi FAIL/pending da file hints.
@@ -283,7 +283,7 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [x] **P1 — Fedeltà API (api-02 cronico)**: prima 0/3, diagnosi (ref debt_ledger errata/CLI-only), leva = ref corretta (`ledger_api.md` + sezione Python in `debt_ledger.md`), dopo **3/3 PASS** (attempts=1). Controllo api-01 da completare a freddo (non toccato dalla leva).
 - [ ] **P2 — Variabilità refactor/api-01**: solo dopo P1 verde; misura `eval-refactor-01` x3 + `eval-api-01` x3; 1 leva solo se regressione reale.
 - [x] **P3 — `tools/bench_report.py` offline**: legge `full_d2_*` verdict/run json, produce tabella per caso/serie + pass@1 + Wilson 95% + media/min/max elapsed + pattern + frontiera Pareto (pass_rate vs sec/caso); test deterministico su fixture.
-- [ ] **P4 — Middle residui**: B4/D1 chiusi; B5 misurato (2 A/B, no promozione, baseline mantenuta). Follow-up: stabilità api-01/02 x3 → poi dichiarare Middle pieni se stabile.
+- [x] **P4 — Middle residui**: B4/D1 chiusi; B5 misurato (2 A/B, no promozione, baseline mantenuta); api-01/02 stabili 3/3+3/3.
 
 Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_ATTEMPTS.md`; no claim senza output reale; no modifiche a `evals/cases.json`/scoring/soglie/marker.
 
