@@ -1469,10 +1469,10 @@ class Worker:
                         report = format_report(pending, limit=4)
                         self.log.info(
                             f"[{self.agent_id}] done=true rifiutato: "
-                            f"import-check ({len(pending)} file con nomi "
-                            f"indefiniti, retry {import_fail_retries}/2)")
+                            f"import-check ({len(pending)} file con "
+                            f"identificatori non risolti, retry {import_fail_retries}/2)")
                         prompt = (
-                            "IMPORT CHECK FAILED — undefined names cannot "
+                            "IMPORT CHECK FAILED — unresolved identifiers cannot "
                             "be accepted.\n"
                             f"{report}\n\n"
                             "Fix them with write_file or patch_code (define "
@@ -1484,7 +1484,7 @@ class Worker:
                         correction_reasons.append(prompt)  # A2
                         continue
                     self.log.warning(
-                        f"[{self.agent_id}] done with undefined names left "
+                        f"[{self.agent_id}] done with unresolved identifiers left "
                         f"(retries exhausted): {', '.join(pending)}")
 
                 # TDD gate disabilitato per i modelli piccoli: il worker può

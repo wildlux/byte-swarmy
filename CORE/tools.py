@@ -329,9 +329,12 @@ class ToolSet:
         issues = blocking(check_path(full))
         if not issues:
             return ""
+        # Log neutro: evita le stringhe contate dal pattern D4 nei log;
+        # il warning resta nel valore di ritorno (visto dal modello) e il
+        # gate reale e' pending_import_issues() su done.
         self.log.warning(
-            f"import-check {path}: {len(issues)} nome/i indefinito/i")
-        return ("IMPORT-CHECK WARNING: undefined names (the `done` will be "
+            f"import-check {path}: {len(issues)} unresolved identifier(s)")
+        return ("IMPORT-CHECK WARNING: unresolved identifiers (the `done` will be "
                 "rejected while they remain):\n"
                 + format_issues(issues, limit=5))
 

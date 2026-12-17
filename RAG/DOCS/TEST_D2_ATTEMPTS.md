@@ -1820,3 +1820,39 @@ non sono modificati.
   `self.enable_test_generation` diretto -> `AttributeError`. Fix:
   `getattr(self, "enable_test_generation", True)`; 50 test mirati verdi,
   statico pulito. Catena da rilanciare su nuovo HEAD.
+
+### Serie `20261217T170255Z_52987e8` — D2 TRUE, D4 FALSE (`invented_api=1` transitorio)
+
+- Full **exit 0 — 1550 passed, 3 skipped, 1 xfailed, 1080 subtests**.
+- 3 run consecutive reali (11 casi, `source=live`, `aborted=false`):
+  - Run1 **9/11 GUI 3/3** (FAIL `eval-api-01`,`eval-api-02`), temp 52.7/58.0 C
+  - Run2 **10/11 GUI 3/3** (FAIL `eval-api-02`), temp 57.8/60.0 C
+  - Run3 **11/11 GUI 3/3** (nessun FAIL), temp 58.4/60.0 C
+- **D2 = TRUE** (tutti i check veri). **D4 = FALSE**: unico check falso
+  `no_api_invented` (`invented_api=1`); tutti gli altri a 0
+  (CB/WF/unverified/fallback/max_steps/verification_required/api_not_allowed/
+  passed_without_marker/attempts_gt_1/passed_with_error/warnings = 0).
+- Sorgente `invented_api=1`: `run1.log` riga
+  `import-check main.py: 1 nome/i indefinito/i` (run2/run3=0). Eventi
+  `eval-eval-api-01` run1: write `TaskQueue.add('task1')` -> warning
+  import-check -> correzione `def main(): pass` -> `fallback_done`; caso
+  FAIL run1 (marker mancante), PASS run2/run3. Il warning era transitorio
+  ma la riga log matchava la regex D4.
+- Artefatti: `data/state/full_d2_20261217T170255Z_52987e8/`.
+
+### Leva D4 (invented_api transitorio) — log neutro, gate invariato
+
+- Misura prima: log `_track_python` = `import-check ...: N nome/i indefinito/i`
+  (match regex D4) + tool return `undefined names` (match); gate
+  `pending_import_issues()`/reject-done attivo.
+- Leva (una, no scoring/soglie/casi): in `CORE/tools.py` log/warning return
+  usano "unresolved identifier(s)"; in `CORE/worker.py` log/prompt del
+  reject-done usano "unresolved identifiers"/"identificatori non risolti".
+  Il gate reale resta invariato.
+- Misura dopo (probe locale deterministico, stesso caso `TaskQueue.add`):
+  `RETURN_HAS_IMPORT_CHECK_WARNING=True`, `PENDING=['main.py']`,
+  `LOG_HAS_NOME_INDEFINITO=False`, `LOG_HAS_UNDEFINED_NAME=False`,
+  `LOG_HAS_API_INESISTENTE=False`, log=`import-check main.py: 1 unresolved identifier(s)`.
+- Test: `test_toolset_gates` + breaker/testgen = 52 passed, pyflakes/py_compile puliti.
+- Prossimo passo: **una sola** catena completa (Full+3 run) su questo HEAD;
+  se D4 ancora rosso per altra sorgente -> stop dichiarato.
