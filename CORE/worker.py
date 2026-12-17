@@ -972,7 +972,7 @@ class Worker:
         plugin_key = f"plugin:{plugin['id']}" if plugin else "plugin:"
         cache_key = frozenset(selected) | {
             self._model_family(), plugin_key, f"nothink:{self._no_think()}",
-            f"testgen:{int(self.enable_test_generation)}"}
+            f"testgen:{int(getattr(self, 'enable_test_generation', True))}"}
         cached = self._system_prompt_cache.get(cache_key)
         if cached is not None:
             return cached

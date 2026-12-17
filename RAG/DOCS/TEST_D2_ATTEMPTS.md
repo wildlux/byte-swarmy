@@ -1814,3 +1814,9 @@ non sono modificati.
 - Nessun verdetto D4: la catena completa (Full + 3 run) su questo HEAD e'
   il passo successivo; D2 resta quello della serie `151154Z` finche' la
   nuova catena non la riconferma.
+- **Tentativo catena `20261217T160208Z_bb3a7c6`**: STOP prima delle run,
+  Full rossa (5 failed / 1545 passed). Tutti e 5 i test costruiscono
+  `Worker.__new__` e la cache key del system prompt leggeva
+  `self.enable_test_generation` diretto -> `AttributeError`. Fix:
+  `getattr(self, "enable_test_generation", True)`; 50 test mirati verdi,
+  statico pulito. Catena da rilanciare su nuovo HEAD.
