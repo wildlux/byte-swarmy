@@ -2,7 +2,7 @@
 Categories=Development;IDE;
 Comment[it_IT]=Sistema multi-agente locale (Ollama, PyQt6, SQLite)
 Comment=Sistema multi-agente locale (Ollama, PyQt6, SQLite)
-Exec=/home/wildlux/Desktop/byte-swarmy/byte-swarm.sh start byte-swarm.sh
+Exec=/home/wildlux/Documents/byte-swarmy/avvia.sh
 GenericName[it_IT]=
 GenericName=
 Icon=/home/wildlux/Documents/byte-swarmy/IMG/icona.png
