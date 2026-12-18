@@ -1943,3 +1943,9 @@ non sono modificati.
 - Prima (full): 7/10 (diag-03 PASS dopo leva1; fix-01/fix-02/diag-06 FAIL).
 - Mirato dopo B: sys-fix-01 PASS, sys-diag-06 PASS, sys-fix-02 FAIL.
 - Full 10 dopo B: **9/10 PASS** (solo `sys-fix-02` FAIL), aborted=false (`data/state/sysadmin_after_B.json`). Nessuna regressione.
+
+### S6 leva A (2026-12-18) — SyntaxError hint actionable
+
+- Leva: `CORE/ast_scanner.py` SyntaxError include riga/hint "comando shell va in stringa Python"; test `tests/test_ast_scanner_exec.py`.
+- Mirato dopo A: `sys-fix-02` ancora FAIL.
+- Esito: nessun miglioramento misurato sul caso target; leva mantenuta (messaggio più utile, no regressioni test).

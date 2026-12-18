@@ -64,7 +64,21 @@ class ASTSecurityScanner:
                 return False, (
                     f"Syntax error at line {e.lineno}. {_ARTIFACT_HINT}"
                 )
-            return False, f"Syntax error in code: {e}"
+            line = ''
+            try:
+                if e.lineno and isinstance(code, str):
+                    lines = code.splitlines()
+                    if 1 <= e.lineno <= len(lines):
+                        line = lines[e.lineno - 1].strip()
+            except Exception:
+                line = ''
+            line_hint = f" (`{line}`)" if line else ""
+            return False, (
+                f"Syntax error in code at line {e.lineno}{line_hint}: {e.msg}. "
+                "If this is a shell command, in Python it must be inside a string, "
+                "e.g. return \"systemctl status <svc> --no-pager\" or "
+                "return f\"systemctl restart {service}\". Rewrite the file as valid Python."
+            )
 
         # Mappa alias per battere l'offuscamento degli import:
         #   import os as o            → "o" → "os"

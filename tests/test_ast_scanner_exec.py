@@ -24,3 +24,11 @@ def test_dotted_dangerous_still_blocked():
     assert not ok
     ok, msg = s.scan("import subprocess\nsubprocess.run(['ls'])")
     assert not ok
+
+def test_syntax_error_hint_for_shell_command():
+    s = ASTSecurityScanner()
+    ok, reason = s.scan("def f():\n    systemctl daemon-reload\n")
+    assert not ok
+    assert "Syntax error" in reason
+    assert "line 2" in reason
+    assert "string" in reason.lower()

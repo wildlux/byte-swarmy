@@ -296,6 +296,7 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [x] Mapping L0/L1/L2 in policy `run_bash` (1 leva: blocco esplicito L2 in `SAFETY/security.py`) + test (`tests/test_security_l2.py`, 2 passed) + security regressione 27 passed.
 - [x] Baseline live `evals/sysadmin_cases.json`: **7/10** (FAIL: sys-diag-03, sys-fix-02, sys-diag-06), aborted=false.
 - [x] Leva1 (chiarimento descrizioni) + LevaB (anti-overwrite stub/import): **9/10** full post-B (solo sys-fix-02 FAIL).
+- [x] LevaA (SyntaxError hint actionable): sys-fix-02 ancora FAIL (mantenuta, nessuna regressione).
 
 ### Criterio "Senior pieno"
 - [x] D4 verde ✅ + C5 senza regressioni ✅ (2 conferme) + S2 gate verde ✅ + S4 debt ledger aggiornato ✅ + S3 audit ✅ + S6 L2 guard + sysadmin baseline 7/10 ✅. (Residuo: alzare sysadmin >7/10 e pulizia grafici storici)
