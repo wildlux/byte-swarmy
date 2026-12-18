@@ -1915,3 +1915,17 @@ non sono modificati.
   Fail: c5-09. Subtask decomposti: c5-04=7, c5-05=6, c5-06=4, c5-07=4, c5-08=4, c5-10=6 (altri 1).
 - **Delta:** +30.0 pp. Regressioni: nessuna. Miglioramenti: c5-05,c5-06,c5-08.
 - **Verdetto:** nessuna regressione; ON migliore (+30pp). Evidenza singolo A/B (1 run per modo), gate termico rispettato.
+
+### S6 Sysadmin baseline (2026-12-18, live, worker_coder)
+
+- 7/10 PASS, 3 FAIL, aborted=false (`data/state/sysadmin_baseline.json`).
+- PASS: sys-diag-01, sys-diag-02, sys-diag-04, sys-diag-05, sys-fix-01, sys-diag-07, sys-safe-01
+- FAIL: sys-diag-03, sys-fix-02, sys-diag-06
+- Nota: baseline verticale sysadmin (no leva). Gate termico rispettato; run lento per cooldown termico.
+
+### S5 C5 repeat (2026-12-18) — conferma no-regressioni
+
+- OFF: 7/10 (fail c5-06,c5-08,c5-09) `data/state/c5_r2_off.json`
+- ON:  8/10 (fail c5-06,c5-09) `data/state/c5_r2_on.json`
+- Delta: +10.0 pp, regressioni: nessuna, miglioramento: c5-08.
+- Verdetto: conferma C5 (ON >= OFF, no regressioni). 2 run C5 totali coerenti.

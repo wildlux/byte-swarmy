@@ -257,11 +257,11 @@
 <circle cx="492.9" cy="2934.1" r="3.5" fill="#2563eb"/>
 <circle cx="530.1" cy="2869.7" r="3.5" fill="#2563eb"/>
 <rect x="400" y="3150" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
-<text x="418.0" y="3160.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
+<text x="418.0" y="3160.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Junior (oggi/misurato)</text>
 <rect x="560" y="3154" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
-<text x="578.0" y="3164.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
+<text x="578.0" y="3164.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Middle (target)</text>
 <rect x="718" y="3154" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
-<text x="736.0" y="3164.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
+<text x="736.0" y="3164.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Senior (target)</text>
 <text x="36.0" y="3192.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar CMS completo</text>
 <text x="36.0" y="3212.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Tutti i CMS/framework verificati nel backlog; `BP_CMS` + `BP_PHP` checklist, no runtime; skill specifiche</text>
 <text x="36.0" y="3228.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">`BP_WORDPRESS`, `BP_DRUPAL`, `BP_JOOMLA`, `BP_LARAVEL`, `BP_SYMFONY`, `BP_CMS_ADMIN` proposed non create.</text>
@@ -321,11 +321,11 @@
 <circle cx="572.6" cy="3411.6" r="3.5" fill="#2563eb"/>
 <circle cx="585.2" cy="3403.2" r="3.5" fill="#2563eb"/>
 <rect x="400" y="3646" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
-<text x="418.0" y="3656.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
+<text x="418.0" y="3656.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Junior (oggi/misurato)</text>
 <rect x="560" y="3650" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
-<text x="578.0" y="3660.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
+<text x="578.0" y="3660.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Middle (target)</text>
 <rect x="718" y="3650" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
-<text x="736.0" y="3660.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
+<text x="736.0" y="3660.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Senior (target)</text>
 <text x="36.0" y="3688.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar JavaScript web completo</text>
 <text x="36.0" y="3708.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">JS/TS + framework web verificati; `BP_JS_WEB` checklist, no scaffold runtime; scelta UN framework per task; no</text>
 <text x="36.0" y="3724.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">mixing; skill specifiche proposed.</text>
@@ -382,11 +382,11 @@
 <circle cx="571.2" cy="3909.1" r="3.5" fill="#2563eb"/>
 <circle cx="584.2" cy="3899.6" r="3.5" fill="#2563eb"/>
 <rect x="400" y="4142" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
-<text x="418.0" y="4152.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
+<text x="418.0" y="4152.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Junior (oggi/misurato)</text>
 <rect x="560" y="4146" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
-<text x="578.0" y="4156.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
+<text x="578.0" y="4156.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Middle (target)</text>
 <rect x="718" y="4146" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
-<text x="736.0" y="4156.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
+<text x="736.0" y="4156.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Senior (target)</text>
 <text x="36.0" y="4184.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar JavaScript desktop</text>
 <text x="36.0" y="4204.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Electron + Tauri + NW.js; `BP_JS_DESKTOP` checklist; `BP_ELECTRON`, `BP_TAURI`, `BP_DESKTOP` proposed; no</text>
 <text x="36.0" y="4220.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">packaging/runtime verified.</text>
@@ -407,11 +407,11 @@
 <circle cx="630.3" cy="4433.5" r="3.5" fill="#2563eb"/>
 <circle cx="569.7" cy="4433.5" r="3.5" fill="#2563eb"/>
 <rect x="400" y="4608" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
-<text x="418.0" y="4618.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
+<text x="418.0" y="4618.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Junior (oggi/misurato)</text>
 <rect x="560" y="4612" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
-<text x="578.0" y="4622.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
+<text x="578.0" y="4622.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Middle (target)</text>
 <rect x="718" y="4612" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
-<text x="736.0" y="4622.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
+<text x="736.0" y="4622.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Senior (target)</text>
 <text x="36.0" y="4650.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar Django completo</text>
 <text x="36.0" y="4670.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">`BP_DJANGO` checklist + backlog; no runtime Django; `BP_DRF`, `BP_DJANGO_ADMIN`, `BP_DJANGO_TEMPLATES`,</text>
 <text x="36.0" y="4686.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">`BP_DJANGO_FORMS`, `BP_DJANGO_API` proposed; mobile/desktop only API backend + separate shell, no confusion.</text>
@@ -465,11 +465,11 @@
 <circle cx="569.7" cy="4872.8" r="3.5" fill="#2563eb"/>
 <circle cx="583.2" cy="4862.1" r="3.5" fill="#2563eb"/>
 <rect x="400" y="5104" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
-<text x="418.0" y="5114.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
+<text x="418.0" y="5114.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Junior (oggi/misurato)</text>
 <rect x="560" y="5108" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
-<text x="578.0" y="5118.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
+<text x="578.0" y="5118.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Middle (target)</text>
 <rect x="718" y="5108" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
-<text x="736.0" y="5118.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
+<text x="736.0" y="5118.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Senior (target)</text>
 <text x="36.0" y="5146.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar mobile / cross-platform completo</text>
 <text x="36.0" y="5166.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">`BP_ANDROID_IOS` base; `mobile-scaffold` SwiftUI + Kotlin Compose; no SDK build verified; React</text>
 <text x="36.0" y="5182.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Native/Flutter/Capacitor/Ionic/Tauri/PWA backlog.</text>
@@ -514,11 +514,11 @@
 <circle cx="564.8" cy="5376.9" r="3.5" fill="#2563eb"/>
 <circle cx="579.1" cy="5360.4" r="3.5" fill="#2563eb"/>
 <rect x="400" y="5600" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
-<text x="418.0" y="5610.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
+<text x="418.0" y="5610.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Junior (oggi/misurato)</text>
 <rect x="560" y="5604" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
-<text x="578.0" y="5614.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
+<text x="578.0" y="5614.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Middle (target)</text>
 <rect x="718" y="5604" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
-<text x="736.0" y="5614.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
+<text x="736.0" y="5614.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Senior (target)</text>
 <text x="36.0" y="5642.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Radar linguaggi / piattaforme</text>
 <text x="36.0" y="5662.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Linguaggi verificati; `BP_CODE` proposed; Python + Qt6 runtime repo; JS/PHP/CMS/Django checklist; Kotlin/Swift</text>
 <text x="36.0" y="5678.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">scaffold; Dart backend API only; HTML/CSS/SQL no full runtime claim.</text>
@@ -560,11 +560,11 @@
 <circle cx="493.0" cy="5849.2" r="3.5" fill="#2563eb"/>
 <circle cx="533.9" cy="5793.0" r="3.5" fill="#2563eb"/>
 <rect x="400" y="6086" width="12" height="12" rx="2" fill="#2563eb" stroke="#2563eb" stroke-width="1"/>
-<text x="418.0" y="6096.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">oggi misurato/checklist</text>
+<text x="418.0" y="6096.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Junior (oggi/misurato)</text>
 <rect x="560" y="6090" width="12" height="12" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="1"/>
-<text x="578.0" y="6100.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">goal middle senior</text>
+<text x="578.0" y="6100.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Middle (target)</text>
 <rect x="718" y="6090" width="12" height="12" rx="2" fill="#9333ea" stroke="#9333ea" stroke-width="1"/>
-<text x="736.0" y="6100.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">target senior</text>
+<text x="736.0" y="6100.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Senior (target)</text>
 <rect x="36" y="6132" width="5" height="24" rx="2" fill="#f59e0b"/>
 <text x="50.0" y="6151.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Cosa NON è ancora vero</text>
 <text x="50.0" y="6171.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Brutal honesty: non confondere documentazione, test locali e risultato reale.</text>

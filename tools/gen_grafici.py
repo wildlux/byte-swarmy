@@ -385,12 +385,12 @@ def radar_section(axes, oggi, goal, cx, cy, R, top, title, subtitle, senior=None
 
     ly = cy + R + 52
     parts.append(_panel(cx - 200, ly, 12, 12, fill=BLUE, stroke=BLUE, radius=2))
-    parts.append(_t(cx - 182, ly + 10, "oggi misurato/checklist", size=11, fill=MUTED))
+    parts.append(_t(cx - 182, ly + 10, "Junior (oggi/misurato)", size=11, fill=MUTED))
     parts.append(_panel(cx - 40, ly + 4, 12, 12, fill=GREEN, stroke=GREEN, radius=2))
-    parts.append(_t(cx - 22, ly + 14, "goal middle senior", size=11, fill=MUTED))
+    parts.append(_t(cx - 22, ly + 14, "Middle (target)", size=11, fill=MUTED))
     if senior is not None:
         parts.append(_panel(cx + 118, ly + 4, 12, 12, fill=PURPLE, stroke=PURPLE, radius=2))
-        parts.append(_t(cx + 136, ly + 14, "target senior", size=11, fill=MUTED))
+        parts.append(_t(cx + 136, ly + 14, "Senior (target)", size=11, fill=MUTED))
     return "\n".join(parts), ly + 30
 
 

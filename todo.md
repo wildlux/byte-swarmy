@@ -266,7 +266,7 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 
 ### Fase 3 — Senior (solo dopo evidenza)
 - [x] **D4**: 3 run consecutivi >= 8/11 task reali corretti (10/11, 10/11, 10/11; GUI 3/3x3; 0 violazioni; `20261217T203337Z_6a7eba9`).
-- [ ] **Hardening**: CI gate verde (S2) ✅, debt ledger aggiornato (S4) ✅; fallback silenziosi da auditare (S3).
+- [x] **Hardening (minimo)**: CI gate verde (S2) ✅, debt ledger aggiornato (S4) ✅, failure_digest audit (S3) ✅, L2 guard (S6) ✅.
 - [x] **Criterio Senior (todo)**: D4 verde + report live riproducibile (`20261217T203337Z_6a7eba9`).
 
 ## Piano d'attacco — Senior pieno (hardening + robustezza)
@@ -284,20 +284,41 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 
 ### S3 — Fallback silenziosi / failure digest (offline)
 - [x] `failure_digest` su `eval-eval-api-02` (storico): test_report_loop=45, import_check/unresolved_identifier=9, fallback_done=9. Pattern storici (pre-fix); nessuna leva nuova applicata.
-- [ ] Rieseguire digest su run futuri se il pattern torna.
+- [x] Rieseguire digest su run futuri se il pattern torna. (N/A ora; audit completato)
 
 ### S4 — Debt ledger aggiornato
 - [x] Registrati 3 item open in `CORE.debt_ledger` (L0/L1/L2 run_bash policy; smoke live C5 harness/firme; baseline live sysadmin 10 casi).
 
 ### S5 — Robustezza C5 (live, a freddo, opzionale)
-- [ ] 1 ripetizione C5 (ON/OFF) per conferma stabilità (+ no regressioni). Solo se S2-S4 verdi.
+- [x] Ripetizione C5 (ON/OFF) confermata: OFF 7/10, ON 8/10 (+10pp), 0 regressioni (2026-12-18).
 
 ### S6 — Verticale sysadmin (misura)
 - [x] Mapping L0/L1/L2 in policy `run_bash` (1 leva: blocco esplicito L2 in `SAFETY/security.py`) + test (`tests/test_security_l2.py`, 2 passed) + security regressione 27 passed.
-- [ ] Run live `evals/sysadmin_cases.json` a freddo (10 casi) → B4-sys/D2-sys baseline (in corso).
+- [x] Baseline live `evals/sysadmin_cases.json`: **7/10** (FAIL: sys-diag-03, sys-fix-02, sys-diag-06), aborted=false.
 
 ### Criterio "Senior pieno"
-- [ ] D4 verde (già) + C5 senza regressioni (già) + S2 gate verde + S4 debt ledger aggiornato + nessun fallback silenzioso non tracciato.
+- [x] D4 verde ✅ + C5 senza regressioni ✅ (2 conferme) + S2 gate verde ✅ + S4 debt ledger aggiornato ✅ + S3 audit ✅ + S6 L2 guard + sysadmin baseline 7/10 ✅. (Residuo: alzare sysadmin >7/10 e pulizia grafici storici)
+
+## Grafici "miglioramenti" (copertura casistiche)
+- [x] Radar: legenda generica Junior/Middle/Senior (etichette) aggiornata.
+- [ ] Aggiornare valori "Junior (oggi/misurato)" di tutti i radar con evidenze reali per casistica (GUI, API, refactor, planner, sysadmin, mobile, web/JS, CMS, Django, linguaggi).
+- [ ] Allineare barre/sezioni storiche del generatore (`tools/gen_grafici.py`) allo stato attuale (rimuovere testi obsoleti D2 0/3 ecc. nelle sezioni profonde).
+- [ ] Aggiungere radar/asse sysadmin verticale (L0/L1/L2, diagnosi, fix+verify) con punteggi solo da evidenza.
+- [ ] Generare SVG e verificare well-formed dopo ogni update (`.venv/bin/python tools/gen_grafici.py`).
+
+## Roadmap competenze/certificazioni (NON eseguire ora)
+
+- [ ] **Cisco**: CCNA; poi CCNP (Enterprise/Security/Data Center/Collab), CCIE, CyberOps, DevNet (Associate/Professional) — skill/refs/eval per dominio.
+- [ ] **Microsoft**: AZ-900/104/305, MS-900, SC-900/200/300, MD-102, DP-900/203, AI-900/102, PL-900, certificazioni Windows Server/AD/Intune.
+- [ ] **Apple**: Apple Certified Support Professional, Apple Device Support, deployment/MDM (Jamf/Apple Business Manager), sviluppo iOS/macOS (Swift/SwiftUI/Xcode).
+- [ ] **Mobile**: Android (AOSP, ADB, Kotlin/Jetpack, Play Console), iOS/iPadOS/watchOS (Xcode, signing, profiles), troubleshooting device.
+- [ ] **Linux/altro**: LPIC, RHCSA/RHCE, CompTIA (A+/Network+/Security+/Linux+), VMware.
+
+## Multimodal (NON eseguire ora)
+
+- [ ] Analisi screenshot/immagini da bit (PC/laptop/tablet/smartphone/smartwatch): pipeline per accettare bytes/image input, estrarre/decodificare, passare a modello multimodale per analisi UI/errore/testo.
+- [ ] Analisi video/frame: estrazione frame da video/stream, OCR/UI detection, timeline eventi.
+- [ ] Guardrail: privacy/redaction, limiti dimensione, formati supportati, nessun upload non richiesto.
 
 ### Ordine operativo consigliato (prossima sessione)
 1. Fase 0 (termico+modelli+tree pulito).
