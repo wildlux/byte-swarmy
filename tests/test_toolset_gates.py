@@ -253,6 +253,30 @@ class TestImportCheckGate(unittest.TestCase):
         self.assertNotIn("IMPORT-CHECK", res)
         self.assertEqual(self.tools.touched_python, {})
 
+    def test_blocks_real_code_overwrite_with_import_only(self):
+        self.tools.write_file("main.py", "def backup_cmd(path):\n    return 'cp x x.bak'\n")
+        r = self.tools.write_file("main.py", "import datetime\n")
+        self.assertTrue(r.startswith("ERROR:"), r)
+        self.assertIn("backup_cmd", self.tools.read_file("main.py"))
+
+    def test_blocks_real_code_overwrite_with_stub(self):
+        self.tools.write_file("main.py", "def dns_check_cmd(name):\n    return f'getent hosts {name}'\n")
+        r = self.tools.write_file("main.py", "def main():\n    pass\n")
+        self.assertTrue(r.startswith("ERROR:"), r)
+        self.assertIn("dns_check_cmd", self.tools.read_file("main.py"))
+
+    def test_allows_stub_to_real_implementation(self):
+        self.tools.write_file("main.py", "def main():\n    pass\n")
+        r = self.tools.write_file("main.py", "def add(a,b):\n    return a+b\n")
+        self.assertTrue(r.startswith("OK:"), r)
+        self.assertIn("def add", self.tools.read_file("main.py"))
+
+    def test_allows_real_to_real_replacement(self):
+        self.tools.write_file("main.py", "def a():\n    return 1\n")
+        r = self.tools.write_file("main.py", "def b():\n    return 2\n")
+        self.assertTrue(r.startswith("OK:"), r)
+        self.assertIn("def b", self.tools.read_file("main.py"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

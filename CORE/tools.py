@@ -719,6 +719,61 @@ class ToolSet:
                     "reference folder (GUI/refs, SKILLS, .opencode/skill). "
                     "Refs are read-only." % path)
 
+        # Anti-regressione (S6/B): blocca overwrite distruttivo di file .py.
+        # Se il file esistente ha almeno una def/class con corpo reale e il nuovo
+        # contenuto NON ha nessuna def/class con corpo reale (import/stub/pass),
+        # rifiuta. Permette stub iniziale -> implementazione reale e reale -> reale.
+        if str(path).endswith('.py') and str(content).strip().lower() not in _PLACEHOLDER_CONTENT:
+            try:
+                import ast as _ast
+
+                def _real_defs(tree):
+                    out = []
+                    for n in tree.body:
+                        if isinstance(n, _ast.ClassDef):
+                            out.append(n.name); continue
+                        if not isinstance(n, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
+                            continue
+                        body = list(n.body)
+                        if (body and isinstance(body[0], _ast.Expr) and isinstance(getattr(body[0], 'value', None), _ast.Constant) and isinstance(body[0].value.value, str)):
+                            body = body[1:]
+                        trivial = (len(body) == 0) or all(
+                            isinstance(b, _ast.Pass) or
+                            (isinstance(b, _ast.Expr) and isinstance(getattr(b, 'value', None), _ast.Constant) and b.value.value is Ellipsis)
+                            for b in body
+                        )
+                        if not trivial:
+                            out.append(n.name)
+                    return out
+
+                try:
+                    new_tree = _ast.parse(content)
+                    new_real = _real_defs(new_tree)
+                except Exception:
+                    new_tree = None
+                    new_real = None  # syntax invalid: handled elsewhere
+
+                if new_tree is not None and new_real is not None and len(new_real) == 0:
+                    has_code_intent = any(isinstance(n, (_ast.Import, _ast.ImportFrom, _ast.FunctionDef, _ast.AsyncFunctionDef, _ast.ClassDef)) for n in new_tree.body)
+                    if has_code_intent:
+                        full_for_check = safe_project_path(path, self.project_root, for_write=False)
+                        if full_for_check.exists():
+                            try:
+                                old_real = _real_defs(_ast.parse(full_for_check.read_text(encoding='utf-8', errors='ignore')))
+                            except Exception:
+                                old_real = []
+                            if old_real:
+                                self._audit("blocked_stub_overwrite",
+                                            f'path="{self._q(path)}"', "CRITICAL")
+                                return (
+                                    "ERROR: write_file blocked: target file already contains real code; "
+                                    "write_file cannot erase it with only imports/stub. "
+                                    "Use patch_code for a targeted change, or write the complete file with the implementation. "
+                                    "If the task is complete, answer done=true."
+                                )
+            except Exception:
+                pass
+
         # 🆕 Cycle 79: file di infrastruttura critica — mai sovrascrivibili
         # con write_file (il danno a requirements.txt: 203 righe -> 9 byte).
         # patch_code resta permesso (edit mirati). delete_file/move_file

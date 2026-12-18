@@ -1936,3 +1936,10 @@ non sono modificati.
 - Prima: 7/10 (fail diag-03, fix-02, diag-06).
 - Misura mirata 3 casi: diag-03 PASS, fix-02 FAIL, diag-06 FAIL.
 - Run full 10 dopo leva: in corso.
+
+### S6 leva B (2026-12-18) — guard anti-overwrite import/stub
+
+- Leva: `CORE/tools.py` blocca write_file che sovrascrive file .py con codice reale usando solo import/stub (consente stub->reale, reale->reale). Test: `tests/test_toolset_gates.py` (+4).
+- Prima (full): 7/10 (diag-03 PASS dopo leva1; fix-01/fix-02/diag-06 FAIL).
+- Mirato dopo B: sys-fix-01 PASS, sys-diag-06 PASS, sys-fix-02 FAIL.
+- Full 10 dopo B: in corso.
