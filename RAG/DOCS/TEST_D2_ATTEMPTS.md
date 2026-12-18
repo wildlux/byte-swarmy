@@ -1951,3 +1951,7 @@ non sono modificati.
 - Esito: nessun miglioramento misurato sul caso target; leva mantenuta (messaggio più utile, no regressioni test).
 - A2 (messaggio raffinato "NOT applied / rewrite whole file with write_file"): sys-fix-02 ancora FAIL. Leva A mantenuta (messaggio migliore, no regressioni), ma insufficiente per sys-fix-02.
 - LevaC (ref systemd: esempio Python return stringa comando): sys-fix-02 ancora FAIL. Esempio revertato (overfit al caso: nome/sequenza identici). 9/10 confermato, fix-02 resta limite del modello 3B (JSON malformato).
+
+### Thermal evidence (2026-12-18)
+- `tools/run_eval.py`: registra `thermal.temp_max_observed_c` e `thermal.cooldown_observations` (campioni caldi scartati) senza cambiare gate/abort/soglie.
+- Test: `tests/test_run_eval_live.py::test_run_live_registra_evidenza_termica_cooldown` PASS.

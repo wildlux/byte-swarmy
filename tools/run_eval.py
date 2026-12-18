@@ -221,21 +221,32 @@ def wait_for_thermal(case_id: str, temp_fn=None, *,
                      interval: float = TEMP_INTERVAL_S,
                      sleep_fn=None,
                      max_wait_s: float = COOLDOWN_MAX_S,
-                     poll_s: float = COOLDOWN_POLL_S) -> tuple[dict, float]:
+                     poll_s: float = COOLDOWN_POLL_S) -> tuple[dict, float, list[dict]]:
     """Attende il raffreddamento prima di un caso, senza alleggerire il gate.
 
-    Ritorna `(sample, secondi_attesi)`. Se il tempo è esaurito ritorna
-    l'ultimo campione caldo: il chiamante interrompe e il reporter rifiuta.
-    `sleep_fn` serve solo ai test offline.
+    Ritorna `(sample, secondi_attesi, observations)`. Se il tempo è esaurito
+    ritorna l'ultimo campione caldo: il chiamante interrompe e il reporter lo
+    rifiuta. `observations` registra i campioni caldi scartati (evidenza),
+    senza cambiare gate/abort. `sleep_fn` serve solo ai test offline.
     """
     waited = 0.0
     poll = max(0.0, float(poll_s))
     limit = max(0.0, float(max_wait_s))
+    observations: list[dict] = []
     while True:
         sample = sample_thermal(temp_fn, samples=samples, interval=interval,
                                 sleep_fn=sleep_fn)
-        if thermal_ok(sample) or limit <= 0 or poll <= 0 or waited >= limit:
-            return sample, waited
+        if thermal_ok(sample):
+            return sample, waited, observations
+        # Campione caldo: registra evidenza (anche se poi esauriamo il tempo).
+        observations.append({
+            "case_id": case_id,
+            "waited_s": round(waited, 3),
+            "temp_c": sample.get("temp_c"),
+            "temp_max_c": sample.get("temp_max_c"),
+        })
+        if limit <= 0 or poll <= 0 or waited >= limit:
+            return sample, waited, observations
         print(f"[termico] {case_id}: media {sample['temp_c']:.1f} °C, "
               f"picco {sample['temp_max_c']:.1f} °C → attesa {poll:.0f}s "
               f"({waited:.0f}/{limit:.0f}s)", file=sys.stderr, flush=True)
@@ -347,6 +358,8 @@ def run_live(cases: list[dict], gate: dict, worker_factory,
     records: list[dict] = []
     means: list[float] = [float(gate["temp_c"])]
     worst = float(gate.get("temp_max_c", gate["temp_c"]))
+    observed_max = float(gate.get("temp_max_c", gate["temp_c"]))
+    cooldown_observations: list[dict] = []
     aborted = False
     abort_reason: str | None = None
     last_sample: dict | None = None
@@ -355,13 +368,20 @@ def run_live(cases: list[dict], gate: dict, worker_factory,
     for case in marker_cases:
         case_started_at = _utc_now_iso()
         case_started_mono = time.monotonic()
-        sample, waited = wait_for_thermal(
+        sample, waited, observations = wait_for_thermal(
             case["id"], temp_fn, samples=samples, interval=interval,
             sleep_fn=sleep_fn, max_wait_s=cooldown_max_s, poll_s=cooldown_poll_s)
         cooldown_total += waited
+        cooldown_observations.extend(observations)
+        for obs in observations:
+            try:
+                observed_max = max(observed_max, float(obs.get("temp_max_c") or 0.0))
+            except Exception:
+                pass
         last_sample = sample
         means.append(sample["temp_c"])
         worst = max(worst, sample["temp_max_c"])
+        observed_max = max(observed_max, float(sample.get("temp_max_c") or 0.0))
         if not thermal_ok(sample):
             aborted = True
             abort_reason = (
@@ -410,9 +430,11 @@ def run_live(cases: list[dict], gate: dict, worker_factory,
     # Se interrotto, esponi il PICCO come temp_c: il reporter lo rifiuta.
     thermal["temp_c"] = round(worst if aborted else sum(means) / len(means), 1)
     thermal["temp_max_c"] = round(worst, 1)
+    thermal["temp_max_observed_c"] = round(observed_max, 1)
     thermal["temp_policy"] = TEMP_POLICY
     thermal["cooldown_waited_s"] = round(cooldown_total, 1)
     thermal["cooldown_max_s"] = COOLDOWN_MAX_S
+    thermal["cooldown_observations"] = cooldown_observations
     if aborted and last_sample is not None:
         # L'evidenza deve mostrare i campioni CHE HANNO fatto scattare
         # l'interruzione, non quelli (freddi) del pre-flight.

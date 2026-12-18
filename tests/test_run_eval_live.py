@@ -349,3 +349,27 @@ def test_dry_run_resta_invariante_e_non_tocca_il_gate(tmp_path, capsys):
     payload = json.loads(capsys.readouterr().out)
     assert payload["valid"] is True
     assert payload["summary"]["total"] >= 12
+
+
+def test_run_live_registra_evidenza_termica_cooldown(tmp_path):
+    cases = [c for c in reval.load_cases() if c["id"] == "eval-minimal-01"]
+    g = reval.require_gate(gate(tmp_path), temp_fn=lambda: 50, interval=0)
+    temps = iter([65.0, 50.0])
+    sleeps = []
+
+    data = reval.run_live(cases, g, fake_factory(tmp_path),
+                          temp_fn=lambda: next(temps), out_path=tmp_path / "r.json",
+                          samples=1, interval=0, sleep_fn=lambda s: sleeps.append(s),
+                          cooldown_poll_s=10, cooldown_max_s=900)
+
+    assert data["aborted"] is False
+    assert data["thermal"]["temp_c"] == 50.0
+    assert data["thermal"]["temp_max_c"] == 50.0
+    assert data["thermal"]["temp_max_observed_c"] == 65.0
+    obs = data["thermal"]["cooldown_observations"]
+    assert len(obs) == 1
+    assert obs[0]["case_id"] == "eval-minimal-01"
+    assert obs[0]["waited_s"] == 0.0
+    assert obs[0]["temp_c"] == 65.0
+    assert obs[0]["temp_max_c"] == 65.0
+    assert sleeps == [10]
