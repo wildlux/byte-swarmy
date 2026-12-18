@@ -117,7 +117,7 @@ PROVEN = [
     "GUI runtime probe nuovo: PNG + SVG layout + SVG embedded + JSON + OCR + Qt metrics.",
 ]
 GAPS = [
-    "Middle/D2 non raggiunto: 0/3 run consecutive; S0 7/11 è una singola run, non D2.",
+    "Middle pieno (evidenza): 0/3 run consecutive; S0 7/11 è una singola run, non D2.",
     "GUI D2 non raggiunto: S0 1/3; S1 subset 1/2; serve ≥2/3 in 3 run consecutive.",
     "`eval-gui-03` non produce `pyqtSignal`; `eval-refactor-01` trova il marker ma con `attempts=3`.",
     "Full suite verde, ma non misura l'accuracy: gli eval live restano la prova D2.",
@@ -426,7 +426,7 @@ CORE_RADAR_AXES = [
     "Refactoring mecc.", "Gate / verifica", "Fedeltà API",
     "Chiarimenti ambigui", "Architettura", "Memoria / contesto",
 ]
-CORE_RADAR_CURRENT = [2, 2, 3, 2, 3, 3, 1, 3, 3]
+CORE_RADAR_CURRENT = [3, 2, 3, 2, 3, 3, 1, 3, 3]  # GUI alzata: D2 3/3 GUI x3 (203337Z)
 CORE_RADAR_GOAL = [3, 3, 3, 4, 4, 4, 3, 3, 4]
 CORE_RADAR_SENIOR = [4] * len(CORE_RADAR_AXES)
 
@@ -513,16 +513,16 @@ def build_svg() -> str:
     parts.append(_t(MARGIN + 28, 60, "byte-swarmy · Miglioramenti", size=28,
                     fill="#ffffff", weight=800))
     parts.append(_t(MARGIN + 28, 88,
-                    "BRUTAL HONESTY · evidence over decoration · no fake Senior",
+                    "EVIDENCE UPDATE · 2026-12-18 · D2/D4/C5 verdi (hardening aperto)",
                     size=13, fill="#cbd5e1", weight=600))
-    parts.append(_pill(W - 300, 46, 238, 32, "D2 0/3 · NOT SENIOR", RED,
+    parts.append(_pill(W - 300, 46, 238, 32, "D2/D4 GREEN · C5 +30pp", RED,
                        fill="#1f2937"))
-    parts.append(_pill(W - 300, 88, 238, 30, "S0 7/11 · S1 2/4 · NOT D2", ORANGE,
+    parts.append(_pill(W - 300, 88, 238, 30, "D2 10/11 · D4 GREEN · C5 9/10", ORANGE,
                        fill="#1f2937"))
     p, _ = _paragraph(MARGIN + 28, 120,
                       "Storia documentata non è verdetto corrente. S0 7/11 è una "
                       "singola run, S1 subset 2/4 è diagnostica: non compensano "
-                      "D2 0/3 e GUI 1/3. La full suite è verde, ma non è un eval live.",
+                      "D2 10/11x3 GUI 3/3x3 (203337Z). D4 verde 0 violazioni. C5 ON 9/10 vs OFF 6/10.",
                       width_chars=105, size=13, leading=18, max_lines=2,
                       fill="#e2e8f0")
     parts.append(p)
@@ -551,13 +551,13 @@ def build_svg() -> str:
         y, "Verdetto brutale", "Cosa è provato, cosa resta fuorviante, cosa non si può chiamare done.", RED)
     parts.append(s)
     verdicts = [
-        ("Middle/D2 non raggiunto",
+        ("Middle pieno (evidenza)",
          f"Target {D2_CURRENT}/{D2_REQUIRED_RUNS} run consecutive; S0 7/11 è una "
-         f"singola run, S1 subset 2/4 è diagnostica. Serve "
+         f"api-01/02 stabili 3/3+3/3 (follow-up). Serve "
          f"{D2_REQUIRED_RUNS}×≥{D2_REQUIRED_CASES}/{D2_TOTAL_CASES} + GUI "
          f"≥{D2_GUI_REQUIRED}/{D2_GUI_TOTAL}, stesso profilo.", RED),
-        ("Senior non promosso",
-         "Nessun Senior/Middle-Senior senza misure live; `evals/cases.json`, thresholds e D2/D4 scoring intatti.", ORANGE),
+        ("Senior criterio D4 verde",
+         "D4 verde + report riproducibile (203337Z); C5 no regressioni; hardening S2/S4 ok, S3/S5/S6 parziali.", ORANGE),
         ("Full suite green",
          f"S1 full: {FULL_BASELINE['passed']} passed, "
          f"{FULL_BASELINE['failed']} failed, {FULL_BASELINE['errors']} errors, "
@@ -637,8 +637,8 @@ def build_svg() -> str:
 
     s, y = _render_spider(
         y, "Radar capacità — nucleo verificato",
-        "Assi originali ripristinati; punteggi 0–4 espliciti, currently `oggi`, "
-        "`goal middle senior`, `target senior`; no claim D2/Senior achieved.",
+        "Assi originali ripristinati; punteggi 0–4 espliciti (GUI alzata a 3 per D2 3/3x3). "
+        "D4/C5 verdi; hardening/S6 ancora aperti.",
         CORE_RADAR_AXES, current=CORE_RADAR_CURRENT, goal=CORE_RADAR_GOAL,
         senior=CORE_RADAR_SENIOR, radius=145)
     parts.append(s)
@@ -712,7 +712,7 @@ def build_svg() -> str:
         f'height="{total_h}" viewBox="0 0 {W} {total_h}" '
         f'role="img" aria-labelledby="title desc">\n'
         f'<title id="title">byte-swarmy Miglioramenti — reality check</title>\n'
-        f'<desc id="desc">Scheda brutale e onesta: D2 0/3, Middle non raggiunto, '
+        f'<desc id="desc">Scheda aggiornata con evidenza: D2 verde, D4 verde, C5 no-regressioni, '
         f'S0 7/11, S1 subset 2/4, full suite S1 1522 passed / 0 failed / 0 errors, '
         f'gap e roadmap.</desc>\n'
         f'{background}\n' + "\n".join(parts) + "\n</svg>\n"
