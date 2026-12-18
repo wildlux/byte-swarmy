@@ -209,7 +209,9 @@ class ChatPanel(QWidget):
         self.source_combo.currentIndexChanged.connect(self._on_source_changed)
         row.addWidget(self.source_combo, stretch=1)
         self.key_btn = QPushButton("🔑 Incolla chiave API")
+        self.key_btn.setToolTip("Serve solo per provider cloud (non per Ollama locale)")
         self.key_btn.clicked.connect(self._set_key)
+        self.key_btn.setVisible(False)  # nascosto per Ollama (default)
         row.addWidget(self.key_btn)
         self.refresh_btn = make_button(
             "🔄", tooltip="Ricarica l'elenco modelli", callback=self._reload_models)
@@ -542,13 +544,17 @@ class ChatPanel(QWidget):
         return self.source_combo.currentData() or SOURCE_OLLAMA
 
     def _on_source_changed(self, _index: int) -> None:
-        self.key_btn.setEnabled(self._provider() != SOURCE_OLLAMA)
+        is_ollama = self._provider() == SOURCE_OLLAMA
+        self.key_btn.setVisible(not is_ollama)
+        self.key_btn.setEnabled(not is_ollama)
         self._reload_models()
 
     def _reload_models(self) -> None:
         """Ricarica il combo modelli per la sorgente selezionata."""
         provider = self._provider()
-        self.key_btn.setEnabled(provider != SOURCE_OLLAMA)
+        is_ollama = provider == SOURCE_OLLAMA
+        self.key_btn.setVisible(not is_ollama)
+        self.key_btn.setEnabled(not is_ollama)
         self.model_combo.blockSignals(True)
         self.model_combo.clear()
         self.model_combo.blockSignals(False)
@@ -571,8 +577,11 @@ class ChatPanel(QWidget):
         try:
             from GUI.actors_panel import OLLAMA_MODELS, sorted_model_choices
         except Exception:
-            for name in _list_ollama_models():
+            models = _list_ollama_models()
+            for name in models:
                 self.model_combo.addItem(name, name)
+            if models:
+                self.model_info.setText(f"Ollama locale · {len(models)} modelli disponibili")
             return
         models = _list_ollama_models() or OLLAMA_MODELS
         for label, name in sorted_model_choices(models):
@@ -580,6 +589,9 @@ class ChatPanel(QWidget):
             idx = self.model_combo.count() - 1
             self.model_combo.setItemData(
                 idx, _model_tooltip(name), Qt.ItemDataRole.ToolTipRole)
+        if hasattr(self, "model_info") and self.model_info:
+            src = "installati" if _list_ollama_models() else "configurati"
+            self.model_info.setText(f"Ollama locale · {len(models)} modelli {src}")
 
     def _on_models_loaded(self, provider: str, models: list) -> None:
         if provider != self._provider():
@@ -611,7 +623,10 @@ class ChatPanel(QWidget):
             self.model_info.setText("")
             return
         if provider == SOURCE_OLLAMA:
-            self.model_info.setText(_model_tooltip(name))
+            tip = _model_tooltip(name)
+            count = self.model_combo.count()
+            extra = f"Ollama locale · {count} modelli disponibili"
+            self.model_info.setText(f"{extra}\n{tip}" if tip else extra)
             return
         info = cc.provider_info(provider)
         key_state = "chiave ok" if cc.has_api_key(provider) else "no chiave"
