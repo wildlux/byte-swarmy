@@ -245,3 +245,9 @@ il report segue sempre questa struttura:
 Correlati: una leva per volta con misura prima/dopo; registro tentativi
 aggiornato a ogni misura (`RAG/DOCS/TEST_D2_ATTEMPTS.md`); casi, scoring e
 soglie eval immutati; nessun claim senza output reale.
+
+## CI gate offline (S2)
+```bash
+bash tools/ci_gate.sh
+```
+Controlla: py_compile/pyflakes (tools chiave), validità JSON `evals/*.json`, pytest harness mirato, smoke `bench_report`. Nessun LLM, nessun run live.

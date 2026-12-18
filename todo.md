@@ -266,7 +266,7 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 
 ### Fase 3 — Senior (solo dopo evidenza)
 - [x] **D4**: 3 run consecutivi >= 8/11 task reali corretti (10/11, 10/11, 10/11; GUI 3/3x3; 0 violazioni; `20261217T203337Z_6a7eba9`).
-- [ ] **Hardening**: CI gate verdi, nessun fallback silenzioso, debt ledger aggiornato.
+- [ ] **Hardening**: CI gate verde (S2) ✅, debt ledger aggiornato (S4) ✅; fallback silenziosi da auditare (S3).
 - [x] **Criterio Senior (todo)**: D4 verde + report live riproducibile (`20261217T203337Z_6a7eba9`).
 
 ## Piano d'attacco — Senior pieno (hardening + robustezza)
@@ -275,19 +275,19 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 > Regola: 1 leva per volta, misura prima/dopo, no modifiche a scoring/soglie/casi/marker.
 
 ### S1 — Allineamento stato (offline)
-- [ ] Aggiornare `todo.md`/report: chiarire overlap Quasi-Senior/Senior (entrambi i criteri soddisfatti da evidenza; hardening resta aperto).
-- [ ] Snapshot evidenza in `BENCH.md` (D4 + C5 + stabilità api-01/02).
+- [x] Aggiornare `todo.md`/report: chiarire overlap Quasi-Senior/Senior (entrambi i criteri soddisfatti da evidenza; hardening resta aperto).
+- [x] Snapshot evidenza in `BENCH.md` (D4 + C5 + stabilità api-01/02).
 
 ### S2 — CI/gate deterministico (offline, no LLM)
-- [ ] Comando unico `tools/ci_gate.sh` (o py): py_compile/pyflakes su file toccati + pytest mirato (test harness/eval tools) + validate `evals/*.json` + `bench_report` smoke su fixture.
-- [ ] Doc in `RAG/DOCS/OPERATIONS.md` (come girarlo). Exit code !=0 su fallimento.
+- [x] `tools/ci_gate.sh`: py_compile/pyflakes + pytest mirato harness + validate `evals/*.json` + smoke `bench_report`. **Verificato OK** (7 passed).
+- [x] Doc in `RAG/DOCS/OPERATIONS.md`.
 
 ### S3 — Fallback silenziosi / failure digest (offline)
 - [ ] Eseguire `tools/failure_digest.py` sui run noti (api-02, c5) e elencare pattern residui.
 - [ ] Fix solo pattern con evidenza riproducibile (1 leva). Candidati noti: test_report loop (già osservato) — solo se torna.
 
 ### S4 — Debt ledger aggiornato
-- [ ] Registrare item reali in `CORE.debt_ledger` (CLI): mapping L0/L1/L2 in policy `run_bash`, C5 harness validazione firme/casi, eventuale test_report guard misurata, sysadmin eval live.
+- [x] Registrati 3 item open in `CORE.debt_ledger` (L0/L1/L2 run_bash policy; smoke live C5 harness/firme; baseline live sysadmin 10 casi).
 
 ### S5 — Robustezza C5 (live, a freddo, opzionale)
 - [ ] 1 ripetizione C5 (ON/OFF) per conferma stabilità (+ no regressioni). Solo se S2-S4 verdi.
