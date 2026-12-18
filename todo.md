@@ -283,8 +283,8 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [x] Doc in `RAG/DOCS/OPERATIONS.md`.
 
 ### S3 — Fallback silenziosi / failure digest (offline)
-- [ ] Eseguire `tools/failure_digest.py` sui run noti (api-02, c5) e elencare pattern residui.
-- [ ] Fix solo pattern con evidenza riproducibile (1 leva). Candidati noti: test_report loop (già osservato) — solo se torna.
+- [x] `failure_digest` su `eval-eval-api-02` (storico): test_report_loop=45, import_check/unresolved_identifier=9, fallback_done=9. Pattern storici (pre-fix); nessuna leva nuova applicata.
+- [ ] Rieseguire digest su run futuri se il pattern torna.
 
 ### S4 — Debt ledger aggiornato
 - [x] Registrati 3 item open in `CORE.debt_ledger` (L0/L1/L2 run_bash policy; smoke live C5 harness/firme; baseline live sysadmin 10 casi).
@@ -293,8 +293,8 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [ ] 1 ripetizione C5 (ON/OFF) per conferma stabilità (+ no regressioni). Solo se S2-S4 verdi.
 
 ### S6 — Verticale sysadmin (misura)
-- [ ] Mapping L0/L1/L2 in policy `run_bash` (delicato, 1 leva) + test.
-- [ ] Run live `evals/sysadmin_cases.json` a freddo (10 casi) → B4-sys/D2-sys baseline.
+- [x] Mapping L0/L1/L2 in policy `run_bash` (1 leva: blocco esplicito L2 in `SAFETY/security.py`) + test (`tests/test_security_l2.py`, 2 passed) + security regressione 27 passed.
+- [ ] Run live `evals/sysadmin_cases.json` a freddo (10 casi) → B4-sys/D2-sys baseline (in corso).
 
 ### Criterio "Senior pieno"
 - [ ] D4 verde (già) + C5 senza regressioni (già) + S2 gate verde + S4 debt ledger aggiornato + nessun fallback silenzioso non tracciato.

@@ -561,6 +561,19 @@ def validate_bash_command(cmd: str,
         if regex.search(text):
             return _block(f"pattern bloccato: {pattern}")
 
+    # L2 risk (sysadmin): comandi distruttivi/irreversibili -> richiedono conferma umana.
+    _l2_patterns = [
+        (r'\brm\s+-[rRf]', "rm ricorsivo/forzato (L2)"),
+        (r'\b(mkfs\w*|wipefs|dd)\b', "filesystem/disk distruttivo (L2)"),
+        (r'\b(shutdown|reboot|poweroff|halt|init\s+[06])\b', "power/reboot (L2)"),
+        (r'\b(iptables\s+-F|nft\s+flush)\b', "flush firewall (L2)"),
+        (r'\b(chmod|chown)\s+-R\s+/(\s|$)', "permessi ricorsivi su root path (L2)"),
+        (r':\(\)\s*\{', "fork bomb (L2)"),
+    ]
+    for pat, label in _l2_patterns:
+        if re.search(pat, text):
+            return _block(f"{label}: richiede conferma umana esplicita, non eseguibile dall'agente")
+
     try:
         argv = shlex.split(text, posix=True)
     except ValueError as exc:
