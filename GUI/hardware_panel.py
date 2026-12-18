@@ -137,6 +137,7 @@ class HardwarePanel(QWidget):
             ("teacher_capability", "Teacher offline"),
             ("teacher_models", "Teacher consigliati"),
         ]
+        from PyQt6.QtWidgets import QSizePolicy
         for key, label_text in info_grid_data:
             row = QHBoxLayout()
             lbl = QLabel(f"<b>{label_text}:</b>")
@@ -146,6 +147,9 @@ class HardwarePanel(QWidget):
             row.addWidget(lbl)
             val = QLabel("—")
             val.setStyleSheet("font-size:12px;")
+            val.setWordWrap(True)
+            val.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            val.setMinimumWidth(0)
             row.addWidget(val, stretch=1)
             self.info_labels[key] = val
             prof_lay.addLayout(row)

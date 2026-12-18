@@ -44,7 +44,7 @@ class CollapsibleSection(QFrame):
         header_lay.addWidget(self.title_lbl, stretch=0)
 
         self.toggle_btn = QPushButton("▾")
-        self.toggle_btn.setMinimumSize(28, 28)
+        self.toggle_btn.setFixedSize(28, 28)
         self.toggle_btn.setStyleSheet(
             "QPushButton { background:#e8e8ec; border:none; border-radius:4px; "
             "font-size:12px; font-weight:bold; }"
