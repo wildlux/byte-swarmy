@@ -1942,4 +1942,4 @@ non sono modificati.
 - Leva: `CORE/tools.py` blocca write_file che sovrascrive file .py con codice reale usando solo import/stub (consente stub->reale, reale->reale). Test: `tests/test_toolset_gates.py` (+4).
 - Prima (full): 7/10 (diag-03 PASS dopo leva1; fix-01/fix-02/diag-06 FAIL).
 - Mirato dopo B: sys-fix-01 PASS, sys-diag-06 PASS, sys-fix-02 FAIL.
-- Full 10 dopo B: in corso.
+- Full 10 dopo B: **9/10 PASS** (solo `sys-fix-02` FAIL), aborted=false (`data/state/sysadmin_after_B.json`). Nessuna regressione.
