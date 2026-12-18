@@ -1950,4 +1950,4 @@ non sono modificati.
 - Mirato dopo A: `sys-fix-02` ancora FAIL.
 - Esito: nessun miglioramento misurato sul caso target; leva mantenuta (messaggio più utile, no regressioni test).
 - A2 (messaggio raffinato "NOT applied / rewrite whole file with write_file"): sys-fix-02 ancora FAIL. Leva A mantenuta (messaggio migliore, no regressioni), ma insufficiente per sys-fix-02.
-- LevaC (ref systemd: esempio Python return stringa comando): sys-fix-02 ancora FAIL. Leva mantenuta (ref utile), caso resta difficile per 3B.
+- LevaC (ref systemd: esempio Python return stringa comando): sys-fix-02 ancora FAIL. Esempio revertato (overfit al caso: nome/sequenza identici). 9/10 confermato, fix-02 resta limite del modello 3B (JSON malformato).

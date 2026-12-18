@@ -297,7 +297,7 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [x] Baseline live `evals/sysadmin_cases.json`: **7/10** (FAIL: sys-diag-03, sys-fix-02, sys-diag-06), aborted=false.
 - [x] Leva1 (chiarimento descrizioni) + LevaB (anti-overwrite stub/import): **9/10** full post-B (solo sys-fix-02 FAIL).
 - [x] LevaA (SyntaxError hint actionable, poi raffinato): sys-fix-02 ancora FAIL (mantenuta).
-- [x] LevaC (ref systemd esempio Python): sys-fix-02 ancora FAIL. Stop leve su caso singolo (9/10 raggiunto).
+- [x] LevaC revertata (overfit). Stop leve su sys-fix-02: 9/10 confermato; residuo = limite formato JSON 3B.
 
 ### Criterio "Senior pieno"
 - [x] D4 verde ✅ + C5 senza regressioni ✅ (2 conferme) + S2 gate verde ✅ + S4 debt ledger aggiornato ✅ + S3 audit ✅ + S6 L2 guard + sysadmin baseline 7/10 ✅. (Residuo: alzare sysadmin >7/10 e pulizia grafici storici)
