@@ -2,7 +2,7 @@
 Categories=Development;IDE;
 Comment[it_IT]=Sistema multi-agente locale (Ollama, PyQt6, SQLite)
 Comment=Sistema multi-agente locale (Ollama, PyQt6, SQLite)
-Exec=/home/wildlux/Documents/byte-swarmy/avvia.sh
+Exec=/bin/bash -lc 'cd /home/wildlux/Documents/byte-swarmy && exec .venv/bin/python -m GUI.control_center'
 GenericName[it_IT]=
 GenericName=
 Icon=/home/wildlux/Documents/byte-swarmy/IMG/icona.png
