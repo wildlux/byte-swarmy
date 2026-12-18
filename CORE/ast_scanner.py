@@ -77,7 +77,10 @@ class ASTSecurityScanner:
                 f"Syntax error in code at line {e.lineno}{line_hint}: {e.msg}. "
                 "If this is a shell command, in Python it must be inside a string, "
                 "e.g. return \"systemctl status <svc> --no-pager\" or "
-                "return f\"systemctl restart {service}\". Rewrite the file as valid Python."
+                "return f\"systemctl restart {service}\". "
+                "The rejected write was NOT applied (file is unchanged). "
+                "Rewrite the WHOLE file with write_file(path, valid_python_content); "
+                "do not use patch_code on the rejected text."
             )
 
         # Mappa alias per battere l'offuscamento degli import:

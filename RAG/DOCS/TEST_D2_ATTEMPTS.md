@@ -1949,3 +1949,4 @@ non sono modificati.
 - Leva: `CORE/ast_scanner.py` SyntaxError include riga/hint "comando shell va in stringa Python"; test `tests/test_ast_scanner_exec.py`.
 - Mirato dopo A: `sys-fix-02` ancora FAIL.
 - Esito: nessun miglioramento misurato sul caso target; leva mantenuta (messaggio più utile, no regressioni test).
+- A2 (messaggio raffinato "NOT applied / rewrite whole file with write_file"): sys-fix-02 ancora FAIL. Leva A mantenuta (messaggio migliore, no regressioni), ma insufficiente per sys-fix-02.

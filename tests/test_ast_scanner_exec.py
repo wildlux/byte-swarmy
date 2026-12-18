@@ -32,3 +32,5 @@ def test_syntax_error_hint_for_shell_command():
     assert "Syntax error" in reason
     assert "line 2" in reason
     assert "string" in reason.lower()
+    assert "NOT applied" in reason
+    assert "write_file" in reason
