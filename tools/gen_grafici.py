@@ -109,6 +109,7 @@ PROVEN = [
 ]
 GAPS = [
     "Sysadmin sys-fix-02: residuo (modello 3B, JSON malformato) — non fixato con leve A/B/C.",
+    "Eval matematica verticale non esiste; la verticalizzazione è dichiarata, non misurata.",
     "Valori radar per-casistica: restano indicativi dove manca evidenza nuova misurata.",
     "Clarifier: trigger keyword regex + QInputDialog; falsi positivi/UX ancora possibili (non rimisurati qui).",
     "Coverage verticale != copertura universale: domini non misurati non vanno dichiarati verdi.",
@@ -667,7 +668,7 @@ def build_svg() -> str:
     parts.append(s)
     s, y = _list_section(
         y, "Roadmap ordinata",
-        "Minimo prossimo: clarification + responsive Plancia + full checks + D2; no scope creep.",
+        "Prossimo: mantenere evidenza D2/D4/C5/S6, sys-fix-02 solo con leva generale+misura, nuove verticali con eval; no scope creep.",
         ROADMAP, BLUE)
     parts.append(s)
     total_h = y + 44

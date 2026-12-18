@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="6472" viewBox="0 0 1200 6472" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="6488" viewBox="0 0 1200 6488" role="img" aria-labelledby="title desc">
 <title id="title">byte-swarmy Miglioramenti — reality check</title>
 <desc id="desc">Scheda aggiornata con evidenza: D2 verde, D4 verde, C5 no-regressioni, S0 7/11, S1 subset 2/4, full suite 1550 passed / 3 skipped / 1 xfailed (riusata), gap e roadmap.</desc>
-<rect width="1200" height="6472" fill="#f8fafc"/>
+<rect width="1200" height="6488" fill="#f8fafc"/>
 <rect x="36" y="24" width="1128" height="158" rx="22" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
 <text x="64.0" y="60.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="28" font-weight="800" fill="#ffffff" text-anchor="start">byte-swarmy · Miglioramenti</text>
 <text x="64.0" y="88.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="600" fill="#cbd5e1" text-anchor="start">EVIDENCE UPDATE · 2026-12-18 · D2/D4/C5 verdi · S6 9/10 (residui minori)</text>
@@ -567,31 +567,35 @@
 <text x="48.0" y="6044.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Sysadmin sys-fix-02: residuo (modello 3B, JSON malformato) — non</text>
 <text x="48.0" y="6059.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">fixato con leve A/B/C.</text>
 <rect x="609" y="6026" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="6044.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Valori radar per-casistica: restano indicativi dove manca evidenza</text>
-<text x="621.0" y="6059.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">nuova misurata.</text>
+<text x="621.0" y="6044.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Eval matematica verticale non esiste; la verticalizzazione è</text>
+<text x="621.0" y="6059.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">dichiarata, non misurata.</text>
 <rect x="36" y="6084" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="6102.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Clarifier: trigger keyword regex + QInputDialog; falsi positivi/UX</text>
-<text x="48.0" y="6117.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">ancora possibili (non rimisurati qui).</text>
+<text x="48.0" y="6102.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Valori radar per-casistica: restano indicativi dove manca evidenza</text>
+<text x="48.0" y="6117.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">nuova misurata.</text>
 <rect x="609" y="6084" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="621.0" y="6102.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Coverage verticale != copertura universale: domini non misurati non</text>
-<text x="621.0" y="6117.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">vanno dichiarati verdi.</text>
+<text x="621.0" y="6102.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Clarifier: trigger keyword regex + QInputDialog; falsi positivi/UX</text>
+<text x="621.0" y="6117.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">ancora possibili (non rimisurati qui).</text>
 <rect x="36" y="6142" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
-<text x="48.0" y="6160.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">JS web/desktop, PHP, CMS, Django, mobile: checklist/backlog; no</text>
-<text x="48.0" y="6175.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">runtime framework support completo.</text>
+<text x="48.0" y="6160.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Coverage verticale != copertura universale: domini non misurati non</text>
+<text x="48.0" y="6175.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">vanno dichiarati verdi.</text>
+<rect x="609" y="6142" width="555" height="48" rx="10" fill="#ffffff" stroke="#dbe4ef" stroke-width="1"/>
+<text x="621.0" y="6160.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">JS web/desktop, PHP, CMS, Django, mobile: checklist/backlog; no</text>
+<text x="621.0" y="6175.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">runtime framework support completo.</text>
 <rect x="36" y="6216" width="5" height="24" rx="2" fill="#2563eb"/>
 <text x="50.0" y="6235.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Roadmap ordinata</text>
-<text x="50.0" y="6255.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Minimo prossimo: clarification + responsive Plancia + full checks + D2; no scope creep.</text>
-<circle cx="46" cy="6288" r="4" fill="#2563eb"/>
-<text x="62.0" y="6294.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">1. Mantenere D2/D4 verdi: 3 consecutive valid runs, same profile, ≥6/11 e GUI ≥2/3; `evals/cases.json` intatto.</text>
-<circle cx="46" cy="6316" r="4" fill="#2563eb"/>
-<text x="62.0" y="6322.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">2. Sysadmin: indagare sys-fix-02 solo con leva generale (formato JSON/tool-calling), misura prima/dopo.</text>
-<circle cx="46" cy="6344" r="4" fill="#2563eb"/>
-<text x="62.0" y="6350.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">3. Grafici/doc: mantenere generatori e SVG allineati all'evidenza (no numeri storici come current).</text>
-<circle cx="46" cy="6372" r="4" fill="#2563eb"/>
-<text x="62.0" y="6378.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">4. Clarifier/GUI: migliorare solo con triage+test+misura (no claim senza run).</text>
-<circle cx="46" cy="6400" r="4" fill="#2563eb"/>
-<text x="62.0" y="6406.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">5. Nuove verticali: aggiungere eval dedicate prima di dichiarare supporto.</text>
-<line x1="36" y1="6436" x2="1164" y2="6436" stroke="#dbe4ef"/>
-<text x="36.0" y="6454.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Verificato 2026-12-18 · base HEAD 477e70d (main) · S0 7/11 · S1 2/4 · full 1550/3skip/1xfail (riusata) · Cycle 147 historical · deterministico zero LLM</text>
-<text x="1164.0" y="6454.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="end">No test ⇒ no claim · no screenshot ⇒ no pixel claim</text>
+<text x="50.0" y="6255.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Prossimo: mantenere evidenza D2/D4/C5/S6, sys-fix-02 solo con leva generale+misura, nuove verticali con eval; no</text>
+<text x="50.0" y="6271.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">scope creep.</text>
+<circle cx="46" cy="6304" r="4" fill="#2563eb"/>
+<text x="62.0" y="6310.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">1. Mantenere D2/D4 verdi: 3 consecutive valid runs, same profile, ≥6/11 e GUI ≥2/3; `evals/cases.json` intatto.</text>
+<circle cx="46" cy="6332" r="4" fill="#2563eb"/>
+<text x="62.0" y="6338.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">2. Sysadmin: indagare sys-fix-02 solo con leva generale (formato JSON/tool-calling), misura prima/dopo.</text>
+<circle cx="46" cy="6360" r="4" fill="#2563eb"/>
+<text x="62.0" y="6366.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">3. Grafici/doc: mantenere generatori e SVG allineati all'evidenza (no numeri storici come current).</text>
+<circle cx="46" cy="6388" r="4" fill="#2563eb"/>
+<text x="62.0" y="6394.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">4. Clarifier/GUI: migliorare solo con triage+test+misura (no claim senza run).</text>
+<circle cx="46" cy="6416" r="4" fill="#2563eb"/>
+<text x="62.0" y="6422.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#334155" text-anchor="start">5. Nuove verticali: aggiungere eval dedicate prima di dichiarare supporto.</text>
+<line x1="36" y1="6452" x2="1164" y2="6452" stroke="#dbe4ef"/>
+<text x="36.0" y="6470.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Verificato 2026-12-18 · base HEAD 477e70d (main) · S0 7/11 · S1 2/4 · full 1550/3skip/1xfail (riusata) · Cycle 147 historical · deterministico zero LLM</text>
+<text x="1164.0" y="6470.0" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="end">No test ⇒ no claim · no screenshot ⇒ no pixel claim</text>
 </svg>
