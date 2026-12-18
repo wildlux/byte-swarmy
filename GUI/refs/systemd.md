@@ -22,3 +22,9 @@ systemctl status <unit> --no-pager
 - Dopo modifica unit: `daemon-reload`.
 - Rollback: ripristina `.bak` + daemon-reload + restart.
 - L2 (con conferma): `disable/mask`, cambi target, reboot.
+
+## Da codice Python (ritornare comando come stringa)
+```python
+def restart_and_check(service):
+    return f"systemctl daemon-reload && systemctl restart {service} && systemctl status {service} --no-pager"
+```
