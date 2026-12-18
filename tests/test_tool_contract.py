@@ -167,3 +167,13 @@ def test_classify_error_e_hint():
     hints = {k: tc.recovery_hint(k) for k in tc.ERROR_KINDS}
     assert all(hints.values())
     assert len(set(hints.values())) == len(tc.ERROR_KINDS)
+
+
+def test_parse_broken_python_string_concat_in_json():
+    # Modello piccolo produce concatenazione Python dentro JSON (non valido).
+    raw = '{"thought":"fix","action":"write_file","args":["main.py","def restart_and_check(service):\\n    systemctl daemon-reload\\n    systemctl restart "+service+"\\n    systemctl status "+service+" --no-pager\\n"],"done":false}'
+    data = tc.parse_action(raw)
+    assert data is not None
+    assert data["action"] == "write_file"
+    assert data["args"][0] == "main.py"
+    assert "service" in data["args"][1]

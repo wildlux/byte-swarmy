@@ -1955,3 +1955,9 @@ non sono modificati.
 ### Thermal evidence (2026-12-18)
 - `tools/run_eval.py`: registra `thermal.temp_max_observed_c` e `thermal.cooldown_observations` (campioni caldi scartati) senza cambiare gate/abort/soglie.
 - Test: `tests/test_run_eval_live.py::test_run_live_registra_evidenza_termica_cooldown` PASS.
+
+### S6 leva JSON-repair (2026-12-18) — parse JSON concatenazione rotta
+- Leva: `CORE/tool_contract.py` ripara `"..." + var + "..."` (concat Python dentro JSON) per rendere parseabile; test `tests/test_tool_contract.py`.
+- Prima: sys-fix-02 FAIL con parse_error loop (trace: concatenazione +service+).
+- Dopo: sys-fix-02 **FAIL** (attempts=1, max_steps_reached, file finale stub). Trace: parse migliorato su alcuni casi, ma modello ancora non produce codice valido/completo.
+- Esito: mantenuta (generale, no regressione test), insufficiente per sys-fix-02.

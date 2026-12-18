@@ -146,6 +146,24 @@ def _remove_trailing_commas(text: str) -> str:
     return re.sub(r",\s*([}\]])", r"\1", text)
 
 
+_BROKEN_CONCAT_RE = re.compile(
+    r'"\s*\+\s*([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*|\([^()]*\))*)\s*\+\s*"'
+)
+
+
+def _repair_broken_string_concat(text: str) -> str:
+    """Ripara concatenazioni Python spezzate dentro JSON string.
+
+    Modelli piccoli emettono: "prefix"+var+"suffix" che rompe il JSON.
+    Sostituiamo i confini quote con quote escaped cosi il payload resta
+    un'unica stringa JSON (parseabile); il contenuto poi viene validato
+    dal normale flusso (AST/gate).
+    """
+    if not isinstance(text, str) or '+' not in text:
+        return text
+    return _BROKEN_CONCAT_RE.sub(lambda m: '\\" + ' + m.group(1) + ' + \\"', text)
+
+
 def _load_json_candidate(text: str) -> Optional[dict]:
     """Prova JSON, poi Python-style, con riparazioni progressive."""
     variants = [text]
@@ -156,6 +174,9 @@ def _load_json_candidate(text: str) -> Optional[dict]:
         no_commas = _remove_trailing_commas(base)
         if no_commas not in variants:
             variants.append(no_commas)
+        repaired = _repair_broken_string_concat(base)
+        if repaired not in variants:
+            variants.append(repaired)
     for candidate in variants:
         try:
             data = json.loads(candidate)
@@ -267,6 +288,17 @@ def parse_action(raw: str) -> Optional[dict]:
         data = _load_json_candidate(candidate)
         if isinstance(data, dict):
             break
+    if not isinstance(data, dict):
+        repaired_raw = _repair_broken_string_concat(raw)
+        if repaired_raw != raw:
+            for candidate in _balanced_objects(repaired_raw):
+                data = _load_json_candidate(candidate)
+                if isinstance(data, dict):
+                    break
+            if not isinstance(data, dict):
+                mrep = _REGEX.search("json_object", repaired_raw)
+                if mrep:
+                    data = _load_json_candidate(mrep.group(0))
     if not isinstance(data, dict):
         return None
 
