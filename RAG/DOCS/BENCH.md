@@ -673,3 +673,23 @@ Il verdetto è rigenerato dalle source of truth: `RAG/DOCS/SLOT5_EVAL_REPORT.md`
 Pattern/violazioni: CB=0, WF=0, invented_api=0, api_not_allowed=0, unverified=0, fallback_done=0, max_steps=0, verification_required=0, warnings=0, passed_without_marker=0, attempts>1=0, passed_with_error=0.
 
 **Lettura onesta**: criterio D4 soddisfatto (>=8/11 x3, GUI 3/3 x3, 0 violazioni/warning). Punto debole residuo: `eval-api-02`/`eval-api-01` variabili (api-02 2/9 nelle 3 serie recenti prima della fix ref; post-fix ref misurato 3/3 mirato). B4/B5/D1: D1 report salvato (`RAG/DOCS/D1_SLOT_REPORT_203337Z.md`); B4 numeri qui; B5 A/B ancora da eseguire.
+
+---
+
+## C5 — Planner A/B (2026-12-18, live, gate termico rispettato)
+
+| Modo | Pass | Fail | Note |
+|---|---:|---:|---|
+| OFF (planner disattivato) | 6/10 | c5-05,06,08,09 | subtask=1 tutti |
+| ON (generic_planner attivo) | 9/10 | c5-09 | decomposizioni: c5-04=7,05=6,06=4,07=4,08=4,10=6 |
+
+Delta **+30.0 pp**, **0 regressioni** (c5-09 fail in entrambi). Harness: `tools/run_c5_ab.py` su `evals/c5_tasks.json` (10 task). Artefatti: `data/state/c5_off.json`, `data/state/c5_on.json`.
+
+## Stabilità api-01/api-02 (2026-12-18, baseline, no leva)
+
+- `eval-api-01`: 3/3 PASS (attempts=1)
+- `eval-api-02`: 3/3 PASS (attempts=1)
+
+## Stato criteri (evidenza)
+- D2: verde. D4: verde (203337Z). C5: nessuna regressione (+30pp). D3: verde. B4/D1: report presenti. B5: misurato, nessuna variante migliore (baseline mantenuta).
+- Senior (criterio todo D4): soddisfatto. Quasi-Senior (D3+C5+stabile): soddisfatto. Hardening (S2/S4) ancora aperto.

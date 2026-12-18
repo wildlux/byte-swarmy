@@ -267,7 +267,37 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 ### Fase 3 — Senior (solo dopo evidenza)
 - [x] **D4**: 3 run consecutivi >= 8/11 task reali corretti (10/11, 10/11, 10/11; GUI 3/3x3; 0 violazioni; `20261217T203337Z_6a7eba9`).
 - [ ] **Hardening**: CI gate verdi, nessun fallback silenzioso, debt ledger aggiornato.
-- [x] **Criterio Senior**: D4 verde + report live riproducibile (`20261217T203337Z_6a7eba9`).
+- [x] **Criterio Senior (todo)**: D4 verde + report live riproducibile (`20261217T203337Z_6a7eba9`).
+
+## Piano d'attacco — Senior pieno (hardening + robustezza)
+
+> Obiettivo: rendere il livello Senior robusto (non solo 1 criterio), senza regressioni.
+> Regola: 1 leva per volta, misura prima/dopo, no modifiche a scoring/soglie/casi/marker.
+
+### S1 — Allineamento stato (offline)
+- [ ] Aggiornare `todo.md`/report: chiarire overlap Quasi-Senior/Senior (entrambi i criteri soddisfatti da evidenza; hardening resta aperto).
+- [ ] Snapshot evidenza in `BENCH.md` (D4 + C5 + stabilità api-01/02).
+
+### S2 — CI/gate deterministico (offline, no LLM)
+- [ ] Comando unico `tools/ci_gate.sh` (o py): py_compile/pyflakes su file toccati + pytest mirato (test harness/eval tools) + validate `evals/*.json` + `bench_report` smoke su fixture.
+- [ ] Doc in `RAG/DOCS/OPERATIONS.md` (come girarlo). Exit code !=0 su fallimento.
+
+### S3 — Fallback silenziosi / failure digest (offline)
+- [ ] Eseguire `tools/failure_digest.py` sui run noti (api-02, c5) e elencare pattern residui.
+- [ ] Fix solo pattern con evidenza riproducibile (1 leva). Candidati noti: test_report loop (già osservato) — solo se torna.
+
+### S4 — Debt ledger aggiornato
+- [ ] Registrare item reali in `CORE.debt_ledger` (CLI): mapping L0/L1/L2 in policy `run_bash`, C5 harness validazione firme/casi, eventuale test_report guard misurata, sysadmin eval live.
+
+### S5 — Robustezza C5 (live, a freddo, opzionale)
+- [ ] 1 ripetizione C5 (ON/OFF) per conferma stabilità (+ no regressioni). Solo se S2-S4 verdi.
+
+### S6 — Verticale sysadmin (misura)
+- [ ] Mapping L0/L1/L2 in policy `run_bash` (delicato, 1 leva) + test.
+- [ ] Run live `evals/sysadmin_cases.json` a freddo (10 casi) → B4-sys/D2-sys baseline.
+
+### Criterio "Senior pieno"
+- [ ] D4 verde (già) + C5 senza regressioni (già) + S2 gate verde + S4 debt ledger aggiornato + nessun fallback silenzioso non tracciato.
 
 ### Ordine operativo consigliato (prossima sessione)
 1. Fase 0 (termico+modelli+tree pulito).
