@@ -1905,3 +1905,13 @@ non sono modificati.
 - `eval-api-02`: 3/3 PASS (attempts=1)
 - Artefatti: `/tmp/opencode/stab_api01_r{1..3}.json`, `/tmp/opencode/stab_api02_r{1..3}.json` (live, worker_coder).
 - Nota: conferma stabilità post-fix ref (P1) e baseline corrente; nessuna leva applicata.
+
+### C5 planner A/B (2026-12-18, reale, orchestrator) — PROMUOVI (ON >= OFF, no regressioni)
+
+- Set: `evals/c5_tasks.json` (10 task). Harness: `tools/run_c5_ab.py` (fix cooldown termico).
+- **OFF (`generic_planner` disattivato, subtask=1):** 6/10, aborted=false (`data/state/c5_off.json`).
+  Fail: c5-05,c5-06,c5-08,c5-09.
+- **ON (`generic_planner` attivo):** 9/10, aborted=false (`data/state/c5_on.json`).
+  Fail: c5-09. Subtask decomposti: c5-04=7, c5-05=6, c5-06=4, c5-07=4, c5-08=4, c5-10=6 (altri 1).
+- **Delta:** +30.0 pp. Regressioni: nessuna. Miglioramenti: c5-05,c5-06,c5-08.
+- **Verdetto:** nessuna regressione; ON migliore (+30pp). Evidenza singolo A/B (1 run per modo), gate termico rispettato.

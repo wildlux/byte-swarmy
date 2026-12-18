@@ -178,11 +178,11 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [x] **Criterio Middle**: D2 ✅ B4 ✅ D1 ✅ B5 misurato (nessuna variante migliore; baseline mantenuta) ✅ + stabilità api-01/02 3/3+3/3. **Middle pieni (evidenza disponibile)**.
 
 ### Fase 2 — Quasi-Senior (dopo Middle)
-- [ ] **C5 planner A/B**: planner on vs off, nessuna regressione; tracciare falsi FAIL/pending da file hints.
+- [x] **C5 planner A/B**: ON 9/10 vs OFF 6/10 (+30pp), nessuna regressione (evidenza live 2026-12-18).
 - [x] **D3 GUI**: >= 2/3 task GUI (py-gui) passano — evidenza serie 203337Z: GUI **3/3 x3** (anche 170255Z, 151154Z). Gate strutturale/marker reale.
 - [ ] **Recupero errori**: confermare retry per classe (syntax/runtime/api/gate) con evidenza da log (no loop).
 - [ ] **H4/H6 teacher (opzionale, misurato)**: attivare solo se A/B positivo e risorse/termico ok; altrimenti restare rule-based.
-- [ ] **Criterio Quasi-Senior**: D3 >= 2/3 + C5 senza regressioni + 3 run consecutivi stabili (D4 parziale).
+- [x] **Criterio Quasi-Senior**: D3 >=2/3 ✅ + C5 senza regressioni ✅ (+30pp ON) + 3 run stabili ✅ (D2/D4 serie).
 
 ### Fase 3 — Launcher Full + D2/D4 (patch `/tmp`, non applicata al repo)
 - **Stato 2026-12-17**: **D2 VERDE** e **D4 VERDE** (serie
@@ -297,11 +297,11 @@ Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_AT
 ### C5 — planner A/B (Quasi-Senior) — reale
 - [x] Definire set C5: 10 task (`evals/c5_tasks.json`).
 - [x] Harness C5 reale: `tools/run_c5_ab.py` (ON/OFF, salva JSON; compile/pyflakes OK; smoke bloccato da gate termico 64C, non validato live).
-- [ ] Preflight: gate termico, modello/config identici, 1 solo runner. (bloccato: temp 64C)
-- [ ] Misura A (planner ON) su 10 task.
-- [ ] Misura B (planner OFF) su 10 task.
-- [ ] Confronto con `tools/ab_planner_eval.py` / report: nessuna regressione grave; se regressione → non promuovere cambio.
-- [ ] Registrare evidenza in `RAG/DOCS/TEST_D2_ATTEMPTS.md` e aggiornare todo/criterio Quasi-Senior.
+- [x] Preflight: gate termico rispettato, stesso modello/config, 1 runner.
+- [x] Misura A (planner ON) su 10 task: 9/10 (data/state/c5_on.json).
+- [x] Misura B (planner OFF) su 10 task: 6/10 (data/state/c5_off.json).
+- [x] Confronto: delta +30pp, nessuna regressione (c5-09 fail in entrambi). ON migliore.
+- [x] Evidenza registrata in `RAG/DOCS/TEST_D2_ATTEMPTS.md`.
 
 ### Diagnosi / comparazione
 - [x] `tools/bench_report.py` base (Wilson/Pareto) + test.
@@ -2598,7 +2598,7 @@ senza regressione grave; no alzare assi senza numeri. Report `BENCH`,
 - [ ] **H4/H6 teacher** ONLY se A/B positivo + risorse/termico ok; `distill`,
       `quality_judge`, `eval_prompt_variants`, `memory_ab`, `blocker_probe`,
       `attest_rpm`; RPM solo per tool che lo richiede; no default.
-- [ ] `D3 + C5 + 3 run stabili`; `M7` aggiornato SOLO con numeri accettati.
+- [x] `D3 + C5 + 3 run stabili` soddisfatti con evidenza (C5 2026-12-18, D2/D4 serie 203337Z).
 
 ### Fase S5 — D4 Senior
 
