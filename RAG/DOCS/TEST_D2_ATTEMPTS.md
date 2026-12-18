@@ -1929,3 +1929,10 @@ non sono modificati.
 - ON:  8/10 (fail c5-06,c5-09) `data/state/c5_r2_on.json`
 - Delta: +10.0 pp, regressioni: nessuna, miglioramento: c5-08.
 - Verdetto: conferma C5 (ON >= OFF, no regressioni). 2 run C5 totali coerenti.
+
+### S6 sysadmin leva1 (2026-12-18) — chiarimento descrizioni
+
+- Leva: chiariti `sys-diag-03` (esplicita `ss -ltnp`) e `sys-fix-02` (esplicita sequenza daemon-reload/restart/status). (Non tocca `evals/cases.json`.)
+- Prima: 7/10 (fail diag-03, fix-02, diag-06).
+- Misura mirata 3 casi: diag-03 PASS, fix-02 FAIL, diag-06 FAIL.
+- Run full 10 dopo leva: in corso.

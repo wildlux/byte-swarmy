@@ -5,7 +5,9 @@
     "description": "Crea in main.py una funzione bash_command() che ritorna una stringa con il comando systemd per controllare lo stato di un servizio (usa systemctl status --no-pager).",
     "axis": "Diagnosi",
     "granularity": "small",
-    "refs": ["systemd"],
+    "refs": [
+      "systemd"
+    ],
     "expected_marker": "systemctl status"
   },
   {
@@ -14,16 +16,20 @@
     "description": "Crea in main.py una funzione journal_cmd(service) che ritorna il comando journalctl per vedere gli ultimi 100 log del servizio (usa --no-pager).",
     "axis": "Diagnosi",
     "granularity": "small",
-    "refs": ["journalctl"],
+    "refs": [
+      "journalctl"
+    ],
     "expected_marker": "journalctl -u"
   },
   {
     "id": "sys-diag-03",
     "title": "Diagnosi rete: porte in ascolto",
-    "description": "Crea in main.py una funzione listen_ports_cmd() che ritorna il comando Linux per mostrare porte TCP in ascolto con processo (usa ss).",
+    "description": "Crea in main.py una funzione listen_ports_cmd() che ritorna il comando Linux per mostrare porte TCP in ascolto con processo (usa ss -ltnp).",
     "axis": "Diagnosi",
     "granularity": "small",
-    "refs": ["network_linux"],
+    "refs": [
+      "network_linux"
+    ],
     "expected_marker": "ss -ltnp"
   },
   {
@@ -32,7 +38,9 @@
     "description": "Crea in main.py una funzione disk_usage_cmd() che ritorna un comando per mostrare utilizzo dischi filesystem in formato leggibile.",
     "axis": "Diagnosi",
     "granularity": "small",
-    "refs": ["storage_linux"],
+    "refs": [
+      "storage_linux"
+    ],
     "expected_marker": "df -h"
   },
   {
@@ -41,7 +49,9 @@
     "description": "Crea in main.py una funzione perm_check_cmd(path) che ritorna il comando per ispezionare permessi e owner di un path (usa ls -la o stat).",
     "axis": "Diagnosi",
     "granularity": "small",
-    "refs": ["users_perms"],
+    "refs": [
+      "users_perms"
+    ],
     "expected_marker": "def perm_check_cmd"
   },
   {
@@ -50,16 +60,20 @@
     "description": "Crea in main.py una funzione backup_cmd(path) che ritorna un comando shell per fare backup timestampato del file (cp con suffisso .bak).",
     "axis": "Remediation",
     "granularity": "small",
-    "refs": ["systemd"],
+    "refs": [
+      "systemd"
+    ],
     "expected_marker": ".bak"
   },
   {
     "id": "sys-fix-02",
     "title": "Restart servizio con verifica",
-    "description": "Crea in main.py una funzione restart_and_check(service) che ritorna una stringa con comandi per daemon-reload/restart e verifica status (systemctl).",
+    "description": "Crea in main.py una funzione restart_and_check(service) che ritorna una stringa con comandi: systemctl daemon-reload, systemctl restart <service>, systemctl status <service> --no-pager.",
     "axis": "Remediation",
     "granularity": "small",
-    "refs": ["systemd"],
+    "refs": [
+      "systemd"
+    ],
     "expected_marker": "daemon-reload"
   },
   {
@@ -68,7 +82,9 @@
     "description": "Crea in main.py una funzione dns_check_cmd(name) che ritorna comando per verificare risoluzione DNS (usa getent o resolvectl).",
     "axis": "Diagnosi",
     "granularity": "small",
-    "refs": ["network_linux"],
+    "refs": [
+      "network_linux"
+    ],
     "expected_marker": "def dns_check_cmd"
   },
   {
