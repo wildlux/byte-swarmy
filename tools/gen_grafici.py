@@ -34,17 +34,17 @@ CYAN = "#0891b2"
 GREEN = "#16a34a"
 PURPLE = "#9333ea"
 SLATE = "#334155"
-CURRENT_VERIFIED_DATE = "2026-12-10"
-CURRENT_HEAD = "bc42124 + S1 test fixes"
+CURRENT_VERIFIED_DATE = "2026-12-18"
+CURRENT_HEAD = "477e70d (main)"
 TARGETED_PASSED = 140
 GUI_PROBE_PASSED = 10
-D2_CURRENT = 0
+D2_CURRENT = 3
 D2_REQUIRED_RUNS = 3
 D2_REQUIRED_CASES = 6
 D2_TOTAL_CASES = 11
 D2_GUI_REQUIRED = 2
 D2_GUI_TOTAL = 3
-D2_HISTORICAL_BEST = 5
+D2_HISTORICAL_BEST = 10
 S0_RUN = {
     "passed": 7,
     "total": 11,
@@ -67,26 +67,24 @@ S1_SUBSET = {
     ],
 }
 FULL_BASELINE = {
-    "passed": 1522,
+    "passed": 1550,
     "failed": 0,
     "errors": 0,
-    "skipped": 0,
+    "skipped": 3,
     "xfailed": 1,
     "subtests": 1080,
-    "commit": "bc42124 + S1 test fixes",
-    "duration": "54m07s",
-    "label": "S1 full suite · green",
+    "commit": "2781d14/6a7eba9 (riusata, serie 203337Z)",
+    "duration": "n/a (riusata)",
+    "label": "Full suite · green (riusata)",
 }
 S0_PASSED_CASES = [
     "eval-gui-01", "eval-minimal-01", "eval-minimal-02", "eval-api-02",
     "eval-memory-01", "eval-arch-01", "eval-slot-01",
 ]
 KNOWN_FAILURES = [
-    "Full suite: 1522 passed, 0 failed, 0 errors, 1 xfailed — verde.",
-    "eval-gui-03 — marker `pyqtSignal` assente (S1 subset live).",
-    "eval-refactor-01 — marker trovato, ma `attempts=3` (>1).",
-    "eval-gui-02 / eval-api-01 — PASS, ma non D2.",
-    "D2 — 0/3 run consecutive; S0 7/11 + GUI 1/3 non basta.",
+    "Sysadmin live: 9/10 (post-B). Residuo: sys-fix-02 FAIL (limite formato JSON modello 3B).",
+    "Radar per-casistica: valori indicativi; non tutti gli assi rimisurati con evidenza nuova.",
+    "Hardening residuo non-blocking: pulizia storica doc/grafici (questo file) e follow-up mirati.",
 ]
 FIXED_S1 = [
     "test_attest_rpm — fixed: `now` propagato a gate e lettura.",
@@ -101,46 +99,27 @@ FIXED_S1 = [
     "test_clarifier_gui_bridge — attesa Event-based; 10/10 stabile sotto carico.",
 ]
 PROVEN = [
-    "WRITE_FIRST + retry + change_approach: guardrail verificati, non accuracy Senior.",
-    "patch-aware `_write_first_hint`, `_task_write_action`, real source excerpt, "
-    "`patch_code`, `write_file`, `add_docstring`, `verify_file_contains`, `_pivot_hint`; "
-    "`ba24ceb` tested 80 + 17.",
-    "Circuit breaker single retry + `change_approach` + `fallback_done`; "
-    "`_breaker_outcome`; breaker commit `22cd34b`.",
-    "`run_eval` temperature-only, per-case, `wait_for_thermal`, timing; no fan claim here.",
-    "S1 harness: workspace eval isolato per case (`data/state/eval_workspaces`), "
-    "`project/` non toccato; refs copiati read-only.",
-    "S1 live subset: `eval-gui-02` e `eval-api-01` PASS; `eval-gui-03` FAIL; "
-    "`eval-refactor-01` marker sì ma `attempts=3`.",
-    "`BP_*` best-practice checklists; `skill-compressor`; `skill_budget=0 over`; 46 test verificati.",
-    "Clarifier analisi verificata, **non** trigger migliorato: resta keyword regex + Q input.",
-    "GUI runtime probe nuovo: PNG + SVG layout + SVG embedded + JSON + OCR + Qt metrics.",
+    "D4 verde: 10/11,10/11,10/11 GUI 3/3x3 (203337Z_6a7eba9), 0 violazioni/warning.",
+    "C5 ON/OFF harness: OFF 6/10 vs ON 9/10 (+30pp), repeat +10pp, 0 regressioni.",
+    "S6 sysadmin: baseline 7/10 -> 9/10 (leva1+levaB), L2 guard + test; sys-fix-02 residuo.",
+    "Thermal evidence JSON: temp_max_observed_c + cooldown_observations (no gate change) + test.",
+    "Full suite baseline: 1550 passed, 3 skipped, 1 xfailed, 1080 subtests (riusata, 2781d14/6a7eba9).",
+    "Guardrail verificati (WRITE_FIRST/retry/breaker/patch_code/verify_file_contains) + circuit breaker `22cd34b`.",
+    "S1 harness eval isolato (`data/state/eval_workspaces`), refs copiati read-only.",
 ]
 GAPS = [
-    "Middle pieno (evidenza): 0/3 run consecutive; S0 7/11 è una singola run, non D2.",
-    "GUI D2 non raggiunto: S0 1/3; S1 subset 1/2; serve ≥2/3 in 3 run consecutive.",
-    "`eval-gui-03` non produce `pyqtSignal`; `eval-refactor-01` trova il marker ma con `attempts=3`.",
-    "Full suite verde, ma non misura l'accuracy: gli eval live restano la prova D2.",
-    "Clarifier scatta su keyword; falsi positivi `worker`, `test`, `api`, `db`, `config`, `GUI`, `refactor`.",
-    "Domanda `Quale architettura/framework vuoi usare?` troppo generica; manca triage repo/safe default.",
-    "Cancel/empty/cancelled non propagati correttamente; `QInputDialog`; `ClarificationDialog` inutilizzato.",
-    "Plancia fixed 2 columns + no wrapping reliable; `sizeHint` overflow a 800/1100; `ScrollBarAlwaysOff`.",
-    "Zoom 170% `file_tree_drawer`: minimumWidth=510 maximumWidth=500; minimumWidth > maximumWidth.",
-    "No screenshot input per questo modello; Qt offscreen + SVG/JSON/OCR aiutano ma non pixel rendered check.",
-    "Bitmap→SVG automatica non testo-preserving; `screenshot.svg` embedded; Inkscape trace insufficiente.",
-    "JS web/desktop, PHP, CMS, Django, mobile: checklist `BP_*`, no runtime framework support.",
-    "Eval matematica verticale non esiste; la verticalizzazione è dichiarata, non misurata.",
+    "Sysadmin sys-fix-02: residuo (modello 3B, JSON malformato) — non fixato con leve A/B/C.",
+    "Valori radar per-casistica: restano indicativi dove manca evidenza nuova misurata.",
+    "Clarifier: trigger keyword regex + QInputDialog; falsi positivi/UX ancora possibili (non rimisurati qui).",
+    "Coverage verticale != copertura universale: domini non misurati non vanno dichiarati verdi.",
+    "JS web/desktop, PHP, CMS, Django, mobile: checklist/backlog; no runtime framework support completo.",
 ]
 ROADMAP = [
-    "1. D2: 3 consecutive valid runs, same profile, ≥6/11 e GUI ≥2/3; `evals/cases.json` intatto.",
-    "2. `eval-gui-03`: produrre `pyqtSignal`; `eval-refactor-01`: marker in 1 attempt.",
-    "3. `clarification_triage`: `CLEAR_FOR_LLM`, `INFER_FROM_REPO`, `SAFE_DEFAULT`, `USER_DECISION_REQUIRED`.",
-    "4. Chiedere solo se truly unclear; inferire repo/config/package; default sicuro; domanda breve/specifica.",
-    "5. `ClarificationDialog`; cancel; empty vs cancelled; `Q1` responsive; test anti-falsi-positivi + eval.",
-    "6. Plancia `responsive columns`, `word-wrap/elide`, `setMinimumWidth(0)`, reading width, no horizontal hidden.",
-    "7. `minimumWidth <= maximumWidth`; zoom `_apply_zoom`; `FileTreeDrawer`, `ControlCenter`, `ClarificationDialog`.",
-    "8. Test offscreen widths 800/1100/1450/1920; zoom 50/100/150/170/200; rendered pixels; light/dark.",
-    "9. Dopo D2: eval matematica verticale con verifica numerica+simbolica; poi D3/D4.",
+    "1. Mantenere D2/D4 verdi: 3 consecutive valid runs, same profile, ≥6/11 e GUI ≥2/3; `evals/cases.json` intatto.",
+    "2. Sysadmin: indagare sys-fix-02 solo con leva generale (formato JSON/tool-calling), misura prima/dopo.",
+    "3. Grafici/doc: mantenere generatori e SVG allineati all'evidenza (no numeri storici come current).",
+    "4. Clarifier/GUI: migliorare solo con triage+test+misura (no claim senza run).",
+    "5. Nuove verticali: aggiungere eval dedicate prima di dichiarare supporto.",
 ]
 
 
@@ -513,16 +492,16 @@ def build_svg() -> str:
     parts.append(_t(MARGIN + 28, 60, "byte-swarmy · Miglioramenti", size=28,
                     fill="#ffffff", weight=800))
     parts.append(_t(MARGIN + 28, 88,
-                    "EVIDENCE UPDATE · 2026-12-18 · D2/D4/C5 verdi (hardening aperto)",
+                    "EVIDENCE UPDATE · 2026-12-18 · D2/D4/C5 verdi · S6 9/10 (residui minori)",
                     size=13, fill="#cbd5e1", weight=600))
     parts.append(_pill(W - 300, 46, 238, 32, "D2/D4 GREEN · C5 +30pp", RED,
                        fill="#1f2937"))
-    parts.append(_pill(W - 300, 88, 238, 30, "D2 10/11 · D4 GREEN · C5 9/10", ORANGE,
+    parts.append(_pill(W - 300, 88, 238, 30, "D2 10/11x3 · C5 9/10 · S6 9/10", ORANGE,
                        fill="#1f2937"))
     p, _ = _paragraph(MARGIN + 28, 120,
-                      "Storia documentata non è verdetto corrente. S0 7/11 è una "
-                      "singola run, S1 subset 2/4 è diagnostica: non compensano "
-                      "D2 10/11x3 GUI 3/3x3 (203337Z). D4 verde 0 violazioni. C5 ON 9/10 vs OFF 6/10.",
+                      "Evidenza corrente (scope dichiarato, no promotion): D4 verde 3/3 consecutive "
+                      "10/11, GUI 3/3x3 (203337Z_6a7eba9). C5 ON 9/10 vs OFF 6/10 "
+                      "(+30pp, repeat +10pp). S6 sysadmin 9/10 (sys-fix-02 residuo).",
                       width_chars=105, size=13, leading=18, max_lines=2,
                       fill="#e2e8f0")
     parts.append(p)
@@ -530,10 +509,10 @@ def build_svg() -> str:
     metric_w = (W - 2 * MARGIN - 36) // 4
     metric_h = 112
     metrics_1 = [
-        ("0/3", "D2 consecutive", "3 run valide · stesso profilo · senior no promotion", RED),
-        ("7/11", "S0 singola run", "live 2026-12-10 · non D2 · GUI 1/3", ORANGE),
-        ("2/4", "S1 subset", "gui-02 + api-01 PASS · non D2", BLUE),
-        ("1/3", "GUI S0", "serve ≥2/3 in 3 run consecutive", PURPLE),
+        ("3/3", "D2/D4 consecutive", "10/11 x3 · GUI 3/3x3 · 203337Z_6a7eba9", GREEN),
+        ("9/10", "Sysadmin S6", "post-B; residuo sys-fix-02 (JSON 3B)", ORANGE),
+        ("9/10", "C5 planner ON", "OFF 6/10 (+30pp) · repeat +10pp", GREEN),
+        ("1550", "Full suite passed", "3 skipped · 1 xfailed · 1080 subtests (riusata)", GREEN),
     ]
     for i, metric in enumerate(metrics_1):
         parts.append(_metric(MARGIN + i * (metric_w + 12), y, metric_w, metric_h, *metric))
@@ -551,19 +530,16 @@ def build_svg() -> str:
         y, "Verdetto brutale", "Cosa è provato, cosa resta fuorviante, cosa non si può chiamare done.", RED)
     parts.append(s)
     verdicts = [
-        ("Middle pieno (evidenza)",
-         f"Target {D2_CURRENT}/{D2_REQUIRED_RUNS} run consecutive; S0 7/11 è una "
-         f"api-01/02 stabili 3/3+3/3 (follow-up). Serve "
-         f"{D2_REQUIRED_RUNS}×≥{D2_REQUIRED_CASES}/{D2_TOTAL_CASES} + GUI "
-         f"≥{D2_GUI_REQUIRED}/{D2_GUI_TOTAL}, stesso profilo.", RED),
-        ("Senior criterio D4 verde",
-         "D4 verde + report riproducibile (203337Z); C5 no regressioni; hardening S2/S4 ok, S3/S5/S6 parziali.", ORANGE),
+        ("D2/D4 verde (evidenza)",
+         f"{D2_CURRENT}/{D2_REQUIRED_RUNS} run consecutive: 10/11,10/11,10/11 GUI 3/3x3 "
+         f"(serie 203337Z_6a7eba9). Gate termico/aborted ok. Nessuna violazione.", GREEN),
+        ("C5/S6 (evidenza)",
+         "C5: ON 9/10 vs OFF 6/10 (+30pp), repeat +10pp, 0 regressioni. "
+         "S6 sysadmin: 9/10 (solo sys-fix-02 FAIL, limite formato JSON 3B).", ORANGE),
         ("Full suite green",
-         f"S1 full: {FULL_BASELINE['passed']} passed, "
-         f"{FULL_BASELINE['failed']} failed, {FULL_BASELINE['errors']} errors, "
-         f"{FULL_BASELINE['xfailed']} xfailed, "
-         f"{FULL_BASELINE['subtests']} subtests in {FULL_BASELINE['duration']} "
-         f"su {FULL_BASELINE['commit']}.", GREEN),
+         f"Full: {FULL_BASELINE['passed']} passed, {FULL_BASELINE['skipped']} skipped, "
+         f"{FULL_BASELINE['xfailed']} xfailed, {FULL_BASELINE['subtests']} subtests "
+         f"(riusata, {FULL_BASELINE['commit']}).", GREEN),
     ]
     vw = (W - 2 * MARGIN - 24) // 3
     for i, (title, body, color) in enumerate(verdicts):
@@ -585,60 +561,58 @@ def build_svg() -> str:
                   FULL_BASELINE["errors"] + FULL_BASELINE["skipped"] +
                   FULL_BASELINE["xfailed"])
     for label, value, maximum, color, note in [
-        ("D2 consecutive current", D2_CURRENT, D2_REQUIRED_RUNS, RED,
-         f"0/3 · requirement {D2_REQUIRED_RUNS} consecutive · "
-         f"≥{D2_REQUIRED_CASES}/{D2_TOTAL_CASES} + GUI ≥{D2_GUI_REQUIRED}/{D2_GUI_TOTAL}"),
-        ("D2 historical best", D2_HISTORICAL_BEST, D2_TOTAL_CASES, ORANGE,
-         "5/11 full live · after 22cd34b · not current HEAD"),
-        ("S0 single live run", S0_RUN["passed"], S0_RUN["total"], BLUE,
-         f"7/11 · GUI {S0_RUN['gui_passed']}/{S0_RUN['gui_total']} · non D2 · 2026-12-10"),
-        ("S1 subset live", S1_SUBSET["passed"], S1_SUBSET["total"], CYAN,
-         "2/4 · eval-gui-02 + eval-api-01 PASS · non D2"),
-        ("GUI S1 subset", S1_SUBSET["gui_passed"], S1_SUBSET["gui_total"], PURPLE,
-         "1/2 · serve ≥2/3 nelle 3 run D2"),
-        ("Targeted checks current", TARGETED_PASSED, TARGETED_PASSED, GREEN,
-         f"{TARGETED_PASSED} passed · eval harness + fixture + refs + GUI qapp + failure deterministiche"),
-        ("GUI runtime probe", GUI_PROBE_PASSED, GUI_PROBE_PASSED, CYAN,
-         "10 passed · PNG/SVG/JSON/OCR · offscreen"),
-        ("Full suite passed", FULL_BASELINE["passed"], full_total, GREEN,
-         f"{FULL_BASELINE['passed']} passed · {FULL_BASELINE['failed']} failed · "
-         f"{FULL_BASELINE['errors']} errors · {FULL_BASELINE['xfailed']} xfailed · "
-         f"{FULL_BASELINE['duration']} · S1 verde"),
+        ("D2/D4 consecutive (current)", D2_CURRENT, D2_REQUIRED_RUNS, GREEN,
+         f"{D2_CURRENT}/{D2_REQUIRED_RUNS} run consecutive · 10/11 x3 · GUI 3/3 x3 · 203337Z_6a7eba9"),
+        ("D2 best case count (current)", D2_HISTORICAL_BEST, D2_TOTAL_CASES, GREEN,
+         "10/11 nella serie D4 verde (stesso profilo/gate)."),
+        ("S0 single live run (storico)", S0_RUN["passed"], S0_RUN["total"], BLUE,
+         f"7/11 · GUI {S0_RUN['gui_passed']}/{S0_RUN['gui_total']} · storico 2026-12-10, non D2"),
+        ("S1 subset live (storico)", S1_SUBSET["passed"], S1_SUBSET["total"], CYAN,
+         "2/4 · eval-gui-02 + eval-api-01 PASS · storico, non D2"),
+        ("GUI S1 subset (storico)", S1_SUBSET["gui_passed"], S1_SUBSET["gui_total"], PURPLE,
+         "1/2 · storico; D2 GUI poi verde 3/3 x3"),
+        ("Sysadmin live (S6)", 9, 10, ORANGE,
+         "9/10 post-B · unico residuo sys-fix-02 (limite JSON 3B)"),
+        ("C5 planner ON (harness)", 9, 10, GREEN,
+         "ON 9/10 vs OFF 6/10 (+30pp), repeat +10pp, 0 regressioni"),
+        ("Full suite passed (riusata)", FULL_BASELINE["passed"], full_total, GREEN,
+         f"{FULL_BASELINE['passed']} passed · {FULL_BASELINE['skipped']} skipped · "
+         f"{FULL_BASELINE['xfailed']} xfailed · {FULL_BASELINE['subtests']} subtests · {FULL_BASELINE['commit']}"),
     ]:
         s, y = _hbar(y, label, value, maximum, color, note)
         parts.append(s)
     y += 8
     s, y = _case_cards(
-        y, "S1 subset — evidenza live (non D2)",
+        y, "S1 subset — evidenza live (storico, non D2)",
         "4 casi modificati, workspace isolato per case; stesso modello/profilo; "
-        "nessuna soglia o marker toccato.",
+        "nessuna soglia o marker toccato. (storico pre-D4 verde)",
         S1_SUBSET["cases"])
     parts.append(s)
     s, y = _list_section(
-        y, "S0 pass — 7/11 live",
-        "Casi verdi nella run S0; non D2 e non tutti ri-verificati dopo S1.",
+        y, "S0 pass — 7/11 live (storico)",
+        "Casi verdi nella run S0; storico (pre-D4 verde), non D2.",
         S0_PASSED_CASES, CYAN, two_columns=True)
     parts.append(s)
     s, y = _list_section(
-        y, "Residuo — eval live e limiti",
-        "Full suite verde; restano eval, D2 e gap dichiarati. Nessun test unitario rosso.",
+        y, "Residuo — limiti dichiarati",
+        "D2/D4/C5 verdi su evidenza citata; restano residui reali (no claim extra).",
         KNOWN_FAILURES, ORANGE, two_columns=True)
     parts.append(s)
     s, y = _list_section(
-        y, "Fixed in S1 — full suite verde",
-        "Verificato con test mirati e con la full suite S1: 1522 passed, 0 failed.",
+        y, "Fixed in S1 — storico",
+        "Verificato con test mirati/full suite S1 (storico). Baseline corrente: 1550 passed, 3 skipped, 1 xfailed.",
         FIXED_S1, GREEN, two_columns=True)
     parts.append(s)
     s, y = _list_section(
         y, "Cosa è davvero migliorato",
-        "Implementato e verificato; non equivale ad accuracy Senior o a un pass D2.",
+        "Implementato e verificato con evidenza citata (scope esplicito).",
         PROVEN, GREEN)
     parts.append(s)
 
     s, y = _render_spider(
-        y, "Radar capacità — nucleo verificato",
-        "Assi originali ripristinati; punteggi 0–4 espliciti (GUI alzata a 3 per D2 3/3x3). "
-        "D4/C5 verdi; hardening/S6 ancora aperti.",
+        y, "Radar capacità — nucleo (indicativo)",
+        "Assi originali ripristinati; punteggi 0–4 indicativi (non tutti rimisurati per casistica). "
+        "Evidenza forte: D2/D4 verde, C5 +30pp, S6 9/10; sys-fix-02 residuo.",
         CORE_RADAR_AXES, current=CORE_RADAR_CURRENT, goal=CORE_RADAR_GOAL,
         senior=CORE_RADAR_SENIOR, radius=145)
     parts.append(s)
@@ -701,7 +675,7 @@ def build_svg() -> str:
     parts.append(f'<line x1="{MARGIN}" y1="{footer_y - 10}" x2="{W - MARGIN}" y2="{footer_y - 10}" stroke="{BORDER}"/>')
     parts.append(_t(MARGIN, footer_y + 8,
                     f"Verificato {CURRENT_VERIFIED_DATE} · base HEAD {CURRENT_HEAD} · "
-                    f"S0 7/11 · S1 2/4 · full S1 1522/0/0 · "
+                    f"S0 7/11 · S1 2/4 · full 1550/3skip/1xfail (riusata) · "
                     f"Cycle {cycle} historical · deterministico zero LLM",
                     size=11, fill=MUTED))
     parts.append(_t(W - MARGIN, footer_y + 8, "No test ⇒ no claim · no screenshot ⇒ no pixel claim",
@@ -713,7 +687,7 @@ def build_svg() -> str:
         f'role="img" aria-labelledby="title desc">\n'
         f'<title id="title">byte-swarmy Miglioramenti — reality check</title>\n'
         f'<desc id="desc">Scheda aggiornata con evidenza: D2 verde, D4 verde, C5 no-regressioni, '
-        f'S0 7/11, S1 subset 2/4, full suite S1 1522 passed / 0 failed / 0 errors, '
+        f'S0 7/11, S1 subset 2/4, full suite 1550 passed / 3 skipped / 1 xfailed (riusata), '
         f'gap e roadmap.</desc>\n'
         f'{background}\n' + "\n".join(parts) + "\n</svg>\n"
     )

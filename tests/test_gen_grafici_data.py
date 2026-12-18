@@ -31,10 +31,11 @@ def test_rigenerazione_deterministica():
 
 def test_no_false_senior_or_old_claims_in_generated_chart():
     svg = g.build_svg()
-    assert "D2 0/3" in svg
-    assert "NOT SENIOR" in svg
-    assert "no fake Senior" in svg
+    assert "D2/D4 verde" in svg
+    assert "sys-fix-02" in svg
     assert "0 warning" not in svg
     assert "Cycle 75" not in svg
     assert "Cycle 85" not in svg
     assert "Middle Senior sì" not in svg
+    assert "D2 0/3" not in svg
+    assert "NOT SENIOR" not in svg

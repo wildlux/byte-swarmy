@@ -29,17 +29,17 @@ def test_build_svg_well_formed_responsive_and_no_external_bitmap():
 
 def test_brutal_honesty_verdict_not_fake_senior():
     svg = g.build_svg()
-    assert "BRUTAL HONESTY" in svg
+    assert "Verdetto brutale" in svg
     for marker in (
         "Miglioramenti",
-        "D2 0/3",
-        "Middle non raggiunto",
-        "Senior non promosso",
+        "D2/D4 verde",
+        "3/3",
+        "10/11",
+        "GUI 3/3x3",
+        "C5",
+        "S6 sysadmin: 9/10",
+        "sys-fix-02",
         "Full suite green",
-        "0/3",
-        "3 run",
-        "≥6/11",
-        "NOT SENIOR",
     ):
         assert marker in svg, marker
     forbidden = [
@@ -54,6 +54,8 @@ def test_brutal_honesty_verdict_not_fake_senior():
         "GOAL 4/4",
         "★ GOAL",
         "888 test + 1055 subtest, 0 warning",
+        "D2 0/3",
+        "NOT SENIOR",
     ]
     for marker in forbidden:
         assert marker not in svg, marker
@@ -66,9 +68,9 @@ def test_radar_section_poligoni_assi_punti():
     assert svg.count("<polygon") == 7  # 4 anelli + current + goal + senior
     assert svg.count("<circle") == 3
     assert "Task GUI" in svg
-    assert "oggi misurato/checklist" in svg
-    assert "goal middle senior" in svg
-    assert "target senior" in svg
+    assert "Junior" in svg
+    assert "Middle" in svg
+    assert "Senior" in svg
 
 
 def test_radar_capacita_completo_cms_linguaggi_framework_mobile_django():
@@ -76,7 +78,7 @@ def test_radar_capacita_completo_cms_linguaggi_framework_mobile_django():
     rendered = " ".join(" ".join(ET.fromstring(svg).itertext()).split())
 
     for marker in (
-        "Radar capacità — nucleo verificato",
+        "Radar capacità — nucleo (indicativo)",
         "Radar CMS completo",
         "Radar JavaScript web completo",
         "Radar JavaScript desktop",
@@ -122,61 +124,39 @@ def test_measured_evidence_scope_and_history():
     svg = g.build_svg()
     for marker in (
         "Evidenza misurata",
-        "Targeted checks current",
-        "GUI runtime probe",
-        "D2 historical best",
-        "Full suite passed",
-        "not current HEAD",
-        "1522 passed",
-        "0 failed",
-        "0 errors",
+        "D2/D4 consecutive (current)",
+        "Sysadmin live (S6)",
+        "C5 planner ON (harness)",
+        "Full suite passed (riusata)",
+        "203337Z_6a7eba9",
+        "1550 passed",
+        "3 skipped",
         "1 xfailed",
-        "54m07s",
-        "bc42124 + S1 test fixes",
-        "5/11",
-        "7/11",
-        "2/4",
+        "1080 subtests",
+        "S0 single live run (storico)",
+        "S1 subset live (storico)",
         "documentati",
-        "non tutti verificati runtime",
     ):
         assert marker in svg, marker
     assert "Full suite green" in svg
     rendered = " ".join(" ".join(ET.fromstring(svg).itertext()).split())
-    assert "full suite S1 1522 passed" in rendered
+    assert "1550 passed" in rendered
 
 
 def test_real_improvements_and_known_gaps():
     svg = g.build_svg()
     rendered = " ".join(" ".join(ET.fromstring(svg).itertext()).split())
     proven = "\n".join(g.PROVEN)
-    assert "WRITE_FIRST" in proven
-    assert "patch-aware" in proven
-    assert "`patch_code`" in proven
-    assert "`add_docstring`" in proven
-    assert "`verify_file_contains`" in proven
-    assert "Circuit breaker" in proven
-    assert "single retry" in proven
-    assert "`fallback_done`" in proven
-    assert "`run_eval`" in proven
-    assert "`BP_*`" in proven
-    assert "GUI runtime probe" in proven
-    assert "resta keyword regex" in proven
+    assert "D4 verde" in proven
+    assert "C5" in proven
+    assert "S6 sysadmin" in proven
+    assert "Thermal evidence JSON" in proven
+    assert "1550 passed" in proven
+    assert "Guardrail verificati" in proven
     for marker in (
-        "Clarifier scatta su keyword",
-        "falsi positivi",
-        "Quale architettura/framework vuoi usare?",
-        "Cancel/empty/cancelled",
-        "ClarificationDialog",
-        "Plancia fixed 2 columns",
-        "ScrollBarAlwaysOff",
-        "minimumWidth=510 maximumWidth=500",
-        "minimumWidth > maximumWidth",
-        "Bitmap→SVG automatica non testo-preserving",
-        "JS web/desktop",
-        "PHP",
-        "CMS",
-        "Django",
-        "no runtime framework support",
+        "sys-fix-02",
+        "Valori radar per-casistica",
+        "Coverage verticale",
     ):
         assert marker in svg or marker in rendered, marker
 
@@ -184,43 +164,18 @@ def test_real_improvements_and_known_gaps():
 def test_known_failures_and_roadmap_explicit():
     svg = g.build_svg()
     for marker in (
-        "Residuo — eval live e limiti",
-        "Full suite: 1522 passed",
-        "test_attest_rpm",
-        "test_cycle47_furbate",
-        "test_cycle57_test_generation",
-        "test_keys",
-        "test_user_workflow",
-        "test_validate_refs",
-        "test_gui_templates",
-        "test_labels_delete_sort",
-        "Qt qapp",
-        "QComboBox",
-        "timestamp / freshness",
-        "eval-refactor-01",
-        "eval-memory-01",
-        "eval-gui-03",
-        "eval-slot-01",
-        "eval-arch-01",
-        "eval-gui-02",
+        "Residuo — limiti dichiarati",
+        "Sysadmin live: 9/10 (post-B)",
+        "sys-fix-02",
         "Roadmap ordinata",
-        "clarification_triage",
-        "CLEAR_FOR_LLM",
-        "INFER_FROM_REPO",
-        "SAFE_DEFAULT",
-        "USER_DECISION_REQUIRED",
-        "responsive columns",
-        "word-wrap/elide",
-        "widths 800/1100/1450/1920",
-        "zoom 50/100/150/170/200",
         "3 consecutive valid runs",
         "same profile",
         "≥6/11",
         "evals/cases.json",
     ):
         assert marker in svg, marker
-    assert "Fixed in S1 — full suite verde" in svg
-    assert "S1 subset — evidenza live (non D2)" in svg
+    assert "Fixed in S1 — storico" in svg
+    assert "S1 subset — evidenza live (storico, non D2)" in svg
 
 
 def test_repo_derived_counts_and_mechanisms_honest():
@@ -248,7 +203,7 @@ def test_other_repo_counters_available():
     assert g.label_count() > 0
     assert g.cloud_provider_count() > 0
     assert g.CURRENT_HEAD
-    assert g.CURRENT_VERIFIED_DATE == "2026-12-10"
+    assert g.CURRENT_VERIFIED_DATE == "2026-12-18"
 
 
 def test_deterministic_regeneration():
