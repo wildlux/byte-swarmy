@@ -119,6 +119,26 @@ misurare con una run live valida: il gate RPM attuale è scaduto.
    `measured_at` del 2026-11-23. Fix: far passare `read_stored_fan` da
    `validate_attestation` e aggiungere un test che rifiuta un gate scaduto.
 
+## 🛡️ Piano hardening post-audit (brutale honest, 2026-12-19)
+
+Obiettivo: **arginare subito il rischio**, poi chiudere i debiti che rendono il progetto fragile fuori dalla suite verde. Regola: **1 leva per volta**, test prima/dopo, `git diff --check`, commit+push. Vietato cambiare `evals/cases.json`, scoring D2/D4, soglie, marker, `MAX_STEPS`, `WRITE_FIRST_*`.
+
+| Prio | Problema (evidenza) | Azione (leva singola) | Contenimento minimo / Done |
+|---|---|---|---|
+| P1 ALTA | `tool_proposer.propose()` usa `name` raw come path/key (`CORE/tool_proposer.py`); `name` arriva dal modello (`CORE/worker.py` `_record_tool_gap`/`_call_tool_impl`) | Validare nome: `^[A-Za-z_][A-Za-z0-9_]*$` + `resolve().is_relative_to(PROPOSALS_DIR.resolve())`; mai usare input raw in path/JSON key | Test: traversal (`../`), assoluto (`/tmp/x`), nome valido. Rifiuto = no write, no registry key. |
+| P2 ALTA | Gate AST blocklist aggirabile (`open`, `Path.write_text`, `importlib`, `__builtins__` passano) e `approve()` fa `exec_module` | Restringere gate (allowlist import/call/attr, no dunder/builtins dinamici) **oppure** sandbox; separare “bozza salvata” da “esecuzione” | Contenimento: `approve()` richiede conferma esplicita (CLI/flag umano), niente auto-esecuzione su input modello. Test sui 4 payload noti. |
+| P2b ALTA | `record_tool_usage()` auto-approva dopo 3 successi ma doc dice “approvazione umana”; dead code rischioso | Rimuovere auto-approve o disabilitarlo dietro flag esplicito off-default; allineare docstring | Nessun path runtime approva+esegue senza conferma. Test: 3 successi non generano approve. |
+| P3 MEDIA/ALTA | Tool approvati non cablati: `TOOL_REGISTRY` non usato da `allowed_tools/list_tools/dispatch` (`CORE/tools.py`, `CORE/worker.py`) | Decidere: **(A)** wiring end-to-end minimo con allowlist esplicita + test, oppure **(B)** disabilitare/rimuovere il sottosistema finché non è sicuro | Done: nessun “approve” che illude (o funziona davvero e testato, o è chiaramente disabilitato). Aggiornare doc. |
+| P4 MEDIA | `parse_action` inline spezza args su virgola; alias duplicati accodati (`CORE/tool_contract.py`) | Parser call-form con AST/tokenizer (rispetta stringhe/parantesi/newline); rifiutare alias duplicati conflittuali | Test: `write_file('a','x=[1, 2, 3]')`, firme con virgole, newline, virgolette, alias duplicati. |
+| P5 MEDIA | `skill_budget.py --check` copre solo `SKILLS/`; 16 skill `.opencode/skill/*` >1500 e 3 troncate da `MAX_SKILL_CHARS=2500`/`MAX_TOTAL_CHARS=12000` | Estendere audit a entrambi i root con cap reali (worker 1500, chat 2500/12000) o allineare cap; gate rosso su overflow | `python3 tools/skill_budget.py --check` esce non-zero se una skill supera cap reale. Nessun troncamento silenzioso non rilevato. |
+| P6 MEDIA | `auto_skill` senza keyword curate per 15 skill; mismatch nome/cartella (`Browser/OpenCode/Report`) rompe override; manca `run_macro` in `auto_tool` | Keyword curate + chiave canonica unica (id/cartella) in override+detect; aggiungere `run_macro` keyword; test copertura | Test: query note (“configura opencode”, “permessi linux systemd”, “aggiorna baseline eval”, “code review commit”) selezionano skill attesa. |
+| P7 BASSA | Plugin `discover` mostra disabilitati; `compose_prompt` può tagliare tool/task | Filtrare `enabled` in discover; clamp che preserva tool block+task (o fail esplicito) | Test edge-case: plugin disabilitato non scoperto; prompt piccolo non perde TOOLS/TASK. |
+| R1 | Robustezza fuori-suite: `sys-fix-02` FAIL (9/10), 3B fatica su JSON+comando stringa | 1 leva generale (normalizzazione/feedback tool-call JSON o write-path comando bare) misurata su `sys-fix-02`, poi full sysadmin 10 | Nessuna regressione su 9 casi verdi; evidenza in `data/state/`. |
+| R2 | Launcher fragile (`setup.sh` mancante blocca `byte-swarm.sh start` anche con `.venv`) | Rendere check dipendenze tollerante: se `.venv` + import PyQt6/tomli_w ok, non richiedere `setup.sh` | `./byte-swarm.sh start` funziona con venv presente; messaggio chiaro se manca davvero. |
+| R3 | GUI width debt (#1,#2,#4,#6,#8,#9 audit) | 1 fix per volta con verifica offscreen 1450x900 e 1100x700; no nuovi min-width globali | Screenshot/prova offscreen prima-dopo; nessun overflow/hbar regressivo. |
+
+**Ordine consigliato**: P1 → P2/P2b → P3 (decisione) → P4 → R2 (quick win) → P5 → P6 → P7 → R1 → R3.
+
 ## ⚙️ Regola operativa — autonomia su richieste non sicure (2026-11-22)
 
 **ByteSwarmy non fa domande all'utente su ciò che vuole quando non è sicuro:
@@ -2781,3 +2801,15 @@ registrare esclusioni in backlog.
   - **Anti-loop / takeover:** due correzioni inefficaci sullo stesso blocco → cambiare approccio; diagnosi; narrow scope; risolvere parte difficile; prima di takeover avvisare OpenCode cosa pausare; no concurrent changes; handoff esplicito.
   - **Verifica:** completion criteria direttamente; no claim solo per completion claim di OpenCode; report result, checks, unresolved limitations.
   - **Progresso H1 verificato:** inbox condivisa; `H1.tmp`→`H1.md`; checksum; `session.prompt`; `REPLY H1`; `id`; `sessionID`; `delivery=steer`; inbox drained; `session.message.list/get`. **Sessione era `running`, non idle; resume-if-idle non ancora testato.**
+
+## Sperimentazione — motore inferenza Vulkan Intel HD 630 (2026-12-20)
+- [x] Check hardware: HD 630 (KBL GT2, i915) visibile come Vulkan device (`Intel(R) HD Graphics 630`, Mesa ANV) oltre a GTX 1050 e llvmpipe.
+- [x] Check llama.cpp sistema: `8681+dfsg` solo CPU (nessun backend Vulkan in `/usr/lib/x86_64-linux-gnu/ggml/backends0/`).
+- [x] Dipendenze build Vulkan presenti (`libvulkan-dev`, `glslc`, `cmake`, `build-essential`).
+- [x] Build locale `llama.cpp` con `-DGGML_VULKAN=ON` in `/tmp/opencode/llama.cpp` (build `f81a5a7`, Release, Vulkan trovato). OK.
+- [x] Smoke test qwen2.5 7B Q4_K_M (`sha256-2bada8a...`, 4.36 GiB) con `llama-bench -p 32 -n 16 -ngl 99`:
+  - `Vulkan0` Intel HD 630: **pp32 = 7.59 tok/s**, **tg16 = 2.71 tok/s** (funziona).
+  - CPU (`-ngl 0`): **pp32 = 22.90 tok/s**, **tg16 = 5.89 tok/s** (più veloce della HD 630 su questo modello).
+  - `Vulkan1` GTX 1050 4GB: OOM su offload completo 7B (`ErrorOutOfDeviceMemory`).
+- [ ] Se utile: esporre come endpoint OpenAI-compatible (`llama-server --device Vulkan0`) per modelli piccoli; altrimenti documentare limite.
+- [ ] Nota: HD 630 = 24 EU, RAM condivisa; fattibilità confermata, ma prestazioni inferiori alla CPU su 7B. Da valutare solo su modelli molto piccoli.
