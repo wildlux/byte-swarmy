@@ -48,6 +48,21 @@ num_predict = 1024
 seed = 42
 timeout = 600
 
+[models.worker_coder_mid]
+# Profilo medio: qwen2.5-coder 7B Q4 (più capace del 3B, entra in RAM 32GB;
+# su 4GB VRAM fa offload parziale). Usalo per task medi, non come default.
+name = "qwen2.5-coder:7b"
+temperature = 0.2
+top_p = 0.8
+top_k = 20
+repeat_penalty = 1.1
+repeat_last_n = 256
+num_ctx = 8192
+num_predict = 1024
+seed = 42
+timeout = 600
+no_tools = false
+
 [models.worker_granite]
 name = "granite4:7b-a1b-h"
 temperature = 0.2
