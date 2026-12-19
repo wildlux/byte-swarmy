@@ -238,6 +238,14 @@ def load_config(path: str = "CONFIG/config.toml") -> dict:
     errors = validate_config(config)
     if errors:
         raise ConfigError(errors)
+    # Context budget (fail-open): verifica che num_ctx dei modelli sia
+    # gestibile sull'hardware attuale. Clamp solo con stima affidabile
+    # (architettura/peso reali o tabella nota); altrimenti solo warning.
+    try:
+        from CORE.context_budget import apply_context_fit
+        apply_context_fit(config, live_metadata=False)
+    except Exception:
+        pass
     return config
 
 
@@ -258,6 +266,18 @@ class Orchestrator:
             print("Correggi CONFIG/config.toml e riavvia.", file=sys.stderr)
             raise SystemExit(1)
         self.log = setup_logger(self.config)
+
+        # --- CONTEXT BUDGET: verifica fit num_ctx vs hardware (fail-open) ---
+        try:
+            from CORE.context_budget import evaluate_config, format_report
+            _ctx_reports = evaluate_config(self.config, live_metadata=False)
+            for _k, _rep in _ctx_reports.items():
+                if not _rep.get("fits"):
+                    self.log.warning("[context_budget] %s", format_report(_rep))
+                else:
+                    self.log.debug("[context_budget] %s", format_report(_rep))
+        except Exception as _e:
+            self.log.debug("[context_budget] check skipped: %s", _e)
 
         # --- SYSTEM ISOLATION CHECK (Safe Mode) ---
         is_safe, reason = check_isolation()

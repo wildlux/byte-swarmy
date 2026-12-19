@@ -25,14 +25,17 @@ import urllib.request
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 MODELFILES_DIR = BASE_DIR / "ModelFiles"
 
-# Parametri base per categoria di dimensione modello (VRAM 4GB)
+# Fallback statico (solo se hardware detector/budget non disponibili).
+# I valori reali vengono calcolati dinamicamente da hardware + metadati modello.
 PARAMS = {
-    "tiny":   {"num_ctx": 4096, "num_predict": 512,  "num_gpu": 256, "temperature": 0.1},
-    "small":  {"num_ctx": 4096, "num_predict": 1024, "num_gpu": 256, "temperature": 0.2},
-    "medium": {"num_ctx": 2048, "num_predict": 512,  "num_gpu": 256, "temperature": 0.2},
-    "large":  {"num_ctx": 2048, "num_predict": 256,  "num_gpu": 256, "temperature": 0.2},
+    "tiny":   {"num_ctx": 4096, "num_predict": 512,  "temperature": 0.1},
+    "small":  {"num_ctx": 4096, "num_predict": 1024, "temperature": 0.2},
+    "medium": {"num_ctx": 2048, "num_predict": 512,  "temperature": 0.2},
+    "large":  {"num_ctx": 2048, "num_predict": 256,  "temperature": 0.2},
 }
 
 
@@ -90,27 +93,69 @@ def existing_variants() -> set[str]:
     return variants
 
 
-def generate_modelfile(model: dict) -> str:
-    """Genera il contenuto di un Modelfile per il modello dato."""
+def _detect_profile():
+    try:
+        from CORE.hardware_detector import get_profile
+        return get_profile()
+    except Exception:
+        return None
+
+
+def _recommended_ctx(model: dict, profile) -> tuple[int, str]:
+    # Raccomanda num_ctx da metadati modello + hardware (fail-open).
+    cat = categorize(model["size_gb"])
+    fallback = PARAMS[cat]["num_ctx"]
+    name = model.get("name", "")
+    native = int(model.get("context_length") or 0)
+    meta = {
+        "weights_gb": float(model.get("size_gb") or 0.0),
+        "model_max_ctx": native or None,
+    }
+    if profile is None:
+        return fallback, "fallback-static"
+    try:
+        from CORE.context_budget import evaluate_context_fit
+        cap = 16384 if model.get("size_gb", 0) >= 8 else 32768
+        target = min(native, cap) if native else cap
+        rep = evaluate_context_fit(name, target, profile=profile, metadata=meta)
+        rec = int(rep.get("recommended_ctx") or target)
+        if rep.get("fits") and rep.get("placement") == "cpu" and model.get("size_gb", 0) >= 8:
+            rec = min(rec, 16384)
+        if rec < 512:
+            rec = fallback
+        return rec, f"budget:{rep.get('placement')}"
+    except Exception:
+        return fallback, "fallback-error"
+
+
+def generate_modelfile(model: dict, profile=None) -> str:
+    # Genera il contenuto di un Modelfile per il modello dato.
     cat = categorize(model["size_gb"])
     p = PARAMS[cat]
     name = model["name"]
     no_think = "qwen3" in name.lower() or "deepseek-r1" in name.lower()
+    num_ctx, source = _recommended_ctx(model, profile)
+    threads = None
+    if profile is not None:
+        try:
+            threads = max(1, int(getattr(profile, "cpu_cores", 0) or 0))
+        except Exception:
+            threads = None
     lines = [
         f"FROM {name}",
-        f"PARAMETER num_ctx {p['num_ctx']}",
+        f"PARAMETER num_ctx {num_ctx}",
         f"PARAMETER num_predict {p['num_predict']}",
-        f"PARAMETER num_gpu {p['num_gpu']}",
         f"PARAMETER temperature {p['temperature']}",
-        "PARAMETER num_batch 512",
-        "PARAMETER num_thread 4",
     ]
+    if threads:
+        lines.append(f"PARAMETER num_thread {threads}")
     if no_think:
         lines.append('SYSTEM "/no_think"')
     lines.append("")
     lines.append(f"# Auto-generato da sync_modelfiles.py — categoria: {cat} ({model['size_gb']:.1f}GB)")
-    lines.append(f"# Famiglia: {model['family']} | Quant: {model['quantization']}")
+    lines.append(f"# Famiglia: {model['family']} | Quant: {model['quantization']} | num_ctx source: {source}")
     return "\n".join(lines) + "\n"
+
 
 
 def main():
@@ -138,11 +183,16 @@ def main():
     print(f"Modelli senza variante: {len(new_models)}")
     print()
 
+    profile = _detect_profile()
+    if profile is not None:
+        print(f"Hardware: RAM {getattr(profile,'ram_total_gb',0):.0f}GB | VRAM {getattr(profile,'vram_total_gb',0):.0f}GB | CPU cores {getattr(profile,'cpu_cores',0)}")
+        print()
+
     for m in new_models:
         cat = categorize(m["size_gb"])
         safe = sanitize_name(m["name"])
         out_path = MODELFILES_DIR / f"Modelfile-auto-{safe}"
-        content = generate_modelfile(m)
+        content = generate_modelfile(m, profile=profile)
 
         print(f"  [{cat:6s}] {m['name']:30s} ({m['size_gb']:.1f}GB) → {out_path.name}")
         print(f"          {content.strip().splitlines()[1]}")
