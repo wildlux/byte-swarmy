@@ -107,6 +107,11 @@ def _is_test_tool_result(event) -> bool:
     )
 
 
+def _test_run_unavailable(content: str) -> bool:
+    """True se run_test_suite ha detto che non ci sono test (non un FAIL)."""
+    return "info: no tests/ directory in project" in str(content or "").lower()
+
+
 def classify_verification(pending_import_issues, test_passed) -> str:
     """Classifica lo stato di verifica di un done. Zero LLM, zero I/O.
 
@@ -133,11 +138,15 @@ def verification_override(task) -> bool:
 
 
 def verification_gate(status: str, override: bool, retries: int = 0,
-                      max_retries: int = 2) -> tuple[bool, str]:
+                      max_retries: int = 2, *,
+                      tests_possible: bool = True) -> tuple[bool, str]:
     """(stop, mode). Fail-closed: non verified senza override -> correzione.
 
     - `verified` / override -> stop, si accetta il done.
-    - `not_tested` -> al massimo `max_retries` richieste di run_test_suite.
+    - `not_tested` -> al massimo `max_retries` richieste di run_test_suite
+      se `tests_possible` è True; se non esiste alcuna suite eseguibile
+      (es. eval con test generation disattivata) si accetta subito come
+      `unverified` senza rigenerare token in loop.
     - `failed` (import/test già ritentati) -> stop, ma resta `failed` nel report.
     Allo stop senza verifica il result viene marcato `UNVERIFIED` (A1).
     """
@@ -145,7 +154,8 @@ def verification_gate(status: str, override: bool, retries: int = 0,
         return True, "verified"
     if override:
         return True, "override"
-    if status == VERIFICATION_NOT_TESTED and retries < max_retries:
+    if (status == VERIFICATION_NOT_TESTED and retries < max_retries
+            and tests_possible):
         return False, "retry"
     return True, "unverified"
 
@@ -635,6 +645,23 @@ class Worker:
                 "or change strategy.")
 
     MAX_STEPS = 10  # aumentato per dare più chance al modello di scrivere codice (era 6)
+
+    def _tests_possible(self) -> bool:
+        """True se esiste una suite eseguibile o il worker può generarla.
+
+        Con `enable_test_generation=True` (default) il worker può creare
+        tests/ e verificare. Con opt-out (eval) la verifica è possibile
+        solo se il progetto ha già una directory `tests/`.
+        """
+        if getattr(self, "enable_test_generation", True):
+            return True
+        root = getattr(self.tools, "project_root", None)
+        if not root:
+            return False
+        try:
+            return (Path(root) / "tests").is_dir()
+        except OSError:
+            return False
 
     def _reset_task_memory(self) -> None:
         """Cycle 147 — azzera TUTTA la memoria di task prima dell'inferenza.
@@ -1519,7 +1546,13 @@ class Worker:
                 test_passed = None
                 for event in reversed(history):
                     if _is_test_tool_result(event):
-                        test_passed = _tests_passed(event["content"])
+                        content = event.get("content", "")
+                        if _test_run_unavailable(content):
+                            # Non è un test fallito: non ci sono test da
+                            # eseguire (eval/testgen off). Resta None.
+                            test_passed = None
+                        else:
+                            test_passed = _tests_passed(content)
                         break
 
                 if test_passed is False:
@@ -1560,8 +1593,16 @@ class Worker:
                 # A1: verità della verifica — "non testato" != "verificato".
                 vstatus = classify_verification(pending, test_passed)
                 override = verification_override(task)
+                tests_possible = self._tests_possible()
+                if (vstatus == VERIFICATION_NOT_TESTED
+                        and not tests_possible and not override):
+                    self.log.info(
+                        f"[{self.agent_id}] done=true: verifica test non "
+                        "possibile (test generation disattivata e nessuna "
+                        "tests/); accetto come UNVERIFIED")
                 stop, mode = verification_gate(vstatus, override,
-                                               verification_retries)
+                                               verification_retries,
+                                               tests_possible=tests_possible)
                 if not stop:
                     verification_retries += 1
                     prompt = (

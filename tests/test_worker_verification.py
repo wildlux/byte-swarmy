@@ -105,6 +105,74 @@ def test_mai_testato_richiede_verifica():
     assert w.verification_override({"title": "x"}) is False
 
 
+def test_not_tested_senza_suite_disponibile_non_ritenta():
+    """Eval/testgen off senza tests/: UNVERIFIED subito, zero token extra."""
+    assert w.verification_gate(
+        "not_tested", False, retries=0, tests_possible=False) == (
+            True, "unverified")
+    # Con una suite disponibile il comportamento A1 resta invariato.
+    assert w.verification_gate(
+        "not_tested", False, retries=0, tests_possible=True) == (
+            False, "retry")
+
+
+def test_test_run_unavailable_non_e_un_fallimento():
+    assert w._test_run_unavailable(
+        "test([]) -> INFO: no tests/ directory in project (eval-x); "
+        "test generation is disabled for this task.")
+    assert not w._test_run_unavailable(
+        "test([]) -> PYTEST REPORT:\nexit_code=0\n1 passed")
+    assert not w._test_run_unavailable(
+        "run_test_suite([]) -> ERROR: no tests/ directory in project")
+
+
+def test_integrazione_eval_senza_tests_non_ripete_il_done(tmp_path, monkeypatch):
+    """Con testgen off e nessuna suite: write+done chiude in 2 chiamate."""
+    monkeypatch.chdir(tmp_path)
+
+    class WriteDoneModel:
+        def __init__(self):
+            self.calls = 0
+            self.replies = [
+                json.dumps({"thought": "scrivo", "action": "write_file",
+                            "args": ["calcolo.py",
+                                     "def add(a, b):\n    return a + b\n"],
+                            "done": False}),
+                json.dumps({"thought": "fine", "action": "none",
+                            "args": [], "done": True, "result": "fatto"}),
+            ]
+
+        def call_streaming(self, **kwargs):
+            self.calls += 1
+            yield self.replies.pop(0)
+
+    state = tmp_path / "state"
+    project = tmp_path / "project"
+    state.mkdir(parents=True, exist_ok=True)
+    project.mkdir()
+    cfg = {"paths": {"project_root": str(project), "state_dir": str(state)},
+           "models": {"worker": {"name": "fake:1b"}}, "security": {}}
+    logger = logging.getLogger("verify-eval-notests")
+    logger.addHandler(logging.NullHandler())
+    tools = ToolSet(cfg, logger)
+    memory = AgentMemory("verify-eval-notests", state, None, logger)
+    model = WriteDoneModel()
+    worker = w.Worker("verify-eval-notests", "worker", tools, memory,
+                      model, logger, enable_test_generation=False)
+
+    result = worker.execute({"id": "verify-eval-notests-1",
+                             "title": "Crea add",
+                             "description": "Scrivi add in calcolo.py"})
+
+    assert result == "fatto"
+    assert model.calls == 2
+    assert worker.last_attempts == 1
+    assert worker.last_verification_status == "not_tested"
+    events = [e for e in memory.get_history()
+              if e.get("type") == "verification"]
+    assert events and "UNVERIFIED" in events[-1]["content"]
+
+
 def test_override_esplicito_e_tracciato():
     assert w.verification_override({"allow_unverified_done": True}) is True
     assert w.verification_override({"context": {"verification_override": True}}) is True
