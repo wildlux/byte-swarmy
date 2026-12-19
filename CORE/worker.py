@@ -663,6 +663,47 @@ class Worker:
         except OSError:
             return False
 
+    def _workspace_snapshot(self, max_files: int = 12, max_chars: int = 6000) -> str:
+        """Snapshot compatto dei file sorgente esistenti (contesto per refactor/fix).
+
+        Non hardcoda risposte: espone solo file già presenti nel workspace,
+        così il modello può scegliere cosa modificare senza inventare path.
+        """
+        root = getattr(self.tools, "project_root", None)
+        if not root:
+            return ""
+        try:
+            base = Path(root)
+            files = []
+            for pat in ("*.py", "*/*.py", "*/*/*.py"):
+                for p in sorted(base.glob(pat)):
+                    if not p.is_file():
+                        continue
+                    rel = p.relative_to(base).as_posix()
+                    if rel.startswith("tests/") or "__pycache__" in rel or "/refs/" in rel:
+                        continue
+                    files.append((rel, p))
+            if not files:
+                return ""
+            parts = ["[workspace files]"]
+            total = 0
+            for rel, p in files[:max_files]:
+                try:
+                    text = p.read_text(encoding="utf-8", errors="replace")
+                except Exception:
+                    continue
+                if len(text) > 1500:
+                    text = text[:1500] + "\n# ... truncated ..."
+                block = f"--- {rel} ---\n{text.rstrip()}\n"
+                if total + len(block) > max_chars and parts:
+                    parts.append(f"--- {rel} --- (omesso, budget contesto)")
+                    continue
+                parts.append(block)
+                total += len(block)
+            return "\n".join(parts).strip()
+        except Exception:
+            return ""
+
     def _reset_task_memory(self) -> None:
         """Cycle 147 — azzera TUTTA la memoria di task prima dell'inferenza.
 
@@ -1175,6 +1216,23 @@ class Worker:
                         len(_qs), [q.id for q in _qs])
         except Exception as _e:
             self.log.debug("[clarifier] fail-open: %s", _e)
+
+        # Snapshot workspace per task di refactor/fix su codice esistente.
+        # Generico (nessun hardcode): espone i file già presenti così il
+        # modello piccolo sa cosa modificare senza indovinare.
+        try:
+            _text = f"{task.get('title', '')} {task.get('description', '')}".lower()
+            _needs_ctx = any(k in _text for k in (
+                "refactor", "rifattoriz", "modifica", "fix", "bug",
+                "estrai", "extract", "modulo", "module", "classe",
+                "class", "esistente", "existing"))
+            if _needs_ctx:
+                _snap = self._workspace_snapshot()
+                if _snap and "[workspace files]" not in str(task.get("description", "")):
+                    task = dict(task)
+                    task["description"] = str(task.get("description", "")).rstrip() + "\n\n" + _snap
+        except Exception as _e:
+            self.log.debug("[workspace_snapshot] fail-open: %s", _e)
 
         self.memory.add_event({
             "type": "task_start",
