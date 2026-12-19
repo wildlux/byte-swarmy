@@ -2817,9 +2817,9 @@ registrare esclusioni in backlog.
 ## Agente completo — gap da chiudere (2026-12-20)
 - [~] 1) Diagnosi post-edit automatica nel worker: base già presente (AST/runtime verify/import tracking su write/edit). Da estendere con lint/test mirato post-edit nel loop.
 - [~] 2) Todo/plan tool esplicito: aggiunti `plan_read`/`plan_update` (state/agent_plan.json) in ToolSet+worker dispatch; manca integrazione planner/orchestrator UI.
-- [ ] 3) Shell/process migliore: run_bash con cwd/timeout/output limit chiaro e gestione processi lunghi/background/stop.
+- [~] 3) Shell/process migliore: `run_bash` ora accetta cwd/timeout (sandbox project/). Manca gestione processi lunghi/background/stop.
 - [~] 4) Web opzionale: aggiunto `web_fetch` (http/https, limite size, timeout, disabilitato di default da `security.web_fetch_enabled=false`); manca search.
 - [ ] 5) Edit avanzato: patch multi-hunk/range/preview/rollback multi-file.
-- [ ] 6) LSP/diagnostica: integrazione diagnostica (ruff/pyright/py_compile) come tool.
+- [~] 6) LSP/diagnostica: aggiunto tool `diagnose_file` (py_compile + ruff best-effort). Manca pyright/LSP e hook automatico nel loop.
 - [ ] 7) Interazione/permessi: modello approvazioni uniforme per azioni rischiose.
 - [ ] 8) Valutazione: batteria piccola stabile per i nuovi tool/agente.

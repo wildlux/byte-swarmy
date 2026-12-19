@@ -532,7 +532,7 @@ class ToolSet:
             "run_test_suite", "list_refs", "list_tools", "diary_llm", "retrieve_similar_task",
             "api_lookup", "spawn_subagent", "get_subagent_report",
             "list_subagents",
-            "run_macro", "plan_read", "plan_update", "web_fetch",
+            "run_macro", "plan_read", "plan_update", "web_fetch", "diagnose_file",
         }
         try:
             from GUI.settings_store import get_usb_tools_enabled
@@ -981,12 +981,25 @@ class ToolSet:
         return f"OK: edited {path} ({replaced} replacement{'s' if replaced != 1 else ''})"
 
     # ----- 3. run_bash (senza shell) -----
-    def run_bash(self, cmd: str) -> str:
+    def run_bash(self, cmd: str, cwd: str = ".", timeout: int | None = None) -> str:
         """Esegue UN comando semplice nella project root, senza shell.
 
         Non sono supportati pipe, redirect, `&&`, backtick, `$(...)`.
-        Timeout = routing.timeout_bash. Output limitato per non saturare il LLM.
+        `cwd` è relativo a project/ (default '.'). Timeout di default da routing.timeout_bash.
         """
+        if timeout is None:
+            timeout = int(self.cfg.get("routing", {}).get("timeout_bash", 60))
+        try:
+            timeout = max(1, min(int(timeout), 300))
+        except Exception:
+            timeout = int(self.cfg.get("routing", {}).get("timeout_bash", 60))
+        # cwd sicuro dentro project
+        try:
+            run_cwd = safe_project_path(cwd or ".", self.project_root, for_write=False)
+            if not run_cwd.exists() or not run_cwd.is_dir():
+                return f"ERROR: cwd not found: {cwd}"
+        except SecurityError as exc:
+            return f"ERROR: {exc}"
         if not isinstance(cmd, str) or not cmd.strip():
             return "ERROR: empty command"
 
@@ -1027,8 +1040,7 @@ class ToolSet:
             sep = argv.index("--") if "--" in argv else len(argv)
             argv = [*argv[:sep], *GREP_EXCLUDES, *argv[sep:]]
 
-        timeout = int(self.cfg["routing"]["timeout_bash"])
-        return self._run(argv, timeout=timeout, cwd=self.project_root)
+        return self._run(argv, timeout=timeout, cwd=run_cwd)
 
     # ----- 4. git_commit -----
     def git_commit(self, message: str) -> str:
@@ -2029,6 +2041,39 @@ class ToolSet:
             return result.replace("OK: edited ", "OK: patch applicata a ", 1)
         return result
 
+
+    # ----- diagnose_file (diagnostica rapida post-edit) -----
+    def diagnose_file(self, path: str) -> str:
+        """Diagnostica rapida: py_compile per .py + ruff se disponibile (best-effort)."""
+        import py_compile
+        try:
+            full = safe_project_path(path, self.project_root)
+        except SecurityError as exc:
+            return f"ERROR: {exc}"
+        if not full.exists() or not full.is_file():
+            return f"ERROR: file not found: {path}"
+        rel = full.relative_to(self.project_root).as_posix()
+        lines = [f"DIAG {rel}"]
+        if full.suffix == ".py":
+            try:
+                py_compile.compile(str(full), doraise=True)
+                lines.append("PY_COMPILE OK")
+            except py_compile.PyCompileError as e:
+                return f"ERROR: PY_COMPILE FAILED for {rel}: {e.msg}"
+            # ruff opzionale
+            try:
+                r = self._run(["ruff", "check", "--quiet", rel], timeout=30, cwd=self.project_root)
+                if "not found" in r.lower() or "no such file" in r.lower():
+                    lines.append("RUFF SKIP (not installed)")
+                elif r.strip() == "" or r.startswith("OK"):
+                    lines.append("RUFF OK")
+                else:
+                    lines.append("RUFF:\n" + r.strip()[:1200])
+            except Exception as e:
+                lines.append(f"RUFF SKIP ({e})")
+        else:
+            lines.append("No python diagnostics (non-.py)")
+        return "\n".join(lines)
 
     # ----- web_fetch (opzionale, sicuro, sola lettura) -----
     def web_fetch(self, url: str, max_bytes: int = 20000) -> str:

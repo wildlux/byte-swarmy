@@ -3446,6 +3446,8 @@ class Worker:
                 return self.tools.find_references(args[0])
             elif name == "run_test_suite":
                 return self.tools.run_test_suite()
+            elif name == "diagnose_file":
+                return self.tools.diagnose_file(args[0])
             elif name == "plan_read":
                 return self.tools.plan_read()
             elif name == "plan_update":
@@ -3488,7 +3490,9 @@ class Worker:
             elif name == "extract_method":
                 return self.tools.extract_method(args[0], args[1], args[2], args[3])
             elif name == "run_bash":
-                return self.tools.run_bash(args[0])
+                cwd = str(args[1]) if len(args) > 1 else "."
+                timeout = int(args[2]) if len(args) > 2 else None
+                return self.tools.run_bash(args[0], cwd=cwd, timeout=timeout)
             elif name == "git_commit":
                 return self.tools.git_commit(args[0] if args else "auto")
             elif name == "git_diff":
@@ -3524,6 +3528,8 @@ class Worker:
                 )
             elif name == "run_test_suite":
                 return self.tools.run_test_suite()
+            elif name == "diagnose_file":
+                return self.tools.diagnose_file(args[0])
             elif name == "plan_read":
                 return self.tools.plan_read()
             elif name == "plan_update":
