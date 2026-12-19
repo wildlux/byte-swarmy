@@ -114,6 +114,22 @@ seed = 42
 timeout = 900
 no_tools = false
 
+[models.worker_mio30b]
+# Variante locale MIO (base qwen3-coder:30b, num_ctx 32768 nel Modelfile).
+# 18 GB: con 32 GB RAM sta in memoria, ma su GTX 1050 4 GB parte su CPU.
+# Timeout alto e 1 solo runner per via del carico; nessun thinking.
+name = "MIO_qwen3-coder:30bn-32k"
+temperature = 0.2
+top_p = 0.8
+top_k = 20
+repeat_penalty = 1.05
+repeat_last_n = 256
+num_ctx = 32768
+num_predict = 1024
+seed = 42
+timeout = 900
+no_tools = false
+
 [models.embedding]
 name = "moondream:latest"
 
