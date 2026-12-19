@@ -262,7 +262,7 @@ class Worker:
         '{"thought":"short","action":"write","args":["main.py","def main():\\n    pass\\n"],"done":false}\n\n'
         "TOOLS (code=full name, use CODE in action):\n"
         "  read=read_file(path)               read_slice=read_file_slice(path,start,end)\n"
-        "  write=write_file(path,content)     patch=patch_code(path,old,new)\n"
+        "  write=write_file(path,content)     patch=patch_code(path,old,new) edit=edit_file(path,old,new)\n"
         "  delete=delete_file(path)           move=move_file(path,new_path)\n"
         "  list=list_files(path,pattern)      search=search(pattern,glob)\n"
         "  analyze=analyze_project()          refs=find_references(symbol)\n"
@@ -345,6 +345,7 @@ class Worker:
         "write": "write_file",
         "create": "write_file",
         "patch": "patch_code",
+        "edit": "edit_file",
         "doc": "add_docstring",
         "show": "show_symbol",
         "verify": "verify_file_contains",
@@ -414,7 +415,7 @@ class Worker:
     # Tool di output: un fallimento ripetuto (contenuto sbagliato) non deve
     # bloccarli, altrimenti non c'è modo di correggere il file. Restano
     # disponibili con un hint forte a cambiare contenuto/approccio.
-    _NO_HARD_BLOCK_ON_FAILURE = frozenset({"write_file", "add_docstring"})
+    _NO_HARD_BLOCK_ON_FAILURE = frozenset({"write_file", "patch_code", "edit_file", "add_docstring"})
 
     # Write-first: un task senza alcuna scrittura non può bruciare tutti gli
     # step in letture (eval-gui-02/eval-slot-01 finivano a max steps con 0
@@ -543,7 +544,7 @@ class Worker:
                           read_path: str = "") -> str:
         """Istruzione deterministica: scrivi/patch il file, non leggere."""
         action = self._task_write_action(task)
-        if action == "patch_code":
+        if action in {"patch_code", "edit_file"}:
             path = read_path or self._task_file_hint(task)
             source = (self._source_excerpt(read_output)
                       or self._project_file_excerpt(path)
@@ -989,6 +990,7 @@ class Worker:
             "read_slice": "  read_slice=read_file_slice(path,start,end)  # max 200 lines",
             "write": "  write=write_file(path,content)",
             "patch": "  patch=patch_code(path,old,new)",
+            "edit": "  edit=edit_file(path,old,new)",
             "doc": "  doc=add_docstring(path,function,docstring)",
             "show": "  show=show_symbol(path,name)",
             "verify": "  verify=verify_file_contains(path,marker)",
@@ -1319,7 +1321,7 @@ class Worker:
         written_paths = set()    # file scritti in questo task (gate marker)
         readonly_steps = 0       # letture consecutive senza alcuna scrittura
         write_first_blocks = 0   # letture negate dal gate write-first
-        patch_task = self._task_write_action(task) == "patch_code"
+        patch_task = self._task_write_action(task) in {"patch_code", "edit_file"}
         relevant_file_read = False
         relevant_read_output = ""
         relevant_read_path = ""
@@ -2047,7 +2049,7 @@ class Worker:
                 relevant_read_output = str(tool_result or "")
                 relevant_read_path = str(args[0]) if args else ""
 
-            _WRITE_OK_TOOLS = {"write_file", "patch_code", "add_docstring"}
+            _WRITE_OK_TOOLS = {"write_file", "patch_code", "edit_file", "add_docstring"}
             _tool_for_write = str(canonical_tool or tool_name)
             if _tool_for_write in _WRITE_OK_TOOLS and tool_result.startswith("OK:"):
                 wrote_file = True
@@ -2112,7 +2114,7 @@ class Worker:
             self.log.info(f"[{self.agent_id}] tool {tool_name}({args[:1] if args else ''}) -> {tool_result[:120]}")
 
             # Breaker #2 — stesso tool, argomenti DIVERSI.
-            # Se patch_code sbaglia old_text 3 volte di fila non sono "3
+            # Se patch_code/edit_file sbaglia old_text 3 volte di fila non sono "3
             # azioni diverse": è lo stesso approccio rotto. Scatta il pivot
             # e, per i tool che mutano, il blocco permanente.
             pivot_triggered = False
@@ -2200,7 +2202,7 @@ class Worker:
                                  "\nUse ONLY these tool names.\n")
                     except Exception:
                         extra = ""
-                if (canonical_tool == "patch_code"
+                if (canonical_tool in {"patch_code", "edit_file"}
                         and "missing args" in tool_result.lower()):
                     _ppath = str(args[0]) if args else self._task_file_hint(task)
                     extra += (
@@ -2223,7 +2225,7 @@ class Worker:
                             "content/approach. Fix the file completely. "
                             f"{self._pivot_hint(task, canonical_tool, wrote_file=wrote_file)}\n")
                 write_first_note = ""
-                if (canonical_tool == "patch_code"
+                if (canonical_tool in {"patch_code", "edit_file"}
                         and "file not found" in tool_result.lower()
                         and not wrote_file):
                     write_first_note = (
@@ -2253,7 +2255,7 @@ class Worker:
                 obs = tool_contract_module.compact_observation(
                     tool_name, tool_result)
                 done_hint = ""
-                if (tool_name in {"write_file", "patch_code", "add_docstring"}
+                if (tool_name in {"write_file", "patch_code", "edit_file", "add_docstring"}
                         and str(tool_result).startswith("OK:")
                         and "IMPORT-CHECK WARNING" not in str(tool_result)):
                     _missing_marker = self._missing_required_marker(
@@ -3429,6 +3431,9 @@ class Worker:
                 return self.tools.write_file(args[0], args[1])
             elif name == "patch_code":
                 return self.tools.patch_code(args[0], args[1], args[2])
+            elif name == "edit_file":
+                replace_all = bool(args[3]) if len(args) > 3 else False
+                return self.tools.edit_file(args[0], args[1], args[2], replace_all=replace_all)
             elif name == "show_symbol":
                 return self.tools.show_symbol(args[0], args[1] if len(args) > 1 else "")
             elif name == "add_docstring":

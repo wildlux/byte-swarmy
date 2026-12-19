@@ -473,7 +473,7 @@ class ToolSet:
     def allowed_tools(self) -> set[str]:
         """Tool che il worker può realmente chiamare."""
         tools = {
-            "read_file", "read_file_slice", "read_document", "write_file", "patch_code",
+            "read_file", "read_file_slice", "read_document", "write_file", "patch_code", "edit_file",
             "show_symbol", "add_docstring", "verify_file_contains",
             "delete_file", "move_file", "list_files",
             "run_bash", "search",
@@ -648,7 +648,7 @@ class ToolSet:
         return "\n".join(lines)
 
     # ----- 2. write_file (transazionale: tmp nella stessa dir, poi rename) -----
-    def write_file(self, path: str, content: str) -> str:
+    def write_file(self, path: str, content: str, _allow_protected_edit: bool = False) -> str:
         """Scrive in modo atomico dentro project/. Rifiuta path non sicuri.
         Inoltre, l'AST Scanner blocca l'esecuzione di codice pericoloso.
         """
@@ -778,11 +778,13 @@ class ToolSet:
         # con write_file (il danno a requirements.txt: 203 righe -> 9 byte).
         # patch_code resta permesso (edit mirati). delete_file/move_file
         # hanno la stessa guardia.
-        if os.path.basename(path).lower() in PROTECTED_FILES and full.exists():
+        if (not _allow_protected_edit
+                and os.path.basename(path).lower() in PROTECTED_FILES
+                and full.exists()):
             self._audit("blocked_protected_write",
                         f'path="{self._q(path)}"', "CRITICAL")
             return ("ERROR: write_file blocked: '%s' is a critical "
-                    "infrastructure file (protected). Use patch_code for "
+                    "infrastructure file (protected). Use edit_file/patch_code for "
                     "targeted changes, or edit the file manually." % path)
 
         # 🆕 Cycle 79: guardia anti-shrink sospetto. Se un file esistente
@@ -867,6 +869,69 @@ class ToolSet:
             except Exception:
                 pass
             return f"ERROR writing {path}: {e}"
+
+    # ----- 2b. edit_file (patch atomica old->new, riusa i gate di write_file) -----
+    def edit_file(self, path: str, old_string: str, new_string: str,
+                  replace_all: bool = False) -> str:
+        """Sostituisce testo in un file esistente dentro project/ (atomico).
+
+        - `old_string` deve comparire nel file; se compare più volte e
+          `replace_all` è False, l'edit fallisce (chiedendo contesto più preciso).
+        - `new_string` deve essere diverso da `old_string`.
+        - La scrittura passa dagli stessi controlli di sicurezza di write_file.
+        """
+        if not isinstance(old_string, str) or not isinstance(new_string, str):
+            return "ERROR: old_string and new_string must be strings"
+        if old_string == new_string:
+            return "ERROR: old_string and new_string must differ"
+        if old_string == "":
+            return "ERROR: old_string must not be empty"
+
+        try:
+            full = safe_project_path(path, self.project_root, for_write=False)
+        except SecurityError as exc:
+            self._audit("blocked_path", f'op=edit path="{self._q(path)}" reason="{exc}"',
+                        "WARNING")
+            return f"ERROR: {exc}. Edit only inside project/."
+
+        if not full.exists() or not full.is_file():
+            return f"ERROR: file not found: {path}"
+        max_read = int(self.cfg.get("routing", {}).get("max_file_size_readable", 200000))
+        if full.stat().st_size > max_read:
+            return (f"ERROR: file too large to edit ({full.stat().st_size} bytes, "
+                    f"max {max_read})")
+
+        try:
+            content = full.read_text(encoding="utf-8", errors="replace")
+        except Exception as e:
+            return f"ERROR reading {path}: {e}"
+
+        count = content.count(old_string)
+        if count == 0:
+            # retry tollerante su whitespace finale di riga
+            old_lines = old_string.splitlines()
+            new_lines = []
+            src_lines = content.splitlines(keepends=True)
+            # fallback semplice: nessun match esatto
+            preview = old_string[:120].replace("\n", "\\n")
+            return (f"ERROR: old_string not found in {path}. "
+                    f"Read the file and copy the exact text to replace (preview: {preview!r}).")
+
+        if count > 1 and not replace_all:
+            return (f"ERROR: old_string matches {count} times in {path}; "
+                    "provide more context or set replace_all=true.")
+
+        if replace_all:
+            updated = content.replace(old_string, new_string)
+            replaced = count
+        else:
+            updated = content.replace(old_string, new_string, 1)
+            replaced = 1
+
+        result = self.write_file(path, updated, _allow_protected_edit=True)
+        if result.startswith("ERROR"):
+            return result
+        return f"OK: edited {path} ({replaced} replacement{'s' if replaced != 1 else ''})"
 
     # ----- 3. run_bash (senza shell) -----
     def run_bash(self, cmd: str) -> str:
@@ -1911,66 +1976,11 @@ class ToolSet:
         return str(marker) in text
 
     def patch_code(self, path: str, old_text: str, new_text: str) -> str:
-        """Modifica una porzione specifica di un file.
-
-        Cerca l'esatta occorrenza di `old_text` e la sostituisce con `new_text`.
-        Se `old_text` non è trovato esattamente, l'operazione fallisce.
-        """
-        try:
-            full = safe_project_path(path, self.project_root)
-            if not full.exists():
-                return f"ERROR: file not found: {path}"
-
-            content = full.read_text(encoding="utf-8", errors="replace")
-            if old_text not in content:
-                return ("ERROR: original text not found in the file. "
-                        "Make sure you copy the code block exactly.")
-
-            new_content = content.replace(old_text, new_text, 1)
-
-            if len(new_content) > self.max_write_bytes:
-                return "ERROR: resulting file too large."
-
-            # GATE ANTI-CORRUZIONE (todo 9c/M1): una patch su un file Python
-            # deve lasciare il file ancora compilabile e senza codice vietato.
-            # Chiude il buco per cui una patch corrotta (es. artefatti di
-            # escape) potevano infrangere la validita di un file esistente.
-            if str(path).endswith(".py"):
-                safe, reason = ast_scanner.scan(new_content)
-                if not safe:
-                    self._audit(
-                        "blocked_patch_scan",
-                        f'path="{self._q(path)}" reason="{self._q(reason)}"',
-                        "CRITICAL",
-                    )
-                    return (f"ERROR: patch rejected (file `{path}` would be "
-                            f"invalid or unsafe): {reason}")
-
-            # Gate anti-corruzione (todo 9c/M1): artefatti di escape su
-            # qualunque file di testo, non solo .py.
-            if detect_artifacts(new_text):
-                self._audit(
-                    "blocked_patch_artifact",
-                    f'path="{self._q(path)}"',
-                    "CRITICAL",
-                )
-                return ("ERROR: patch rejected: it contains escape artifacts. "
-                        "Do NOT use patch_code to fix it: rewrite the whole "
-                        "clean file with write_file.")
-
-            # Robustezza #2: snapshot pre-write.
-            self.snapshot_before_write(path)
-            # Scrittura transazionale
-            full.parent.mkdir(parents=True, exist_ok=True)
-            tmp = full.parent / _tmp_name(full.name, ".patch")
-            tmp.write_text(new_content, encoding="utf-8")
-            os.replace(tmp, full)
-
-            extra = self._track_python(path)
-            msg = f"OK: patch applicata a {path}"
-            return f"{msg}\n{extra}" if extra else msg
-        except Exception as e:
-            return f"ERROR patching {path}: {e}"
+        """Modifica una porzione specifica di un file (alias atomico di edit_file)."""
+        result = self.edit_file(path, old_text, new_text, replace_all=False)
+        if result.startswith("OK: edited "):
+            return result.replace("OK: edited ", "OK: patch applicata a ", 1)
+        return result
 
 
     def _preexec(self, timeout: int):
