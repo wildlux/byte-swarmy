@@ -470,6 +470,53 @@ class ToolSet:
             return "ERROR: subagent registry not initialized."
         return self.subagents.list_agents()
 
+    # ----- plan/todo (persistente, per agent) -----
+    def _plan_path(self) -> Path:
+        state = Path(self.cfg.get("paths", {}).get("state_dir", "state"))
+        return state / "agent_plan.json"
+
+    def plan_read(self) -> str:
+        """Legge il piano/todo corrente dell'agente."""
+        p = self._plan_path()
+        if not p.exists():
+            return "PLAN: empty"
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            items = data.get("items", []) if isinstance(data, dict) else []
+            if not items:
+                return "PLAN: empty"
+            lines = ["PLAN:"]
+            for i, it in enumerate(items, 1):
+                if isinstance(it, dict):
+                    status = it.get("status", "todo")
+                    text = it.get("text", "")
+                else:
+                    status, text = "todo", str(it)
+                lines.append(f"{i}. [{status}] {text}")
+            return "\n".join(lines)
+        except Exception as e:
+            return f"ERROR reading plan: {e}"
+
+    def plan_update(self, items: list) -> str:
+        """Aggiorna il piano/todo. items: lista di stringhe o {text,status}."""
+        p = self._plan_path()
+        try:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            norm = []
+            for it in (items or []):
+                if isinstance(it, dict):
+                    norm.append({
+                        "text": str(it.get("text", ""))[:500],
+                        "status": str(it.get("status", "todo"))[:30],
+                    })
+                else:
+                    norm.append({"text": str(it)[:500], "status": "todo"})
+            payload = {"updated_at": time.time(), "items": norm}
+            p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+            return self.plan_read()
+        except Exception as e:
+            return f"ERROR updating plan: {e}"
+
     def allowed_tools(self) -> set[str]:
         """Tool che il worker può realmente chiamare."""
         tools = {
@@ -485,7 +532,7 @@ class ToolSet:
             "run_test_suite", "list_refs", "list_tools", "diary_llm", "retrieve_similar_task",
             "api_lookup", "spawn_subagent", "get_subagent_report",
             "list_subagents",
-            "run_macro",
+            "run_macro", "plan_read", "plan_update", "web_fetch",
         }
         try:
             from GUI.settings_store import get_usb_tools_enabled
@@ -1982,6 +2029,35 @@ class ToolSet:
             return result.replace("OK: edited ", "OK: patch applicata a ", 1)
         return result
 
+
+    # ----- web_fetch (opzionale, sicuro, sola lettura) -----
+    def web_fetch(self, url: str, max_bytes: int = 20000) -> str:
+        """Scarica una URL http/https (sola lettura, limite dimensione)."""
+        try:
+            enabled = bool(self.cfg.get("security", {}).get("web_fetch_enabled", False))
+            if not enabled:
+                return "ERROR: web_fetch disabled by config (security.web_fetch_enabled=false)"
+            import urllib.request
+            from urllib.parse import urlparse
+            u = str(url or "").strip()
+            p = urlparse(u)
+            if p.scheme not in ("http", "https"):
+                return "ERROR: only http/https URLs are allowed"
+            if not p.netloc:
+                return "ERROR: invalid URL"
+            max_bytes = max(1024, min(int(max_bytes or 20000), 200000))
+            req = urllib.request.Request(u, headers={"User-Agent": "byte-swarmy/1.0"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                raw = resp.read(max_bytes + 1)
+                ctype = resp.headers.get("Content-Type", "")
+            truncated = len(raw) > max_bytes
+            if truncated:
+                raw = raw[:max_bytes]
+            text = raw.decode("utf-8", errors="replace")
+            suffix = "\n[...truncated...]" if truncated else ""
+            return f"URL: {u}\nContent-Type: {ctype}\n\n{text}{suffix}"
+        except Exception as e:
+            return f"ERROR web_fetch: {e}"
 
     def _preexec(self, timeout: int):
         """Limiti per processo (Linux/Unix)."""

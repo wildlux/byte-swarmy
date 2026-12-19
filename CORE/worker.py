@@ -3446,6 +3446,21 @@ class Worker:
                 return self.tools.find_references(args[0])
             elif name == "run_test_suite":
                 return self.tools.run_test_suite()
+            elif name == "plan_read":
+                return self.tools.plan_read()
+            elif name == "plan_update":
+                items = args[0] if args else []
+                if isinstance(items, str):
+                    try:
+                        items = json.loads(items)
+                    except Exception:
+                        items = [{"text": items, "status": "todo"}]
+                if not isinstance(items, list):
+                    items = [items]
+                return self.tools.plan_update(items)
+            elif name == "web_fetch":
+                max_bytes = int(args[1]) if len(args) > 1 else 20000
+                return self.tools.web_fetch(args[0], max_bytes=max_bytes)
             elif name == "lint_code":
                 return self.tools.lint_code(args[0])
             elif name == "rename_symbol":
@@ -3509,6 +3524,21 @@ class Worker:
                 )
             elif name == "run_test_suite":
                 return self.tools.run_test_suite()
+            elif name == "plan_read":
+                return self.tools.plan_read()
+            elif name == "plan_update":
+                items = args[0] if args else []
+                if isinstance(items, str):
+                    try:
+                        items = json.loads(items)
+                    except Exception:
+                        items = [{"text": items, "status": "todo"}]
+                if not isinstance(items, list):
+                    items = [items]
+                return self.tools.plan_update(items)
+            elif name == "web_fetch":
+                max_bytes = int(args[1]) if len(args) > 1 else 20000
+                return self.tools.web_fetch(args[0], max_bytes=max_bytes)
             elif name == "list_tools":
                 return json.dumps(self.tools.list_tools(), indent=1)
             elif name == "run_macro":
