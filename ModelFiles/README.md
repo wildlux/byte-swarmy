@@ -20,6 +20,8 @@ ollama create qwen3.5-4k-gpu -f ./ModelFiles/Modelfile-qwen4k
 |---|---|---|---|---|
 | `Modelfile` | qwen3:8b | 8192 | auto | Batch 512, 4 thread. Per compiti generali. |
 | `Modelfile-qwen4k` | qwen3.5-4k | 4096 | 256 (tutto su GPU) | Forza GPU, disattiva thinking. Per hardware 4 GB VRAM. |
+| `Modelfile-qwen3coder30b` | qwen3-coder:30b | 32768 | auto | Temperature 0.2 (coding). 30B MoE: lento su 4 GB VRAM; in OpenCode limitare il contesto a 16k (`limit.context`). |
+| `Modelfile-qwen25coder3b-16k` | qwen2.5-coder:3b | 16384 | auto | Temperature 0.2 (coding). 3B veloce su GPU 4 GB (~27 tok/s); per OpenCode `limit.context` 16k. |
 
 ## Aggiungere una nuova variante
 
@@ -36,5 +38,4 @@ ollama create qwen3.5-4k-gpu -f ./ModelFiles/Modelfile-qwen4k
 - I parametri sono **fissi**: non vengono modificati a runtime. Ogni variante è un modello a sé.
 - Non committare modelli scaricati (`.ollama/`): solo i Modelfile (testo) vanno nel repo.
 - Per hardware con più VRAM, crea varianti con `num_ctx` più alto (es. 16384, 32768).
-EOF
-echo done
+- In OpenCode V2 imposta il budget con `limit.context` e il `num_ctx` reale nel Modelfile: `extraBody` non fa parte dello schema di configurazione V2.
