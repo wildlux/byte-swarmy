@@ -275,8 +275,9 @@ class Worker:
         "  spawn=spawn_subagent(model_key, task)  # child subagent, no LLM\n"
         "  subreport=get_subagent_report(id)      # child subagent report\n"
         "  retrieve=retrieve_similar_task(query,k=3)  # zero LLM, not automatic\n"
-        "  bash=run_bash(cmd)                 test=run_test_suite()\n"
-        "  lint=lint_code(path)\n"
+        "  bash=run_bash(cmd,cwd='.',timeout) test=run_test_suite() diagnose=diagnose_file(path)\n"
+        "  bash_bg=run_bash_bg(cmd,cwd) bstatus=bash_status(id) bstop=bash_stop(id)\n"
+        "  plan_read() plan_update(items)  web_fetch(url)  lint=lint_code(path)\n"
         "  git_status  git_diff(rev)  git_commit(msg)  git_log(n)\n"
         "  git_branch(action,name)  git_merge(branch)\n"
         "  list_tools()  # unsure\n\n"
@@ -366,6 +367,13 @@ class Worker:
         "subreport": "get_subagent_report",
         "sublist": "list_subagents",
         "retrieve": "retrieve_similar_task",
+        "plan_read": "plan_read",
+        "plan_update": "plan_update",
+        "web_fetch": "web_fetch",
+        "diagnose": "diagnose_file",
+        "bash_bg": "run_bash_bg",
+        "bstatus": "bash_status",
+        "bstop": "bash_stop",
         "bash": "run_bash",
         "bash_bg": "run_bash_bg",
         "bstatus": "bash_status",
@@ -1018,8 +1026,15 @@ class Worker:
             "subreport": "  subreport=get_subagent_report(id)",
             "sublist": "  sublist=list_subagents()",
             "retrieve": "  retrieve=retrieve_similar_task(query,k=3)  # no LLM",
-            "bash": "  bash=run_bash(cmd)",
+            "bash": "  bash=run_bash(cmd,cwd='.',timeout)",
+            "bash_bg": "  bash_bg=run_bash_bg(cmd,cwd)",
+            "bstatus": "  bstatus=bash_status(id)",
+            "bstop": "  bstop=bash_stop(id)",
             "test": "  test=run_test_suite()",
+            "diagnose": "  diagnose=diagnose_file(path)",
+            "plan_read": "  plan_read()",
+            "plan_update": "  plan_update(items)",
+            "web_fetch": "  web_fetch(url,max_bytes)",
             "lint": "  lint=lint_code(path)",
             "diary": "  diary=diary_llm(task_id,content)  # task diary",
             "git_status": "  git_status",
