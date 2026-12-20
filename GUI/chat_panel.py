@@ -228,6 +228,10 @@ class ChatPanel(QWidget):
         self.clear_btn = QPushButton("🧹 Pulisci")
         self.clear_btn.clicked.connect(self._clear)
         row.addWidget(self.clear_btn)
+        self.plan_btn = QPushButton("📋 Piano")
+        self.plan_btn.setToolTip("Mostra il piano/todo agente (state/agent_plan.json)")
+        self.plan_btn.clicked.connect(self._show_plan)
+        row.addWidget(self.plan_btn)
         outer.addLayout(row)
 
     def _build_context_section(self, outer):
@@ -714,6 +718,31 @@ class ChatPanel(QWidget):
 
     def _clear(self):
         self.output.clear()
+
+    def _show_plan(self):
+        try:
+            from pathlib import Path as _Path
+            import json as _json
+            plan_path = _Path(__file__).resolve().parent.parent / "state" / "agent_plan.json"
+            if not plan_path.exists():
+                self.output.append("\n📋 Piano agente: (vuoto)")
+                return
+            data = _json.loads(plan_path.read_text(encoding="utf-8"))
+            items = data.get("items", []) if isinstance(data, dict) else []
+            if not items:
+                self.output.append("\n📋 Piano agente: (vuoto)")
+                return
+            lines = ["\n📋 Piano agente:"]
+            for i, it in enumerate(items, 1):
+                if isinstance(it, dict):
+                    status = it.get("status", "todo")
+                    text = it.get("text", "")
+                else:
+                    status, text = "todo", str(it)
+                lines.append(f"{i}. [{status}] {text}")
+            self.output.append("\n".join(lines))
+        except Exception as e:
+            self.output.append(f"\n⚠️ Piano non leggibile: {e}")
 
     def refresh_models(self) -> None:
         """Ricarica l'elenco modelli (utile dopo un 'ollama pull')."""
