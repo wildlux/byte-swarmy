@@ -528,7 +528,7 @@ class ToolSet:
             "read_file", "read_file_slice", "read_document", "write_file", "patch_code", "edit_file",
             "edit_multi", "edit_range",
             "show_symbol", "add_docstring", "verify_file_contains",
-            "delete_file", "move_file", "list_files",
+            "delete_file", "move_file", "list_files", "find_files",
             "run_bash", "search",
             "analyze_project", "find_references", "lint_code",
             "rename_symbol", "restore_snapshot", "analyze_complexity",
@@ -1452,6 +1452,42 @@ class ToolSet:
             return out
         except Exception as e:
             return f"ERROR list_files: {e}"
+
+    def find_files(self, pattern: str = "*", path: str = ".", max_results: int = 200) -> str:
+        """Trova file per pattern nome/path dentro project/ (glob ricorsivo)."""
+        if not isinstance(pattern, str) or not pattern.strip():
+            return "ERROR: missing pattern"
+        if not isinstance(pattern, str) or not validate_chars(pattern or "*", "glob"):
+            return "ERROR: invalid pattern"
+        try:
+            base = safe_project_path(path or ".", self.project_root)
+        except SecurityError as exc:
+            self._audit("blocked_path", f'op=find_files path="{self._q(path)}" reason="{exc}"', "WARNING")
+            return f"ERROR: {exc}. You can only search inside project/."
+        if not base.exists() or not base.is_dir():
+            return f"ERROR: directory not found: {path}"
+        try:
+            max_results = max(1, min(int(max_results or 200), 500))
+            pat = pattern.strip()
+            # supporta sia nome che pattern con /
+            matches = base.rglob(pat) if "/" in pat or "**" in pat else base.rglob(pat)
+            lines = []
+            for e in sorted(matches):
+                if is_sensitive_path(e):
+                    continue
+                rel = e.relative_to(self.project_root).as_posix()
+                tag = "/" if e.is_dir() else ""
+                lines.append(f"{rel}{tag}")
+                if len(lines) >= max_results:
+                    break
+            if not lines:
+                return "(no matches)"
+            out = "\n".join(lines)
+            if len(lines) >= max_results:
+                out += TRUNCATED
+            return out
+        except Exception as e:
+            return f"ERROR find_files: {e}"
 
     # ----- 6e. read_file_slice (porzioni di file grandi, 1-based) -----
     def read_file_slice(self, path: str, start_line: int, end_line: int) -> str:

@@ -266,7 +266,7 @@ class Worker:
         "  read=read_file(path)               read_slice=read_file_slice(path,start,end)\n"
         "  write=write_file(path,content)     patch=patch_code(path,old,new) edit=edit_file(path,old,new)\n"
         "  delete=delete_file(path)           move=move_file(path,new_path)\n"
-        "  list=list_files(path,pattern)      search=search(pattern,glob)\n"
+        "  list=list_files(path,pattern)      find=find_files(pattern,path) search=search(pattern,glob)\n"
         "  analyze=analyze_project()          refs=find_references(symbol)\n"
         "  api=api_lookup(module, symbol, strict=True)  # signature verified\n"
         "  complex=analyze_complexity(path)   graph=get_call_graph(symbol)\n"
@@ -357,6 +357,8 @@ class Worker:
         "delete": "delete_file",
         "move": "move_file",
         "list": "list_files",
+        "find": "find_files",
+        "glob": "find_files",
         "search": "search",
         "analyze": "analyze_project",
         "refs": "find_references",
@@ -1023,6 +1025,7 @@ class Worker:
             "delete": "  delete=delete_file(path)",
             "move": "  move=move_file(path,new_path)",
             "list": "  list=list_files(path,pattern)",
+            "find": "  find=find_files(pattern,path,max_results)",
             "search": "  search=search(pattern,glob)",
             "analyze": "  analyze=analyze_project()",
             "refs": "  refs=find_references(symbol)",
@@ -3803,6 +3806,13 @@ class Worker:
                 return self.tools.list_files(
                     args[0] if args else ".",
                     args[1] if len(args) > 1 else "*"
+                )
+
+            elif name == "find_files":
+                return self.tools.find_files(
+                    args[0] if args else "*",
+                    args[1] if len(args) > 1 else ".",
+                    int(args[2]) if len(args) > 2 else 200
                 )
             elif name == "read_file_slice":
                 return self.tools.read_file_slice(args[0], args[1], args[2])
