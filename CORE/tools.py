@@ -1179,17 +1179,22 @@ class ToolSet:
             tail = ""
         return f"PROCESS {process_id} status={status} cmd={item['cmd']}\n--- log tail ---\n{tail}"
 
-    def bash_log(self, process_id: str, max_bytes: int = 2000) -> str:
-        """Ritorna la coda del log di un processo background."""
+    def bash_log(self, process_id: str, max_bytes: int = 2000, offset: int = 0) -> str:
+        """Ritorna una porzione del log di un processo background (tail o offset)."""
         item = self._bg_procs().get(str(process_id))
         if not item:
             return f"ERROR: unknown process_id {process_id}"
         try:
             max_bytes = max(256, min(int(max_bytes or 2000), 20000))
+            offset = max(0, int(offset or 0))
             p = Path(item["log"])
             if not p.exists():
                 return f"PROCESS {process_id} (no log)"
-            data = p.read_bytes()[-max_bytes:]
+            b = p.read_bytes()
+            if offset:
+                data = b[offset:offset+max_bytes]
+            else:
+                data = b[-max_bytes:]
             return data.decode("utf-8", errors="replace")
         except Exception as e:
             return f"ERROR bash_log: {e}"

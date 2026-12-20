@@ -3783,7 +3783,8 @@ class Worker:
                 return self.tools.bash_list()
             elif name == "bash_log":
                 max_bytes = int(args[1]) if len(args) > 1 else 2000
-                return self.tools.bash_log(args[0], max_bytes=max_bytes)
+                offset = int(args[2]) if len(args) > 2 else 0
+                return self.tools.bash_log(args[0], max_bytes=max_bytes, offset=offset)
             elif name == "git_commit":
                 return self.tools.git_commit(args[0] if args else "auto")
             elif name == "git_diff":
