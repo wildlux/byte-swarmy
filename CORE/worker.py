@@ -367,6 +367,9 @@ class Worker:
         "sublist": "list_subagents",
         "retrieve": "retrieve_similar_task",
         "bash": "run_bash",
+        "bash_bg": "run_bash_bg",
+        "bstatus": "bash_status",
+        "bstop": "bash_stop",
         "test": "run_test_suite",
         "lint": "lint_code",
         "diary": "diary_llm",
@@ -3613,6 +3616,13 @@ class Worker:
                 cwd = str(args[1]) if len(args) > 1 else "."
                 timeout = int(args[2]) if len(args) > 2 else None
                 return self.tools.run_bash(args[0], cwd=cwd, timeout=timeout)
+            elif name == "run_bash_bg":
+                cwd = str(args[1]) if len(args) > 1 else "."
+                return self.tools.run_bash_bg(args[0], cwd=cwd)
+            elif name == "bash_status":
+                return self.tools.bash_status(args[0])
+            elif name == "bash_stop":
+                return self.tools.bash_stop(args[0])
             elif name == "git_commit":
                 return self.tools.git_commit(args[0] if args else "auto")
             elif name == "git_diff":

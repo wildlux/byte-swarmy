@@ -533,6 +533,7 @@ class ToolSet:
             "api_lookup", "spawn_subagent", "get_subagent_report",
             "list_subagents",
             "run_macro", "plan_read", "plan_update", "web_fetch", "diagnose_file",
+            "run_bash_bg", "bash_status", "bash_stop",
         }
         try:
             from GUI.settings_store import get_usb_tools_enabled
@@ -981,6 +982,91 @@ class ToolSet:
         return f"OK: edited {path} ({replaced} replacement{'s' if replaced != 1 else ''})"
 
     # ----- 3. run_bash (senza shell) -----
+    def _bg_procs(self) -> dict:
+        if not hasattr(self, "_bg_processes"):
+            self._bg_processes = {}
+        return self._bg_processes
+
+    def run_bash_bg(self, cmd: str, cwd: str = ".") -> str:
+        """Avvia un comando lungo in background (sandbox project/)."""
+        if not isinstance(cmd, str) or not cmd.strip():
+            return "ERROR: empty command"
+        ok, reason = validate_bash_command(cmd, self.project_root)
+        if not ok:
+            self._audit("blocked_command", f'cmd="{self._q(cmd)}" reason="{self._q(reason)}"', "CRITICAL")
+            return f"ERROR: command blocked: {reason}."
+        try:
+            argv = shlex.split(cmd, posix=True)
+        except ValueError as exc:
+            return f"ERROR: invalid command: {exc}"
+        if not argv:
+            return "ERROR: empty command"
+        if argv[0] == "cd":
+            return f"OK: the working directory is already {self.project_root}"
+        argv = normalize_bash_argv(argv)
+        if argv[0] == "grep":
+            sep = argv.index("--") if "--" in argv else len(argv)
+            argv = [*argv[:sep], *GREP_EXCLUDES, *argv[sep:]]
+        try:
+            run_cwd = safe_project_path(cwd or ".", self.project_root, for_write=False)
+            if not run_cwd.exists() or not run_cwd.is_dir():
+                return f"ERROR: cwd not found: {cwd}"
+        except SecurityError as exc:
+            return f"ERROR: {exc}"
+        try:
+            log_path = Path(self.cfg.get("paths", {}).get("state_dir", "state")) / f"bg_{int(time.time()*1000)}.log"
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            fh = open(log_path, "w+b")
+            proc = subprocess.Popen(
+                argv, cwd=str(run_cwd),
+                stdout=fh, stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+            proc_id = f"bg_{proc.pid}"
+            self._bg_procs()[proc_id] = {"proc": proc, "log": str(log_path), "fh": fh, "cmd": cmd, "cwd": str(run_cwd)}
+            return f"OK: started {proc_id} pid={proc.pid} log={log_path}"
+        except Exception as e:
+            return f"ERROR run_bash_bg: {e}"
+
+    def bash_status(self, process_id: str) -> str:
+        """Stato di un processo background."""
+        item = self._bg_procs().get(str(process_id))
+        if not item:
+            return f"ERROR: unknown process_id {process_id}"
+        proc = item["proc"]
+        rc = proc.poll()
+        status = "running" if rc is None else f"exited({rc})"
+        tail = ""
+        try:
+            p = Path(item["log"])
+            if p.exists():
+                data = p.read_bytes()[-2000:]
+                tail = data.decode("utf-8", errors="replace")
+        except Exception:
+            tail = ""
+        return f"PROCESS {process_id} status={status} cmd={item['cmd']}\n--- log tail ---\n{tail}"
+
+    def bash_stop(self, process_id: str) -> str:
+        """Ferma un processo background."""
+        item = self._bg_procs().get(str(process_id))
+        if not item:
+            return f"ERROR: unknown process_id {process_id}"
+        proc = item["proc"]
+        try:
+            if proc.poll() is None:
+                os.killpg(proc.pid, signal.SIGTERM)
+                try:
+                    proc.wait(timeout=3)
+                except Exception:
+                    os.killpg(proc.pid, signal.SIGKILL)
+            try:
+                item.get("fh") and item["fh"].close()
+            except Exception:
+                pass
+            return f"OK: stopped {process_id}"
+        except Exception as e:
+            return f"ERROR stopping {process_id}: {e}"
+
     def run_bash(self, cmd: str, cwd: str = ".", timeout: int | None = None) -> str:
         """Esegue UN comando semplice nella project root, senza shell.
 
