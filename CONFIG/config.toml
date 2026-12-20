@@ -77,6 +77,7 @@ num_predict = 1024
 seed = 42
 timeout = 900
 no_tools = false
+think = false
 
 [models.worker_granite]
 name = "granite4:7b-a1b-h"
