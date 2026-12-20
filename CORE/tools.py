@@ -535,7 +535,7 @@ class ToolSet:
             "get_call_graph", "find_dead_code", "extract_method",
             "git_commit", "git_diff", "git_status", "git_log",
             "git_branch", "git_merge", "git_pull", "git_push", "git_remote",
-            "run_test_suite", "list_refs", "list_tools", "diary_llm", "retrieve_similar_task",
+            "run_test_suite", "run_tests", "list_refs", "list_tools", "diary_llm", "retrieve_similar_task",
             "api_lookup", "spawn_subagent", "get_subagent_report",
             "list_subagents",
             "run_macro", "plan_read", "plan_update", "web_fetch", "web_search", "diagnose_file",
@@ -2069,6 +2069,47 @@ class ToolSet:
             return f"ERROR finding references: {e}"
 
     # ----- 17. run_test_suite -----
+    def run_tests(self, target: str = "") -> str:
+        """Esegue pytest su un target specifico dentro project/ (test mirato)."""
+        root = Path(self.project_root)
+        target = str(target or "").strip().replace("\\", "/")
+        if not target:
+            return self.run_test_suite()
+        # consenti solo path relativi semplici sotto project/
+        if target.startswith("/") or ".." in Path(target).parts:
+            return "ERROR: invalid target path"
+        # limita a tests/ o file .py dentro project
+        try:
+            full = safe_project_path(target, self.project_root, for_write=False)
+        except SecurityError as exc:
+            return f"ERROR: {exc}"
+        if not full.exists():
+            return f"ERROR: target not found: {target}"
+        try:
+            rel = full.relative_to(root).as_posix()
+        except Exception:
+            return "ERROR: invalid target"
+        cmd, env = sandbox.build_command(
+            self._sandbox_argv([sys.executable, "-m", "pytest", "-q", rel]),
+            self.project_root,
+        )
+        try:
+            proc = subprocess.Popen(
+                cmd, cwd=str(root),
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, encoding="utf-8", errors="replace",
+                env=env, start_new_session=True, preexec_fn=self._preexec(90),
+            )
+            stdout, stderr = proc.communicate()
+            out = (stdout or "") + (("\n" + stderr) if stderr else "")
+            out = out.strip()
+            if len(out) > 6000:
+                out = out[:6000] + "\n...[truncated]"
+            status = "PASS" if proc.returncode == 0 else "FAIL"
+            return f"TEST TARGET {rel}: {status} (exit {proc.returncode})\n{out or '(no output)'}"
+        except Exception as e:
+            return f"ERROR run_tests: {e}"
+
     def run_test_suite(self) -> str:
         """Esegue i test del PROGETTO del worker e restituisce un report.
 

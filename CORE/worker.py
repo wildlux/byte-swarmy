@@ -279,7 +279,7 @@ class Worker:
         "  spawn=spawn_subagent(model_key, task)  # child subagent, no LLM\n"
         "  subreport=get_subagent_report(id)      # child subagent report\n"
         "  retrieve=retrieve_similar_task(query,k=3)  # zero LLM, not automatic\n"
-        "  bash=run_bash(cmd,cwd='.',timeout) test=run_test_suite() diagnose=diagnose_file(path)\n"
+        "  bash=run_bash(cmd,cwd='.',timeout) test=run_test_suite() tests=run_tests(target) diagnose=diagnose_file(path)\n"
         "  bash_bg=run_bash_bg(cmd,cwd) bstatus=bash_status(id) bstop=bash_stop(id) blist=bash_list() blog=bash_log(id)\n"
         "  plan_read() plan_update(items)  web_fetch(url) web_search(query)  lint=lint_code(path)\n"
         "  git_status  git_diff(rev)  git_commit(msg)  git_log(n)\n"
@@ -393,6 +393,7 @@ class Worker:
         "blist": "bash_list",
         "blog": "bash_log",
         "test": "run_test_suite",
+        "tests": "run_tests",
         "lint": "lint_code",
         "diary": "diary_llm",
         "git_status": "git_status",
@@ -1051,6 +1052,7 @@ class Worker:
             "blist": "  blist=bash_list()",
             "blog": "  blog=bash_log(id,max_bytes)",
             "test": "  test=run_test_suite()",
+            "tests": "  tests=run_tests(target)",
             "diagnose": "  diagnose=diagnose_file(path)",
             "plan_read": "  plan_read()",
             "plan_update": "  plan_update(items)",
@@ -3678,6 +3680,8 @@ class Worker:
                 return self.tools.find_references(args[0])
             elif name == "run_test_suite":
                 return self.tools.run_test_suite()
+            elif name == "run_tests":
+                return self.tools.run_tests(args[0] if args else "")
             elif name == "diagnose_file":
                 return self.tools.diagnose_file(args[0])
             elif name == "plan_read":
