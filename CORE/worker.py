@@ -1183,7 +1183,7 @@ class Worker:
         """Cancellazione cooperativa: il loop si ferma al prossimo step."""
         self.cancel_event.set()
 
-    def execute(self, task: dict) -> str:
+    def execute(self, task: dict, _allow_think_retry: bool = True) -> str:
         """Esegue un task. Ritorna il risultato testuale."""
         self.tools.set_worker(self.agent_id)
         self.tools.test_generation_enabled = self.enable_test_generation
@@ -2428,6 +2428,29 @@ class Worker:
             return f"COMPLETED (fallback): file written. Last tool result: {last_tool_result[:200]}"
 
         self.memory.add_event({"type": "max_steps_reached"})
+        # Regola: se fallisce per max-steps e think non è già disattivato, riprova una volta senza thinking.
+        if _allow_think_retry:
+            try:
+                _cfg = self.models.models_cfg.get(self.model_key, {}) if hasattr(self.models, "models_cfg") else {}
+                _think = _cfg.get("think", None)
+            except Exception:
+                _think = None
+            if _think is not False:
+                self.log.info(f"[{self.agent_id}] max steps reached: retry once with think=false")
+                _old = "__MISSING__"
+                try:
+                    if hasattr(self.models, "models_cfg") and self.model_key in self.models.models_cfg:
+                        _old = self.models.models_cfg[self.model_key].get("think", "__MISSING__")
+                        self.models.models_cfg[self.model_key]["think"] = False
+                    return self.execute(task, _allow_think_retry=False)
+                finally:
+                    try:
+                        if _old == "__MISSING__":
+                            self.models.models_cfg[self.model_key].pop("think", None)
+                        else:
+                            self.models.models_cfg[self.model_key]["think"] = _old
+                    except Exception:
+                        pass
         return "ERROR: max steps reached without completion"
 
 
