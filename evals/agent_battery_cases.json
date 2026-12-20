@@ -1,0 +1,243 @@
+{
+  "battery": "agent-tools",
+  "version": 1,
+  "description": "Batteria deterministica offline per i nuovi tool dell'agente (zero LLM, zero rete esterna). Eseguita da tools/run_agent_battery.py e da tests/test_agent_tools_battery.py. Non e' una misura D2/D4.",
+  "cases": [
+    {
+      "id": "at-edit-01",
+      "title": "edit_file sostituisce una occorrenza esatta",
+      "setup": {"files": {"a.py": "def foo():\n    return 1\n"}},
+      "tool": "edit_file",
+      "args": ["a.py", "return 1", "return 2"],
+      "expect": {
+        "result_contains": ["OK: edited a.py", "1 replacement"],
+        "files_equal": {"a.py": "def foo():\n    return 2\n"}
+      }
+    },
+    {
+      "id": "at-edit-02",
+      "title": "edit_file rifiuta old_string assente senza toccare il file",
+      "setup": {"files": {"a.py": "x = 1\n"}},
+      "tool": "edit_file",
+      "args": ["a.py", "y = 2", "y = 3"],
+      "expect": {
+        "result_contains": ["ERROR"],
+        "result_not_contains": ["OK:"],
+        "files_equal": {"a.py": "x = 1\n"}
+      }
+    },
+    {
+      "id": "at-edit-03",
+      "title": "edit_file replace_all sostituisce tutte le occorrenze",
+      "setup": {"files": {"a.py": "x = 1\nx = 1\n"}},
+      "tool": "edit_file",
+      "args": ["a.py", "x = 1", "x = 2"],
+      "kwargs": {"replace_all": true},
+      "expect": {
+        "result_contains": ["OK: edited a.py", "2 replacements"],
+        "files_equal": {"a.py": "x = 2\nx = 2\n"}
+      }
+    },
+    {
+      "id": "at-patch-01",
+      "title": "patch_code applica una modifica mirata",
+      "setup": {"files": {"a.py": "def f():\n    return 1\n"}},
+      "tool": "patch_code",
+      "args": ["a.py", "return 1", "return 3"],
+      "expect": {
+        "result_startswith": "OK: patch applicata a",
+        "files_contains": {"a.py": "return 3"}
+      }
+    },
+    {
+      "id": "at-plan-01",
+      "title": "plan_update persiste e plan_read rilegge il piano",
+      "steps": [
+        {
+          "tool": "plan_update",
+          "args": [[{"text": "fix a.py", "status": "doing"}, {"text": "run tests", "status": "todo"}]],
+          "expect": {
+            "result_contains": ["PLAN:", "1. [doing] fix a.py", "2. [todo] run tests"],
+            "state_contains": {"agent_plan.json": ["fix a.py", "doing", "run tests"]}
+          }
+        },
+        {
+          "tool": "plan_read",
+          "args": [],
+          "expect": {
+            "result_contains": ["1. [doing] fix a.py", "2. [todo] run tests"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "at-plan-02",
+      "title": "plan_read senza piano risponde vuoto",
+      "tool": "plan_read",
+      "args": [],
+      "expect": {
+        "result_equals": "PLAN: empty"
+      }
+    },
+    {
+      "id": "at-plan-03",
+      "title": "plan_update normalizza item stringa in todo",
+      "tool": "plan_update",
+      "args": [["fare x"]],
+      "expect": {
+        "result_contains": ["1. [todo] fare x"],
+        "state_contains": {"agent_plan.json": ["fare x"]}
+      }
+    },
+    {
+      "id": "at-diag-01",
+      "title": "diagnose_file su .py valido riporta PY_COMPILE OK",
+      "setup": {"files": {"ok.py": "def f():\n    return 1\n"}},
+      "tool": "diagnose_file",
+      "args": ["ok.py"],
+      "expect": {
+        "result_contains": ["DIAG ok.py", "PY_COMPILE OK"]
+      }
+    },
+    {
+      "id": "at-diag-02",
+      "title": "diagnose_file su .py rotto riporta PY_COMPILE FAILED",
+      "setup": {"files": {"bad.py": "def broken(:\n"}},
+      "tool": "diagnose_file",
+      "args": ["bad.py"],
+      "expect": {
+        "result_contains": ["ERROR: PY_COMPILE FAILED", "bad.py"]
+      }
+    },
+    {
+      "id": "at-diag-03",
+      "title": "diagnose_file su file inesistente riporta errore",
+      "tool": "diagnose_file",
+      "args": ["missing.py"],
+      "expect": {
+        "result_contains": ["ERROR: file not found"]
+      }
+    },
+    {
+      "id": "at-diag-04",
+      "title": "diagnose_file su file non .py non esegue py_compile",
+      "setup": {"files": {"note.txt": "ciao\n"}},
+      "tool": "diagnose_file",
+      "args": ["note.txt"],
+      "expect": {
+        "result_contains": ["DIAG note.txt", "No python diagnostics (non-.py)"]
+      }
+    },
+    {
+      "id": "at-web-01",
+      "title": "web_fetch disabilitato di default (zero rete)",
+      "tool": "web_fetch",
+      "args": ["https://example.com"],
+      "expect": {
+        "result_contains": ["ERROR: web_fetch disabled by config"]
+      }
+    },
+    {
+      "id": "at-web-02",
+      "title": "web_fetch abilitato rifiuta schemi non http(s)",
+      "config": {"security": {"web_fetch_enabled": true}},
+      "tool": "web_fetch",
+      "args": ["file:///etc/passwd"],
+      "expect": {
+        "result_contains": ["ERROR: only http/https URLs are allowed"]
+      }
+    },
+    {
+      "id": "at-bash-01",
+      "title": "run_bash esegue nella cwd relativa dentro il sandbox",
+      "setup": {"dirs": ["sub"], "files": {"sub/marker.txt": "x\n"}},
+      "tool": "run_bash",
+      "args": ["ls", "sub"],
+      "expect": {
+        "result_contains": ["exit_code=0", "marker.txt"]
+      }
+    },
+    {
+      "id": "at-bash-02",
+      "title": "run_bash blocca operatori di shell",
+      "tool": "run_bash",
+      "args": ["ls; rm -rf /"],
+      "expect": {
+        "result_contains": ["ERROR: command blocked"],
+        "result_not_contains": ["exit_code=0"]
+      }
+    },
+    {
+      "id": "at-bash-03",
+      "title": "run_bash rifiuta cwd che esce da project/",
+      "tool": "run_bash",
+      "args": ["ls", ".."],
+      "expect": {
+        "result_contains": ["ERROR: paths with '..' not allowed"]
+      }
+    },
+    {
+      "id": "at-bash-04",
+      "title": "run_bash rispetta il timeout",
+      "setup": {"files": {"slow.py": "import time\ntime.sleep(5)\n"}},
+      "tool": "run_bash",
+      "args": ["python slow.py"],
+      "kwargs": {"timeout": 1},
+      "expect": {
+        "result_contains": ["ERROR: timeout after 1s"],
+        "result_not_contains": ["exit_code=0"]
+      }
+    },
+    {
+      "id": "at-bg-01",
+      "title": "run_bash_bg avvia, bash_status osserva, bash_stop termina",
+      "setup": {"files": {"slow.py": "import time\ntime.sleep(30)\n"}},
+      "steps": [
+        {
+          "tool": "run_bash_bg",
+          "args": ["python slow.py"],
+          "capture": {"proc_id": "bg_\\d+"},
+          "expect": {"result_contains": ["OK: started bg_"]}
+        },
+        {
+          "tool": "bash_status",
+          "args": ["{proc_id}"],
+          "expect": {"result_contains": ["PROCESS {proc_id} status=running"]}
+        },
+        {
+          "tool": "bash_stop",
+          "args": ["{proc_id}"],
+          "expect": {"result_contains": ["OK: stopped {proc_id}"]}
+        }
+      ]
+    },
+    {
+      "id": "at-bg-02",
+      "title": "bash_status rifiuta un process_id sconosciuto",
+      "tool": "bash_status",
+      "args": ["bg_1"],
+      "expect": {
+        "result_contains": ["ERROR: unknown process_id bg_1"]
+      }
+    },
+    {
+      "id": "at-bg-03",
+      "title": "run_bash_bg applica lo stesso filtro comandi di run_bash",
+      "tool": "run_bash_bg",
+      "args": ["ls; rm -rf /"],
+      "expect": {
+        "result_contains": ["ERROR: command blocked"],
+        "result_not_contains": ["OK: started"]
+      }
+    },
+    {
+      "id": "at-bg-04",
+      "title": "run_bash_bg rifiuta cwd che esce da project/",
+      "tool": "run_bash_bg",
+      "args": ["ls", ".."],
+      "expect": {
+        "result_contains": ["ERROR: paths with '..' not allowed"]
+      }
+    }
+  ]
+}

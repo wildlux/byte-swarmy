@@ -2822,4 +2822,4 @@ registrare esclusioni in backlog.
 - [ ] 5) Edit avanzato: patch multi-hunk/range/preview/rollback multi-file.
 - [~] 6) LSP/diagnostica: aggiunto tool `diagnose_file` (py_compile + ruff best-effort) e hook post-edit nel worker. Manca pyright/LSP completo.
 - [ ] 7) Interazione/permessi: modello approvazioni uniforme per azioni rischiose.
-- [ ] 8) Valutazione: batteria piccola stabile per i nuovi tool/agente.
+- [x] 8) Valutazione: batteria deterministica offline `tools/run_agent_battery.py` + `evals/agent_battery_cases.json` (21 casi: edit_file, patch_code, plan, diagnose_file, web_fetch, run_bash, run_bash_bg/status/stop) + `tests/test_agent_tools_battery.py` (15 test: manifest, runner, worker scriptato, hook post-edit, regressione plan_update).
