@@ -280,7 +280,7 @@ class Worker:
         "  subreport=get_subagent_report(id)      # child subagent report\n"
         "  retrieve=retrieve_similar_task(query,k=3)  # zero LLM, not automatic\n"
         "  bash=run_bash(cmd,cwd='.',timeout) test=run_test_suite() diagnose=diagnose_file(path)\n"
-        "  bash_bg=run_bash_bg(cmd,cwd) bstatus=bash_status(id) bstop=bash_stop(id)\n"
+        "  bash_bg=run_bash_bg(cmd,cwd) bstatus=bash_status(id) bstop=bash_stop(id) blist=bash_list() blog=bash_log(id)\n"
         "  plan_read() plan_update(items)  web_fetch(url) web_search(query)  lint=lint_code(path)\n"
         "  git_status  git_diff(rev)  git_commit(msg)  git_log(n)\n"
         "  git_branch(action,name)  git_merge(branch)\n"
@@ -381,10 +381,14 @@ class Worker:
         "bash_bg": "run_bash_bg",
         "bstatus": "bash_status",
         "bstop": "bash_stop",
+        "blist": "bash_list",
+        "blog": "bash_log",
         "bash": "run_bash",
         "bash_bg": "run_bash_bg",
         "bstatus": "bash_status",
         "bstop": "bash_stop",
+        "blist": "bash_list",
+        "blog": "bash_log",
         "test": "run_test_suite",
         "lint": "lint_code",
         "diary": "diary_llm",
@@ -1039,6 +1043,8 @@ class Worker:
             "bash_bg": "  bash_bg=run_bash_bg(cmd,cwd)",
             "bstatus": "  bstatus=bash_status(id)",
             "bstop": "  bstop=bash_stop(id)",
+            "blist": "  blist=bash_list()",
+            "blog": "  blog=bash_log(id,max_bytes)",
             "test": "  test=run_test_suite()",
             "diagnose": "  diagnose=diagnose_file(path)",
             "plan_read": "  plan_read()",
@@ -3745,6 +3751,11 @@ class Worker:
                 return self.tools.bash_status(args[0])
             elif name == "bash_stop":
                 return self.tools.bash_stop(args[0])
+            elif name == "bash_list":
+                return self.tools.bash_list()
+            elif name == "bash_log":
+                max_bytes = int(args[1]) if len(args) > 1 else 2000
+                return self.tools.bash_log(args[0], max_bytes=max_bytes)
             elif name == "git_commit":
                 return self.tools.git_commit(args[0] if args else "auto")
             elif name == "git_diff":

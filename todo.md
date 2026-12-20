@@ -2817,7 +2817,7 @@ registrare esclusioni in backlog.
 ## Agente completo — gap da chiudere (2026-12-20)
 - [~] 1) Diagnosi post-edit automatica nel worker: hook post-write/edit/patch su .py attivo (diagnose_file + errori in history). Manca lint/test mirato automatico più profondo nel loop.
 - [~] 2) Todo/plan tool esplicito: `plan_read`/`plan_update` (state/agent_plan.json) in ToolSet+worker+contesto worker+UI chat (pulsante 📋 Piano). Manca integrazione planner/orchestrator più profonda.
-- [~] 3) Shell/process migliore: `run_bash` con cwd/timeout; aggiunti `run_bash_bg`/`bash_status`/`bash_stop` (sandbox project/). Manca streaming/output avanzato e limiti processi.
+- [~] 3) Shell/process migliore: `run_bash` con cwd/timeout; aggiunti `run_bash_bg`/`bash_status`/`bash_stop`/`bash_list`/`bash_log` + cleanup/limite (sandbox project/). Manca streaming/output avanzato.
 - [~] 4) Web opzionale: aggiunti `web_fetch` e `web_search` best-effort (http/https, limite size, timeout, disabilitati di default da `security.web_fetch_enabled=false`).
 - [x] 5) Edit avanzato: `edit_multi` (multi-hunk testuali/range multi-file atomico, `dry_run` preview, snapshot in `state/refactor_snapshots` + rollback via `restore_snapshot`; rollback automatico se una scrittura fallisce), `edit_range` (range righe 1-based) ed `edit_file(dry_run=True)`; dispatch worker/contratto/scope plugin, `CORE/advanced_edit.py`, batteria (nuovi casi) e `tests/test_advanced_edit.py` (25 test).
 - [~] 6) LSP/diagnostica: aggiunto tool `diagnose_file` (py_compile + ruff best-effort) e hook post-edit nel worker. Manca pyright/LSP completo.
@@ -2825,7 +2825,7 @@ registrare esclusioni in backlog.
 - [x] 8) Valutazione: batteria deterministica offline `tools/run_agent_battery.py` + `evals/agent_battery_cases.json` (30 casi: edit_file/edit_multi/edit_range, patch_code, plan, diagnose_file, web_fetch, run_bash, run_bash_bg/status/stop, restore_snapshot) + `tests/test_agent_tools_battery.py` (15 test: manifest, runner, worker scriptato, hook post-edit, regressione plan_update).
 
 ### Strumenti mancanti per agente completo (da aggiungere)
-- [ ] 9) Bash BG gestione completa: `bash_list` (job attivi), cleanup processi finiti, `bash_log` con tail/offset, limite max processi.
+- [x] 9) Bash BG gestione completa: `bash_list` (job attivi), cleanup processi finiti, `bash_log` con tail/offset, limite max processi (config `routing.max_bg_processes`).
 - [ ] 10) Ricerca file dedicata: tool `glob`/`find_files` (pattern nome/path) separato da `search` contenuto.
 - [ ] 11) Patch/apply multi-file più esposta: wrapper tool `apply_patch` (preview/dry-run/rollback) facile per il worker.
 - [ ] 12) Contesto codice più forte: `list_symbols`/`open_symbol` (definizioni/usages) basato su code_map.

@@ -539,7 +539,7 @@ class ToolSet:
             "api_lookup", "spawn_subagent", "get_subagent_report",
             "list_subagents",
             "run_macro", "plan_read", "plan_update", "web_fetch", "web_search", "diagnose_file",
-            "run_bash_bg", "bash_status", "bash_stop",
+            "run_bash_bg", "bash_status", "bash_stop", "bash_list", "bash_log",
         }
         try:
             from GUI.settings_store import get_usb_tools_enabled
@@ -1081,6 +1081,20 @@ class ToolSet:
             self._bg_processes = {}
         return self._bg_processes
 
+    def _bg_cleanup(self) -> None:
+        procs = self._bg_procs()
+        for pid, item in list(procs.items()):
+            proc = item.get("proc")
+            if proc is None:
+                continue
+            if proc.poll() is not None:
+                fh = item.get("fh")
+                try:
+                    if fh and not fh.closed:
+                        fh.close()
+                except Exception:
+                    pass
+
     def run_bash_bg(self, cmd: str, cwd: str = ".") -> str:
         """Avvia un comando lungo in background (sandbox project/)."""
         if not isinstance(cmd, str) or not cmd.strip():
@@ -1108,6 +1122,12 @@ class ToolSet:
         except SecurityError as exc:
             return f"ERROR: {exc}"
         try:
+            self._bg_cleanup()
+            procs = self._bg_procs()
+            running = sum(1 for v in procs.values() if v.get("proc") and v["proc"].poll() is None)
+            max_bg = int(self.cfg.get("routing", {}).get("max_bg_processes", 4) or 4)
+            if running >= max_bg:
+                return f"ERROR: too many background processes ({running}/{max_bg}). Stop one first."
             log_path = Path(self.cfg.get("paths", {}).get("state_dir", "state")) / f"bg_{int(time.time()*1000)}.log"
             log_path.parent.mkdir(parents=True, exist_ok=True)
             fh = open(log_path, "w+b")
@@ -1117,13 +1137,28 @@ class ToolSet:
                 start_new_session=True,
             )
             proc_id = f"bg_{proc.pid}"
-            self._bg_procs()[proc_id] = {"proc": proc, "log": str(log_path), "fh": fh, "cmd": cmd, "cwd": str(run_cwd)}
+            procs[proc_id] = {"proc": proc, "log": str(log_path), "fh": fh, "cmd": cmd, "cwd": str(run_cwd), "started": time.time()}
             return f"OK: started {proc_id} pid={proc.pid} log={log_path}"
         except Exception as e:
             return f"ERROR run_bash_bg: {e}"
 
+    def bash_list(self) -> str:
+        """Elenca processi background noti."""
+        self._bg_cleanup()
+        procs = self._bg_procs()
+        if not procs:
+            return "BG: empty"
+        lines = ["BG PROCESSES:"]
+        for pid, item in procs.items():
+            proc = item.get("proc")
+            rc = proc.poll() if proc else None
+            status = "running" if rc is None else f"exited({rc})"
+            lines.append(f"- {pid} status={status} cmd={item.get('cmd','')}")
+        return "\n".join(lines)
+
     def bash_status(self, process_id: str) -> str:
         """Stato di un processo background."""
+        self._bg_cleanup()
         item = self._bg_procs().get(str(process_id))
         if not item:
             return f"ERROR: unknown process_id {process_id}"
@@ -1140,6 +1175,21 @@ class ToolSet:
             tail = ""
         return f"PROCESS {process_id} status={status} cmd={item['cmd']}\n--- log tail ---\n{tail}"
 
+    def bash_log(self, process_id: str, max_bytes: int = 2000) -> str:
+        """Ritorna la coda del log di un processo background."""
+        item = self._bg_procs().get(str(process_id))
+        if not item:
+            return f"ERROR: unknown process_id {process_id}"
+        try:
+            max_bytes = max(256, min(int(max_bytes or 2000), 20000))
+            p = Path(item["log"])
+            if not p.exists():
+                return f"PROCESS {process_id} (no log)"
+            data = p.read_bytes()[-max_bytes:]
+            return data.decode("utf-8", errors="replace")
+        except Exception as e:
+            return f"ERROR bash_log: {e}"
+
     def bash_stop(self, process_id: str) -> str:
         """Ferma un processo background."""
         item = self._bg_procs().get(str(process_id))
@@ -1154,10 +1204,11 @@ class ToolSet:
                 except Exception:
                     os.killpg(proc.pid, signal.SIGKILL)
             try:
-                item.get("fh") and item["fh"].close()
+                item.get("fh") and not item["fh"].closed and item["fh"].close()
             except Exception:
                 pass
-            return f"OK: stopped {process_id}"
+            rc = proc.poll()
+            return f"OK: stopped {process_id} status={'running' if rc is None else f'exited({rc})'}"
         except Exception as e:
             return f"ERROR stopping {process_id}: {e}"
 
