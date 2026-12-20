@@ -693,3 +693,14 @@ Delta **+30.0 pp**, **0 regressioni** (c5-09 fail in entrambi). Harness: `tools/
 ## Stato criteri (evidenza)
 - D2: verde. D4: verde (203337Z). C5: nessuna regressione (+30pp). D3: verde. B4/D1: report presenti. B5: misurato, nessuna variante migliore (baseline mantenuta).
 - Senior (criterio todo D4): soddisfatto. Quasi-Senior (D3+C5+stabile): soddisfatto. Hardening (S2/S4) ancora aperto.
+
+## 2026-12-20 — Mimo v2.6 24k (worker_mimo_v2_6_24k) mini-test live
+
+**Metodo**: 1 caso live `eval-minimal-01` via `tools/run_eval.py --live --only-case eval-minimal-01 --model-key worker_mimo_v2_6_24k`. Stessa macchina (i7-7700HQ, 32GB RAM, GTX 1050 4GB). Confronto thinking attivo vs `think=false`.
+
+| Config | source | pass | attempts | righe | tempo | errore |
+|---|---|---:|---:|---:|---:|---|
+| mimo-v2.6-24k (thinking attivo) | live | ❌ | 1 | 0 | 130.0s | max steps reached without completion |
+| mimo-v2.6-24k (`think=false`) | live | ✅ | 1 | 3 | 47.1s | — |
+
+**Lettura onesta**: su 1 solo caso, disattivare thinking ha reso il modello usabile nel loop JSON/tool di byte-swarmy. Non è una batteria completa; serve conferma su altri casi.
