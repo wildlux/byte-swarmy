@@ -719,6 +719,8 @@ class Worker:
                 setattr(self.memory, attr, [])
         if hasattr(self.memory, "reset_short_term"):
             self.memory.reset_short_term()
+        self._error_history = []
+        self._cleanup_error_context_file()
 
     def __init__(self, agent_id: str, model_key: str,
                  tools: ToolSet, memory: AgentMemory,
@@ -738,6 +740,8 @@ class Worker:
         self._plugin_allowlist = None
         # P0 1.4: il parent può fermare un figlio andato in timeout.
         self.cancel_event = threading.Event()
+        self._error_history = []
+        self._error_context_file = None
         if hasattr(self.tools, "set_subagents"):
             self.tools.set_subagents(
                 SubagentRegistry(self.tools.cfg, self.models, self.log))
@@ -1552,10 +1556,14 @@ class Worker:
                             "type": "missing_required_marker",
                             "content": _missing_marker,
                         })
+                        _err_ctx = self._record_error(
+                            "marker_missing",
+                            f"marker `{_missing_marker}` missing; wrote [{_wrote}]; last={_last}")
                         prompt = (
                             f"PREVIOUS ATTEMPT FAILED (retry {marker_retries}/2)\n"
                             f"What failed: required marker `{_missing_marker}` not found in written files.\n"
                             f"What you did: wrote [{_wrote}]. Last tool result: {_last}\n"
+                            f"{_err_ctx}\n"
                             "Do not repeat:\n"
                             "- Do not declare done without the required marker present.\n"
                             "- Do not leave the target file unchanged or answer with text only.\n"
@@ -1591,11 +1599,13 @@ class Worker:
                             f"[{self.agent_id}] done=true rifiutato: "
                             f"import-check ({len(pending)} file con "
                             f"identificatori non risolti, retry {import_fail_retries}/2)")
+                        _err_ctx = self._record_error("import_check_failed", report)
                         prompt = (
                             f"PREVIOUS ATTEMPT FAILED (retry {import_fail_retries}/2)\n"
                             "What failed: unresolved identifiers/imports in written code.\n"
                             f"What you did: wrote [{_wrote}]. Last tool result: {_last}\n"
                             f"Errors:\n{report}\n"
+                            f"{_err_ctx}\n"
                             "Do not repeat:\n"
                             "- Do not invent APIs/names not present in the project or refs.\n"
                             "- Do not declare done before fixing unresolved names.\n"
@@ -1650,11 +1660,13 @@ class Worker:
                             f"falliti (retry {test_fail_retries}/2)")
                         _wrote = ", ".join(sorted(written_paths)[-3:]) or "(none)"
                         _last = str(last_tool_result or "")[:300].replace("\n", " ")
+                        _err_ctx = self._record_error("tests_failed", fail_text)
                         prompt = (
                             f"PREVIOUS ATTEMPT FAILED (retry {test_fail_retries}/2)\n"
                             "What failed: tests failed.\n"
                             f"What you did: wrote [{_wrote}]. Last tool result: {_last}\n"
                             f"Failing tests/errors:\n{fail_text}\n"
+                            f"{_err_ctx}\n"
                             "Do not repeat:\n"
                             "- Do not declare done while tests fail.\n"
                             "- Do not make unrelated broad rewrites.\n"
@@ -1687,10 +1699,12 @@ class Worker:
                     verification_retries += 1
                     _wrote = ", ".join(sorted(written_paths)[-3:]) or "(none)"
                     _last = str(last_tool_result or "")[:300].replace("\n", " ")
+                    _err_ctx = self._record_error("verification_not_tested", f"status={vstatus}")
                     prompt = (
                         f"PREVIOUS ATTEMPT FAILED (retry {verification_retries}/2)\n"
                         f"What failed: verification not completed (status={vstatus}).\n"
                         f"What you did: wrote [{_wrote}]. Last tool result: {_last}\n"
+                        f"{_err_ctx}\n"
                         "Do not repeat:\n"
                         "- Do not declare done without running verification.\n"
                         "Do this now:\n"
@@ -1791,6 +1805,7 @@ class Worker:
                 except Exception:
                     pass
                 self.memory.add_event({"type": "task_done", "content": result[:200]})
+                self._cleanup_error_context_file()
                 # 🆕 Registra task completato nella memoria persistente
                 try:
                     record_task_completed(
@@ -3012,6 +3027,45 @@ class Worker:
     def _case_id(self, task: dict) -> str:
         """Identità del caso per isolare history/errori persistenti."""
         return str(task.get("case_id") or task.get("id") or "")
+
+    def _cleanup_error_context_file(self) -> None:
+        p = getattr(self, "_error_context_file", None)
+        if not p:
+            return
+        try:
+            Path(p).unlink(missing_ok=True)
+        except Exception:
+            pass
+        self._error_context_file = None
+
+    def _record_error(self, kind: str, detail: str) -> str:
+        """Registra errore (compatto) e restituisce contesto per il prompt."""
+        item = f"[{kind}] {str(detail).strip()[:400]}"
+        hist = getattr(self, "_error_history", None)
+        if hist is None:
+            hist = []
+            self._error_history = hist
+        hist.append(item)
+        # contesto compatto per prompt
+        recent = hist[-6:]
+        text = "Known errors from previous attempts (do not repeat):\n" + "\n".join(f"- {x}" for x in recent)
+        if len(text) <= 1200:
+            return text
+        # troppo lungo: scrivi dettaglio completo in file tmp e mantieni prompt corto
+        try:
+            import os as _os, tempfile as _tempfile
+            tmp_dir = Path(_os.environ.get("OPENCODE_TMPDIR", "/tmp/opencode"))
+            tmp_dir.mkdir(parents=True, exist_ok=True)
+            fd, name = _tempfile.mkstemp(prefix="swarmy-err-", suffix=".txt", dir=str(tmp_dir))
+            with _os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write("\n".join(hist))
+            self._cleanup_error_context_file()
+            self._error_context_file = name
+            short = "\n".join(f"- {x}" for x in hist[-4:])
+            return ("Known errors from previous attempts (do not repeat):\n"
+                    f"{short}\n- Full error details (temp): {name}")
+        except Exception:
+            return "Known errors from previous attempts (do not repeat):\n" + "\n".join(f"- {x}" for x in recent[-4:])
 
     def _build_ctx(self, task: dict, model_key: Optional[str] = None) -> str:
         """Unica sorgente del blocco CTX: memoria di run + persistente.
