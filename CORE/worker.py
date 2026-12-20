@@ -2141,8 +2141,17 @@ class Worker:
                 if args and str(args[0]).endswith('.py'):
                     try:
                         _diag = self.tools.diagnose_file(str(args[0]))
-                        if _diag and (_diag.startswith('ERROR:') or 'RUFF:' in _diag):
-                            tool_result = str(tool_result).rstrip() + "\n" + _diag
+                        if _diag:
+                            _diag_s = str(_diag).strip()
+                            if _diag_s.startswith('ERROR:'):
+                                self._record_error('post_edit_diag', _diag_s[:400])
+                                tool_result = (str(tool_result).rstrip()
+                                               + "\nPOST-EDIT DIAG ERROR (fix before done):\n"
+                                               + _diag_s[:800])
+                            elif 'RUFF:' in _diag_s and 'RUFF OK' not in _diag_s and 'RUFF SKIP' not in _diag_s:
+                                tool_result = (str(tool_result).rstrip()
+                                               + "\nPOST-EDIT DIAG (warning):\n"
+                                               + _diag_s[:800])
                     except Exception as _de:
                         self.log.debug('[diagnose_file] fail-open: %s', _de)
             last_tool_result = tool_result

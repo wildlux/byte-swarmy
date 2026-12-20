@@ -2815,11 +2815,11 @@ registrare esclusioni in backlog.
 - [ ] Nota: HD 630 = 24 EU, RAM condivisa; fattibilità confermata, ma prestazioni inferiori alla CPU su 7B. Da valutare solo su modelli molto piccoli.
 
 ## Agente completo — gap da chiudere (2026-12-20)
-- [~] 1) Diagnosi post-edit automatica nel worker: base già presente (AST/runtime verify/import tracking su write/edit). Da estendere con lint/test mirato post-edit nel loop.
+- [~] 1) Diagnosi post-edit automatica nel worker: hook post-write/edit/patch su .py attivo (diagnose_file + errori in history). Manca lint/test mirato automatico più profondo nel loop.
 - [~] 2) Todo/plan tool esplicito: aggiunti `plan_read`/`plan_update` (state/agent_plan.json) in ToolSet+worker dispatch; manca integrazione planner/orchestrator UI.
 - [~] 3) Shell/process migliore: `run_bash` ora accetta cwd/timeout (sandbox project/). Manca gestione processi lunghi/background/stop.
 - [~] 4) Web opzionale: aggiunto `web_fetch` (http/https, limite size, timeout, disabilitato di default da `security.web_fetch_enabled=false`); manca search.
 - [ ] 5) Edit avanzato: patch multi-hunk/range/preview/rollback multi-file.
-- [~] 6) LSP/diagnostica: aggiunto tool `diagnose_file` (py_compile + ruff best-effort). Manca pyright/LSP e hook automatico nel loop.
+- [~] 6) LSP/diagnostica: aggiunto tool `diagnose_file` (py_compile + ruff best-effort) e hook post-edit nel worker. Manca pyright/LSP completo.
 - [ ] 7) Interazione/permessi: modello approvazioni uniforme per azioni rischiose.
 - [ ] 8) Valutazione: batteria piccola stabile per i nuovi tool/agente.
