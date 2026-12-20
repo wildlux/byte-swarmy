@@ -1,0 +1,5 @@
+FROM mimo-v2.6:latest
+PARAMETER num_ctx 24576
+PARAMETER temperature 0.2
+PARAMETER top_p 0.9
+PARAMETER repeat_penalty 1.1

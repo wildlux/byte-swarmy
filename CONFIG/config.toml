@@ -63,6 +63,21 @@ seed = 42
 timeout = 600
 no_tools = false
 
+[models.worker_mimo_v2_6_24k]
+# Mimo v2.6 9B (Ollama). Buon compromesso su 32GB RAM; su GTX 1050 4GB va in offload parziale.
+# Creare variante: ollama create mimo-v2.6-24k -f ModelFiles/Modelfile-mimo-v2.6-24k
+name = "mimo-v2.6-24k"
+temperature = 0.2
+top_p = 0.9
+top_k = 40
+repeat_penalty = 1.1
+repeat_last_n = 256
+num_ctx = 24576
+num_predict = 1024
+seed = 42
+timeout = 900
+no_tools = false
+
 [models.worker_granite]
 name = "granite4:7b-a1b-h"
 temperature = 0.2
