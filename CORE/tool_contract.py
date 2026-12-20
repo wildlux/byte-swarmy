@@ -249,8 +249,23 @@ def _normalize_args(action: str, args) -> list:
     if len(args) == 1 and isinstance(args[0], list):
         args = args[0]
     if len(args) == 1 and isinstance(args[0], dict):
+        # plan_update: {"items":[...]} o singolo item {"text":..}
+        if action == "plan_update":
+            d = args[0]
+            if "items" in d and isinstance(d["items"], list):
+                return [d["items"]]
+            if "text" in d or "status" in d:
+                return [[d]]
         return _args_from_mapping(args[0], action)
     if args and all(isinstance(item, dict) for item in args):
+        # plan_update: lista di item ({text,status}) non va fusa in un unico dict.
+        if action == "plan_update":
+            # se sembra una lista di item piano, preservala come singolo arg
+            if all(("text" in item or "status" in item) for item in args):
+                return [list(args)]
+            # altrimenti dict wrapper {"items":[...]}
+            if len(args) == 1 and "items" in args[0]:
+                return [args[0]["items"]]
         merged: dict = {}
         for item in args:
             merged.update(item)
