@@ -2823,3 +2823,11 @@ registrare esclusioni in backlog.
 - [~] 6) LSP/diagnostica: aggiunto tool `diagnose_file` (py_compile + ruff best-effort) e hook post-edit nel worker. Manca pyright/LSP completo.
 - [x] 7) Interazione/permessi: modello uniforme `SAFETY/approvals.py` (L0/L1/L2, classify_bash_command + classify_tool_action + fingerprint + store pending/approved in `state/tool_approvals.json`); `security.validate_bash_command` usa il modello per L2; `ToolSet` gate uniforme su azioni rischiose (delete/move su path critico => APPROVAL_REQUIRED, registrazione richiesta) + `list/approve_action_request` (non esposti al worker); orchestrator comandi `list_action_approvals`/`approve_action` (params.request_id). Test `tests/test_approvals_model.py`.
 - [x] 8) Valutazione: batteria deterministica offline `tools/run_agent_battery.py` + `evals/agent_battery_cases.json` (30 casi: edit_file/edit_multi/edit_range, patch_code, plan, diagnose_file, web_fetch, run_bash, run_bash_bg/status/stop, restore_snapshot) + `tests/test_agent_tools_battery.py` (15 test: manifest, runner, worker scriptato, hook post-edit, regressione plan_update).
+
+### Strumenti mancanti per agente completo (da aggiungere)
+- [ ] 9) Bash BG gestione completa: `bash_list` (job attivi), cleanup processi finiti, `bash_log` con tail/offset, limite max processi.
+- [ ] 10) Ricerca file dedicata: tool `glob`/`find_files` (pattern nome/path) separato da `search` contenuto.
+- [ ] 11) Patch/apply multi-file più esposta: wrapper tool `apply_patch` (preview/dry-run/rollback) facile per il worker.
+- [ ] 12) Contesto codice più forte: `list_symbols`/`open_symbol` (definizioni/usages) basato su code_map.
+- [ ] 13) Diagnostica test mirata: tool per eseguire test target (file/singolo test) e riportare errore actionable.
+- [ ] 14) Web policy/provider: configurazione chiara provider web_search e limiti dominio/rate.
