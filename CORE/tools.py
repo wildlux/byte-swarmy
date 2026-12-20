@@ -526,7 +526,7 @@ class ToolSet:
         """Tool che il worker può realmente chiamare."""
         tools = {
             "read_file", "read_file_slice", "read_document", "write_file", "patch_code", "edit_file",
-            "edit_multi", "edit_range",
+            "edit_multi", "edit_range", "apply_patch",
             "show_symbol", "add_docstring", "verify_file_contains",
             "delete_file", "move_file", "list_files", "find_files",
             "run_bash", "search",
@@ -1074,6 +1074,10 @@ class ToolSet:
         return self.edit_multi(
             [{"path": path, "start": start, "end": end, "new": new_text}],
             dry_run=dry_run)
+
+    def apply_patch(self, edits: list, dry_run: bool = False) -> str:
+        """Alias esplicito di edit_multi (preview/dry-run/rollback multi-file)."""
+        return self.edit_multi(edits, dry_run=dry_run)
 
     # ----- 3. run_bash (senza shell) -----
     def _bg_procs(self) -> dict:

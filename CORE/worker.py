@@ -275,7 +275,7 @@ class Worker:
         "  rename=rename_symbol(old,new,apply=True)  # default: preview\n"
         "  restore=restore_snapshot(id)  # rollback of the rename\n"
         "  multi_edit=edit_multi(edits,dry_run=False)  # atomic multi-hunk/range, snapshot\n"
-        "  edit_range=edit_range(path,start,end,new_text,dry_run=False)\n"
+        "  edit_range=edit_range(path,start,end,new_text,dry_run=False)  apply_patch(edits,dry_run=False)\n"
         "  spawn=spawn_subagent(model_key, task)  # child subagent, no LLM\n"
         "  subreport=get_subagent_report(id)      # child subagent report\n"
         "  retrieve=retrieve_similar_task(query,k=3)  # zero LLM, not automatic\n"
@@ -371,6 +371,7 @@ class Worker:
         "restore": "restore_snapshot",
         "multi_edit": "edit_multi",
         "edit_range": "edit_range",
+        "apply_patch": "apply_patch",
         "spawn": "spawn_subagent",
         "subreport": "get_subagent_report",
         "sublist": "list_subagents",
@@ -439,7 +440,7 @@ class Worker:
     # Tool di output: un fallimento ripetuto (contenuto sbagliato) non deve
     # bloccarli, altrimenti non c'è modo di correggere il file. Restano
     # disponibili con un hint forte a cambiare contenuto/approccio.
-    _NO_HARD_BLOCK_ON_FAILURE = frozenset({"write_file", "patch_code", "edit_file", "edit_multi", "edit_range", "add_docstring"})
+    _NO_HARD_BLOCK_ON_FAILURE = frozenset({"write_file", "patch_code", "edit_file", "edit_multi", "edit_range", "apply_patch", "add_docstring"})
 
     # Write-first: un task senza alcuna scrittura non può bruciare tutti gli
     # step in letture (eval-gui-02/eval-slot-01 finivano a max steps con 0
@@ -1038,6 +1039,7 @@ class Worker:
             "restore": "  restore=restore_snapshot(id)  # rollback",
             "multi_edit": "  multi_edit=edit_multi(edits,dry_run=False)  # edits=[{path,old,new}|{path,start,end,new}]",
             "edit_range": "  edit_range=edit_range(path,start,end,new_text,dry_run=False)",
+            "apply_patch": "  apply_patch(edits,dry_run=False)  # alias edit_multi",
             "spawn": "  spawn=spawn_subagent(model_key, task)  # no LLM",
             "subreport": "  subreport=get_subagent_report(id)",
             "sublist": "  sublist=list_subagents()",
@@ -2134,7 +2136,7 @@ class Worker:
                 relevant_read_path = str(args[0]) if args else ""
 
             _WRITE_OK_TOOLS = {"write_file", "patch_code", "edit_file",
-                               "edit_multi", "edit_range", "add_docstring"}
+                               "edit_multi", "edit_range", "apply_patch", "add_docstring"}
             _tool_for_write = str(canonical_tool or tool_name)
             if _tool_for_write in _WRITE_OK_TOOLS and tool_result.startswith("OK:"):
                 wrote_file = True
@@ -2142,7 +2144,7 @@ class Worker:
                 write_first_blocks = 0
                 _touched = self._paths_from_write_args(_tool_for_write, args)
                 # memoria per il feedback loop T2 (prompt di correzione)
-                if _tool_for_write in {"edit_multi", "edit_range"}:
+                if _tool_for_write in {"edit_multi", "edit_range", "apply_patch"}:
                     self.last_code = ""
                 elif args and len(args) > 1:
                     self.last_code = str(args[1])[:2000]
@@ -3658,6 +3660,12 @@ class Worker:
                 dry_run = args[4] if len(args) > 4 else False
                 return self.tools.edit_range(
                     args[0], args[1], args[2], args[3], dry_run=dry_run)
+            elif name == "apply_patch":
+                if not args:
+                    return "ERROR: apply_patch needs edits list (same as edit_multi)"
+                edits = args[0]
+                dry_run = args[1] if len(args) > 1 else False
+                return self.tools.apply_patch(edits, dry_run=dry_run)
             elif name == "show_symbol":
                 return self.tools.show_symbol(args[0], args[1] if len(args) > 1 else "")
             elif name == "add_docstring":

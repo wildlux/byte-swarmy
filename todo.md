@@ -2827,7 +2827,7 @@ registrare esclusioni in backlog.
 ### Strumenti mancanti per agente completo (da aggiungere)
 - [x] 9) Bash BG gestione completa: `bash_list` (job attivi), cleanup processi finiti, `bash_log` con tail/offset, limite max processi (config `routing.max_bg_processes`).
 - [x] 10) Ricerca file dedicata: tool `find_files` (pattern nome/path, alias `find`/`glob`) separato da `search` contenuto.
-- [ ] 11) Patch/apply multi-file più esposta: wrapper tool `apply_patch` (preview/dry-run/rollback) facile per il worker.
+- [x] 11) Patch/apply multi-file più esposta: wrapper tool `apply_patch` (alias `edit_multi`, preview/dry-run/rollback) esposto al worker.
 - [ ] 12) Contesto codice più forte: `list_symbols`/`open_symbol` (definizioni/usages) basato su code_map.
 - [ ] 13) Diagnostica test mirata: tool per eseguire test target (file/singolo test) e riportare errore actionable.
 - [ ] 14) Web policy/provider: configurazione chiara provider web_search e limiti dominio/rate.
