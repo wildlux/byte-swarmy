@@ -2830,4 +2830,4 @@ registrare esclusioni in backlog.
 - [x] 11) Patch/apply multi-file più esposta: wrapper tool `apply_patch` (alias `edit_multi`, preview/dry-run/rollback) esposto al worker.
 - [x] 12) Contesto codice più forte: `list_symbols`/`open_symbol` (definizioni/usages) basato su code_map.
 - [x] 13) Diagnostica test mirata: tool `run_tests(target)` (pytest mirato su path target in project/) con output actionable.
-- [ ] 14) Web policy/provider: configurazione chiara provider web_search e limiti dominio/rate.
+- [x] 14) Web policy/provider: gate separato `web_search_enabled` (fallback a web_fetch), allowlist domini `web_allowed_domains`; rate/provider avanzati restano da fare se serve.

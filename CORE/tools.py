@@ -2505,6 +2505,20 @@ class ToolSet:
         return "\n".join(lines)
 
     # ----- web_fetch (opzionale, sicuro, sola lettura) -----
+    def _web_allowed(self, url: str) -> tuple[bool, str]:
+        try:
+            from urllib.parse import urlparse
+            p = urlparse(str(url or ""))
+            dom = (p.netloc or "").lower()
+            allow = self.cfg.get("security", {}).get("web_allowed_domains", [])
+            if allow:
+                allow = [str(x).lower() for x in allow if str(x).strip()]
+                if not any(dom == a or dom.endswith("." + a) for a in allow):
+                    return False, f"domain not allowed: {dom}"
+            return True, ""
+        except Exception as e:
+            return False, str(e)
+
     def web_fetch(self, url: str, max_bytes: int = 20000) -> str:
         """Scarica una URL http/https (sola lettura, limite dimensione)."""
         try:
@@ -2519,6 +2533,9 @@ class ToolSet:
                 return "ERROR: only http/https URLs are allowed"
             if not p.netloc:
                 return "ERROR: invalid URL"
+            ok_dom, why = self._web_allowed(u)
+            if not ok_dom:
+                return f"ERROR: web_fetch blocked: {why}"
             max_bytes = max(1024, min(int(max_bytes or 20000), 200000))
             req = urllib.request.Request(u, headers={"User-Agent": "byte-swarmy/1.0"})
             with urllib.request.urlopen(req, timeout=15) as resp:
@@ -2536,9 +2553,10 @@ class ToolSet:
     def web_search(self, query: str, max_results: int = 5) -> str:
         """Ricerca web best-effort (disabilitata di default)."""
         try:
-            enabled = bool(self.cfg.get("security", {}).get("web_fetch_enabled", False))
+            sec = self.cfg.get("security", {})
+            enabled = bool(sec.get("web_search_enabled", sec.get("web_fetch_enabled", False)))
             if not enabled:
-                return "ERROR: web_search disabled by config (security.web_fetch_enabled=false)"
+                return "ERROR: web_search disabled by config (security.web_search_enabled/web_fetch_enabled=false)"
             import urllib.request, urllib.parse, re, html
             q = str(query or "").strip()
             if not q:
