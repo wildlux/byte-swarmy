@@ -64,3 +64,8 @@ USB: `inspect_usb_devices`, `capture_usb_traffic` (read-only).
 ```
 
 Nota: `avvia.sh` e `ferma.sh` sono wrapper deprecati; usa `byte-swarm.sh`.
+
+## Regola modelli agenti/tool JSON (2026-12-21)
+- Per agenti coding con tool/JSON: usare **`think=false`** di default.
+- Contesto consigliato: **8k–16k** (salire solo se serve; più contesto = più RAM/lentezza).
+- Cambiare **un parametro alla volta** e misurare (tempo, tok/s, pass/fail).
