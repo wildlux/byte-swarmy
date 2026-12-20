@@ -89,6 +89,7 @@ def _tmp_name(base: str, suffix: str = "") -> str:
     worker concorrenti nello stesso processo (stesso pid → stesso nome)."""
     return f".{base}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp{suffix}"
 
+from CORE import advanced_edit
 from CORE import sandbox
 
 from SAFETY.security import (
@@ -117,6 +118,9 @@ TOOL_SIGNATURES = {
     "read_file_slice": "read_file_slice(path, start_line, end_line) -> str: reads max 200 lines of a large file (1-based lines)",
     "write_file": "write_file(path, content) -> str: atomically writes inside project/",
     "patch_code": "patch_code(path, old_text, new_text) -> str: replaces a text portion in a file",
+    "edit_file": "edit_file(path, old, new, replace_all=False, dry_run=False) -> str: atomic text edit; dry_run returns the diff preview",
+    "edit_multi": "edit_multi(edits, dry_run=False) -> str: atomic multi-file/multi-hunk edit with snapshot+rollback; each edit is {path, old, new} or {path, start, end, new} (1-based lines)",
+    "edit_range": "edit_range(path, start, end, new_text, dry_run=False) -> str: replaces a 1-based inclusive line range with new_text",
     "show_symbol": "show_symbol(path, name) -> str: shows only the requested function/class block",
     "add_docstring": "add_docstring(path, function_name, docstring) -> str: inserts a docstring into a function (deterministic)",
     "verify_file_contains": "verify_file_contains(path, marker) -> bool/str: checks whether the file contains the marker",
@@ -521,6 +525,7 @@ class ToolSet:
         """Tool che il worker può realmente chiamare."""
         tools = {
             "read_file", "read_file_slice", "read_document", "write_file", "patch_code", "edit_file",
+            "edit_multi", "edit_range",
             "show_symbol", "add_docstring", "verify_file_contains",
             "delete_file", "move_file", "list_files",
             "run_bash", "search",
@@ -920,13 +925,14 @@ class ToolSet:
 
     # ----- 2b. edit_file (patch atomica old->new, riusa i gate di write_file) -----
     def edit_file(self, path: str, old_string: str, new_string: str,
-                  replace_all: bool = False) -> str:
+                  replace_all: bool = False, dry_run: bool = False) -> str:
         """Sostituisce testo in un file esistente dentro project/ (atomico).
 
         - `old_string` deve comparire nel file; se compare più volte e
           `replace_all` è False, l'edit fallisce (chiedendo contesto più preciso).
         - `new_string` deve essere diverso da `old_string`.
         - La scrittura passa dagli stessi controlli di sicurezza di write_file.
+        - Con `dry_run=True` ritorna il diff unificato senza modificare nulla.
         """
         if not isinstance(old_string, str) or not isinstance(new_string, str):
             return "ERROR: old_string and new_string must be strings"
@@ -956,11 +962,6 @@ class ToolSet:
 
         count = content.count(old_string)
         if count == 0:
-            # retry tollerante su whitespace finale di riga
-            old_lines = old_string.splitlines()
-            new_lines = []
-            src_lines = content.splitlines(keepends=True)
-            # fallback semplice: nessun match esatto
             preview = old_string[:120].replace("\n", "\\n")
             return (f"ERROR: old_string not found in {path}. "
                     f"Read the file and copy the exact text to replace (preview: {preview!r}).")
@@ -976,10 +977,99 @@ class ToolSet:
             updated = content.replace(old_string, new_string, 1)
             replaced = 1
 
+        if _as_bool(dry_run):
+            return advanced_edit.format_preview(
+                {path: content}, {path: updated}, 1,
+                hint="To apply: edit_file(path, old, new)")
+
         result = self.write_file(path, updated, _allow_protected_edit=True)
         if result.startswith("ERROR"):
             return result
         return f"OK: edited {path} ({replaced} replacement{'s' if replaced != 1 else ''})"
+
+    # ----- 2c. edit_multi / edit_range (multi-hunk, range, preview, rollback) -----
+    def edit_multi(self, edits, dry_run: bool = False) -> str:
+        """Applica più edit (testuali o per range) in modo atomico.
+
+        `edits` è una lista di dict: {path, old, new, replace_all?} oppure
+        {path, start, end, new} (righe 1-based, estremi inclusi). Con
+        `dry_run=True` ritorna il diff unificato senza toccare i file.
+        Su apply salva uno snapshot multi-file ripristinabile con
+        `restore_snapshot(id)`; se una scrittura fallisce fa rollback.
+        """
+        try:
+            dry = _as_bool(dry_run)
+            specs = advanced_edit.normalize_edits(edits)
+            originals: dict[str, str] = {}
+            rels: dict[str, str] = {}
+            root = Path(self.project_root).resolve()
+            max_read = int(self.cfg.get("routing", {}).get(
+                "max_file_size_readable", 200000))
+            for spec in specs:
+                path = spec["path"]
+                if path in originals:
+                    continue
+                try:
+                    full = safe_project_path(path, self.project_root,
+                                             for_write=False)
+                except SecurityError as exc:
+                    self._audit("blocked_path",
+                                f'op=edit_multi path="{self._q(path)}" '
+                                f'reason="{exc}"', "WARNING")
+                    return f"ERROR: {exc}. Edit only inside project/."
+                if not full.exists() or not full.is_file():
+                    return (f"ERROR: edit #{spec['index']} ({path}): "
+                            "file not found")
+                if full.stat().st_size > max_read:
+                    return (f"ERROR: edit #{spec['index']} ({path}): file too "
+                            f"large to edit ({full.stat().st_size} bytes, "
+                            f"max {max_read})")
+                try:
+                    originals[path] = full.read_text(encoding="utf-8",
+                                                     errors="replace")
+                except Exception as exc:
+                    return f"ERROR reading {path}: {exc}"
+                try:
+                    rels[path] = full.resolve().relative_to(root).as_posix()
+                except ValueError:
+                    return f"ERROR: {path} is outside project/."
+            updated = advanced_edit.apply_edits(originals, specs)
+            if dry:
+                return advanced_edit.format_preview(
+                    originals, updated, len(specs),
+                    hint="To apply: edit_multi(edits, dry_run=False)")
+        except advanced_edit.EditSpecError as exc:
+            return f"ERROR: {exc}"
+        except Exception as exc:
+            return f"ERROR: edit_multi: {exc}"
+
+        snapshot_originals = {rels[p]: originals[p] for p in updated}
+        try:
+            sid = advanced_edit.create_snapshot(
+                self.project_root, snapshot_originals,
+                kind="edit_multi", edits=len(specs))
+        except Exception as exc:
+            return f"ERROR: snapshot failed, no files modified: {exc}"
+
+        for path, content in updated.items():
+            res = self.write_file(path, content, _allow_protected_edit=True)
+            if res.startswith("ERROR"):
+                self.restore_snapshot(sid)
+                return (f"ERROR: edit_multi failed on {path}: {res} "
+                        f"(rollback snapshot '{sid}' ripristinato)")
+        n_files = len(updated)
+        n_edits = len(specs)
+        return (f"OK: applied {n_edits} edit{'s' if n_edits != 1 else ''} "
+                f"to {n_files} file{'s' if n_files != 1 else ''}: "
+                f"{', '.join(updated)} (snapshot '{sid}'; "
+                f"rollback: restore_snapshot('{sid}'))")
+
+    def edit_range(self, path: str, start: int, end: int, new_text: str,
+                   dry_run: bool = False) -> str:
+        """Sostituisce le righe start..end (1-based, estremi inclusi)."""
+        return self.edit_multi(
+            [{"path": path, "start": start, "end": end, "new": new_text}],
+            dry_run=dry_run)
 
     # ----- 3. run_bash (senza shell) -----
     def _bg_procs(self) -> dict:

@@ -238,6 +238,148 @@
       "expect": {
         "result_contains": ["ERROR: paths with '..' not allowed"]
       }
+    },
+    {
+      "id": "at-multi-01",
+      "title": "edit_multi dry_run mostra il diff multi-file senza scrivere",
+      "setup": {"files": {"a.py": "x = 1\n", "b.py": "y = 1\ny = 1\n"}},
+      "tool": "edit_multi",
+      "args": [[
+        {"path": "a.py", "old": "x = 1", "new": "x = 2"},
+        {"path": "b.py", "old": "y = 1", "new": "y = 2", "replace_all": true}
+      ]],
+      "kwargs": {"dry_run": true},
+      "expect": {
+        "result_contains": ["EDIT PREVIEW (dry_run; no files modified)", "Files: 2", "-x = 1", "+x = 2"],
+        "files_equal": {"a.py": "x = 1\n", "b.py": "y = 1\ny = 1\n"}
+      }
+    },
+    {
+      "id": "at-multi-02",
+      "title": "edit_multi applica hunk testuali e range su due file",
+      "setup": {"files": {"a.py": "x = 1\nx = 1\n", "b.py": "one\ntwo\nthree\n"}},
+      "tool": "edit_multi",
+      "args": [[
+        {"path": "a.py", "old": "x = 1", "new": "x = 2", "replace_all": true},
+        {"path": "b.py", "start": 2, "end": 2, "new": "TWO"}
+      ]],
+      "expect": {
+        "result_contains": ["OK: applied 2 edits to 2 files", "snapshot '"],
+        "files_equal": {"a.py": "x = 2\nx = 2\n", "b.py": "one\nTWO\nthree\n"}
+      }
+    },
+    {
+      "id": "at-multi-03",
+      "title": "edit_multi salva snapshot e restore_snapshot fa rollback multi-file",
+      "setup": {"files": {"a.py": "x = 1\n", "b.py": "y = 1\n"}},
+      "steps": [
+        {
+          "tool": "edit_multi",
+          "args": [[
+            {"path": "a.py", "old": "x = 1", "new": "x = 2"},
+            {"path": "b.py", "old": "y = 1", "new": "y = 2"}
+          ]],
+          "capture": {"sid": "[0-9]{8}-[0-9]{6}-[0-9a-f]{6}"},
+          "expect": {
+            "result_contains": ["OK: applied 2 edits to 2 files", "rollback: restore_snapshot"],
+            "files_equal": {"a.py": "x = 2\n", "b.py": "y = 2\n"}
+          }
+        },
+        {
+          "tool": "restore_snapshot",
+          "args": ["{sid}"],
+          "expect": {
+            "result_equals": "OK: restored 2 files from snapshot '{sid}'.",
+            "files_equal": {"a.py": "x = 1\n", "b.py": "y = 1\n"}
+          }
+        }
+      ]
+    },
+    {
+      "id": "at-multi-04",
+      "title": "edit_multi atomico: errore su un edit non scrive nessun file",
+      "setup": {"files": {"a.py": "x = 1\n", "b.py": "y = 1\n"}},
+      "tool": "edit_multi",
+      "args": [[
+        {"path": "a.py", "old": "x = 1", "new": "x = 2"},
+        {"path": "b.py", "old": "NOPE", "new": "y = 2"}
+      ]],
+      "expect": {
+        "result_contains": ["ERROR: edit #2 (b.py): old text not found"],
+        "files_equal": {"a.py": "x = 1\n", "b.py": "y = 1\n"}
+      }
+    },
+    {
+      "id": "at-multi-05",
+      "title": "edit_multi accetta il formato raggruppato {path, edits}",
+      "setup": {"files": {"a.py": "a = 1\nb = 2\n"}},
+      "tool": "edit_multi",
+      "args": [[{"path": "a.py", "edits": [
+        {"old": "a = 1", "new": "a = 10"},
+        {"old": "b = 2", "new": "b = 20"}
+      ]}]],
+      "expect": {
+        "result_contains": ["OK: applied 2 edits to 1 file: a.py"],
+        "files_equal": {"a.py": "a = 10\nb = 20\n"}
+      }
+    },
+    {
+      "id": "at-multi-06",
+      "title": "edit_multi rifiuta old ambiguo senza replace_all",
+      "setup": {"files": {"a.py": "x = 1\nx = 1\n"}},
+      "tool": "edit_multi",
+      "args": [[{"path": "a.py", "old": "x = 1", "new": "x = 2"}]],
+      "expect": {
+        "result_contains": ["matches 2 times", "replace_all=true"],
+        "files_equal": {"a.py": "x = 1\nx = 1\n"}
+      }
+    },
+    {
+      "id": "at-range-01",
+      "title": "edit_range preview non modifica e apply sostituisce le righe 1-based",
+      "setup": {"files": {"b.py": "one\ntwo\nthree\n"}},
+      "steps": [
+        {
+          "tool": "edit_range",
+          "args": ["b.py", 2, 2, "TWO"],
+          "kwargs": {"dry_run": true},
+          "expect": {
+            "result_contains": ["EDIT PREVIEW (dry_run; no files modified)", "-two", "+TWO"],
+            "files_equal": {"b.py": "one\ntwo\nthree\n"}
+          }
+        },
+        {
+          "tool": "edit_range",
+          "args": ["b.py", 2, 2, "TWO"],
+          "expect": {
+            "result_contains": ["OK: applied 1 edit to 1 file: b.py"],
+            "files_equal": {"b.py": "one\nTWO\nthree\n"}
+          }
+        }
+      ]
+    },
+    {
+      "id": "at-range-02",
+      "title": "edit_range rifiuta range fuori dal file",
+      "setup": {"files": {"b.py": "one\ntwo\n"}},
+      "tool": "edit_range",
+      "args": ["b.py", 5, 9, "x"],
+      "expect": {
+        "result_contains": ["ERROR: edit #1 (b.py): invalid range 5-9", "file has 2 lines"],
+        "files_equal": {"b.py": "one\ntwo\n"}
+      }
+    },
+    {
+      "id": "at-edit-04",
+      "title": "edit_file dry_run mostra il diff senza modificare il file",
+      "setup": {"files": {"a.py": "x = 1\n"}},
+      "tool": "edit_file",
+      "args": ["a.py", "x = 1", "x = 2"],
+      "kwargs": {"dry_run": true},
+      "expect": {
+        "result_contains": ["EDIT PREVIEW (dry_run; no files modified)", "-x = 1", "+x = 2"],
+        "files_equal": {"a.py": "x = 1\n"}
+      }
     }
   ]
 }

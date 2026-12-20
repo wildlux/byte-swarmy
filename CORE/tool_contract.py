@@ -41,6 +41,8 @@ _ARG_ORDER = {
     "move_file": ("path", "new_path"),
     "list_files": ("path", "pattern"),
     "search": ("pattern", "glob"),
+    "edit_multi": ("edits", "dry_run"),
+    "edit_range": ("path", "start", "end", "new_text", "dry_run"),
 }
 
 # Alias frequenti nei modelli piccoli: stesso valore, nomi diversi.
@@ -62,6 +64,8 @@ _ACTION_ALIASES = {
     "refs": "find_references", "api": "api_lookup", "test": "run_test_suite",
     "lint": "lint_code", "bash": "run_bash", "doc": "add_docstring",
     "show": "show_symbol", "verify": "verify_file_contains",
+    "multi_edit": "edit_multi", "edit_multi": "edit_multi",
+    "edit_range": "edit_range",
 }
 
 
@@ -230,6 +234,22 @@ def _args_from_mapping(mapping: dict, action: str) -> list:
     return out
 
 
+def _normalize_edit_multi_args(args: list) -> list:
+    """Preserva la lista di specifiche edit_multi (non fonde i dict)."""
+    if not args:
+        return []
+    if len(args) == 1:
+        return [args[0]]
+    if len(args) == 2 and isinstance(args[1], bool):
+        return [args[0], args[1]]
+    if all(isinstance(item, dict) for item in args):
+        return [list(args)]
+    if (len(args) >= 2 and isinstance(args[-1], bool)
+            and all(isinstance(item, dict) for item in args[:-1])):
+        return [list(args[:-1]), args[-1]]
+    return [list(args)]
+
+
 def _normalize_args(action: str, args) -> list:
     """Normalizza args dict/lista-di-dict/lista-annidata in una lista piatta."""
     if isinstance(args, str):
@@ -242,6 +262,16 @@ def _normalize_args(action: str, args) -> list:
                 return []
     if isinstance(args, tuple):
         args = list(args)
+    if action == "edit_multi":
+        if isinstance(args, dict):
+            if "dry_run" in args and ("path" in args or "edits" in args):
+                dry = bool(args.get("dry_run"))
+                payload = {k: v for k, v in args.items() if k != "dry_run"}
+                return [payload, dry]
+            return [args]
+        if isinstance(args, list):
+            return _normalize_edit_multi_args(args)
+        return [args]
     if isinstance(args, dict):
         return _args_from_mapping(args, action)
     if not isinstance(args, list):

@@ -44,6 +44,8 @@ _CORE_TOOL_CODES = frozenset({
     # Tool deterministici per patch mirate (P0): visibili in OGNI prompt,
     # altrimenti il modello non sa che esistono e usa write_file a vuoto.
     "doc", "show", "verify",
+    # Edit avanzato (multi-hunk/range/preview/rollback).
+    "multi_edit", "edit_range",
 })
 
 # --- A1 (2026-11-22): verità della verifica ---------------------------------
@@ -272,6 +274,8 @@ class Worker:
         "  extract=extract_method(path,s,e,name,body)\n"
         "  rename=rename_symbol(old,new,apply=True)  # default: preview\n"
         "  restore=restore_snapshot(id)  # rollback of the rename\n"
+        "  multi_edit=edit_multi(edits,dry_run=False)  # atomic multi-hunk/range, snapshot\n"
+        "  edit_range=edit_range(path,start,end,new_text,dry_run=False)\n"
         "  spawn=spawn_subagent(model_key, task)  # child subagent, no LLM\n"
         "  subreport=get_subagent_report(id)      # child subagent report\n"
         "  retrieve=retrieve_similar_task(query,k=3)  # zero LLM, not automatic\n"
@@ -363,6 +367,8 @@ class Worker:
         "extract": "extract_method",
         "rename": "rename_symbol",
         "restore": "restore_snapshot",
+        "multi_edit": "edit_multi",
+        "edit_range": "edit_range",
         "spawn": "spawn_subagent",
         "subreport": "get_subagent_report",
         "sublist": "list_subagents",
@@ -427,7 +433,7 @@ class Worker:
     # Tool di output: un fallimento ripetuto (contenuto sbagliato) non deve
     # bloccarli, altrimenti non c'è modo di correggere il file. Restano
     # disponibili con un hint forte a cambiare contenuto/approccio.
-    _NO_HARD_BLOCK_ON_FAILURE = frozenset({"write_file", "patch_code", "edit_file", "add_docstring"})
+    _NO_HARD_BLOCK_ON_FAILURE = frozenset({"write_file", "patch_code", "edit_file", "edit_multi", "edit_range", "add_docstring"})
 
     # Write-first: un task senza alcuna scrittura non può bruciare tutti gli
     # step in letture (eval-gui-02/eval-slot-01 finivano a max steps con 0
@@ -1023,6 +1029,8 @@ class Worker:
             "extract": "  extract=extract_method(path,s,e,name,body)",
             "rename": "  rename=rename_symbol(old,new,apply=True)",
             "restore": "  restore=restore_snapshot(id)  # rollback",
+            "multi_edit": "  multi_edit=edit_multi(edits,dry_run=False)  # edits=[{path,old,new}|{path,start,end,new}]",
+            "edit_range": "  edit_range=edit_range(path,start,end,new_text,dry_run=False)",
             "spawn": "  spawn=spawn_subagent(model_key, task)  # no LLM",
             "subreport": "  subreport=get_subagent_report(id)",
             "sublist": "  sublist=list_subagents()",
@@ -2116,17 +2124,21 @@ class Worker:
                 relevant_read_output = str(tool_result or "")
                 relevant_read_path = str(args[0]) if args else ""
 
-            _WRITE_OK_TOOLS = {"write_file", "patch_code", "edit_file", "add_docstring"}
+            _WRITE_OK_TOOLS = {"write_file", "patch_code", "edit_file",
+                               "edit_multi", "edit_range", "add_docstring"}
             _tool_for_write = str(canonical_tool or tool_name)
             if _tool_for_write in _WRITE_OK_TOOLS and tool_result.startswith("OK:"):
                 wrote_file = True
                 readonly_steps = 0
                 write_first_blocks = 0
+                _touched = self._paths_from_write_args(_tool_for_write, args)
                 # memoria per il feedback loop T2 (prompt di correzione)
-                if args and len(args) > 1:
+                if _tool_for_write in {"edit_multi", "edit_range"}:
+                    self.last_code = ""
+                elif args and len(args) > 1:
                     self.last_code = str(args[1])[:2000]
-                if args:
-                    written_paths.add(str(args[0]))
+                for _p in _touched:
+                    written_paths.add(_p)
 
                 # 🆕 Cycle 57: test generation per il nuovo percorso scritto.
                 # Dopo ogni write_file riuscita su un modulo Python, il worker
@@ -2136,7 +2148,9 @@ class Worker:
                     try:
                         if not hasattr(self, "_tested_files"):
                             self._tested_files = set()
-                        if args and len(args) > 0 and str(args[0]).endswith(".py"):
+                        if (args and len(args) > 0
+                                and _tool_for_write not in {"edit_multi", "edit_range"}
+                                and str(args[0]).endswith(".py")):
                             fp = str(args[0])
                             if fp not in self._tested_files:
                                 self._tested_files.add(fp)
@@ -2158,20 +2172,28 @@ class Worker:
                         self.log.warning(f"test generation failed-open: {e}")
 
                 # Diagnosi rapida post-edit su .py (actionable, fail-open).
-                if args and str(args[0]).endswith('.py'):
+                _diag_paths = [p for p in _touched if p.endswith(".py")]
+                if _diag_paths:
                     try:
-                        _diag = self.tools.diagnose_file(str(args[0]))
-                        if _diag:
+                        _diag_parts = []
+                        for _dp in _diag_paths:
+                            _diag = self.tools.diagnose_file(_dp)
+                            if not _diag:
+                                continue
                             _diag_s = str(_diag).strip()
                             if _diag_s.startswith('ERROR:'):
                                 self._record_error('post_edit_diag', _diag_s[:400])
-                                tool_result = (str(tool_result).rstrip()
-                                               + "\nPOST-EDIT DIAG ERROR (fix before done):\n"
-                                               + _diag_s[:800])
-                            elif 'RUFF:' in _diag_s and 'RUFF OK' not in _diag_s and 'RUFF SKIP' not in _diag_s:
-                                tool_result = (str(tool_result).rstrip()
-                                               + "\nPOST-EDIT DIAG (warning):\n"
-                                               + _diag_s[:800])
+                                _diag_parts.append(
+                                    "POST-EDIT DIAG ERROR (fix before done):\n"
+                                    + _diag_s[:800])
+                            elif ('RUFF:' in _diag_s and 'RUFF OK' not in _diag_s
+                                  and 'RUFF SKIP' not in _diag_s):
+                                _diag_parts.append(
+                                    "POST-EDIT DIAG (warning):\n"
+                                    + _diag_s[:800])
+                        if _diag_parts:
+                            tool_result = (str(tool_result).rstrip() + "\n"
+                                           + "\n".join(_diag_parts))
                     except Exception as _de:
                         self.log.debug('[diagnose_file] fail-open: %s', _de)
             last_tool_result = tool_result
@@ -2296,6 +2318,13 @@ class Worker:
                         '{"thought":"patch","action":"patch_code",'
                         f'"args":["{_ppath}","old_line","new_line"],'
                         '"done":false}\n')
+                if canonical_tool == "edit_multi":
+                    extra += (
+                        '\nedit_multi format: {"thought":"edit",'
+                        '"action":"edit_multi","args":[['
+                        '{"path":"a.py","old":"exact old","new":"new text"},'
+                        '{"path":"b.py","start":2,"end":3,"new":"lines"}'
+                        ']],"done":false} (dry_run=args[1]=true for preview)\n')
                 pivot_note = ""
                 if pivot_triggered:
                     if canonical_tool in blocked_actions:
@@ -2340,7 +2369,8 @@ class Worker:
                 obs = tool_contract_module.compact_observation(
                     tool_name, tool_result)
                 done_hint = ""
-                if (tool_name in {"write_file", "patch_code", "edit_file", "add_docstring"}
+                if (tool_name in {"write_file", "patch_code", "edit_file", "edit_multi",
+                                  "edit_range", "add_docstring"}
                         and str(tool_result).startswith("OK:")
                         and "IMPORT-CHECK WARNING" not in str(tool_result)):
                     _missing_marker = self._missing_required_marker(
@@ -3477,6 +3507,34 @@ class Worker:
         except Exception:
             return "(cannot read project state)"
 
+    @staticmethod
+    def _paths_from_write_args(tool_name: str, args: list) -> list[str]:
+        """Path toccati da una scrittura (gestisce edit_multi/edit_range)."""
+        if not args:
+            return []
+        if tool_name == "edit_multi":
+            raw = args[0]
+            if isinstance(raw, str):
+                try:
+                    raw = json.loads(raw)
+                except Exception:
+                    return []
+            if isinstance(raw, dict):
+                raw = raw.get("edits", [raw])
+            if isinstance(raw, dict):
+                raw = [raw]
+            paths: list[str] = []
+            if isinstance(raw, list):
+                for ed in raw:
+                    if isinstance(ed, dict) and ed.get("path"):
+                        p = str(ed["path"])
+                        if p not in paths:
+                            paths.append(p)
+            return paths
+        if isinstance(args[0], str):
+            return [args[0]]
+        return []
+
     def _summarize_result(self, name: str, result: str) -> str:
         """T11/C2: osservazione compressa (fonte unica in tool_contract)."""
         return tool_contract_module.compact_observation(name, result)
@@ -3574,6 +3632,23 @@ class Worker:
             elif name == "edit_file":
                 replace_all = bool(args[3]) if len(args) > 3 else False
                 return self.tools.edit_file(args[0], args[1], args[2], replace_all=replace_all)
+            elif name == "edit_multi":
+                if not args:
+                    return ("ERROR: edit_multi needs edits: "
+                            '{"action":"edit_multi","args":[[{"path":"a.py",'
+                            '"old":"x","new":"y"}]],"done":false}')
+                edits = args[0]
+                dry_run = args[1] if len(args) > 1 else False
+                if isinstance(edits, dict) and "dry_run" in edits:
+                    dry_run = edits.get("dry_run", dry_run)
+                return self.tools.edit_multi(edits, dry_run=dry_run)
+            elif name == "edit_range":
+                if len(args) < 4:
+                    return ("ERROR: edit_range needs 4 args [path, start, end, "
+                            "new_text] (1-based lines)")
+                dry_run = args[4] if len(args) > 4 else False
+                return self.tools.edit_range(
+                    args[0], args[1], args[2], args[3], dry_run=dry_run)
             elif name == "show_symbol":
                 return self.tools.show_symbol(args[0], args[1] if len(args) > 1 else "")
             elif name == "add_docstring":

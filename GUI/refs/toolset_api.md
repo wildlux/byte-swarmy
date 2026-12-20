@@ -18,8 +18,20 @@ Path sempre relativi a project_root (es. "CORE/worker.py", non "/home/...").
   - Bloccata su shrink sospetto (>500 byte -> <20%)
   - AST scanner blocca codice pericoloso (os.system, eval, ...)
   - Gate anti-escape-artifact su QUALSIASI file
+- `edit_file(path, old, new, replace_all=False, dry_run=False)` → str:
+  sostituisce testo esatto; `dry_run=True` mostra il diff senza scrivere
 - `patch_code(path, old_text, new_text)` → str: sostituisce UNA occorrenza
   esatta di old_text. Fallisce se old_text non trovato esattamente.
+- `edit_multi(edits, dry_run=False)` → str: più edit atomici in uno o più
+  file; ogni edit è `{path, old, new, replace_all?}` oppure
+  `{path, start, end, new}` (righe 1-based inclusive). Con `dry_run=True`
+  mostra il diff senza scrivere; su apply salva uno snapshot multi-file
+  (`state/refactor_snapshots/<sid>/`) e fa rollback automatico se una
+  scrittura fallisce. Rollback manuale: `restore_snapshot(sid)`.
+- `edit_range(path, start, end, new_text, dry_run=False)` → str: sostituisce
+  le righe `start..end` (1-based, estremi inclusi) con `new_text`.
+- `restore_snapshot(sid)` → str: ripristina i file di uno snapshot
+  (rename/multi-edit) da `state/refactor_snapshots/<sid>/manifest.json`.
 - `delete_file(path)` → str: cancella un file singolo (no dir)
 - `move_file(path, new_path)` → str: rinomina/sposta (no overwrite)
 

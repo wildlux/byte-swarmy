@@ -69,6 +69,9 @@ TOOL_SCOPES: dict[str, str] = {
 
     "write_file": "write",
     "patch_code": "write",
+    "edit_file": "write",
+    "edit_multi": "write",
+    "edit_range": "write",
     "add_docstring": "write",
     "delete_file": "write",
     "move_file": "write",

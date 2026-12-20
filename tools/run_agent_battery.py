@@ -35,9 +35,10 @@ DEFAULT_CASES = ROOT / "evals" / "agent_battery_cases.json"
 
 # Tool esercitabili dalla batteria (i nuovi tool dell'agente + base storica).
 BATTERY_TOOLS = frozenset({
-    "edit_file", "patch_code", "plan_read", "plan_update",
-    "diagnose_file", "web_fetch", "run_bash",
-    "run_bash_bg", "bash_status", "bash_stop", "read_file",
+    "edit_file", "edit_multi", "edit_range", "patch_code",
+    "plan_read", "plan_update", "diagnose_file", "web_fetch",
+    "run_bash", "run_bash_bg", "bash_status", "bash_stop",
+    "read_file", "restore_snapshot",
 })
 
 EXPECT_KEYS = frozenset({
