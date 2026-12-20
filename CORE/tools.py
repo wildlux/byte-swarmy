@@ -530,7 +530,7 @@ class ToolSet:
             "show_symbol", "add_docstring", "verify_file_contains",
             "delete_file", "move_file", "list_files", "find_files",
             "run_bash", "search",
-            "analyze_project", "find_references", "lint_code",
+            "analyze_project", "find_references", "lint_code", "list_symbols", "open_symbol",
             "rename_symbol", "restore_snapshot", "analyze_complexity",
             "get_call_graph", "find_dead_code", "extract_method",
             "git_commit", "git_diff", "git_status", "git_log",
@@ -2069,6 +2069,63 @@ class ToolSet:
             return f"ERROR finding references: {e}"
 
     # ----- 17. run_test_suite -----
+    def list_symbols(self, path: str = "", query: str = "", limit: int = 50) -> str:
+        """Elenca simboli dal code_map (opzionale filtro per file/query)."""
+        try:
+            from CORE.code_map import rebuild, symbols as _symbols
+            rebuild(self.project_root)
+            rows = _symbols(self.project_root)
+            q = str(query or "").lower().strip()
+            p = str(path or "").replace("\\", "/").strip()
+            out = []
+            for r in rows:
+                filep = str(r.get("file", ""))
+                if p and not filep.replace("\\", "/").endswith(p) and filep != p:
+                    continue
+                name = str(r.get("name", ""))
+                qual = str(r.get("qualname", ""))
+                if q and q not in name.lower() and q not in qual.lower():
+                    continue
+                out.append(f"{filep}:{r.get('line')} {r.get('kind')} {qual or name}{r.get('signature','')}")
+                if len(out) >= max(1, min(int(limit or 50), 200)):
+                    break
+            if not out:
+                return "(no symbols)"
+            return "SYMBOLS:\n" + "\n".join(out)
+        except Exception as e:
+            return f"ERROR list_symbols: {e}"
+
+    def open_symbol(self, name: str, path: str = "") -> str:
+        """Mostra definizione simbolo usando code_map + read slice."""
+        if not name:
+            return "ERROR: missing symbol name"
+        try:
+            from CORE.code_map import rebuild, symbols as _symbols
+            rebuild(self.project_root)
+            rows = _symbols(self.project_root)
+            want = str(name).strip()
+            p = str(path or "").replace("\\", "/").strip()
+            candidates = []
+            for r in rows:
+                qual = str(r.get("qualname", ""))
+                nm = str(r.get("name", ""))
+                filep = str(r.get("file", ""))
+                if p and not filep.replace("\\", "/").endswith(p) and filep != p:
+                    continue
+                if want == qual or want == nm or qual.endswith("." + want):
+                    candidates.append(r)
+            if not candidates:
+                return f"ERROR: symbol not found: {name}"
+            r = candidates[0]
+            filep = str(r.get("file"))
+            line = int(r.get("line") or 1)
+            start = max(1, line - 5)
+            end = line + 60
+            snippet = self.read_file_slice(filep, start, end)
+            return f"SYMBOL {r.get('qualname') or r.get('name')} @ {filep}:{line}\n{snippet}"
+        except Exception as e:
+            return f"ERROR open_symbol: {e}"
+
     def run_tests(self, target: str = "") -> str:
         """Esegue pytest su un target specifico dentro project/ (test mirato)."""
         root = Path(self.project_root)

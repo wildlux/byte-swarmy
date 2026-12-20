@@ -267,7 +267,7 @@ class Worker:
         "  write=write_file(path,content)     patch=patch_code(path,old,new) edit=edit_file(path,old,new)\n"
         "  delete=delete_file(path)           move=move_file(path,new_path)\n"
         "  list=list_files(path,pattern)      find=find_files(pattern,path) search=search(pattern,glob)\n"
-        "  analyze=analyze_project()          refs=find_references(symbol)\n"
+        "  analyze=analyze_project()          refs=find_references(symbol) symbols=list_symbols(path,query) symbol=open_symbol(name)\n"
         "  api=api_lookup(module, symbol, strict=True)  # signature verified\n"
         "  complex=analyze_complexity(path)   graph=get_call_graph(symbol)\n"
         "  dead=find_dead_code(path)  # report only, deletes nothing\n"
@@ -362,6 +362,8 @@ class Worker:
         "search": "search",
         "analyze": "analyze_project",
         "refs": "find_references",
+        "symbols": "list_symbols",
+        "symbol": "open_symbol",
         "api": "api_lookup",
         "complex": "analyze_complexity",
         "graph": "get_call_graph",
@@ -1031,6 +1033,8 @@ class Worker:
             "search": "  search=search(pattern,glob)",
             "analyze": "  analyze=analyze_project()",
             "refs": "  refs=find_references(symbol)",
+            "symbols": "  symbols=list_symbols(path,query,limit)",
+            "symbol": "  symbol=open_symbol(name,path)",
             "api": "  api=api_lookup(module, symbol, strict=True)",
             "complex": "  complex=analyze_complexity(path)",
             "graph": "  graph=get_call_graph(symbol)",
@@ -3678,6 +3682,15 @@ class Worker:
                 return self.tools.analyze_project()
             elif name == "find_references":
                 return self.tools.find_references(args[0])
+            elif name == "list_symbols":
+                return self.tools.list_symbols(
+                    args[0] if args else "",
+                    args[1] if len(args) > 1 else "",
+                    int(args[2]) if len(args) > 2 else 50)
+            elif name == "open_symbol":
+                return self.tools.open_symbol(
+                    args[0] if args else "",
+                    args[1] if len(args) > 1 else "")
             elif name == "run_test_suite":
                 return self.tools.run_test_suite()
             elif name == "run_tests":
