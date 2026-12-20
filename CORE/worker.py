@@ -3656,25 +3656,6 @@ class Worker:
                     args[1] if len(args) > 1 else "",
                     args[2] if len(args) > 2 else ""
                 )
-            elif name == "run_test_suite":
-                return self.tools.run_test_suite()
-            elif name == "diagnose_file":
-                return self.tools.diagnose_file(args[0])
-            elif name == "plan_read":
-                return self.tools.plan_read()
-            elif name == "plan_update":
-                items = args[0] if args else []
-                if isinstance(items, str):
-                    try:
-                        items = json.loads(items)
-                    except Exception:
-                        items = [{"text": items, "status": "todo"}]
-                if not isinstance(items, list):
-                    items = [items]
-                return self.tools.plan_update(items)
-            elif name == "web_fetch":
-                max_bytes = int(args[1]) if len(args) > 1 else 20000
-                return self.tools.web_fetch(args[0], max_bytes=max_bytes)
             elif name == "list_tools":
                 return json.dumps(self.tools.list_tools(), indent=1)
             elif name == "run_macro":
