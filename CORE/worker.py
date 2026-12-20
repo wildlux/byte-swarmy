@@ -1542,6 +1542,8 @@ class Worker:
                 if _missing_marker:
                     if marker_retries < 2:
                         marker_retries += 1
+                        _wrote = ", ".join(sorted(written_paths)[-3:]) or "(none)"
+                        _last = str(last_tool_result or "")[:300].replace("\n", " ")
                         self.log.info(
                             f"[{self.agent_id}] done=true rifiutato: "
                             f"marker `{_missing_marker}` assente dai file "
@@ -1551,11 +1553,17 @@ class Worker:
                             "content": _missing_marker,
                         })
                         prompt = (
-                            "REQUIRED MARKER MISSING — cannot declare done yet.\n"
-                            f"The written file must literally contain `{_missing_marker}`.\n"
-                            "Patch the file to add it, then verify with "
-                            f"verify_file_contains(path,\"{_missing_marker}\"), "
-                            "then declare done again.\n\n"
+                            f"PREVIOUS ATTEMPT FAILED (retry {marker_retries}/2)\n"
+                            f"What failed: required marker `{_missing_marker}` not found in written files.\n"
+                            f"What you did: wrote [{_wrote}]. Last tool result: {_last}\n"
+                            "Do not repeat:\n"
+                            "- Do not declare done without the required marker present.\n"
+                            "- Do not leave the target file unchanged or answer with text only.\n"
+                            "- Do not invent a different function name.\n"
+                            "Do this now:\n"
+                            f"- Patch/edit the correct file so it literally contains `{_missing_marker}`.\n"
+                            f"- Verify with verify_file_contains(path,\"{_missing_marker}\").\n"
+                            "- Then declare done.\n\n"
                             "Next step (JSON only):"
                         )
                         correction_reasons.append(prompt)
@@ -1577,18 +1585,23 @@ class Worker:
                     if import_fail_retries < 2:
                         import_fail_retries += 1
                         report = format_report(pending, limit=4)
+                        _wrote = ", ".join(sorted(written_paths)[-3:]) or "(none)"
+                        _last = str(last_tool_result or "")[:300].replace("\n", " ")
                         self.log.info(
                             f"[{self.agent_id}] done=true rifiutato: "
                             f"import-check ({len(pending)} file con "
                             f"identificatori non risolti, retry {import_fail_retries}/2)")
                         prompt = (
-                            "IMPORT CHECK FAILED — unresolved identifiers cannot "
-                            "be accepted.\n"
-                            f"{report}\n\n"
-                            "Fix them with write_file or patch_code (define "
-                            "or import the missing names), then declare "
-                            "done again. Do not invent APIs: use the names "
-                            "that exist in the refs.\n\n"
+                            f"PREVIOUS ATTEMPT FAILED (retry {import_fail_retries}/2)\n"
+                            "What failed: unresolved identifiers/imports in written code.\n"
+                            f"What you did: wrote [{_wrote}]. Last tool result: {_last}\n"
+                            f"Errors:\n{report}\n"
+                            "Do not repeat:\n"
+                            "- Do not invent APIs/names not present in the project or refs.\n"
+                            "- Do not declare done before fixing unresolved names.\n"
+                            "Do this now:\n"
+                            "- Fix the code with edit_file/patch_code/write_file (define or import the missing names).\n"
+                            "- Then run tests/checks and declare done.\n\n"
                             "Next step (JSON only):"
                         )
                         correction_reasons.append(prompt)  # A2
@@ -1635,12 +1648,19 @@ class Worker:
                         self.log.info(
                             f"[{self.agent_id}] done=true rifiutato: test "
                             f"falliti (retry {test_fail_retries}/2)")
+                        _wrote = ", ".join(sorted(written_paths)[-3:]) or "(none)"
+                        _last = str(last_tool_result or "")[:300].replace("\n", " ")
                         prompt = (
-                            f"Tests FAILED — cannot declare done yet.\n"
-                            f"Failing tests:\n{fail_text}\n\n"
-                            "Fix the code so these tests pass, then run "
-                            "run_test_suite again to verify. "
-                            "Do NOT declare done until tests pass.\n\n"
+                            f"PREVIOUS ATTEMPT FAILED (retry {test_fail_retries}/2)\n"
+                            "What failed: tests failed.\n"
+                            f"What you did: wrote [{_wrote}]. Last tool result: {_last}\n"
+                            f"Failing tests/errors:\n{fail_text}\n"
+                            "Do not repeat:\n"
+                            "- Do not declare done while tests fail.\n"
+                            "- Do not make unrelated broad rewrites.\n"
+                            "Do this now:\n"
+                            "- Fix the minimal code causing the failures.\n"
+                            "- Run run_test_suite again and only then declare done.\n\n"
                             "Next step (JSON only):"
                         )
                         correction_reasons.append(prompt)  # A2
@@ -1665,11 +1685,17 @@ class Worker:
                                                tests_possible=tests_possible)
                 if not stop:
                     verification_retries += 1
+                    _wrote = ", ".join(sorted(written_paths)[-3:]) or "(none)"
+                    _last = str(last_tool_result or "")[:300].replace("\n", " ")
                     prompt = (
-                        "VERIFICATION REQUIRED — do not declare done until "
-                        "the test suite has been run.\n"
-                        "Call run_test_suite() now, fix any failure, then "
-                        "declare done again.\n\nNext step (JSON only):"
+                        f"PREVIOUS ATTEMPT FAILED (retry {verification_retries}/2)\n"
+                        f"What failed: verification not completed (status={vstatus}).\n"
+                        f"What you did: wrote [{_wrote}]. Last tool result: {_last}\n"
+                        "Do not repeat:\n"
+                        "- Do not declare done without running verification.\n"
+                        "Do this now:\n"
+                        "- Call run_test_suite() now, fix any failure, then declare done.\n\n"
+                        "Next step (JSON only):"
                     )
                     correction_reasons.append(prompt)  # A2
                     self.log.info(
@@ -1697,11 +1723,17 @@ class Worker:
                             "type": "plan_incomplete",
                             "content": _labels,
                         })
+                        _wrote = ", ".join(sorted(written_paths)[-3:]) or "(none)"
+                        _last = str(last_tool_result or "")[:300].replace("\n", " ")
                         prompt = (
-                            "CHECKLIST INCOMPLETE — cannot declare done yet.\n"
-                            f"Open required items: {_labels}\n\n"
-                            f"{self.task_plan.to_prompt()}\n\n"
-                            "Complete the items with tools, then declare done again. "
+                            f"PREVIOUS ATTEMPT FAILED (retry {plan_retries}/2)\n"
+                            f"What failed: checklist incomplete. Open required items: {_labels}\n"
+                            f"What you did: wrote [{_wrote}]. Last tool result: {_last}\n"
+                            "Do not repeat:\n"
+                            "- Do not declare done before required checklist items are complete.\n"
+                            f"Checklist:\n{self.task_plan.to_prompt()}\n"
+                            "Do this now:\n"
+                            "- Complete the missing items with tools, then declare done.\n\n"
                             "Next step (JSON only):"
                         )
                         correction_reasons.append(prompt)
