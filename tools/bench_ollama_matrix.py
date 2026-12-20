@@ -83,28 +83,18 @@ def run_one(base, model, prompt, options, think=None):
 
 
 def build_matrix():
-    # matrice prudente; espandibile
-    temps = [0.0, 0.2]
-    top_ps = [0.8, 0.9]
-    top_ks = [20, 40]
-    repeats = [1.05, 1.1]
-    num_predicts = [64, 256]
-    thinks = [False, True]
+    # matrice per livelli: minimo / medio / massimo (più interpretabile)
+    levels = {
+        "min":    {"temperature": 0.0, "top_p": 0.8, "top_k": 20, "repeat_penalty": 1.05, "num_predict": 64},
+        "medio":  {"temperature": 0.2, "top_p": 0.9, "top_k": 40, "repeat_penalty": 1.10, "num_predict": 256},
+        "max":    {"temperature": 0.6, "top_p": 0.95,"top_k": 80, "repeat_penalty": 1.20, "num_predict": 512},
+    }
     out = []
-    for think in thinks:
-        for temperature in temps:
-            for top_p in top_ps:
-                for top_k in top_ks:
-                    for repeat_penalty in repeats:
-                        for num_predict in num_predicts:
-                            out.append({
-                                'think': think,
-                                'temperature': temperature,
-                                'top_p': top_p,
-                                'top_k': top_k,
-                                'repeat_penalty': repeat_penalty,
-                                'num_predict': num_predict,
-                            })
+    for think in [False, True]:
+        for name, vals in levels.items():
+            out.append({"profile": name, "think": think, **vals})
+    # più un baseline esplicito (consigliato)
+    out.insert(0, {"profile": "baseline_agent", "think": False, "temperature": 0.2, "top_p": 0.9, "top_k": 40, "repeat_penalty": 1.1, "num_predict": 256})
     return out
 
 
@@ -155,7 +145,7 @@ def main():
             'num_predict': item['num_predict'],
             'seed': 42,
         }
-        print(f"[{i}/{len(plan)}] model={item['model']} think={item['think']} temp={item['temperature']} top_p={item['top_p']} top_k={item['top_k']} rep={item['repeat_penalty']} pred={item['num_predict']} tempC={t}")
+        print(f"[{i}/{len(plan)}] model={item['model']} profile={item.get('profile')} think={item['think']} temp={item['temperature']} top_p={item['top_p']} top_k={item['top_k']} rep={item['repeat_penalty']} pred={item['num_predict']} tempC={t}")
         res = run_one(args.base_url, item['model'], args.prompt, opts, think=item['think'])
         print(f"  -> ok={res.get('ok')} wall={res.get('wall_s')} eval_tok_s={res.get('eval_tok_s')} err={res.get('error')}")
         report['results'].append({**item, 'temp_before_c': t, 'options': opts, 'result': res})
