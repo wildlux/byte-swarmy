@@ -3101,6 +3101,22 @@ class Worker:
         except Exception:
             pass
 
+        # Piano/todo persistente (se presente) - contesto operativo.
+        try:
+            plan = self.tools.plan_read()
+            if isinstance(plan, str) and plan.strip() and plan.strip() != "PLAN: empty":
+                parts.append(plan.strip()[:800])
+        except Exception:
+            pass
+
+        # Errori recenti del task (se presenti) per evitare ripetizioni.
+        try:
+            hist = getattr(self, "_error_history", None) or []
+            if hist:
+                parts.append("PREVIOUS ERRORS (do not repeat):\n" + "\n".join(f"- {x}" for x in hist[-4:]))
+        except Exception:
+            pass
+
         ctx = "\n\n".join(parts)
         try:
             ctx = self._compress_context(ctx, model_key)
