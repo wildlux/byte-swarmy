@@ -2089,6 +2089,15 @@ class Worker:
                     except Exception as e:
                         # Fail-open: test generation mai bloccante.
                         self.log.warning(f"test generation failed-open: {e}")
+
+                # Diagnosi rapida post-edit su .py (actionable, fail-open).
+                if args and str(args[0]).endswith('.py'):
+                    try:
+                        _diag = self.tools.diagnose_file(str(args[0]))
+                        if _diag and (_diag.startswith('ERROR:') or 'RUFF:' in _diag):
+                            tool_result = str(tool_result).rstrip() + "\n" + _diag
+                    except Exception as _de:
+                        self.log.debug('[diagnose_file] fail-open: %s', _de)
             last_tool_result = tool_result
 
             # Il breaker conta le AZIONI FALLITE, non le scritture

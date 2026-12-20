@@ -477,7 +477,7 @@ class ChatPanel(QWidget):
 
     def _start_record(self):
         try:
-            from PyQt6.QtMultimedia import QAudioInput, QMediaCaptureSession, QMediaRecorder, QMediaFormat
+            from PyQt6.QtMultimedia import QAudioInput, QMediaCaptureSession, QMediaRecorder
             from PyQt6.QtCore import QUrl
         except Exception as e:
             self.output.append(f"\n⚠️ Registrazione non disponibile: {e}")
