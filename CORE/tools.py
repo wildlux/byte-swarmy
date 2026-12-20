@@ -532,7 +532,7 @@ class ToolSet:
             "run_test_suite", "list_refs", "list_tools", "diary_llm", "retrieve_similar_task",
             "api_lookup", "spawn_subagent", "get_subagent_report",
             "list_subagents",
-            "run_macro", "plan_read", "plan_update", "web_fetch", "diagnose_file",
+            "run_macro", "plan_read", "plan_update", "web_fetch", "web_search", "diagnose_file",
             "run_bash_bg", "bash_status", "bash_stop",
         }
         try:
@@ -2189,6 +2189,39 @@ class ToolSet:
             return f"URL: {u}\nContent-Type: {ctype}\n\n{text}{suffix}"
         except Exception as e:
             return f"ERROR web_fetch: {e}"
+
+    def web_search(self, query: str, max_results: int = 5) -> str:
+        """Ricerca web best-effort (disabilitata di default)."""
+        try:
+            enabled = bool(self.cfg.get("security", {}).get("web_fetch_enabled", False))
+            if not enabled:
+                return "ERROR: web_search disabled by config (security.web_fetch_enabled=false)"
+            import urllib.request, urllib.parse, re, html
+            q = str(query or "").strip()
+            if not q:
+                return "ERROR: empty query"
+            max_results = max(1, min(int(max_results or 5), 10))
+            url = "https://duckduckgo.com/html/?q=" + urllib.parse.quote_plus(q)
+            req = urllib.request.Request(url, headers={"User-Agent": "byte-swarmy/1.0"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                raw = resp.read(120000)
+            text = raw.decode("utf-8", errors="replace")
+            # estrazione semplice link/label
+            results = []
+            for m in re.finditer(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', text, re.S):
+                href = html.unescape(m.group(1))
+                title = html.unescape(re.sub("<.*?>", "", m.group(2))).strip()
+                if href.startswith("//duckduckgo.com/l/?"):
+                    # DDG redirect; keep as-is
+                    pass
+                results.append(f"- {title}\n  {href}")
+                if len(results) >= max_results:
+                    break
+            if not results:
+                return f"SEARCH: {q}\n(no parsed results; try web_fetch on a specific URL)"
+            return f"SEARCH: {q}\n" + "\n".join(results)
+        except Exception as e:
+            return f"ERROR web_search: {e}"
 
     def _preexec(self, timeout: int):
         """Limiti per processo (Linux/Unix)."""
