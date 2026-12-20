@@ -561,18 +561,27 @@ def validate_bash_command(cmd: str,
         if regex.search(text):
             return _block(f"pattern bloccato: {pattern}")
 
-    # L2 risk (sysadmin): comandi distruttivi/irreversibili -> richiedono conferma umana.
-    _l2_patterns = [
-        (r'\brm\s+-[rRf]', "rm ricorsivo/forzato (L2)"),
-        (r'\b(mkfs\w*|wipefs|dd)\b', "filesystem/disk distruttivo (L2)"),
-        (r'\b(shutdown|reboot|poweroff|halt|init\s+[06])\b', "power/reboot (L2)"),
-        (r'\b(iptables\s+-F|nft\s+flush)\b', "flush firewall (L2)"),
-        (r'\b(chmod|chown)\s+-R\s+/(\s|$)', "permessi ricorsivi su root path (L2)"),
-        (r':\(\)\s*\{', "fork bomb (L2)"),
-    ]
-    for pat, label in _l2_patterns:
-        if re.search(pat, text):
-            return _block(f"{label}: richiede conferma umana esplicita, non eseguibile dall'agente")
+    # L2 risk (sysadmin): modello uniforme approvazioni (SAFETY/approvals.py).
+    try:
+        from SAFETY.approvals import classify_bash_command, requires_human as _requires_human
+        _bash_decision = classify_bash_command(text)
+        if _requires_human(_bash_decision.get("level")):
+            return _block(
+                f"{_bash_decision.get('reason')}. "
+                "L'azione non e' eseguibile senza conferma umana esplicita.")
+    except Exception:
+        # fail-closed: se il classificatore non e' disponibile, usa le regole minime.
+        _l2_patterns = [
+            (r'\brm\s+-[rRf]', "rm ricorsivo/forzato (L2)"),
+            (r'\b(mkfs\w*|wipefs|dd)\b', "filesystem/disk distruttivo (L2)"),
+            (r'\b(shutdown|reboot|poweroff|halt|init\s+[06])\b', "power/reboot (L2)"),
+            (r'\b(iptables\s+-F|nft\s+flush)\b', "flush firewall (L2)"),
+            (r'\b(chmod|chown)\s+-R\s+/(\s|$)', "permessi ricorsivi su root path (L2)"),
+            (r':\(\)\s*\{', "fork bomb (L2)"),
+        ]
+        for pat, label in _l2_patterns:
+            if re.search(pat, text):
+                return _block(f"{label}: richiede conferma umana esplicita, non eseguibile dall'agente")
 
     try:
         argv = shlex.split(text, posix=True)

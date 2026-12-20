@@ -1329,6 +1329,10 @@ class Orchestrator:
                 # 🆕 Cycle 56: approva un task in awaiting_human_approval
                 # (risk gate) → riporta in pending per la ri-esecuzione.
                 return self._cmd_approve_task(task)
+            elif intent == "approve_action":
+                return self._cmd_approve_action(task)
+            elif intent == "list_action_approvals":
+                return self._cmd_list_action_approvals()
             elif intent == "run_audit":
                 return self._cmd_run_audit()
             else:
@@ -1484,6 +1488,32 @@ class Orchestrator:
         except Exception as e:
             return f"ERROR: approve_task failed: {e}"
 
+    def _cmd_approve_action(self, task: dict) -> str:
+        """Approva una richiesta L2 di azione tool (modello uniforme)."""
+        import json
+        request_id = None
+        actor = "human"
+        try:
+            ctx = json.loads(task.get("context") or "{}")
+            params = ctx.get("params", {})
+            request_id = params.get("request_id") or params.get("approval_id")
+            actor = params.get("actor") or "human"
+        except Exception:
+            pass
+        if not request_id:
+            return "⚠ Serve params.request_id per approve_action."
+        try:
+            return self.tools.approve_action_request(str(request_id), actor=str(actor))
+        except Exception as e:
+            return f"ERROR: approve_action failed: {e}"
+
+    def _cmd_list_action_approvals(self) -> str:
+        """Elenca richieste di approvazione azioni tool (L2)."""
+        try:
+            return self.tools.list_action_approvals(pending_only=True)
+        except Exception as e:
+            return f"ERROR: list_action_approvals failed: {e}"
+
     def _cmd_run_audit(self) -> str:
         """Esegue un audit veloce del progetto."""
         try:
@@ -1527,7 +1557,7 @@ class Orchestrator:
             swarm_intents = {
                 "swarm_status", "list_tasks", "show_logs", "pause_swarm",
                 "resume_swarm", "inspect_memory", "cancel_task", "run_audit",
-                "swarm_time", "approve_task",
+                "swarm_time", "approve_task", "approve_action", "list_action_approvals",
             }
             return intent if intent in swarm_intents else None
         except (json.JSONDecodeError, TypeError):
