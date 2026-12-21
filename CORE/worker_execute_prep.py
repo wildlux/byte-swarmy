@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from CORE.worker_support import _looks_like_file_path
+
 
 class WorkerExecutePrepMixin:
     def _suggest_auto_tools(self, task: dict) -> dict:
@@ -91,6 +93,27 @@ class WorkerExecutePrepMixin:
                 f"[{self.agent_id}] planner: checklist con "
                 f"{len(self.task_plan.missing())} item obbligatori")
         return prompt
+
+    def _normalize_write_tool_args(self, tool_name, args):
+        """Adatta forme argomento dei piccoli modelli (envelope/patch_code 2-arg) a write_file."""
+        # tool sconosciuto ma forma (path, content) -> write_file
+        if (isinstance(tool_name, str)
+                and tool_name not in self.tools.allowed_tools()
+                and len(args) == 2
+                and all(isinstance(a, str) for a in args)
+                and _looks_like_file_path(args[0])):
+            self.log.info(f"[{self.agent_id}] envelope (path, content) -> write_file")
+            return "write_file", list(args)
+
+        # patch_code(path, content) senza old_text -> write_file
+        _raw_canon = str(self.TOOL_CODE_MAP.get(str(tool_name), tool_name))
+        if (_raw_canon == "patch_code"
+                and len(args) == 2
+                and all(isinstance(a, str) for a in args)
+                and _looks_like_file_path(args[0])):
+            self.log.info(f"[{self.agent_id}] patch_code(path, content) -> write_file")
+            return "write_file", list(args)
+        return tool_name, args
 
     def _handle_max_steps(self, task: dict, wrote_file: bool, last_tool_result: str,
                           _allow_think_retry: bool) -> str:

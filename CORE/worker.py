@@ -929,31 +929,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 self.log.info(
                     f"[{self.agent_id}] unwrap tool envelope -> {tool_name}")
 
-            # Piccoli modelli che "non salvano": emettono tool(path, codice)
-            # invece di write_file(path, codice). Se il primo argomento è un
-            # path e c'è il contenuto → write_file (il gate AST resta attivo).
-            if (isinstance(tool_name, str)
-                    and tool_name not in self.tools.allowed_tools()
-                    and len(args) == 2
-                    and all(isinstance(a, str) for a in args)
-                    and _looks_like_file_path(args[0])):
-                self.log.info(
-                    f"[{self.agent_id}] envelope (path, content) -> write_file")
-                tool_name, args = "write_file", list(args)
-
-            # Piccoli modelli: patch_code(path, content) con 2 argomenti
-            # (manca old_text). Il 3B lo usa come "riscrivi il file": senza
-            # adapter va in 3 ERROR -> hard block -> retry bloccato (riga
-            # circuit breaker nei log). Trattarlo come write_file lascia
-            # attivi AST scanner, anti-shrink e anti-placeholder.
-            _raw_canon = str(self.TOOL_CODE_MAP.get(str(tool_name), tool_name))
-            if (_raw_canon == "patch_code"
-                    and len(args) == 2
-                    and all(isinstance(a, str) for a in args)
-                    and _looks_like_file_path(args[0])):
-                self.log.info(
-                    f"[{self.agent_id}] patch_code(path, content) -> write_file")
-                tool_name, args = "write_file", list(args)
+            # Normalizza forme argomento dei piccoli modelli.
+            tool_name, args = self._normalize_write_tool_args(tool_name, args)
 
             # --- CIRCUIT BREAKER CHECK ---
             canonical_tool = str(self.TOOL_CODE_MAP.get(str(tool_name),

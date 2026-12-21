@@ -97,5 +97,5 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 - Compito: P5: policy auto-approve wiring — verifica e allineamento meccanismo auto-approvazione tra skill e tool (pattern 3 successi + gate verde).
 - File: CORE/tool_proposer.py, CORE/skill_proposer.py
 - Dipendenze: tests/test_tool_proposer.py, tests/test_skill_proposer.py
-- Gate/Test: pytest test_tool_proposer.py, pytest test_skill_proposer.py
-- Note/Handoff: scelta confermata a iceman (seq=17). Inizio modifica piccola allineando record_tool_usage e skill_proposer auto-approve flow.
+- Gate/Test: pytest test_tool_proposer.py 6/6 passed, test_skill_proposer.py 14/14 passed
+- Note/Handoff: scelta confermata a iceman (seq=17). Modifica: commento allineamento auto-approve. Commit 9570b54.
