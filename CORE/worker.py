@@ -11,13 +11,13 @@ import logging
 import re
 import threading
 import time
-from collections import Counter
 from pathlib import Path
 from typing import Optional
 
 from CORE import feedback_corpus as feedback_corpus_module
 from CORE import task_plan as task_plan_module
 from CORE import tool_contract as tool_contract_module
+from CORE import worker_guards as worker_guards_module
 from CORE.import_check import format_report
 from CORE.memory import AgentMemory
 from CORE.ollama_client import ModelClient
@@ -38,6 +38,31 @@ _PLUGIN_REGISTRY_UNSET = object()
 
 # Re-export helper estratti (divide et impera) per compatibilità import.
 from CORE.worker_support import (  # noqa: E402
+    _CORE_TOOL_CODES,
+    VERIFICATION_VERIFIED,
+    VERIFICATION_FAILED,
+    VERIFICATION_NOT_TESTED,
+    VERIFICATION_STATUSES,
+    _tests_passed,
+    _TEST_TOOL_RESULT_PREFIXES,
+    _is_test_tool_result,
+    _test_run_unavailable,
+    classify_verification,
+    verification_override,
+    verification_gate,
+    verification_report_line,
+    _ngrams,
+    _compression_ratio,
+    _repeated_ngram_ratio,
+    detect_loop,
+    _PATH_EXT_RE,
+    _looks_like_file_path,
+    _WEIGHT_ORDER,
+    suggest_escalation,
+)
+
+# Compat re-export (silenzia pyflakes, mantiene import da CORE.worker).
+_WORKER_SUPPORT_REEXPORTS = (
     _CORE_TOOL_CODES,
     VERIFICATION_VERIFIED,
     VERIFICATION_FAILED,
@@ -269,66 +294,27 @@ class Worker:
     WRITE_FIRST_BLOCK_AFTER = 3
     WRITE_FIRST_MAX_BLOCKS = 2
 
-    _TASK_PATH_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_./-]*\.py")
+    _TASK_PATH_RE = worker_guards_module._TASK_PATH_RE
 
     def _task_file_hint(self, task) -> str:
         """Path .py citato nel task, altrimenti main.py (solo per l'esempio)."""
-        text = (str((task or {}).get("title", "")) + " "
-                + str((task or {}).get("description", "")))
-        match = self._TASK_PATH_RE.search(text)
-        return match.group(0) if match else "main.py"
+        return worker_guards_module.task_file_hint(task)
 
     def _task_write_action(self, task) -> str:
         """Tool di scrittura appropriato per l'intento del task."""
-        text = (str((task or {}).get("title", "")) + " "
-                + str((task or {}).get("description", ""))).lower()
-        if "docstring" in text:
-            return "add_docstring"
-        if any(k in text for k in (
-                "refactor", "modify", "modifica", "implement",
-                "update", "replace", "rewrite", "estrai", "estrarre",
-                "@@slot", "riempi")):
-            return "patch_code"
-        return "write_file"
+        return worker_guards_module.task_write_action(task)
 
     def _source_excerpt(self, raw_output: str, max_chars: int = 1200) -> str:
         """Snippet reale per match esatto; nessuna invenzione di old_text."""
-        if not raw_output or str(raw_output).startswith("ERROR"):
-            return ""
-        lines = str(raw_output).splitlines()
-        cleaned = [re.sub(r"^\d+\t", "", line) for line in lines]
-        text = "\n".join(cleaned).strip()
-        return text[:max_chars]
+        return worker_guards_module.source_excerpt(raw_output, max_chars=max_chars)
 
     def _project_file_excerpt(self, rel_path: str, max_chars: int = 1200) -> str:
         """Legge un estratto dal file reale in project/, se disponibile."""
-        try:
-            from SAFETY.security import safe_project_path
-            full = safe_project_path(str(rel_path or ""), str(self.tools.project_root))
-            if not full.is_file():
-                return ""
-            return full.read_text(encoding="utf-8", errors="replace")[:max_chars].strip()
-        except Exception:
-            return ""
+        return worker_guards_module.project_file_excerpt(rel_path, self.tools.project_root, max_chars=max_chars)
 
     def _task_verify_marker(self, task) -> str:
         """Marker verificabile se il task lo fornisce o lo suggerisce."""
-        task = task or {}
-        for key in ("expected_marker", "marker", "verify_marker"):
-            value = str(task.get(key) or "").strip()
-            if value:
-                return value
-        text = (str(task.get("title", "")) + " "
-                + str(task.get("description", ""))).lower()
-        if "validate_input" in text:
-            return "def validate_input"
-        if "greet" in text:
-            return "def greet"
-        if "segnal" in text or "signal" in text:
-            return "Signal" if "pyside" in text else "pyqtSignal"
-        if "class" in text:
-            return "class "
-        return "<marker-or-text-introduced-by-the-change>"
+        return worker_guards_module.task_verify_marker(task)
 
     def _required_marker_line(self, task) -> str:
         """Riga prompt col marker derivabile dal task (mai placeholder).
@@ -338,18 +324,7 @@ class Worker:
         chiudono done=true convinti. Il marker viene SOLO dal testo del
         task o da campi espliciti del task: mai dal punteggio eval.
         """
-        try:
-            marker = self._task_verify_marker(task)
-        except Exception:
-            return ""
-        # Solo marker-segnale: per i marker "def ..." l'enforcement nel
-        # prompt/gate ha causato regressioni misurate (A/B Fase2 su
-        # refactor-01: PASS senza pack, FAIL riproducibile con pack).
-        if marker not in ("pyqtSignal", "Signal"):
-            return ""
-        return (f"REQUIRED MARKER: the result must literally contain "
-                f"`{marker}`. Verify with verify_file_contains(path,"
-                f"\"{marker}\") before done=true.\n")
+        return worker_guards_module.required_marker_line(task)
 
     def _missing_required_marker(self, task, written_paths) -> str:
         """Marker concreto derivabile ma assente dai file scritti nel task.
@@ -358,101 +333,23 @@ class Worker:
         workspace possono contenere lo stesso marker e darebbero falsi ok.
         Ritorna il marker mancante, o "" se presente/non derivabile.
         """
-        if not written_paths:
-            return ""
         try:
-            marker = self._task_verify_marker(task)
+            project_root = self.tools.project_root
         except Exception:
-            return ""
-        # Solo marker-segnale (vedi _required_marker_line): niente gate
-        # sui marker "def ..." — regressione misurata su refactor-01.
-        if marker not in ("pyqtSignal", "Signal"):
-            return ""
-        try:
-            root = Path(self.tools.project_root)
-        except Exception:
-            return ""
-        for rel in written_paths:
-            try:
-                path = root / str(rel)
-                if path.is_file() and marker in path.read_text(
-                        encoding="utf-8", errors="replace"):
-                    return ""
-            except Exception:
-                continue
-        return marker
+            project_root = ""
+        return worker_guards_module.missing_required_marker(task, written_paths, project_root)
 
     def _write_first_hint(self, task, reason: str, *,
                           read_output: str = "",
                           read_path: str = "") -> str:
         """Istruzione deterministica: scrivi/patch il file, non leggere."""
-        action = self._task_write_action(task)
-        if action in {"patch_code", "edit_file"}:
-            path = read_path or self._task_file_hint(task)
-            source = (self._source_excerpt(read_output)
-                      or self._project_file_excerpt(path)
-                      or self._project_file_excerpt(self._task_file_hint(task)))
-            patch_example = json.dumps({
-                "thought": "patch the file",
-                "action": "patch_code",
-                "args": [path, "<exact old text copied from excerpt>",
-                         "<new text>"],
-                "done": False,
-            }, ensure_ascii=False, separators=(",", ":"))
-            write_example = json.dumps({
-                "thought": "rewrite the file",
-                "action": "write_file",
-                "args": [path, "<complete corrected file content>"],
-                "done": False,
-            }, ensure_ascii=False, separators=(",", ":"))
-            verify_marker = self._task_verify_marker(task)
-            verify_example = json.dumps({
-                "thought": "verify",
-                "action": "verify_file_contains",
-                "args": [path, verify_marker],
-                "done": False,
-            }, ensure_ascii=False, separators=(",", ":"))
-            source_block = (
-                "\nREAL SOURCE EXCERPT (copy exact old text):\n"
-                f"```text\n{source}\n```" if source else
-                "\nNo source excerpt read yet; read_file first, then copy "
-                "exact old text."
-            )
-            return (
-                "WRITE FIRST — no file has been written yet "
-                f"({reason}). Stop reading and apply the change to the "
-                "existing file with patch_code.\n"
-                f"JSON example: {patch_example}\n"
-                f"{source_block}\n"
-                "If patch_code reports original text not found after one "
-                "exact-match attempt, fallback patch_code → write_file: "
-                f"{write_example}\n"
-                f"Then verify a real marker: {verify_example}"
-            )
-        if action == "add_docstring":
-            return (
-                "WRITE FIRST — no file has been written yet "
-                f"({reason}). Stop reading and add the docstring with "
-                "add_docstring.\n"
-                'JSON example: {"thought":"add docstring","action":"add_docstring",'
-                '"args":["<path>","<function_name>","<docstring>"],"done":false}'
-            )
-        path = self._task_file_hint(task)
-        verify_marker = self._task_verify_marker(task)
-        verify_example = json.dumps({
-            "thought": "verify",
-            "action": "verify_file_contains",
-            "args": [path, verify_marker],
-            "done": False,
-        }, ensure_ascii=False, separators=(",", ":"))
-        return (
-            "WRITE FIRST — no file has been written yet "
-            f"({reason}). Stop reading and create the complete file with "
-            "write_file.\n"
-            'JSON example: {"thought":"write the file","action":"write_file",'
-            f'"args":["{path}","<complete file content>"],"done":false}}\n'
-            f"Then verify a real marker: {verify_example}"
-        )
+        try:
+            project_root = self.tools.project_root
+        except Exception:
+            project_root = ""
+        return worker_guards_module.write_first_hint(
+            task, reason, project_root=project_root,
+            read_output=read_output, read_path=read_path)
 
     def _pivot_hint(self, task, canonical_tool: str,
                     allowed_tools=None, *, wrote_file: bool = True) -> str:
@@ -464,29 +361,13 @@ class Worker:
         stato scritto nulla, il primo consiglio è creare il file completo
         con write_file invece di insistere con una patch impossibile.
         """
-        task_text = (str((task or {}).get("title", "")) + " "
-                     + str((task or {}).get("description", ""))).lower()
         try:
             names = (list(allowed_tools) if allowed_tools is not None
                      else list(self.tools.allowed_tools()))
         except Exception:
             names = []
-        if "docstring" in task_text and "add_docstring" in set(names):
-            return ('Use add_docstring (NOT patch_code). '
-                    'JSON example: {"thought":"add docstring",'
-                    '"action":"add_docstring",'
-                    '"args":["path/file.py","function_name","One-line docstring."],'
-                    '"done":false}')
-        if not wrote_file and "write_file" in set(names):
-            path = self._task_file_hint(task)
-            return ('No file has been written yet: create the complete file '
-                    'with write_file (do not patch a file that does not '
-                    'exist). JSON example: {"thought":"write the file",'
-                    '"action":"write_file",'
-                    f'"args":["{path}","<complete file content>"],"done":false}}')
-        alts = [t for t in sorted(names) if t != canonical_tool][:8]
-        return (f"Use a different tool (examples: {', '.join(alts)}) "
-                "or change strategy.")
+        return worker_guards_module.pivot_hint(
+            task, canonical_tool, allowed_tools=names, wrote_file=wrote_file)
 
     MAX_STEPS = 10  # aumentato per dare più chance al modello di scrivere codice (era 6)
 
@@ -3369,30 +3250,7 @@ class Worker:
     @staticmethod
     def _paths_from_write_args(tool_name: str, args: list) -> list[str]:
         """Path toccati da una scrittura (gestisce edit_multi/edit_range)."""
-        if not args:
-            return []
-        if tool_name == "edit_multi":
-            raw = args[0]
-            if isinstance(raw, str):
-                try:
-                    raw = json.loads(raw)
-                except Exception:
-                    return []
-            if isinstance(raw, dict):
-                raw = raw.get("edits", [raw])
-            if isinstance(raw, dict):
-                raw = [raw]
-            paths: list[str] = []
-            if isinstance(raw, list):
-                for ed in raw:
-                    if isinstance(ed, dict) and ed.get("path"):
-                        p = str(ed["path"])
-                        if p not in paths:
-                            paths.append(p)
-            return paths
-        if isinstance(args[0], str):
-            return [args[0]]
-        return []
+        return worker_guards_module.paths_from_write_args(tool_name, args)
 
     def _summarize_result(self, name: str, result: str) -> str:
         """T11/C2: osservazione compressa (fonte unica in tool_contract)."""
