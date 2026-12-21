@@ -35,7 +35,7 @@ _FORBIDDEN_ATTRS = frozenset({
     "remove", "rmtree", "unlink", "rmdir",
 })
 _FORBIDDEN_MODULES = frozenset({"os", "subprocess", "shutil", "socket",
-                                "urllib", "requests", "httpx"})
+                                "urllib", "requests", "httpx", "importlib"})
 
 
 @dataclass(frozen=True)
