@@ -75,3 +75,9 @@ Nota: `avvia.sh` e `ferma.sh` sono wrapper deprecati; usa `byte-swarm.sh`.
 - Ogni soluzione deve avere **piano d'azione massimo possibile** adattivo all'hardware (RAM/VRAM/CPU/GPU/termica): 1 leva alla volta, gate termico, fallback.
 - Scegliere modelli/parametri per funzionamento ottimale sul PC reale (ctx basso 8k-16k, think=false per agenti tool/JSON, 1 runner).
 - Salvare fonti/dati localmente (RAG/DB/log) con data+hash per riuso offline.
+
+## Regola divide et impera (complessità/fallimenti) (2026-12-21)
+- Se un task è complesso o fallisce nei test: **divide et impera**.
+- Dividere in sotto-step piccoli verificabili; un solo obiettivo per tentativo.
+- Se il fallimento è ripetuto/strutturale, creare o migliorare **tool/skill** per alleggerire il lavoro (template, validatori, automazioni) invece di riprovare alla cieca.
+- Ogni nuovo tool/skill deve avere verifica (test/smoke) e restare offline-first.
