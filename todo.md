@@ -140,7 +140,7 @@ Obiettivo: **arginare subito il rischio**, poi chiudere i debiti che rendono il 
 
 **Ordine consigliato**: P1 → P2/P2b → P3 (decisione) → P4 → R2 (quick win) → P5 → P6 → P7 → R1 → R3.
 
-**Aggiornamento 2026-12-21**: P1/P2b/P3(B)/P4/P5/P6/P7 chiusi; R2 chiuso; P2 resta aperto (hardening path manuale). Extra: `TOOL_SIGNATURES` allineate (`bd2ee1f`); refactor worker `execute()` micro-blocchi 9a–9f (`18a2e40`..`b751863`).
+**Aggiornamento 2026-12-21**: P1/P2/P2b/P3(B)/P4/P5/P6/P7 chiusi; R2 chiuso; Doc P3 verificata (README allineato). Extra: `TOOL_SIGNATURES` allineate (`bd2ee1f`); refactor worker `execute()` micro-blocchi 9a–9f (`18a2e40`..`b751863`).
 
 ## ⚙️ Regola operativa — autonomia su richieste non sicure (2026-11-22)
 
