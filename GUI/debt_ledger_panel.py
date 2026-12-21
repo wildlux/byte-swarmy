@@ -49,7 +49,7 @@ class _AddItemDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Nuovo item — registro del debito")
-        self.setMinimumWidth(420)
+        self.setMinimumWidth(320)
         form = QFormLayout(self)
 
         self.kind = QComboBox()
