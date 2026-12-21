@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from CORE.worker_support import _looks_like_file_path
 
 
@@ -115,13 +117,69 @@ class WorkerExecutePrepMixin:
             return "write_file", list(args)
         return tool_name, args
 
+    def _looks_like_stub_py(self, path: "Path") -> bool:
+        """True se un .py scritto sembra stub (solo pass/ellipsis/NotImplementedError)."""
+        try:
+            import ast
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except Exception:
+            return False
+        if not text.strip():
+            return True
+        try:
+            tree = ast.parse(text)
+        except Exception:
+            return False
+        funcs = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        if not funcs:
+            # modulo senza funzioni: se molto corto e senza istruzioni utili -> stub
+            body = [n for n in tree.body if not isinstance(n, (ast.Import, ast.ImportFrom, ast.Assign, ast.AnnAssign))]
+            return len(body) == 0
+        # stub se tutte le funzioni hanno corpo solo pass/ellipsis/raise NotImplementedError/docstring
+        def _is_stub_fn(fn):
+            stmts = [s for s in fn.body if not (isinstance(s, ast.Expr) and isinstance(getattr(s, "value", None), ast.Constant) and isinstance(s.value.value, str))]
+            if not stmts:
+                return True
+            for s in stmts:
+                if isinstance(s, ast.Pass):
+                    continue
+                if isinstance(s, ast.Expr) and isinstance(getattr(s, "value", None), ast.Constant) and s.value.value is ...:
+                    continue
+                if isinstance(s, ast.Raise):
+                    exc = s.exc
+                    if isinstance(exc, ast.Call) and getattr(exc.func, "id", "") == "NotImplementedError":
+                        continue
+                    if isinstance(exc, ast.Name) and exc.id == "NotImplementedError":
+                        continue
+                return False
+            return True
+        return all(_is_stub_fn(fn) for fn in funcs)
+
+    def _written_files_look_stub(self) -> bool:
+        """Rileva fallback-stub su file .py scritti nel workspace."""
+        try:
+            root = Path(getattr(self.tools, "project_root", ""))
+            if not root.exists():
+                return False
+            py_files = [p for p in root.rglob("*.py") if p.is_file()]
+            if not py_files:
+                return False
+            # consider only recently relevant small set; any stubby py means suspicious
+            return any(self._looks_like_stub_py(p) for p in py_files)
+        except Exception:
+            return False
+
     def _handle_max_steps(self, task: dict, wrote_file: bool, last_tool_result: str,
                           _allow_think_retry: bool) -> str:
         """Fallback/errore a fine loop: successo soft se ha scritto file, altrimenti retry think=false o errore."""
         if wrote_file:
-            self.log.info(f"[{self.agent_id}] max steps reached but file was written, declaring done")
-            self.memory.add_event({"type": "fallback_done", "content": "file written but no explicit done"})
-            return f"COMPLETED (fallback): file written. Last tool result: {last_tool_result[:200]}"
+            if self._written_files_look_stub():
+                self.log.warning(f"[{self.agent_id}] max steps reached: file written but looks stubby, not declaring done")
+                self.memory.add_event({"type": "fallback_stub_rejected", "content": "file written but stub/placeholder content"})
+            else:
+                self.log.info(f"[{self.agent_id}] max steps reached but file was written, declaring done")
+                self.memory.add_event({"type": "fallback_done", "content": "file written but no explicit done"})
+                return f"COMPLETED (fallback): file written. Last tool result: {last_tool_result[:200]}"
 
         self.memory.add_event({"type": "max_steps_reached"})
         # Regola: se fallisce per max-steps e think non è già disattivato, riprova una volta senza thinking.
