@@ -102,6 +102,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
+- Compito: N4 P2 hardening tool_proposer — aggiunta '__builtins__' a _FORBIDDEN_CALLS e _FORBIDDEN_ATTRS. Blocca __builtins__() e builtins.__builtins__ nelle chiamate. Commit: 2abb422.
+- File: CORE/tool_proposer.py
+- Dipendenze: tests/test_tool_proposer.py
+- Gate/Test: pytest test_tool_proposer.py 6/6 passati
+- Note/Handoff: successore di N3. Prossimo: R1 robustezza fuori-suite.
+
+### 2026-12-21 — Nemotron (agente corrente)
+- Stato: DONE
 - Compito: doc P3 — documentazione task R3 GUI width debt e refactor worker 9a-9f.
 - File: docs/todo.md
 - Dipendenze: None
@@ -125,6 +133,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 - Dipendenze: tests/test_tool_proposer.py
 - Gate/Test: pytest test_tool_proposer.py 6/6 passati
 - Note/Handoff: commit bc898fa. Successivo: doc P3.
+
+### 2026-12-21 — Nemotron (agente corrente)
+- Stato: DONE
+- Compito: N4 P2 hardening tool_proposer — aggiunta '__builtins__' a _FORBIDDEN_CALLS e _FORBIDDEN_ATTRS. Blocca __builtins__() e builtins.__builtins__ nelle chiamate. Commit: 2abb422.
+- File: CORE/tool_proposer.py
+- Dipendenze: tests/test_tool_proposer.py
+- Gate/Test: pytest test_tool_proposer.py 6/6 passati
+- Note/Handoff: successore di N3. Prossimo: R1 robustezza fuori-suite.
 
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
