@@ -31,13 +31,15 @@ def test_record_tool_usage_does_not_auto_approve_by_default(tmp_path, monkeypatc
     assert not tp.GENERATED_FILE.exists()
 
 
-def test_record_tool_usage_can_auto_approve_only_when_explicit(tmp_path, monkeypatch):
+def test_record_tool_usage_never_auto_approves_even_when_explicit(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch)
     code = "def my_tool2(x):\n    return x\n"
     tp.propose("my_tool2", code)
     out = None
     for _ in range(3):
         out = tp.record_tool_usage("my_tool2", True, auto_approve=True)
-    assert out == "my_tool2"
+    # P3 disabilitato: nessuna approvazione runtime, solo manuale CLI.
+    assert out is None
     reg = tp._load_registry()
-    assert reg["my_tool2"]["status"] == "approved"
+    assert reg["my_tool2"]["status"] == "pending"
+    assert reg["my_tool2"]["usage"]["success"] == 3

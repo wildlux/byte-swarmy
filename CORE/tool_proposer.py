@@ -285,31 +285,17 @@ def approve(proposal_id: str) -> bool:
 
 
 def record_tool_usage(tool_name: str, success: bool, *, auto_approve: bool = False) -> Optional[str]:
-    """Traccia l'uso di un tool generato. Nessuna auto-approvazione di default.
+    """Traccia l'uso di un tool generato. Nessuna auto-approvazione runtime.
 
-    L'approvazione richiede azione umana esplicita (CLI/flag). Se `auto_approve`
-    è True (off-default), dopo 3 successi senza fallimenti prova gate+approve.
-    Fail-open. La presenza di `no_tools=True` in info disabilita
-    automaticamente l'approvazione per quel tool.
-
-    Modello coerente con worker_routing.py: CONFIG → models.⟨model_key⟩.no_tools
-    e actors.json → llm.no_tools.
+    P3 (disabilitato): sottosistema non cablato end-to-end. L'approvazione
+    avviene solo manualmente via CLI (`gate`/`approve`). `auto_approve` e
+    `no_tools` sono accettati/considerati ma NON attivano mai approve runtime.
+    Fail-open.
     """
     try:
         reg = _load_registry()
-        # Traccia usage in registry
         info = reg.get(tool_name)
         if info is None:
-            return None
-        # Disabilita auto-approve se tool marcato no_tools=True
-        if info.get("no_tools", False) and auto_approve:
-            # Registry: registra comunque l’usage, ma salta gate+approve
-            usage = info.setdefault("usage", {"success": 0, "fail": 0})
-            if success:
-                usage["success"] = usage.get("success", 0) + 1
-            else:
-                usage["fail"] = usage.get("fail", 0) + 1
-            _save_registry(reg)
             return None
         usage = info.setdefault("usage", {"success": 0, "fail": 0})
         if success:
@@ -317,16 +303,8 @@ def record_tool_usage(tool_name: str, success: bool, *, auto_approve: bool = Fal
         else:
             usage["fail"] = usage.get("fail", 0) + 1
         _save_registry(reg)
-
-        # Auto-approvazione: dopo 3 successi senza fallimenti, coerente con
-# skill_proposer.py auto_approve_ready. Fail-open: errori → None.
-        if auto_approve and usage.get("success", 0) >= 3 and usage.get("fail", 0) == 0:
-            if info.get("status") == "pending":
-                report = gate(tool_name)
-                if report.ok:
-                    ok = approve(tool_name)
-                    if ok:
-                        return tool_name
+        # P3: no auto-approve/wiring runtime. Approvazione solo manuale CLI.
+        _ = auto_approve  # compat, intentionally ignored
         return None
     except Exception:
         return None
