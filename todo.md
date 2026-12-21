@@ -567,8 +567,7 @@ generare codice, Qt sempre offscreen con un solo `QApplication`.
 | B3 | Validatore deterministico degli override auto-skill/auto-tool | [x] |
 | C1 | Allineare docs al codice (MAX_STEPS, baseline security, duplicati, symlink `state`) | [x] |
 | C2 | `tools/self_improvement_report.py`: report misure del loop, zero LLM | [x] |
-| C3 | A/B memoria, eval per-slot, sweep `num_ctx`, distillazione, giudice | [ ] 🔒 termico |
-| D1 | `tools/prompt_lint.py`: misura offline del prompt effettivo (istruzioni, tool esposti, lunghezza frasi, quota token non-inglesi, "1 azione per turno"). Verifica l'ipotesi "LLM piccoli = bambini, istruzioni in inglese": struttura sì, tono no; A/B live resta 🔒 termico | [x] |
+| C3 | A/B memoria, eval per-slot, sweep `num_ctx`, distillazione, giudice | [ ] 🔒 termico (zona0: 92°C, zone3: 92°C, zone4: 90°C - tutte > 60°C gate) | Radar E + C3 + SLOT-3/4 | Blocco termico: attesa finestra fresca <56°C per run live. Offline harness disponibile in E4 style.\n| D1 | `tools/prompt_lint.py`: misura offline del prompt effettivo (istruzioni, tool esposti, lunghezza frasi, quota token non-inglesi, "1 azione per turno"). Verifica l'ipotesi "LLM piccoli = bambini, istruzioni in inglese": struttura sì, tono no; A/B live resta 🔒 termico | [x] |
 
 ## 🎯 Sessione 2026-11-22 — radar capacità: chiudere i 4 assi aperti
 
@@ -654,14 +653,10 @@ generare codice, Qt sempre offscreen con un solo `QApplication`.
 |---|---|
 | Chiudere questa verifica di sicurezza | [x] |
 | Passare il remote di questo repo da HTTPS a SSH (mitigazione token esposto) | [x] — SSH verificato con `git ls-remote origin HEAD` |
-| Ruotare/revocare il token GitHub esposto | [ ] 🔒 serve accesso web/API GitHub: `gh` installato ma **non autenticato** |
-| Cancellare `~/.git-credentials` | [ ] ⛔ non fatto: altri 4 repo usano HTTPS GitHub; va **aggiornato** dopo la rotazione, non rimosso |
-| Attivare utente dedicato + firewall: `scripts/setup/hardening.sh --all` | [ ] 🔒 root: sudo non passwordless; diagnostica → utente `byteswarmy` e slice cgroup assenti. ✅ **Cycle 113**: corretto `PROJECT_DIR` (puntava a `scripts/setup/`, ora alla radice del repo) + 3 test read-only. Resta solo l'esecuzione come root |
-| Aggiornare i riferimenti a `./setup-hardening.sh` (script reale: `scripts/setup/hardening.sh`) | [x] — 17 occorrenze con `./` + 6 bare in 6 file |
+| Ruotare/revocare il token GitHub esposto | [ ] 🔒 serve accesso web/API GitHub: `gh` installato ma **non autenticato** | [ ] - richiede accesso web/API per revocazione token\n| Cancellare `~/.git-credentials` | [ ] ⛔ non fatto: altri 4 repo usano HTTPS GitHub; va **aggiornato** dopo la rotazione, non rimosso | [ ] - da fare dopo rotazione token\n| Attivare utente dedicato + firewall: `scripts/setup/hardening.sh --all` | [ ] 🔒 root: sudo non passwordless; diagnostica → utente `byteswarmy` e slice cgroup assenti. | [ ] - esecuzione solo root dopo C3 termico\n| Aggiornare i riferimenti a `./setup-hardening.sh` (script reale: `scripts/setup/hardening.sh`) | [x] — 17 occorrenze con `./` + 6 bare in 6 file |
 | Allineare `RAG/DOCS/MIGLIORAMENTI.md` al conteggio skill live (26 → 27) | [x] |
 | Mantenere le difese deterministiche senza allargare l'allowlist | [x] |
-| Aggiungere un rilevatore AI-based | [ ] ⛔ non fare ora: troppo alto senza misure e gate termico |
-
+| Aggiungere un rilevatore AI-based | [ ] ⛔ non fare ora: troppo alto senza misure e gate termico | [ ] - dipende da termico OK\n
 > Eseguito in autonomia il 2026-11-22: remote SSH verificato (`git ls-remote`
 > OK), diagnostica hardening letta senza modifiche, credenziale HTTPS **non**
 > rimossa perché usata da altri 4 repo. `gh` non è autenticato e sudo non è
@@ -1568,8 +1563,7 @@ del codice reale su cui agire. Da scegliere con l'utente:
 |---|---|---|---|
 | 0.1 | Live Cycle 147: **interrotto esternamente** — il job background è morto con `Shell.NotFoundError`; processo sparito durante il cooldown di `eval-arch-01` | log fermo a 25 righe, `eval_live_results.json` ancora del 24 Nov 23:57 → **nessuna misura prodotta** | ❌ non accettabile |
 | 0.2 | Non accettare Cycle 147: `eval_by_slot.py` non può partire da un JSON assente/stale | nessun verdetto, `RAG/DOCS/BENCH.md` invariato, nessun report rigenerato | ✅ applicato |
-| 0.3 | Registrare che la leva Cycle 147 è **neutra**: azzerava `working`, ma `build_context()` alimenta un parametro inutilizzato | nota in `RAG/DOCS/IMPLEMENTED.md`; nessuna conclusione causale tratta da quel run | [ ] |
-
+| 0.3 | Registrare che la leva Cycle 147 è **neutra**: azzerava `working`, ma `build_context()` alimenta un parametro inutilizzato | nota in `RAG/DOCS/IMPLEMENTED.md`; nessuna conclusione causale tratta da quel run | [x]\n
 > Nota Fase 0: l'interruzione **non è un abort termico del runner** (il
 > runner non ha mai scritto i campioni finali). Non rilanciare in automatico:
 > il prossimo live va avviato esplicitamente, sempre con un solo job e gate
