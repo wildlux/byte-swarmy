@@ -94,6 +94,22 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
+- Compito: P2 hardening tool_proposer — aggiunta 'open' a _FORBIDDEN_CALLS per blocco chiamate file aperte in CORE/tool_proposer.py.
+- File: CORE/tool_proposer.py
+- Dipendenze: tests/test_tool_proposer.py
+- Gate/Test: pytest test_tool_proposer.py 6/6 passati
+- Note/Handoff: commit bc898fa. Successivo: doc P3.
+
+### 2026-12-21 — Nemotron (agente corrente)
+- Stato: DONE
+- Compito: doc P3 — documentazione task R3 GUI width debt e refactor worker 9a-9f.
+- File: docs/todo.md
+- Dipendenze: None
+- Gate/Test: verifica lettura doc
+- Note/Handoff: successore di N1. Doc aggiornamento stato task residui.
+
+### 2026-12-21 — Nemotron (agente corrente)
+- Stato: DONE
 - Compito: 12 TOOL_SIGNATURES / 3 skill opencode overflow — verifica completata.
   - 12 tool signatures: gia presenti (commit bd2ee1f, in totale 64 voci, tutte confermate).
   - 3 skill opencode overflow: 0 overflow rilevati (42 skill opencode + 35 skill worker, tutte entro cap 2500/1500).
