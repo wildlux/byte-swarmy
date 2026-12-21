@@ -93,6 +93,8 @@ TOOL_KEYWORDS: dict[str, list[str]] = {
                        "test suite", "lancia i test"],
     "list_tools": ["strumenti disponibili", "elenca tool", "quali tool",
                    "list tools"],
+    "run_macro": ["macro", "run macro", "esegui macro", "sequenza comandi",
+                  "batch tool"],
 }
 
 

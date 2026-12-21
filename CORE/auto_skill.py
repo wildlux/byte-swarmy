@@ -149,6 +149,66 @@ KEYWORDS: dict[str, list[str]] = {
         "svg", "inkscape", "krita", "schema grafico", "disegno vettoriale",
         "diagramma vettoriale",
     ],
+    "add-model": [
+        "aggiungi modello", "configura modello", "nuovo modello", "model config",
+        "ollama modello", "modello llm", "add model",
+    ],
+    "browser": [
+        "browser", "apri pagina", "naviga", "screenshot", "click pagina",
+        "web page", "tab browser",
+    ],
+    "circuit-lab": [
+        "circuito", "circuiti", "led", "resistenza", "ohm", "kirchhoff",
+        "schematico elettrico", "batteria", "elettrico",
+    ],
+    "code-review": [
+        "code review", "review diff", "review pr", "revisione codice",
+        "controlla commit", "review commit",
+    ],
+    "eval-slice": [
+        "eval slice", "slice eval", "smoke eval", "subset eval",
+        "casi eval", "benchmark slice",
+    ],
+    "gui-smoke": [
+        "gui smoke", "smoke gui", "screenshot gui", "demo gui",
+        "pyqt smoke", "test gui offscreen",
+    ],
+    "hf-cli": [
+        "huggingface", "hf cli", "hf download", "hf upload", "hugging face",
+        "model hub", "dataset hub",
+    ],
+    "json-guard": [
+        "json", "json valido", "valida json", "json malformato",
+        "parse json", "schema json",
+    ],
+    "opencode": [
+        "opencode", "configura opencode", "config opencode", "plugin opencode",
+        "mcp opencode", "open code",
+    ],
+    "pinokio": [
+        "pinokio", "pterm", "app pinokio",
+    ],
+    "rag-docs": [
+        "rag", "indicizza documento", "ingest documento", "cerca nel rag",
+        "documenti rag", "knowledge base",
+    ],
+    "report": [
+        "report bug", "segnala bug", "issue github", "gh issue",
+        "bug report", "diagnostica issue",
+    ],
+    "skill-compressor": [
+        "comprimi skill", "skill troppo lunga", "accorcia skill",
+        "skill budget", "comprimi sk",
+    ],
+    "sysadmin-linux": [
+        "systemd", "journalctl", "servizio linux", "permessi linux",
+        "troubleshooting linux", "nginx", "disk full", "utente linux",
+        "chmod", "chown", "sudo",
+    ],
+    "update-baseline": [
+        "aggiorna baseline", "baseline eval", "golden test", "update baseline",
+        "risultati attesi", "snapshot baseline",
+    ],
 }
 
 # Parole troppo comuni: non diventano keyword derivate automaticamente.
@@ -188,6 +248,18 @@ def _known_skill_keys() -> set[str]:
     return keys
 
 
+def _canonical_skill_id(name: str, known: set[str]) -> str:
+    """Mappa case-insensitively al nome cartella/id canonico."""
+    raw = str(name or "").strip()
+    if raw in known:
+        return raw
+    low = raw.lower()
+    for k in known:
+        if k.lower() == low:
+            return k
+    return raw
+
+
 def _load_overrides() -> dict[str, list[str]]:
     """Keyword extra validate da state/auto_skill_keywords.json (B3).
 
@@ -196,11 +268,15 @@ def _load_overrides() -> dict[str, list[str]]:
     """
     from CORE.override_guard import load_validated
 
-    result = load_validated(OVERRIDES_FILE, _known_skill_keys())
+    known = _known_skill_keys()
+    result = load_validated(OVERRIDES_FILE, known)
+    out: dict[str, list[str]] = {}
+    for k, v in result.overrides.items():
+        out[_canonical_skill_id(k, known)] = v
     for issue in result.issues:
         LOG.warning("auto-skill override %s (%s): %s",
                     issue.code, issue.key or "-", issue.message)
-    return result.overrides
+    return out
 
 
 def _derived_keywords(name: str, description: str) -> list[str]:
@@ -226,10 +302,14 @@ def keywords_for(name: str, description: str = "",
     """Keyword della skill: curate + override utente (o derivate)."""
     if overrides is None:
         overrides = _load_overrides()
-    words = list(KEYWORDS.get(name, []))
-    words.extend(overrides.get(name, []))
+    known = _known_skill_keys()
+    canonical = _canonical_skill_id(name, known)
+    words = list(KEYWORDS.get(canonical, []))
+    words.extend(overrides.get(canonical, []))
+    if canonical != name:
+        words.extend(overrides.get(name, []))
     if not words:
-        words = _derived_keywords(name, description)
+        words = _derived_keywords(canonical, description)
     seen: set[str] = set()
     out = []
     for word in words:
