@@ -123,7 +123,7 @@ class ControlCenter(
         root.setSpacing(0)
 
         self.drawer = FileTreeDrawer(self)
-        self.drawer.setMinimumWidth(300)
+        self.drawer.setMinimumWidth(240)
         self._current_project_path = None
         self.center = CenterArea(self)
 
