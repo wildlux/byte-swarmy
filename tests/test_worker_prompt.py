@@ -88,3 +88,101 @@ def test_build_initial_prompt_has_sections_and_uses_build_ctx(tmp_path, monkeypa
 
     src = inspect.getsource(Worker._build_initial_prompt)
     assert "_build_ctx" in src
+
+
+def test_model_family_and_override():
+    w = Worker.__new__(Worker)
+    w.model_key = "qwen2.5-coder:3b"
+    w.models = type("M", (), {"models_cfg": {}})()
+    assert w._model_family() == "qwen"
+    w.model_key = "llama3"
+    assert w._model_family() == "llama"
+    w.model_key = "deepseek-coder"
+    assert w._model_family() == "deepseek"
+    w.model_key = "mistral-7b"
+    assert w._model_family() == "mistral"
+    w.model_key = "granite3"
+    assert w._model_family() == "granite"
+    w.model_key = "unknown-model"
+    assert w._model_family() == "other"
+    # override via models_cfg name
+    w.model_key = "alias"
+    w.models = type("M", (), {"models_cfg": {"alias": {"name": "my-llama"}}})()
+    assert w._model_family() == "llama"
+
+
+def test_no_think():
+    w = Worker.__new__(Worker)
+    w.model_key = "m"
+    w.models = type("M", (), {"models_cfg": {"m": {"think": False}}})()
+    assert w._no_think() is True
+    w.models = type("M", (), {"models_cfg": {"m": {"no_think": True}}})()
+    assert w._no_think() is True
+    w.models = type("M", (), {"models_cfg": {"m": {}}})()
+    assert w._no_think() is False
+
+
+def test_classify_task_tools_git_analysis_usb_create_default():
+    w = Worker.__new__(Worker)
+    w._match_plugin = lambda task: None
+    # git
+    sel = w._classify_task_tools({"title": "git commit", "description": ""})
+    assert "git_status" in sel and "read" in sel
+    # analysis
+    sel = w._classify_task_tools({"title": "refactor", "description": "analyze code"})
+    assert "analyze" in sel and "git_status" in sel
+    # usb off
+    sel = w._classify_task_tools({"title": "usb device", "description": ""})
+    assert "read" in sel
+    # create
+    sel = w._classify_task_tools({"title": "crea script", "description": "write file"})
+    assert "write" in sel and "git_status" not in sel
+    # default
+    sel = w._classify_task_tools({"title": "qualcosa", "description": "boh"})
+    assert "read" in sel and "write" in sel
+
+
+def test_tool_lines_base_and_plugin_signature():
+    w = Worker.__new__(Worker)
+    w.tools = _FakeTools(Path('.'))
+    lines = w._tool_lines({"read", "write"})
+    assert "read=read_file(path)" in lines
+    assert "write=write_file(path,content)" in lines
+    assert isinstance(lines, str)
+
+
+def test_build_system_cache_and_family_rules():
+    w = Worker.__new__(Worker)
+    w.agent_id = "p3b"
+    w.model_key = "qwen2.5-coder:3b"
+    w.models = _FakeModels()
+    w.memory = _FakeMemory()
+    w.tools = _FakeTools(Path('.'))
+    Worker._system_prompt_cache = {}
+    w._match_plugin = lambda task: None
+    task = {"id": "t1", "title": "crea file", "description": "scrivi main.py"}
+    s1 = w._build_system(task)
+    assert "REGOLE QWEN" in s1 or "JSON rules" in s1 or "TOOLS" in s1
+    # cache hit
+    s2 = w._build_system(task)
+    assert s2 == s1
+    # different task -> miss (different selected/tools context may still cache by key; ensure key differs)
+    task2 = {"id": "t2", "title": "git commit", "description": "fai commit"}
+    s3 = w._build_system(task2)
+    assert isinstance(s3, str) and len(s3) > 10
+
+
+def test_build_system_compact_includes_task_tools_rules_and_plan():
+    w = Worker.__new__(Worker)
+    w.agent_id = "p3b"
+    w.model_key = "qwen2.5-coder:3b"
+    w.models = _FakeModels()
+    w.memory = _FakeMemory()
+    w.tools = _FakeTools(Path('.'))
+    w._task_plan = type("P", (), {"steps":[1,2,3], "current":1})()
+    w._match_plugin = lambda task: None
+    task = {"id": "t1", "title": "crea file", "description": "scrivi main.py"}
+    out = w._build_system_compact(step=2, task=task)
+    assert "TASK:" in out
+    assert "TOOLS" in out or "tools" in out.lower()
+    assert "RULES" in out or "rules" in out.lower()
