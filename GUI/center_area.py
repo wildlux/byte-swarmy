@@ -83,7 +83,7 @@ class CenterArea(QWidget):
         # Filtro categorie accanto alla ricerca (evita il "▼ vuoto")
         self.search_category = _QComboBox()
         self.search_category.addItem("Tutte le categorie")
-        self.search_category.setMinimumWidth(190)
+        self.search_category.setMinimumWidth(140)
         self.search_category.setToolTip("Filtra le card per categoria")
         self.search_category.setStyleSheet(
             "QComboBox { padding:4px 8px; border-radius:6px; font-size:11px; }"
