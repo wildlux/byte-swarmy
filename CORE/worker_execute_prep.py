@@ -161,7 +161,15 @@ class WorkerExecutePrepMixin:
             root = Path(getattr(self.tools, "project_root", ""))
             if not root.exists():
                 return False
-            py_files = [p for p in root.rglob("*.py") if p.is_file()]
+            py_files = []
+            for p in root.rglob("*.py"):
+                if not p.is_file():
+                    continue
+                rel = p.relative_to(root).as_posix()
+                # Ignora test/snapshot/state: non sono l'output del task.
+                if rel.startswith("tests/") or rel.startswith("state/") or "/tests/" in ("/" + rel):
+                    continue
+                py_files.append(p)
             if not py_files:
                 return False
             # consider only recently relevant small set; any stubby py means suspicious
