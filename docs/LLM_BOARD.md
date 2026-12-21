@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-21 20:xx — Iceman Doc P3 check
+- Owner: Iceman
+- Stato: DONE
+- Presa in carico: 2026-12-21
+- Chiuso: 2026-12-21
+- Compito: Doc P3 verifica auto-approve/runtime wiring
+- File: docs/LLM_BOARD.md
+- Dipendenze: nessuna
+- Gate/Test: `grep -n "auto-approve|auto_approve|tool_proposer" README.md` = nessun match; `grep -rl "auto_approve" docs` = solo `docs/LLM_BOARD.md`
+- Note/Handoff: README già allineato (nessun claim auto-approve attivo). `RAG/DOCS/IMPLEMENTED.md` lasciato come storico.
+
 ### 2026-12-21 20:xx — START INSIEME (Iceman -> Nemotron)
 - Owner: Iceman
 - Stato: DOING
