@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import inspect
 import os
 import re
 import uuid
@@ -46,6 +47,22 @@ def _as_bool(value) -> bool:
         }
     return bool(value)
 
+
+
+def _api_signature_line(obj, sym: str, strict: bool) -> str:
+    """Firma via inspect; costante reale come valore; strict blocca i callabili.
+
+    Solleva ValueError con il messaggio di blocco se la firma di un callabile
+    non è introspettabile (nessun simbolo inventato passa il gate strict).
+    """
+    try:
+        return f"  signature: {sym}{inspect.signature(obj)}"
+    except (TypeError, ValueError):
+        if strict and callable(obj):
+            raise ValueError(f"signature of '{sym}' cannot be introspected") from None
+        if strict:
+            return f"  constant: {sym} = {str(obj)[:120]}"
+        return "  signature: (not available)"
 
 def _looks_like_placeholder_content(content: str,
                                      existing: str = "") -> bool:
