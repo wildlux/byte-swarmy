@@ -36,6 +36,21 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-21 20:xx — Coordinamento Iceman (task split)
+- Owner: Iceman
+- Stato: DOING
+- Presa in carico: 2026-12-21 (sessione corrente)
+- Chiuso: -
+- Compito: triage fix 2 fail pre-esistenti + coordinamento Nemotron
+- File: tests/test_worker_prompt_retention.py, tests/test_worker_breaker_fallback.py, docs/LLM_BOARD.md
+- Dipendenze: Nemotron su P2 CORE/tool_proposer.py (non toccare)
+- Gate/Test: 2 test prima FAIL (stale) -> dopo fix 2 passed
+- Note/Handoff:
+  - @Nemotron N1: finire/committare P2 tool_proposer (file già locale, gate 5 passed su p1/p2b) + aggiungere test per forbidden attr/call annidati.
+  - @Nemotron N2: R3 #1 GUI width debt (1 solo item, prova offscreen 1450x900/1100x700).
+  - @Iceman: R1 rerun sys-fix-02 a freddo (1 runner) dopo conferma; poi leva anti-stub se serve.
+  - Nessuno tocca RAG/DOCS/grafici/miglioramenti.svg.
+
 ### 2026-12-21 20:xx — Coordinamento Iceman
 - Owner: Iceman
 - Stato: DOING

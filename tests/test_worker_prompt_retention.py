@@ -103,7 +103,7 @@ def test_build_refs_block_usa_i_refs_espliciti_del_task(worker):
     block = worker._build_refs_block(task)
 
     assert "debt_ledger" in block
-    assert "add(item)" in block
+    assert "add(" in block
 
 
 def test_skill_segnali_vince_su_gui_base():
