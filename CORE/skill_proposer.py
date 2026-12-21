@@ -491,11 +491,20 @@ def reject_proposal(prop_id: str) -> bool:
 def auto_approve_ready(skill_id: str) -> tuple[Optional[str], Optional[GateReport]]:
     """Dopo 3 successi senza fallimenti valuta il candidato col gate.
 
-    - gate verde → approvazione con backup e report salvato;
-    - gate rosso → bozza INTATTA in `state/skill_proposals/`, report rosso
-      persistito per la review (nessuna sovrascrittura silenziosa).
+    Flusso:
+      1. Conta successi/fail nella usage table. Se success < 3 o fail > 0 → return (None, None) (non ancora eleggibile).
+      2. Trova la bozza pending matching skill_id.
+      3. Esegui gate_proposal(path, sig, id) → report.
+      4. Se report.ok is False → return (None, report) (gate rosso: bozza invariata, report rosso per review).
+      5. Chiamata approve_proposal(id, report=report) → soddisfa il gate verde.
+      6. Return (id_approvato, report) con report.ok=True e modalità "auto".
 
-    Ritorna `(id_approvato, report)`. Fail-open: errori → (None, None).
+    Risultati possibili:
+      - (id_skill, report_green): auto-approvazione completata, skill spostata in SKILLS/.
+      - (None, report_red): gate fallito, bozza invariata in proposals/, report salvato per review.
+      - (None, None): skill non ancora eleggibile (< 3 successi o fallimenti presenti).
+
+    Fail-open: ogni Exception viene catturata e restituisce (None, None).
     """
     try:
         data = _load_failures()
