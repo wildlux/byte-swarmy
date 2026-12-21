@@ -2515,6 +2515,25 @@ class ToolSet:
                     lines.append("RUFF:\n" + r.strip()[:1200])
             except Exception as e:
                 lines.append(f"RUFF SKIP ({e})")
+            # pyright opzionale (LSP-like static typing)
+            try:
+                r = self._run(["pyright", rel], timeout=45, cwd=self.project_root)
+                low = r.lower()
+                if "not found" in low or "no such file" in low:
+                    lines.append("PYRIGHT SKIP (not installed)")
+                elif "0 errors" in low:
+                    lines.append("PYRIGHT OK")
+                else:
+                    # estrai righe utili
+                    keep = []
+                    for ln in r.splitlines():
+                        if "error:" in ln.lower() or "warning:" in ln.lower():
+                            keep.append(ln.strip())
+                        if len(keep) >= 12:
+                            break
+                    lines.append("PYRIGHT:\n" + ("\n".join(keep)[:1200] if keep else r.strip()[:1200]))
+            except Exception as e:
+                lines.append(f"PYRIGHT SKIP ({e})")
         else:
             lines.append("No python diagnostics (non-.py)")
         if lines and lines[-1].startswith("ERROR:"):

@@ -2815,12 +2815,12 @@ registrare esclusioni in backlog.
 - [ ] Nota: HD 630 = 24 EU, RAM condivisa; fattibilità confermata, ma prestazioni inferiori alla CPU su 7B. Da valutare solo su modelli molto piccoli.
 
 ## Agente completo — gap da chiudere (2026-12-20)
-- [~] 1) Diagnosi post-edit automatica nel worker: hook post-write/edit/patch su .py attivo (diagnose_file + errori in history). Manca lint/test mirato automatico più profondo nel loop.
-- [~] 2) Todo/plan tool esplicito: `plan_read`/`plan_update` (state/agent_plan.json) in ToolSet+worker+contesto worker+UI chat (pulsante 📋 Piano). Manca integrazione planner/orchestrator più profonda.
-- [~] 3) Shell/process migliore: `run_bash` con cwd/timeout; aggiunti `run_bash_bg`/`bash_status`/`bash_stop`/`bash_list`/`bash_log` (tail/offset) + cleanup/limite (sandbox project/). Manca streaming live vero.
+- [x] 1) Diagnosi post-edit automatica nel worker: hook post-write/edit/patch su .py (diagnose_file + errori in history + ACTION suggerita) + `run_tests(target)` per test mirato.
+- [x] 2) Todo/plan tool esplicito: `plan_read`/`plan_update`/`plan_clear` + contesto worker + pulsante GUI 📋 Piano. (integrazione base completa; orchestrator può essere esteso se serve)
+- [x] 3) Shell/process migliore: `run_bash` cwd/timeout + `run_bash_bg/status/stop/list/log` (tail/offset), cleanup e limite `routing.max_bg_processes`. (streaming live non implementato)
 - [~] 4) Web opzionale: aggiunti `web_fetch` e `web_search` best-effort (http/https, limite size, timeout, disabilitati di default da `security.web_fetch_enabled=false`).
 - [x] 5) Edit avanzato: `edit_multi` (multi-hunk testuali/range multi-file atomico, `dry_run` preview, snapshot in `state/refactor_snapshots` + rollback via `restore_snapshot`; rollback automatico se una scrittura fallisce), `edit_range` (range righe 1-based) ed `edit_file(dry_run=True)`; dispatch worker/contratto/scope plugin, `CORE/advanced_edit.py`, batteria (nuovi casi) e `tests/test_advanced_edit.py` (25 test).
-- [~] 6) LSP/diagnostica: aggiunto tool `diagnose_file` (py_compile + ruff best-effort) e hook post-edit nel worker. Manca pyright/LSP completo.
+- [x] 6) Diagnostica: `diagnose_file` (py_compile + ruff + pyright best-effort) e hook post-edit nel worker. (LSP server completo non integrato)
 - [x] 7) Interazione/permessi: modello uniforme `SAFETY/approvals.py` (L0/L1/L2, classify_bash_command + classify_tool_action + fingerprint + store pending/approved in `state/tool_approvals.json`); `security.validate_bash_command` usa il modello per L2; `ToolSet` gate uniforme su azioni rischiose (delete/move su path critico => APPROVAL_REQUIRED, registrazione richiesta) + `list/approve_action_request` (non esposti al worker); orchestrator comandi `list_action_approvals`/`approve_action` (params.request_id). Test `tests/test_approvals_model.py`.
 - [x] 8) Valutazione: batteria deterministica offline `tools/run_agent_battery.py` + `evals/agent_battery_cases.json` (30 casi: edit_file/edit_multi/edit_range, patch_code, plan, diagnose_file, web_fetch, run_bash, run_bash_bg/status/stop, restore_snapshot) + `tests/test_agent_tools_battery.py` (15 test: manifest, runner, worker scriptato, hook post-edit, regressione plan_update).
 
