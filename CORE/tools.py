@@ -2507,6 +2507,10 @@ class ToolSet:
                 lines.append(f"RUFF SKIP ({e})")
         else:
             lines.append("No python diagnostics (non-.py)")
+        if lines and lines[-1].startswith("ERROR:"):
+            pass
+        if full.suffix == ".py":
+            lines.append("ACTION: if errors remain, run run_tests(target='tests') or a specific test file.")
         return "\n".join(lines)
 
     # ----- web_fetch (opzionale, sicuro, sola lettura) -----
