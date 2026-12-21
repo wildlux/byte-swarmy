@@ -148,6 +148,3 @@ class ToolWebMixin:
         except Exception as e:
             return f"ERROR web_rag_search: {e}"
 
-    def _preexec(self, timeout: int):
-        """Limiti per processo (Linux/Unix)."""
-        max_mem = self.max_memory_mb * 1024 * 1024
