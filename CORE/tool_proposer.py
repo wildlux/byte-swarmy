@@ -33,6 +33,7 @@ _FORBIDDEN_CALLS = frozenset({"eval", "exec", "compile", "__import__", "input", 
 _FORBIDDEN_ATTRS = frozenset({
     "system", "popen", "Popen", "run", "call", "check_output",
     "remove", "rmtree", "unlink", "rmdir", "__builtins__",
+    "write_text",
 })
 _FORBIDDEN_MODULES = frozenset({"os", "subprocess", "shutil", "socket",
                                 "urllib", "requests", "httpx", "importlib"})
