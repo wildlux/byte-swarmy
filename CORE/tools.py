@@ -45,9 +45,7 @@ from CORE.tool_support import (  # noqa: E402
 
 from SAFETY.security import (
     log_security_event,
-    safe_project_path,
 )
-from CORE.regex_controller import RegexController, DEFAULT_PATTERNS
 from CORE.runtime_verifier import RuntimeVerifier
 from CORE.tool_registry import TOOL_REGISTRY, register_tool, get_tool, list_tools
 
@@ -59,16 +57,6 @@ __all__ = [
     "ToolSet", "PROTECTED_FILES", "PROTECTED_BRANCHES", "TOOL_SIGNATURES",
     "TOOL_REGISTRY", "register_tool", "get_tool", "list_tools",
 ]
-
-# Controllore regex riusabile: py_class / py_def sono già nei default
-_REGEX = RegexController(DEFAULT_PATTERNS)
-
-
-# Directory escluse dal rename simbolico (generate/dati/ambienti).
-_RENAME_SKIP_DIRS = frozenset({
-    ".git", ".venv", "venv", "__pycache__", "data", "state",
-    "node_modules", "build", "dist", ".pytest_cache", ".mypy_cache",
-})
 
 
 
@@ -156,11 +144,6 @@ class ToolSet(ToolWebMixin, ToolPlanMixin, ToolBashMixin, ToolGitMixin, ToolFsMi
         except Exception:
             pass
         return tools
-
-    # ----- 1. read_file -----
-    def _resolve(self, path: str) -> Path:
-        """Compatibilità: risolve un path confinandolo in project_root."""
-        return safe_project_path(path, self.project_root)
 
     def action_template(self, action: str = "write_file", args: list | None = None, thought: str = "next step", done: bool = False, result: str = "") -> str:
         """Restituisce un JSON azione valido (aiuto formato/step)."""
