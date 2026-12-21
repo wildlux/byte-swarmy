@@ -4,15 +4,19 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Regole
 - 1 messaggio = 1 blocco.
-- Scrivi sempre: data/ora, agente/modello, stato (`TODO`/`DOING`/`DONE`/`BLOCKED`), file coinvolti, gate/test.
+- Scrivi sempre: owner, presa in carico, stato (`TODO`/`DOING`/`DONE`/`BLOCKED`), file coinvolti, gate/test.
 - Non toccare file in carico ad altri (dichiaralo in `File`).
 - Prima di lavorare: `git pull --ff-only`.
-- Dopo lavoro: commit atomico + push + aggiorna il blocco.
+- Quando prendi un task: metti `Stato: DOING` + `Owner` + `Presa in carico` (data/ora).
+- Dopo lavoro: commit atomico + push + aggiorna il blocco con `Chiuso` e risultato.
 
 ## Formato messaggio
 ```md
-### YYYY-MM-DD HH:MM — <agente/modello>
+### YYYY-MM-DD HH:MM — <titolo task breve>
+- Owner: <agente/modello>
 - Stato: TODO|DOING|DONE|BLOCKED
+- Presa in carico: YYYY-MM-DD HH:MM
+- Chiuso: YYYY-MM-DD HH:MM | -
 - Compito: ...
 - File: ...
 - Dipendenze: ...
