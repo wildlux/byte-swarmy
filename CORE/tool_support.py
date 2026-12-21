@@ -36,6 +36,17 @@ _PLACEHOLDER_PHRASES = (
 )
 
 
+def _as_bool(value) -> bool:
+    """Flag dei tool passati anche come stringa ('true'/'false')."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in {
+            "1", "true", "yes", "y", "si", "sì", "on",
+        }
+    return bool(value)
+
+
 def _looks_like_placeholder_content(content: str,
                                      existing: str = "") -> bool:
     text = str(content or "").strip()

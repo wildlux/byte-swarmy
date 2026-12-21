@@ -3,23 +3,20 @@
 
 from __future__ import annotations
 
-import ast
-import difflib
-import io
 import json
 import os
 import re
 import shutil
+import subprocess
+import sys
 import time
-import tokenize
 import uuid
 from pathlib import Path
 
-from CORE.ast_scanner import detect_artifacts
-from CORE.import_check import blocking, check_path, format_issues, format_report
+from CORE import sandbox
 from CORE.regex_controller import DEFAULT_PATTERNS, RegexController
-from CORE.tool_support import _tmp_name
-from SAFETY.security import SecurityError, log_security_event, safe_project_path
+from CORE.tool_support import _as_bool, _tmp_name
+from SAFETY.security import SecurityError, safe_project_path
 
 # Controllore regex riusabile: py_class / py_def sono già nei default
 _REGEX = RegexController(DEFAULT_PATTERNS)
