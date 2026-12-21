@@ -409,6 +409,7 @@ class Worker:
         "git_branch": "git_branch",
         "git_merge": "git_merge",
         "list_tools": "list_tools",
+        "template": "action_template",
     }
     # Nomi completi accettati come fallback (guardia)
     TOOL_CODE_MAP.update({v: v for v in set(TOOL_CODE_MAP.values())})
@@ -3864,6 +3865,13 @@ class Worker:
                 )
             elif name == "list_tools":
                 return json.dumps(self.tools.list_tools(), indent=1)
+            elif name == "action_template":
+                action = args[0] if len(args) > 0 else "write_file"
+                targs = args[1] if len(args) > 1 and isinstance(args[1], list) else []
+                thought = str(args[2]) if len(args) > 2 else "next step"
+                done = bool(args[3]) if len(args) > 3 else False
+                result = str(args[4]) if len(args) > 4 else ""
+                return self.tools.action_template(action, targs, thought, done, result)
             elif name == "run_macro":
                 return self.tools.run_macro(args[0] if args else "[]")
             elif name == "diary_llm":

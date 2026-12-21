@@ -545,7 +545,7 @@ class ToolSet:
             "get_call_graph", "find_dead_code", "extract_method",
             "git_commit", "git_diff", "git_status", "git_log",
             "git_branch", "git_merge", "git_pull", "git_push", "git_remote",
-            "run_test_suite", "run_tests", "list_refs", "list_tools", "diary_llm", "retrieve_similar_task",
+            "run_test_suite", "run_tests", "list_refs", "list_tools", "action_template", "diary_llm", "retrieve_similar_task",
             "api_lookup", "spawn_subagent", "get_subagent_report",
             "list_subagents",
             "run_macro", "plan_read", "plan_update", "plan_clear", "web_fetch", "web_search", "web_ingest", "web_sources", "web_rag_search", "diagnose_file",
@@ -1658,6 +1658,18 @@ class ToolSet:
     def _resolve(self, path: str) -> Path:
         """Compatibilità: risolve un path confinandolo in project_root."""
         return safe_project_path(path, self.project_root)
+
+    def action_template(self, action: str = "write_file", args: list | None = None, thought: str = "next step", done: bool = False, result: str = "") -> str:
+        """Restituisce un JSON azione valido (aiuto formato/step)."""
+        obj = {
+            "thought": str(thought)[:120],
+            "action": str(action),
+            "args": args if isinstance(args, list) else [],
+            "done": bool(done),
+        }
+        if done:
+            obj["result"] = str(result)[:500]
+        return json.dumps(obj, ensure_ascii=False)
 
     def list_tools(self) -> dict:
         """Firma dei tool per il system prompt dell'agente."""
