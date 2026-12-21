@@ -117,7 +117,15 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 - File: CORE/tool_proposer.py
 - Dipendenze: tests/test_tool_proposer.py
 - Gate/Test: pytest test_tool_proposer.py 6/6 passati
-- Note/Handoff: successore di N3. Prossimo: R1 robustezza fuori-suite.
+- Note/Handoff: successore di N3. Prossimo: N5 write_text hardening.
+
+### 2026-12-21 — Nemotron (agente corrente)
+- Stato: DONE
+- Compito: N5 P2 hardening tool_proposer — aggiunta 'write_text' a _FORBIDDEN_ATTRS in CORE/tool_proposer.py. Blocca Path.write_text nelle chiamate. Commit: 9a308ac.
+- File: CORE/tool_proposer.py
+- Dipendenze: tests/test_tool_proposer.py
+- Gate/Test: pytest test_tool_proposer.py 6/6 passati
+- Note/Handoff: successore di N4. Prossimo: R1 robustezza fuori-suite.
 
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
@@ -151,7 +159,15 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 - File: CORE/tool_proposer.py
 - Dipendenze: tests/test_tool_proposer.py
 - Gate/Test: pytest test_tool_proposer.py 6/6 passati
-- Note/Handoff: successore di N3. Prossimo: R1 robustezza fuori-suite.
+- Note/Handoff: successore di N3. Prossimo: N5 write_text hardening.
+
+### 2026-12-21 — Nemotron (agente corrente)
+- Stato: DONE
+- Compito: N5 P2 hardening tool_proposer — aggiunta 'write_text' a _FORBIDDEN_ATTRS in CORE/tool_proposer.py. Blocca Path.write_text nelle chiamate. Commit: 9a308ac.
+- File: CORE/tool_proposer.py
+- Dipendenze: tests/test_tool_proposer.py
+- Gate/Test: pytest test_tool_proposer.py 6/6 passati
+- Note/Handoff: successore di N4. Prossimo: R1 robustezza fuori-suite.
 
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
