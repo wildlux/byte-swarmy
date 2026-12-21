@@ -4,11 +4,10 @@
 from __future__ import annotations
 
 import shutil
-import time
 from pathlib import Path
 
 from CORE.import_check import blocking, check_path, format_issues
-from SAFETY.security import SecurityError, safe_project_path
+from SAFETY.security import safe_project_path
 
 
 class ToolStateMixin:
