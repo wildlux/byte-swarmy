@@ -118,3 +118,44 @@ def test_senza_case_id_il_comportamento_resta_globale(tmp_path, monkeypatch):
 
     ctx = pm.build_context_for_prompt()
     assert "Task legacy" in ctx
+
+
+def test_case_id_and_error_history_cleanup(worker, tmp_path, monkeypatch):
+    assert worker._case_id({"case_id": "c1", "id": "x"}) == "c1"
+    assert worker._case_id({"id": "x"}) == "x"
+    assert worker._case_id({}) == ""
+
+    monkeypatch.setenv("OPENCODE_TMPDIR", str(tmp_path))
+    worker._error_history = []
+    worker._error_context_file = None
+    short = worker._record_error("E", "boom")
+    assert "PREVIOUS ERRORS" not in short
+    assert "[E] boom" in short
+    assert len(worker._error_history) == 1
+
+    # force truncation
+    worker._error_history = [f"[E] {'x'*200}" for _ in range(20)]
+    long_txt = worker._record_error("E", "tail")
+    assert "Full error details" in long_txt or "Known errors" in long_txt
+    p = getattr(worker, "_error_context_file", None)
+    if p:
+        assert Path(p).exists()
+        worker._cleanup_error_context_file()
+        assert not Path(p).exists()
+        assert worker._error_context_file is None
+
+
+def test_compress_context_fail_open(worker):
+    short = "short ctx"
+    assert worker._compress_context(short) == short
+    # fake models (not ModelClient) => fail-open
+    long_ctx = "x" * 2000
+    assert worker._compress_context(long_ctx) == long_ctx
+
+
+def test_build_ctx_includes_plan_and_errors(worker, monkeypatch):
+    worker._error_history = ["[E] old"]
+    worker.tools.plan_read = lambda: "PLAN: do thing"
+    out = worker._build_ctx({"id": "case-a", "case_id": "case-a", "title": "t", "description": "d"}, model_key="qwen2.5-coder:3b")
+    assert "PLAN: do thing" in out
+    assert "PREVIOUS ERRORS" in out
