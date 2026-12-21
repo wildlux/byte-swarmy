@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Audit del budget delle skill operative (SKILLS/*.md).
+"""Audit del budget delle skill operative (SKILLS/ e .opencode/skill).
 
-Zero LLM: carica le skill con CORE.skills e misura il corpo che il Worker
-inietta davvero nel prompt (frontmatter escluso, cap MAX_SKILL_BODY_CHARS).
-Una skill sopra il cap viene troncata e il modello riceve un template
-incompleto: il gate deve restare rosso finché non viene compressa.
+Zero LLM: misura il corpo che viene davvero iniettato nel prompt.
+Copre entrambi i root con i cap reali:
+- worker: ``SKILLS/*.md`` (frontmatter escluso), cap
+  ``CORE.skills.MAX_SKILL_BODY_CHARS`` (1500).
+- chat/opencode: ``.opencode/skill/*/SKILL.md`` (frontmatter escluso), cap
+  ``CORE.chat_context.MAX_SKILL_CHARS`` (2500); il totale di contesto è
+  limitato da ``CORE.chat_context.MAX_TOTAL_CHARS`` (12000).
+
+Una skill sopra il cap viene troncata: il gate deve restare rosso finché
+l'overflow non viene risolto (nessun troncamento silenzioso non rilevato).
 
 Uso:
     .venv/bin/python tools/skill_budget.py
@@ -24,10 +30,13 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from CORE import skills as skills_module  # noqa: E402
+from CORE import chat_context  # noqa: E402
+
+OPENCODE_SKILLS_DIR = ROOT / ".opencode" / "skill"
 
 
-def budget_rows() -> list[dict]:
-    """Una riga per skill: caratteri del corpo, cap e superamento."""
+def worker_rows() -> list[dict]:
+    """Righe per le skill worker (SKILLS/*.md), cap reale 1500."""
     skills_module._reload()
     cap = skills_module.MAX_SKILL_BODY_CHARS
     rows = []
@@ -36,6 +45,7 @@ def budget_rows() -> list[dict]:
         rows.append({
             "id": skill["id"],
             "file": skill["file"],
+            "root": "worker",
             "chars": chars,
             "cap": cap,
             "over": max(0, chars - cap),
@@ -44,36 +54,80 @@ def budget_rows() -> list[dict]:
     return sorted(rows, key=lambda row: (-row["chars"], row["id"]))
 
 
+def opencode_rows() -> list[dict]:
+    """Righe per le skill chat/opencode (.opencode/skill/*/SKILL.md), cap 2500."""
+    cap = chat_context.MAX_SKILL_CHARS
+    rows = []
+    if not OPENCODE_SKILLS_DIR.is_dir():
+        return rows
+    for path in sorted(OPENCODE_SKILLS_DIR.glob("*/SKILL.md")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except Exception:
+            continue
+        _meta, body = chat_context._parse_frontmatter(text)
+        body = body.strip()
+        chars = len(body)
+        rows.append({
+            "id": path.parent.name,
+            "file": str(path.relative_to(ROOT)),
+            "root": "opencode",
+            "chars": chars,
+            "cap": cap,
+            "over": max(0, chars - cap),
+            "truncated": chars > cap,
+        })
+    return sorted(rows, key=lambda row: (-row["chars"], row["id"]))
+
+
+def budget_rows() -> list[dict]:
+    """Tutte le righe (worker + opencode) con i rispettivi cap reali."""
+    return worker_rows() + opencode_rows()
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="Misura il corpo delle skill rispetto al cap del prompt.")
+        description="Misura il corpo delle skill rispetto al cap reale del prompt.")
     parser.add_argument("--check", action="store_true",
-                        help="exit 1 se almeno una skill supera il cap")
+                        help="exit 1 se almeno una skill supera il cap reale")
     parser.add_argument("--json", action="store_true",
                         help="output JSON")
     parser.add_argument("--over", action="store_true",
                         help="mostra solo le skill sopra il cap")
     args = parser.parse_args(argv)
 
-    rows = budget_rows()
+    worker = worker_rows()
+    opencode = opencode_rows()
+    rows = worker + opencode
     over = [row for row in rows if row["truncated"]]
     shown = over if args.over else rows
 
     if args.json:
         print(json.dumps({
-            "cap": skills_module.MAX_SKILL_BODY_CHARS,
+            "worker_cap": skills_module.MAX_SKILL_BODY_CHARS,
+            "opencode_cap": chat_context.MAX_SKILL_CHARS,
+            "opencode_total_cap": chat_context.MAX_TOTAL_CHARS,
             "total": len(rows),
+            "worker_total": len(worker),
+            "opencode_total": len(opencode),
             "over_cap": len(over),
             "skills": shown,
         }, indent=2, ensure_ascii=False))
     else:
-        print(f"cap={skills_module.MAX_SKILL_BODY_CHARS} chars "
-              f"({len(rows)} skill, {len(over)} sopra il cap)")
+        print(
+            f"worker_cap={skills_module.MAX_SKILL_BODY_CHARS} "
+            f"({len(worker)} skill, "
+            f"{sum(1 for r in worker if r['truncated'])} sopra il cap)")
+        print(
+            f"opencode_cap={chat_context.MAX_SKILL_CHARS} "
+            f"total_cap={chat_context.MAX_TOTAL_CHARS} "
+            f"({len(opencode)} skill, "
+            f"{sum(1 for r in opencode if r['truncated'])} sopra il cap)")
         for row in shown:
             flag = "OVER" if row["truncated"] else "ok"
             extra = f" +{row['over']}" if row["over"] else ""
             print(f"{row['chars']:5} {flag:4}{extra:>7}  "
-                  f"{row['id']:26} ({row['file']})")
+                  f"[{row['root']:8}] {row['id']:26} ({row['file']})")
         if not shown and args.over:
             print("Nessuna skill sopra il cap.")
 
