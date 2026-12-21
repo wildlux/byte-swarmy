@@ -13,7 +13,6 @@ import time
 from pathlib import Path
 
 from CORE import feedback_corpus as feedback_corpus_module
-from CORE import task_plan as task_plan_module
 from CORE import tool_contract as tool_contract_module
 from CORE import worker_guards as worker_guards_module
 from CORE import worker_workspace as worker_workspace_module
@@ -417,31 +416,15 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
 
 
         # A5: se un plugin matcha il task, il suo prompt e la sua allow-list
-        # valgono per tutto il loop ReAct. Fail-open: senza registry valido
-        # il worker resta quello di sempre.
-        self._active_plugin = self._match_plugin(task)
-        if self._active_plugin is not None:
-            self._plugin_allowlist = self._plugin_tool_names(self._active_plugin)
-            self.log.info(
-                f"[{self.agent_id}] plugin attivo: "
-                f"{self._active_plugin['id']} "
-                f"({len(self._plugin_allowlist)} tool)")
+        # valgono per tutto il loop ReAct. Fail-open.
+        self._activate_plugin_for_task(task)
 
         # CTX: una sola sorgente dentro `_build_ctx` (memoria run +
         # persistente per-case). Nessun parametro `context` morto.
         prompt = self._build_initial_prompt(task, model_key=routed_key)
 
-        # C1: planner unico — checklist deterministica del task. Vive nello
-        # stesso loop ReAct (niente secondo agente): plan → act → observe →
-        # verify → replan. La checklist viene aggiornata a ogni tool.
-        self.task_plan = task_plan_module.build_task_plan(task, self.tools)
-        _plan_text = self.task_plan.to_prompt()
-        if _plan_text:
-            prompt = prompt.rstrip() + "\n\n" + _plan_text
-        if self.task_plan.missing():
-            self.log.info(
-                f"[{self.agent_id}] planner: checklist con "
-                f"{len(self.task_plan.missing())} item obbligatori")
+        # C1: planner unico — checklist deterministica del task.
+        prompt = self._init_task_plan(task, prompt)
 
         wrote_file = False
         written_paths = set()    # file scritti in questo task (gate marker)

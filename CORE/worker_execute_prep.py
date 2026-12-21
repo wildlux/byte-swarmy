@@ -68,3 +68,26 @@ class WorkerExecutePrepMixin:
                 "base_model": self.model_key,
             })
         return routed_key
+
+    def _activate_plugin_for_task(self, task: dict) -> None:
+        """A5: plugin match + allow-list per-task. Fail-open."""
+        self._active_plugin = self._match_plugin(task)
+        if self._active_plugin is not None:
+            self._plugin_allowlist = self._plugin_tool_names(self._active_plugin)
+            self.log.info(
+                f"[{self.agent_id}] plugin attivo: "
+                f"{self._active_plugin['id']} "
+                f"({len(self._plugin_allowlist)} tool)")
+
+    def _init_task_plan(self, task: dict, prompt: str) -> str:
+        """C1: planner unico — checklist deterministica del task."""
+        import CORE.task_plan as task_plan_module
+        self.task_plan = task_plan_module.build_task_plan(task, self.tools)
+        _plan_text = self.task_plan.to_prompt()
+        if _plan_text:
+            prompt = prompt.rstrip() + "\n\n" + _plan_text
+        if self.task_plan.missing():
+            self.log.info(
+                f"[{self.agent_id}] planner: checklist con "
+                f"{len(self.task_plan.missing())} item obbligatori")
+        return prompt
