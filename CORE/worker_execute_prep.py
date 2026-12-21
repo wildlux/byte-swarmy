@@ -155,7 +155,7 @@ class WorkerExecutePrepMixin:
             return True
         return all(_is_stub_fn(fn) for fn in funcs)
 
-    def _written_files_look_stub(self) -> bool:
+    def _written_files_look_stub(self, task: dict | None = None) -> bool:
         """Rileva fallback-stub su file .py scritti nel workspace."""
         try:
             root = Path(getattr(self.tools, "project_root", ""))
@@ -165,7 +165,22 @@ class WorkerExecutePrepMixin:
             if not py_files:
                 return False
             # consider only recently relevant small set; any stubby py means suspicious
-            return any(self._looks_like_stub_py(p) for p in py_files)
+            if any(self._looks_like_stub_py(p) for p in py_files):
+                return True
+            # Se il task chiede esplicitamente un return/ritorno stringa, rifiuta codice senza return.
+            task_text = ((str((task or {}).get("title", "")) + " " + str((task or {}).get("description", "")))).lower()
+            wants_return = ("ritorna" in task_text or "return " in task_text or "restituisc" in task_text)
+            if wants_return:
+                import ast
+                for p in py_files:
+                    try:
+                        tree = ast.parse(p.read_text(encoding="utf-8", errors="ignore"))
+                    except Exception:
+                        continue
+                    funcs = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+                    if funcs and not any(isinstance(n, ast.Return) for n in ast.walk(tree)):
+                        return True
+            return False
         except Exception:
             return False
 
@@ -173,7 +188,7 @@ class WorkerExecutePrepMixin:
                           _allow_think_retry: bool) -> str:
         """Fallback/errore a fine loop: successo soft se ha scritto file, altrimenti retry think=false o errore."""
         if wrote_file:
-            if self._written_files_look_stub():
+            if self._written_files_look_stub(task):
                 self.log.warning(f"[{self.agent_id}] max steps reached: file written but looks stubby, not declaring done")
                 self.memory.add_event({"type": "fallback_stub_rejected", "content": "file written but stub/placeholder content"})
             else:
