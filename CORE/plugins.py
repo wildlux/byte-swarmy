@@ -467,6 +467,8 @@ class PluginRegistry:
 
         plugins = []
         for plugin in self._plugins.values():
+            if not plugin.get("enabled", True):
+                continue
             text = " ".join([
                 plugin["id"], plugin["name"], plugin["description"],
                 " ".join(plugin.get("keywords") or []),
@@ -644,12 +646,35 @@ class PluginRegistry:
 
         prompt = "\n\n".join(parts)
         if max_chars and max_chars > 0 and len(prompt) > max_chars:
-            marker = "\n...[truncated]"
-            if max_chars > len(marker):
-                prompt = (prompt[:max_chars - len(marker)].rstrip()
-                          + marker)
-            else:
-                prompt = prompt[:max_chars]
+            # P7: preserva TOOLS/TASK; taglia skill blocks prima, poi head.
+            core_parts = [head, tools_block] + ([task_block] if task_block else [])
+            core = "\n\n".join(core_parts)
+            if len(core) <= max_chars:
+                # keep core, fit as much skill content as possible
+                remaining = max_chars - len(core) - (len(sep) if skill_blocks else 0)
+                kept = []
+                for sb in skill_blocks:
+                    if remaining <= 0:
+                        break
+                    if len(sb) <= remaining:
+                        kept.append(sb); remaining -= len(sb) + len(sep)
+                    else:
+                        marker = "\n...[truncated]"
+                        cut = max(0, remaining - len(marker))
+                        kept.append(sb[:cut].rstrip() + marker)
+                        remaining = 0
+                parts = [head, *kept, tools_block] + ([task_block] if task_block else [])
+                prompt = "\n\n".join(parts)
+            if len(prompt) > max_chars:
+                # last resort: keep TOOLS/TASK intact, trim head only
+                tail = "\n\n".join([tools_block] + ([task_block] if task_block else []))
+                marker = "\n...[truncated]"
+                room = max_chars - len(tail) - len(sep) - len(marker)
+                if room > 0:
+                    prompt = head[:room].rstrip() + marker + sep + tail
+                else:
+                    # cannot satisfy budget without losing TOOLS/TASK; keep them.
+                    prompt = tail[:max_chars]
         return prompt
 
     # ── permessi ──────────────────────────────────────────────────
