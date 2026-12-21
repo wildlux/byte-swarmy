@@ -497,11 +497,11 @@ class DevicePanel(QFrame):
 
         model_lbl = QLabel(model_name)
         model_lbl.setStyleSheet("font-size:10px;")
-        model_lbl.setMinimumWidth(190)
+        model_lbl.setMinimumWidth(120)
         model_lbl.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         model_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.NoTextInteraction)
         # Tronca con elipsis se troppo lungo, così non spinge i valori a destra
-        model_lbl.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
+        model_lbl.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         lay.addWidget(model_lbl)
 
         temp_lbl = QLabel("-")
