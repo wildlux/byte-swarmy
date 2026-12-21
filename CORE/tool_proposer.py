@@ -318,7 +318,8 @@ def record_tool_usage(tool_name: str, success: bool, *, auto_approve: bool = Fal
             usage["fail"] = usage.get("fail", 0) + 1
         _save_registry(reg)
 
-        # Auto-approvazione solo se esplicitamente richiesta (off-default)
+        # Auto-approvazione: dopo 3 successi senza fallimenti, coerente con
+# skill_proposer.py auto_approve_ready. Fail-open: errori → None.
         if auto_approve and usage.get("success", 0) >= 3 and usage.get("fail", 0) == 0:
             if info.get("status") == "pending":
                 report = gate(tool_name)
