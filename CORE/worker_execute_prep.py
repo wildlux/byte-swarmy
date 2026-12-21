@@ -1,0 +1,56 @@
+# -*- coding: utf-8 -*-
+"""Mixin Worker: prepare task before execute loop (Blocco 9a)."""
+
+from __future__ import annotations
+
+
+class WorkerExecutePrepMixin:
+    def _suggest_auto_tools(self, task: dict) -> dict:
+        """Auto-tool: rileva tool pertinenti al task (keyword) e li
+        aggiunge al contesto come suggerimento. Fail-open."""
+        try:
+            from CORE.auto_tool import detect_names
+            _task_text = (str(task.get("title", "")) + " "
+                          + str(task.get("description", "")))
+            _available = (list(self.tools.allowed_tools())
+                          if hasattr(self.tools, "allowed_tools") else None)
+            _auto = detect_names(_task_text, available=_available)
+            _doc_task = ("docstring" in _task_text.lower()
+                         and (_available is None
+                              or "add_docstring" in _available))
+            if _doc_task and "add_docstring" not in _auto:
+                _auto.insert(0, "add_docstring")
+            if _auto:
+                self.log.info("[auto_tool] suggeriti per il task: %s", _auto)
+                task = dict(task)
+                _suffix = ("\n\nSuggested tools (auto): "
+                           + ", ".join(_auto))
+                if _doc_task:
+                    _suffix += ("\nRULE: use add_docstring(path, "
+                                "function_name, docstring); do NOT rewrite "
+                                "the file with write_file.")
+                task["description"] = (
+                    str(task.get("description", "")) + _suffix)
+        except Exception as _e:
+            self.log.debug("[auto_tool] fallito: %s", _e)
+        return task
+
+    def _inject_workspace_snapshot(self, task: dict) -> dict:
+        """Snapshot workspace per task di refactor/fix su codice esistente.
+        Generico (nessun hardcode): espone i file già presenti così il
+        modello piccolo sa cosa modificare senza indovinare.
+        """
+        try:
+            _text = f"{task.get('title', '')} {task.get('description', '')}".lower()
+            _needs_ctx = any(k in _text for k in (
+                "refactor", "rifattoriz", "modifica", "fix", "bug",
+                "estrai", "extract", "modulo", "module", "classe",
+                "class", "esistente", "existing"))
+            if _needs_ctx:
+                _snap = self._workspace_snapshot()
+                if _snap and "[workspace files]" not in str(task.get("description", "")):
+                    task = dict(task)
+                    task["description"] = str(task.get("description", "")).rstrip() + "\n\n" + _snap
+        except Exception as _e:
+            self.log.debug("[workspace_snapshot] fail-open: %s", _e)
+        return task
