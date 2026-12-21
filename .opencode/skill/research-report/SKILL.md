@@ -3,71 +3,23 @@ name: research-report
 description: Ricerca online + scrittura di report (PDF / Excel / Word / ODT via LibreOffice) + disegno di grafici e diagrammi SVG. Usa quando l'utente chiede ricerche, confronti, analisi con fonti esterne, report o deliverable scritti, oppure quando serve generare diagrammi/schemi in SVG.
 ---
 
-# Research Report — skill unica (ricerca → report → grafici SVG)
+# Research Report (ricerca → report → SVG)
 
-Un unico flusso di lavoro per: **ricercare online, scrivere un report in un formato
-scritto o quantitativo, e produrre diagrammi/schemi in SVG**.
+## Flusso
+1. **Input**: tema/tipo report.
+2. **Ricerca online**: `websearch`/`webfetch`/browser; salva URL, titolo, data. Cita fonti; separa fatti da ipotesi; segnala incertezza se fonte debole/assente.
+3. **Sintesi**: punti chiave, gap, rischi.
+4. **Report**: struttura chiara (scopo, metodo/fonti, risultati, limiti, conclusioni).
+5. **SVG/diagrammi**: quando utile (flussi, architetture, confronti).
 
-## 1. Fasi del flusso
+## Output
+- **Testo/MD**: sempre pulito e citato.
+- **PDF/ODT/DOCX**: genera sorgente (md/html) poi converti via LibreOffice quando disponibile; riporta comando/output.
+- **Excel/CSV**: per dati tabellari; preferisci CSV se sufficiente.
+- **SVG**: valido e apribile (Inkscape/Krita/browser); testi leggibili, viewBox coerente.
 
-1. **Input**: argomento/tipo di report richiesto dall'utente.
-2. **Ricerca** (online): fonti (browser, webfetch, websearch), criteri di
-   affidabilità, data di pubblicazione, citazioni (URL + titolo + data).
-3. **Sintesi**: mappa concettuale, punti salienti, gap, incertezze.
-4. **Scrittura report**: struttura standard → conversione in formato target.
-5. **Diagrammi/Schemi SVG**: per architetture, flussi, comparazioni, grafici.
-
-## 2. Ricerca online
-
-- Usa `websearch` / `webfetch` / browser per raccogliere fonti; registra URL,
-  titolo, data.
-- Cita sempre con fonte; separa dati verificati da ipotesi dell'utente.
-- Se una fonte è inaffidabile o assente → segnala l'incertezza, non inventare.
-
-## 3. Scrittura del report
-
-Struttura standard: titolo, executive summary, contesto, metodologia,
-risultati, analisi, conclusioni, raccomandazioni, appendice fonti.
-
-### Conversioni (via LibreOffice headless — fallback ai formati Python nativi)
-
-- Word/DOCX: da Markdown/HTML → ODT (`pandoc` o python-docx) → `soffice
-  --headless --convert-to=docx`; oppure scrivere ODT e convertire.
-- Excel/XLSX: `openpyxl` (dati) o ods → `soffice --headless --convert-to=ods`.
-- PDF: `soffice --headless --convert-to=pdf file.odt file.pdf` (o da HTML).
-- LibreOffice nativo: file sorgente ODT/ODS/ODP → esportazione PDF via CLI.
-
-Comandi base:
-
-```bash
-soffice --headless --convert-to=pdf /tmp/report.odt /tmp/report.pdf
-soffice --headless --convert-to=ods /tmp/report.ods /tmp/report.xlsx
-soffice --headless --convert-to=docx /tmp/report.odt /tmp/report.docx
-```
-
-Se LibreOffice non è disponibile: usa i generatori Python nativi
-(`python-docx` per DOCX, `openpyxl` per XLSX, `reportlab`/HTML→PDF per PDF).
-
-## 4. Diagrammi / schemi SVG
-
-- Genera SVG deterministico via script (Python con `xml.etree`/stringhe, o
-  generatore a mano) per: flussi, architetture, timeline, grafici comparativi.
-- Struttura SVG: viewBox, scala, testo leggibile, colori coerenti col report.
-- Salva in `EXPORT/` o `/tmp`; verifica che sia XML ben formato.
-
-## 5. Quality gates
-
-- Fonti verificate e citate; date contestuali.
-- Niente dati inventati: se non reperibili → "non disponibile".
-- Report e diagrammi coerenti (stesso set di dati/fatti).
-
-## 6. Comandi chiave
-
-```bash
-soffice --headless --convert-to=pdf input.odt output.pdf
-soffice --headless --convert-to=ods input.ods output.xlsx
-soffice --headless --convert-to=docx input.odt output.docx
-soffice --headless --convert-to=pdf input.html output.pdf
-python -c "import openpyxl"   # XLSX
-python -c "import docx"       # DOCX
-```
+## Regole
+- Niente claim senza fonte o evidenza.
+- Date/valute/unità esplicite.
+- Non inventare numeri/citazioni; se manca dato, scrivi "non verificato".
+- Mantieni deliverable riproducibile (script/comandi usati).

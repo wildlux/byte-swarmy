@@ -62,16 +62,11 @@ def test_opencode_rows_usano_cap_reale():
         assert row["chars"] == len(body.strip())
 
 
-def test_opencode_overflow_rilevato():
-    # Il repo ha skill opencode sopra il cap reale (2500): l'audit deve
-    # rilevarle (nessun troncamento silenzioso non rilevato).
+def test_opencode_no_overflow():
+    # Dopo compressione, le skill opencode devono stare entro cap reale.
     over = [r for r in sb.opencode_rows() if r["truncated"]]
-    assert over, "atteso almeno un overflow opencode rilevato"
-    assert {r["id"] for r in over} == {
-        "debt-ledger", "project-radiography", "research-report"}
-    for r in over:
-        assert r["chars"] > r["cap"] == 2500
-        assert r["over"] == r["chars"] - 2500
+    assert not over, "\n".join(
+        f"{r['id']}: {r['chars']} > {r['cap']}" for r in over)
 
 
 def test_check_fallisce_con_skill_oltre_cap(monkeypatch):
