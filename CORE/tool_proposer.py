@@ -78,7 +78,7 @@ class GateReport:
         return "\n".join(lines)
 
 
-def _gate(proposal_id: str, code: str) -> GateReport:
+def _gate(proposal_id: str, code: str, sandbox: bool = True) -> GateReport:
     checks: list[GateCheck] = []
 
     # 1. Non vuoto e dimensione ragionevole
@@ -143,6 +143,20 @@ def _gate(proposal_id: str, code: str) -> GateReport:
         return GateReport(proposal_id, tuple(checks))
     checks.append(GateCheck("sicurezza", True, "nessuna chiamata pericolosa"))
 
+    # 4. Sandbox (opzionale): restrizioni sui path e modulo
+    if sandbox:
+        # Verifica che non ci siano open() con path non relativi a project/
+        import re
+        open_calls = re.findall(r"\bopen\s*\(\s*['\"]([^'\")]+)['\"]\s*\)", code)
+        for path in open_calls:
+            # Se il path non inizia con '/' o 'project/', potrebbe essere pericoloso
+            # (permetto relative path semplici, blocco absolute e ../ pattern)
+            if path.startswith("/") or path.startswith("../"):
+                checks.append(GateCheck("sandbox", False,
+                    f"open() con path potenzialmente pericoloso: {path}"))
+                return GateReport(proposal_id, tuple(checks))
+        checks.append(GateCheck("sandbox", True, "nessuna violazione sandbox"))
+
     return GateReport(proposal_id, tuple(checks))
 
 
@@ -199,7 +213,7 @@ def list_proposals() -> list[tuple[str, str]]:
     return [(pid, info.get("status", "?")) for pid, info in reg.items()]
 
 
-def gate(proposal_id: str) -> GateReport:
+def gate(proposal_id: str, sandbox: bool = True) -> GateReport:
     _ensure_dirs()
     try:
         proposal_id = _safe_proposal_id(proposal_id)
@@ -212,7 +226,7 @@ def gate(proposal_id: str) -> GateReport:
     if not path.resolve().is_relative_to(PROPOSALS_DIR.resolve()):
         return GateReport(proposal_id, (GateCheck("path", False, "path fuori proposals"),))
     code = path.read_text(encoding="utf-8") if path.exists() else ""
-    return _gate(proposal_id, code)
+    return _gate(proposal_id, code, sandbox=sandbox)
 
 
 def approve(proposal_id: str) -> bool:

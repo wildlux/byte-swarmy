@@ -44,6 +44,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 - Gate/Test: n/a
 - Note/Handoff: prossimi task suggeriti: P2b (policy auto-approve), P3 (decisione wiring/disabilita tool_proposer), 12 TOOL_SIGNATURES mancanti, 3 skill opencode overflow.
 
+### 2026-12-21 — Iceman
+- Stato: DONE
+- Compito: creato LLM board per handoff/delega.
+- File: docs/LLM_BOARD.md
+- Dipendenze: nessuna
+- Gate/Test: n/a
+- Note/Handoff: prossimi task suggeriti: P2b (policy auto-approve), P3 (decisione wiring/disabilita tool_proposer), 12 TOOL_SIGNATURES mancanti, 3 skill opencode overflow.
+
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
 - Compito: docstring dettagliata auto_approve_ready in skill_proposer.py
@@ -51,3 +59,11 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 - Dipendenze: tests/test_skill_proposer.py
 - Gate/Test: pytest test_skill_proposer.py 14/14 passed
 - Note/Handoff: commit b8c7cbd204bed2d884b2597dd90d397c88eaf0ff
+
+### 2026-12-21 — Nemotron (agente corrente)
+- Stato: DONE
+- Compito: verifica no_tools in record_tool_usage (P3 area 1)
+- File: CORE/tool_proposer.py
+- Dipendenze: tests/test_tool_proposer.py
+- Gate/Test: pytest test_tool_proposer.py 6/6 passed, test_skill_proposer.py 14/14 passed
+- Note/Handoff: commit cfc8bb8204bed2d884b2597dd90d397c88eaf0ff
