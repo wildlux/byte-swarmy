@@ -26,7 +26,6 @@ import re
 import json
 import resource
 import tokenize
-import shlex
 import shutil
 import signal
 import subprocess
@@ -44,14 +43,17 @@ from CORE.tool_web import ToolWebMixin
 from CORE.tool_plan import ToolPlanMixin
 from CORE.tool_bash import ToolBashMixin
 from CORE.tool_git import ToolGitMixin
+from CORE.tool_fs import ToolFsMixin
 from CORE.tool_support import (  # noqa: E402
     _PLACEHOLDER_CONTENT,
-    _PLACEHOLDER_RE,
-    _SINGLE_IDENT_RE,
     _PLACEHOLDER_PHRASES,
     _looks_like_placeholder_content,
     _tmp_name,
+    PROTECTED_BRANCHES,
+    PROTECTED_FILES,
+    PROTECTED_PATH_PREFIXES,
     TOOL_SIGNATURES,
+    TRUNCATED,
 )
 
 from CORE import advanced_edit
@@ -59,12 +61,8 @@ from CORE import sandbox
 
 from SAFETY.security import (
     SecurityError,
-    allowed_commands_text,
-    is_sensitive_path,
     log_security_event,
-    normalize_bash_argv,
     safe_project_path,
-    validate_bash_command,
 )
 from SAFETY import approvals as approvals_policy
 from CORE.ast_scanner import scanner as ast_scanner, detect_artifacts
@@ -86,9 +84,6 @@ __all__ = [
 _REGEX = RegexController(DEFAULT_PATTERNS)
 
 
-# Branch che i worker non possono cancellare.
-PROTECTED_BRANCHES = frozenset({"main", "master", "develop", "trunk"})
-
 # Directory escluse dal rename simbolico (generate/dati/ambienti).
 _RENAME_SKIP_DIRS = frozenset({
     ".git", ".venv", "venv", "__pycache__", "data", "state",
@@ -101,52 +96,6 @@ def _as_bool(value) -> bool:
     if isinstance(value, str):
         return value.strip().lower() in {"1", "true", "yes", "y", "si", "sì"}
     return bool(value)
-
-# 🆕 Cycle 79: file di infrastruttura critica. Il worker NON può
-# sovrascriverli/cancellarli con write_file/delete_file/move_file:
-# il danno a requirements.txt (203 righe → 9 byte) è avvenuto perché
-# la gate precedente non li copriva. patch_code resta permesso (edit
-# mirati: es. aggiungere una dipendenza). La lista è di basename:
-# vale per qualunque percorso dentro project/.
-PROTECTED_FILES = frozenset({
-    "requirements.txt", "requirements-dev.txt", "requirements-test.txt",
-    "requirements_gui.txt", "requirements_re.txt",
-    "pyproject.toml", "setup.py", "setup.cfg", "tox.ini", "pipfile",
-    "pipfile.lock", "poetry.lock",
-    ".gitignore", ".gitattributes",
-    "makefile", "cmakelists.txt",
-    "package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml",
-    "cargo.toml", "go.mod", "go.sum",
-    "dockerfile", "docker-compose.yml", "docker-compose.yaml",
-    "config.toml", "config.yaml", "config.yml",
-    "readme.md", "license", "license.md",
-})
-
-# 🆕 Cycle 80: cartelle di riferimento curate — il worker NON può
-# sovrascriverle (sono "salva culo" per ridurre le allucinazioni).
-PROTECTED_PATH_PREFIXES = ("gui/refs/", "skills/", ".opencode/skill/")
-
-
-# File che non devono mai finire nell'output di grep/search.
-GREP_EXCLUDES = (
-    "--exclude=.env",
-    "--exclude=.env.*",
-    "--exclude=*.pem",
-    "--exclude=*.key",
-    "--exclude=*.p12",
-    "--exclude=id_rsa",
-    "--exclude=id_rsa.*",
-    "--exclude=id_ed25519",
-    "--exclude=id_ed25519.*",
-    "--exclude=.git-credentials",
-    "--exclude=.netrc",
-    "--exclude-dir=.git",
-    "--exclude-dir=.ssh",
-    "--exclude-dir=.gnupg",
-)
-
-TRUNCATED = "\n...[output truncated]...\n"
-
 
 def _api_signature_line(obj, sym: str, strict: bool) -> str:
     """Firma via inspect; costante reale come valore; strict blocca i callabili.
@@ -164,7 +113,7 @@ def _api_signature_line(obj, sym: str, strict: bool) -> str:
         return "  signature: (not available)"
 
 
-class ToolSet(ToolWebMixin, ToolPlanMixin, ToolBashMixin, ToolGitMixin):
+class ToolSet(ToolWebMixin, ToolPlanMixin, ToolBashMixin, ToolGitMixin, ToolFsMixin):
     """Set di tool minimi per agenti autonomi. Stato = file su disco."""
 
     def __init__(self, config, logger):

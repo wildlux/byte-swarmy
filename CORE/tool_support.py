@@ -57,6 +57,55 @@ def _tmp_name(base: str, suffix: str = "") -> str:
     return f".{base}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp{suffix}"
 
 
+# 🆕 Cycle 79: file di infrastruttura critica. Il worker NON può
+# sovrascriverli/cancellarli con write_file/delete_file/move_file:
+# il danno a requirements.txt (203 righe → 9 byte) è avvenuto perché
+# la gate precedente non li copriva. patch_code resta permesso (edit
+# mirati: es. aggiungere una dipendenza). La lista è di basename:
+# vale per qualunque percorso dentro project/.
+PROTECTED_FILES = frozenset({
+    "requirements.txt", "requirements-dev.txt", "requirements-test.txt",
+    "requirements_gui.txt", "requirements_re.txt",
+    "pyproject.toml", "setup.py", "setup.cfg", "tox.ini", "pipfile",
+    "pipfile.lock", "poetry.lock",
+    ".gitignore", ".gitattributes",
+    "makefile", "cmakelists.txt",
+    "package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml",
+    "cargo.toml", "go.mod", "go.sum",
+    "dockerfile", "docker-compose.yml", "docker-compose.yaml",
+    "config.toml", "config.yaml", "config.yml",
+    "readme.md", "license", "license.md",
+})
+
+# 🆕 Cycle 80: cartelle di riferimento curate — il worker NON può
+# sovrascriverle (sono "salva culo" per ridurre le allucinazioni).
+PROTECTED_PATH_PREFIXES = ("gui/refs/", "skills/", ".opencode/skill/")
+
+
+# File che non devono mai finire nell'output di grep/search.
+GREP_EXCLUDES = (
+    "--exclude=.env",
+    "--exclude=.env.*",
+    "--exclude=*.pem",
+    "--exclude=*.key",
+    "--exclude=*.p12",
+    "--exclude=id_rsa",
+    "--exclude=id_rsa.*",
+    "--exclude=id_ed25519",
+    "--exclude=id_ed25519.*",
+    "--exclude=.git-credentials",
+    "--exclude=.netrc",
+    "--exclude-dir=.git",
+    "--exclude-dir=.ssh",
+    "--exclude-dir=.gnupg",
+)
+
+TRUNCATED = "\n...[output truncated]...\n"
+
+# Branch che i worker non possono cancellare.
+PROTECTED_BRANCHES = frozenset({"main", "master", "develop", "trunk"})
+
+
 TOOL_SIGNATURES = {
     "read_file": "read_file(path) -> str: reads a file inside project/",
     "read_document": "read_document(path) -> str: reads a document (.txt/.md/.py/.pdf via pdftotext) and returns the extracted text (truncated)",

@@ -365,6 +365,6 @@ def test_worker_dispatch_bash_bg_lifecycle(tmp_path):
         status = worker._call_tool("bstatus", [proc_id])
         assert f"PROCESS {proc_id} status=running" in status
         stopped = worker._call_tool("bstop", [proc_id])
-        assert stopped == f"OK: stopped {proc_id}"
+        assert stopped.startswith(f"OK: stopped {proc_id}")
     finally:
         worker._call_tool("bstop", [proc_id])

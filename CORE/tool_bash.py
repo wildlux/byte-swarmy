@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import os
 import shlex
+import signal
 import subprocess
 import time
 from pathlib import Path
@@ -11,11 +13,11 @@ from pathlib import Path
 from SAFETY.security import (
     SecurityError,
     allowed_commands_text,
-    log_security_event,
     normalize_bash_argv,
     safe_project_path,
     validate_bash_command,
 )
+from CORE.tool_support import GREP_EXCLUDES
 
 
 class ToolBashMixin:
