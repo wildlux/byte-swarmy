@@ -29,7 +29,7 @@ GENERATED_FILE = ROOT / "CORE" / "generated_tools.py"
 REGISTRY_FILE = ROOT / "state" / "tool_proposals" / "registry.json"
 
 # Chiamate vietate nelle bozze (rilevate via AST, non per testo).
-_FORBIDDEN_CALLS = frozenset({"eval", "exec", "compile", "__import__", "input", "open", "__builtins__"})
+_FORBIDDEN_CALLS = frozenset({"eval", "exec", "compile", "__import__", "input", "open", "getattr", "setattr", "delattr", "__builtins__"})
 _FORBIDDEN_ATTRS = frozenset({
     "system", "popen", "Popen", "run", "call", "check_output",
     "remove", "rmtree", "unlink", "rmdir", "__builtins__",
@@ -138,6 +138,8 @@ def _gate(proposal_id: str, code: str, sandbox: bool = True) -> GateReport:
                 mod = node.module.split(".")[0]
                 if mod in _FORBIDDEN_MODULES:
                     forbidden_found.append(f"from {mod}")
+        if isinstance(node, ast.Name) and node.id in {'__class__', '__subclasses__'}:
+            forbidden_found.append(node.id)
     if forbidden_found:
         checks.append(GateCheck("sicurezza", False,
                                 "chiamate vietate: " + ", ".join(sorted(set(forbidden_found)))))
