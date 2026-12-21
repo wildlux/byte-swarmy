@@ -182,7 +182,7 @@ class ZoomMixin:
             # Aggiorna larghezza minima pannello sinistro in base allo zoom,
             # così le etichette ("Lavori", "Svuota coda") non vengono tagliate.
             if hasattr(self, "drawer"):
-                self.drawer.setMinimumWidth(max(260, int(300 * factor)))
+                self.drawer.setMinimumWidth(max(260, int(260 * factor)))
 
             # Aggiorna tooltip pulsanti ed etichetta percentuale
             if hasattr(self, "_zoom_in_btn"):
