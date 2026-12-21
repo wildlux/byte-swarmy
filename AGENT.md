@@ -69,3 +69,9 @@ Nota: `avvia.sh` e `ferma.sh` sono wrapper deprecati; usa `byte-swarm.sh`.
 - Per agenti coding con tool/JSON: usare **`think=false`** di default.
 - Contesto consigliato: **8k–16k** (salire solo se serve; più contesto = più RAM/lentezza).
 - Cambiare **un parametro alla volta** e misurare (tempo, tok/s, pass/fail).
+
+## Regola operativa (hardware variabile, LLM locale) (2026-12-21)
+- Priorità: **offline-first**, meno dipendenze di rete possibili (la rete solo quando serve e con gate).
+- Ogni soluzione deve avere **piano d'azione massimo possibile** adattivo all'hardware (RAM/VRAM/CPU/GPU/termica): 1 leva alla volta, gate termico, fallback.
+- Scegliere modelli/parametri per funzionamento ottimale sul PC reale (ctx basso 8k-16k, think=false per agenti tool/JSON, 1 runner).
+- Salvare fonti/dati localmente (RAG/DB/log) con data+hash per riuso offline.
