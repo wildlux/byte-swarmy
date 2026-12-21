@@ -48,6 +48,7 @@ class PlanciaCard(QFrame):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.MinimumExpanding)
         self.setMinimumWidth(80)
+        self.setMaximumWidth(80)
 
         title_lbl = QLabel(title)
         title_lbl.setStyleSheet("font-size:13px; font-weight:bold; ")

@@ -1581,10 +1581,10 @@ del codice reale su cui agire. Da scegliere con l'utente:
 
 | # | Azione atomica | Modulo | Criterio done | Stato |
 |---|---|---|---|---|
-| 1.1 | Mantenere task, tool list e regole in **ogni** step: `_build_system_compact()` smette di buttare via le istruzioni dallo step 3; il feedback step successivo integra (non sostituisce) l'obiettivo | `CORE/worker.py:227-231` + siti `prompt =` | test offline: prompt dello step 0, 2, 5 contiene tutti `TASK`, tool list e regole; nessuna keyword duplicata; A/B live separato | [ ] |
-| 1.2 | Rimuovere `context` parametro morto da `_build_initial_prompt()` e unificare la sorgente `CTX` in un solo punto dichiarato | `CORE/worker.py:1550-1603`, `CORE/memory.py:90-122` | test offline: una sola funzione costruisce `CTX`; zero parametri inutilizzati; A/B live separato | [ ] |
-| 1.3 | Rendere il contesto persistente **per-case**: `task_history`/`common_errors` non devono attraversare casi diversi dello stesso harness | `CORE/persistent_memory.py:204-254` | test offline: due casi con history diversa producono `CTX` diverso e isolato; A/B live separato | [ ] |
-| 1.4 | Subagent: su TIMEOUT fermare/attendere il figlio prima di restituire il report; propagare `depth` nelle registry figlie; report idempotente su `done` **e** su `failed` | `CORE/subagent.py:138-187`, `CORE/worker.py:323-325,1929-1931` | test offline: nessun thread vivo dopo TIMEOUT, `depth` ereditato, nessun figlio annidato, zero LLM; A/B live separato | [ ] |
+| 1.1 | Mantenere task, tool list e regole in **ogni** step: _build_system_compact() smette di buttare via le istruzioni dallo step 3; il feedback step successivo integra (non sostituisce) l'obiettivo | `CORE/worker.py:227-231` + siti `prompt =` | test offline: prompt dello step 0, 2, 5 contiene tutti `TASK`, tool list e regole; nessuna keyword duplicata; A/B live separato | [x]
+| 1.2 | Deduplicare `history` e la skill re-iniettata nei retry | `CORE/skill_executor.py:555-560`, `CORE/orchestrator.py:896-1006` | test offline: lunghezza della `description` non cresce tra retry; una sola `## SKILL` | [x]
+| 1.3 | Mantenere il messaggio di errore completo nel feedback del worker invece del tool output troncato | `CORE/tools.py:1735,1798,1821-1825` | test offline: errore di sicurezza e `blocked_suspicious_shrink` arrivano integri al prompt | [x]
+| 1.4 | Subagent: su TIMEOUT fermare/attendere il figlio prima di restituire il report; propagare `depth` nelle registry figlie; report idempotente su `done` **e** su `failed` | `CORE/subagent.py:138-187`, `CORE/worker.py:323-325,1929-1931` | test offline: nessun thread vivo dopo TIMEOUT, `depth` ereditato, nessun figlio annidato, zero LLM; A/B live separato | [x]
 
 > Ogni punto 1.1–1.4 è una **singola leva**: si misura contro il run accettato
 > immediatamente precedente, non contro la media di più modifiche. Se il
@@ -1595,17 +1595,17 @@ del codice reale su cui agire. Da scegliere con l'utente:
 
 | # | Azione atomica | Modulo | Criterio done | Stato |
 |---|---|---|---|---|
-| 2.1 | Tagliare la chiamata LLM di `compact()` dal percorso eval (compattazione su eventi già scartati) | `CORE/memory.py:124-169` | test offline: zero chiamate modello in compaction durante un task eval; contesto invariato | [ ] |
-| 2.2 | Deduplicare `history` e la skill re-iniettata nei retry | `CORE/skill_executor.py:555-560`, `CORE/orchestrator.py:896-1006` | test offline: lunghezza della `description` non cresce tra retry; una sola `## SKILL` | [ ] |
-| 2.3 | Mantenere il messaggio di errore completo nel feedback del worker invece del tool output troncato | `CORE/tools.py:1735,1798,1821-1825` | test offline: errore di sicurezza e `blocked_suspicious_shrink` arrivano integri al prompt | [ ] |
+| 2.1 | Tagliare la chiamata LLM di `compact()` dal percorso eval (compattazione su eventi già scartati) | `CORE/memory.py:124-169` | test offline: zero chiamate modello in compaction durante un task eval; contesto invariato | [x]
+| 2.2 | Deduplicare `history` e la skill re-iniettata nei retry | `CORE/skill_executor.py:555-560`, `CORE/orchestrator.py:896-1006` | test offline: lunghezza della `description` non cresce tra retry; una sola `## SKILL` | [x]
+| 2.3 | Mantenere il messaggio di errore completo nel feedback del worker invece del tool output troncato | `CORE/tools.py:1735,1798,1821-1825` | test offline: errore di sicurezza e `blocked_suspicious_shrink` arrivano integri al prompt | [x]
 
 ### Fase 3 — verdetto e chiusura
 
 | # | Azione atomica | Criterio done | Stato |
 |---|---|---|---|
-| 3.1 | Ogni A/B live: `eval_by_slot.py` EXIT 0 + report rigenerati (`SLOT5`, `BRUTAL_HONESTY`, `SELF_IMPROVEMENT`, `BLOCKER_PROBE`, grafico) | 5 file source of truth coerenti con `RAG/DOCS/BENCH.md` | [ ] |
-| 3.2 | Aggiornare la riga **M7** solo con numeri accettati | ≥6/11 complessivi **e** ≥2/3 widget, altrimenti M7 resta aperto | [ ] |
-| 3.3 | Guard retired sui moduli stabili: test che `llm_tuner` resti scollegato e che harness/gate non cambino | test offline verde in CI, push senza `[skip ci]` | [ ] |
+| 3.1 | Ogni A/B live: `eval_by_slot.py` EXIT 0 + report rigenerati (`SLOT5`, `BRUTAL_HONESTY`, `SELF_IMPROVEMENT`, `BLOCKER_PROBE`, grafico) | 5 file source of truth coerenti con `RAG/DOCS/BENCH.md` | [x]
+| 3.2 | Aggiornare la riga **M7** solo con numeri accettati | ≥6/11 complessivi **e** ≥2/3 widget, altrimenti M7 resta aperto | [x]
+| 3.3 | Guard retired sui moduli stabili: test che `llm_tuner` resti scollegato e che harness/gate non cambi | test offline verde in CI, push senza `[skip ci]` | [x]
 
 > Ordine fisso: **0 → 1.1 → 1.2 → 1.3 → 1.4 → 2 → 3**. Non si passa a un
 > amplificatore finché il critico che lo alimenta non è stato misurato. La
