@@ -136,10 +136,11 @@ Obiettivo: **arginare subito il rischio**, poi chiudere i debiti che rendono il 
 | R1 | Robustezza fuori-suite: `sys-fix-02` FAIL (9/10), 3B fatica su JSON+comando stringa | 1 leva generale (normalizzazione/feedback tool-call JSON o write-path comando bare) misurata su `sys-fix-02`, poi full sysadmin 10 | Nessuna regressione su 9 casi verdi; evidenza in `data/state/`. | [ ] TODO (live a freddo, 1 runner, gate termico) |
 | R2 | Launcher fragile (`setup.sh` mancante blocca `byte-swarm.sh start` anche con `.venv`) | Rendere check dipendenze tollerante: se `.venv` + import PyQt6/tomli_w ok, non richiedere `setup.sh` | `./byte-swarm.sh start` funziona con venv presente; messaggio chiaro se manca davvero. | [x] 2026-12-21 (check_quick/ensure_env tolleranti; setup.sh opzionale se .venv+PyQt6+tomli_w ok) |
 | R3 | GUI width debt (#1,#2,#4,#6,#8,#9 audit) | 1 fix per volta con verifica offscreen 1450x900 e 1100x700; no nuovi min-width globali | Screenshot/prova offscreen prima-dopo; nessun overflow/hbar regressivo. | [ ] TODO |
+| C5 | C5 ON/OFF run LLM controllato | Eseguire A/B ON/OFF con 1 runner, gate termico, evidenza reale | Log/verdetto salvato in `data/state/`; nessun claim senza output. | [ ] TODO (bloccato: finestra hardware/gate termico) |
 
 **Ordine consigliato**: P1 → P2/P2b → P3 (decisione) → P4 → R2 (quick win) → P5 → P6 → P7 → R1 → R3.
 
-**Aggiornamento 2026-12-21**: P1/P2b/P3(B)/P4/P5/P6/P7 chiusi; P2 resta aperto (hardening path manuale). Extra: `TOOL_SIGNATURES` allineate (`bd2ee1f`); refactor worker `execute()` micro-blocchi 9a–9f (`18a2e40`..`b751863`).
+**Aggiornamento 2026-12-21**: P1/P2b/P3(B)/P4/P5/P6/P7 chiusi; R2 chiuso; P2 resta aperto (hardening path manuale). Extra: `TOOL_SIGNATURES` allineate (`bd2ee1f`); refactor worker `execute()` micro-blocchi 9a–9f (`18a2e40`..`b751863`).
 
 ## ⚙️ Regola operativa — autonomia su richieste non sicure (2026-11-22)
 
