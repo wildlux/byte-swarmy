@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import difflib
+import io
 import json
 import os
 import re
@@ -10,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import time
+import tokenize
 import uuid
 from pathlib import Path
 
@@ -29,6 +32,70 @@ _RENAME_SKIP_DIRS = frozenset({
 
 
 class ToolAnalysisMixin:
+    @staticmethod
+    def _rename_occurrences(text: str, old: str):
+        """Posizioni token NAME + occorrenze in stringhe/commenti."""
+        positions = []
+        text_hits = 0
+        try:
+            stream = io.StringIO(text).readline
+            for tok in tokenize.generate_tokens(stream):
+                if tok.type == tokenize.NAME and tok.string == old:
+                    positions.append((tok.start[0], tok.start[1], tok.end[1]))
+                elif tok.type in (tokenize.STRING, tokenize.COMMENT):
+                    text_hits += len(re.findall(
+                        r"\b" + re.escape(old) + r"\b", tok.string))
+        except (tokenize.TokenError, IndentationError, SyntaxError):
+            positions = []
+            text_hits = 0
+            for row, line in enumerate(text.splitlines(), 1):
+                for m in re.finditer(r"\b" + re.escape(old) + r"\b", line):
+                    positions.append((row, m.start(), m.end()))
+        return positions, text_hits
+
+    def _rename_plan(self, old: str, new: str) -> list[dict]:
+        """Piano di rename senza scritture: testo nuovo per ogni file."""
+        plan = []
+        root = Path(self.project_root)
+        for path in sorted(root.rglob("*.py")):
+            if any(part in _RENAME_SKIP_DIRS for part in path.parts):
+                continue
+            text = path.read_text(encoding="utf-8", errors="replace")
+            positions, text_hits = self._rename_occurrences(text, old)
+            if not positions:
+                continue
+            lines = text.splitlines(keepends=True)
+            for row, start, end in sorted(positions, reverse=True):
+                line = lines[row - 1]
+                lines[row - 1] = line[:start] + new + line[end:]
+            plan.append({
+                "path": path,
+                "rel": str(path.relative_to(root)),
+                "old": text,
+                "new": "".join(lines),
+                "hits": len(positions),
+                "text_hits": text_hits,
+            })
+        return plan
+
+    @staticmethod
+    def _format_rename_diff(plan: list[dict], limit: int = 160) -> list[str]:
+        """Righe di diff unificato per l'anteprima del rename."""
+        lines = []
+        shown = 0
+        for item in plan:
+            lines.append(f"--- {item['rel']} ({item['hits']})")
+            diff = difflib.unified_diff(
+                item["old"].splitlines(), item["new"].splitlines(),
+                fromfile=item["rel"], tofile=item["rel"], lineterm="")
+            for line in diff:
+                if shown >= limit:
+                    lines.append("... (diff troncato)")
+                    return lines
+                lines.append(line)
+                shown += 1
+        return lines
+
     def rename_symbol(self, old_symbol: str, new_symbol: str,
                       apply: bool = False) -> str:
         """Rinomina un simbolo nei .py: default = solo anteprima.
