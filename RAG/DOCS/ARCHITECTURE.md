@@ -101,9 +101,9 @@ bubblewrap sandbox.
 - **Specialisations**:
   - `worker_coder`: optimised for implementation and refactoring
     (e.g., `qwen2.5-coder:3b` — 10/10 on the T1–T10 suite).
-  - `worker_granite`: complexity-routing heavy for high-impact tasks
-    (e.g., `granite4:7b-a1b-h`, MoE ~1B active params — verified first attempt
-    on the heavy spot-check).
+  - `worker_mio30b`: complexity-routing heavy for high-impact tasks
+    (`MIO_qwen3-coder:30b-cpu8k`, Qwen3-Coder 30B MoE CPU-only, ctx 8192,
+    `think=false`; fallback `worker_coder_big` = `mimo-v2.6-8k`).
   - `worker_general`: optimised for research, audit and general tasks
     (e.g., `qwen2.5:1.5b`).
 - **ReAct loop** (`MAX_STEPS = 10`, 400–1024 tokens/step): `Thought → Action
@@ -298,8 +298,8 @@ Panel.
 12. **Routing per complessità (live only):** prima dell'esecuzione diretta il
     sistema stima keyword + IMPATTO reale (`CORE/routing.py`, grafo del
     code_map: simboli citati → file toccati, BFS a valle). Livello `alta` →
-    `worker_granite` (granite4:7b-a1b-h) se installato, con isteresi sticky
-    (`media` resta heavy, `bassa` torna al base); fail-open.
+    `worker_mio30b` (`MIO_qwen3-coder:30b-cpu8k`) se installato, con isteresi
+    sticky (`media` resta heavy, `bassa` torna al base); fail-open.
 13. **Fallback modello:** se `worker_coder` (qwen2.5-coder:3b, GPU) fallisce
     definitivamente, il task viene rimesso in `pending` e rieseguito con
     `worker_general` (qwen2.5:1.5b, RAM) come secondo tentativo.
@@ -311,7 +311,7 @@ Panel.
 ```
 Router (qwen2.5:0.5b, RAM)  →  Routing per complessità  →  Verifica (gate statici + runtime)
                                 ├─ semplice/media → Coder 3B Q4_K_M (GPU) · 10/10 suite T1–T10
-                                └─ alta (keyword o impatto ≥2 file) → granite4:7b-a1b-h (heavy)
+                                └─ alta (keyword o impatto ≥2 file) → MIO_qwen3-coder:30b-cpu8k (heavy)
                                         ↓ heavy non installato: fallback automatico sul 3B
         task comunque fallito → worker_general (RAM) come secondo tentativo
 ```

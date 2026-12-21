@@ -704,3 +704,15 @@ Delta **+30.0 pp**, **0 regressioni** (c5-09 fail in entrambi). Harness: `tools/
 | mimo-v2.6-24k (`think=false`) | live | ✅ | 1 | 3 | 47.1s | — |
 
 **Lettura onesta**: su 1 solo caso, disattivare thinking ha reso il modello usabile nel loop JSON/tool di byte-swarmy. Non è una batteria completa; serve conferma su altri casi.
+
+## 2026-12-21 — Mimo v2.6 8k (worker_mimo_8k) mini-test live
+
+**Metodo**: variante `mimo-v2.6-8k` creata da `ModelFiles/Modelfile-mimo-v2.6-8k` (`num_ctx 8192`, `temperature 0.2`, `top_p 0.9`, `top_k 20`, `repeat_penalty 1.1`, `repeat_last_n 256`), profilo `worker_mimo_8k` con `think=false`, `timeout=600`, `seed=42`; caso live `eval-minimal-01` via `tools/run_eval.py --live --only-case eval-minimal-01 --model-key worker_mimo_8k`. Stessa macchina (i7-7700HQ, 32GB RAM, GTX 1050 4GB), gate termico rispettato (picco 54.0 °C).
+
+| Config | source | pass | attempts | righe | tempo | errore |
+|---|---|---:|---:|---:|---:|---|
+| mimo-v2.6-8k (`worker_mimo_8k`) | live | ✅ | 1 | 8 | 98.6s | — |
+
+`context_budget`: pesi 6.10GB, KV 1.02GB, RAM 8.32/28.73GB, CPU-only (VRAM 7.1/2.55GB → non entra in GPU). Rispetto alla variante 24k (`num_ctx 24576`, KV 3.07GB, RAM 10.32GB) taglia ~2GB di KV cache.
+
+**Lettura onesta**: pass al primo tentativo su 1 solo caso (campione non statistico). Il tempo del singolo run (98.6s vs 47.1s della variante 24k) non è attribuibile al ctx con n=1: include load a freddo e varianza. Serve una mini-batteria su più casi per una stima affidabile della qualità.

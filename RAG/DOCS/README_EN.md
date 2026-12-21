@@ -221,8 +221,12 @@ ollama pull qwen2.5-coder:1.5b
 # Coding worker base (GPU, ~2 GB) — concrete, deterministic tasks
 ollama pull qwen2.5-coder:3b
 
-# Complexity-routing heavy (MoE, ~4.2 GB) — refactoring and complex tasks
-ollama pull granite4:7b-a1b-h
+# Complexity-routing heavy (MoE, ~18 GB, CPU-only) — local MIO_qwen3-coder:30b-cpu8k variant
+ollama pull qwen3-coder:30b
+
+# Fallback/big coding model (9B, ~6.6 GB) — local mimo-v2.6-8k variant
+ollama pull mimo-v2.6:9b
+ollama create mimo-v2.6-8k -f ModelFiles/Modelfile-mimo-v2.6-8k
 
 # General worker (~1 GB)
 ollama pull qwen2.5:1.5b
@@ -475,7 +479,7 @@ model doing everything, but three distinct roles collaborating:
 | # | Role | Model | Task | When active |
 |---|---|---|---|---|
 | 1 | **Timestral** (thermal) | qwen2.5:0.5b | Monitors CPU/GPU temperature, adapts LLM parameters (temperature, top_p, num_ctx, max_steps) based on thermal state. Modulates orchestrator tick rate. | Always (every 30 s) |
-| 2 | **LLM worker** (coder) | qwen2.5-coder:3b (base) / granite4:7b-a1b-h (heavy) | Generates code, executes tasks, writes files. The model that "works". | Per task |
+| 2 | **LLM worker** (coder) | qwen2.5-coder:3b (base) / MIO_qwen3-coder:30b-cpu8k (heavy) / mimo-v2.6-8k (fallback big) | Generates code, executes tasks, writes files. The model that "works". | Per task |
 | 3 | **Decision model** (planner) | tev1:4b | Decomposes generic tasks into 2-8 atomic subtasks. Decides work structure. | Only for generic/complex tasks |
 
 ### Why 3 LLMs and not 1?
@@ -500,7 +504,7 @@ Before each execution, the system picks the worker model:
 |---|---|---|
 | `low` | qwen2.5-coder:3b (base) | Simple tasks, no symbols cited |
 | `medium` | qwen2.5-coder:3b (base) | 1-2 medium concepts or 1 file touched |
-| `high` | granite4:7b-a1b-h (heavy) | Advanced keywords or ≥2 files touched |
+| `high` | MIO_qwen3-coder:30b-cpu8k (heavy) | Advanced keywords or ≥2 files touched |
 | fallback | qwen2.5-coder:3b (base) | Heavy not installed or thermal critical |
 
 See the Italian README (`README.md` in the repository root) for the full
@@ -547,19 +551,22 @@ the model by combining two signals (`CORE/routing.py`):
   task touches (definitions ∪ call sites) and how deep the downstream
   dependency chain goes. ≥2 touched files or depth ≥3 → `high`.
 
-Level `high` → heavy `worker_granite` (`granite4:7b-a1b-h`, MoE with ~1B
-active parameters) **if installed**, otherwise automatic fallback to the
-base model — fail-open everywhere: no config or no ollama always means the
-base model, never a crash. **Hysteresis**: once heavy, `medium` tasks stay
-heavy; only a `low` task returns to the 3B (no flapping between
-consecutive tasks). Live-only (CLI/GUI): with a fake test client it stays
-OFF for determinism. Each model may also define its own `timeout` in
+Level `high` → heavy `worker_mio30b` (`MIO_qwen3-coder:30b-cpu8k`,
+Qwen3-Coder 30B MoE CPU-only 8k) **if installed**, otherwise automatic
+fallback to the base model — fail-open everywhere: no config or no ollama
+always means the base model, never a crash. **Hysteresis**: once heavy,
+`medium` tasks stay heavy; only a `low` task returns to the 3B (no flapping
+between consecutive tasks). Live-only (CLI/GUI): with a fake test client it
+stays OFF for determinism. Each model may also define its own `timeout` in
 `[models.*]`, overriding `[ollama].request_timeout`.
 
 Measured on this 4 GB machine (suite T1–T10, routing OFF, same pipeline):
 3B **10/10 in 139 s**; 4B 4/10 in 2,678 s (×19 slower, LLM timeouts) →
 rejected; `granite4:7b-a1b-h` spot-check 2/2 (31 s and 10 s, first
-attempt) → chosen as heavy. Unit tests live in `tests/test_routing.py`.
+attempt) → former reference heavy model, not installed today. The current
+heavy profile is `worker_mio30b` (`MIO_qwen3-coder:30b-cpu8k`, ctx 8192,
+`think=false`, timeout 900 s), with fallback `worker_coder_big` =
+`mimo-v2.6-8k`. Unit tests live in `tests/test_routing.py`.
 
 ### Timestral — dynamic tuning
 

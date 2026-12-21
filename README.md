@@ -214,7 +214,7 @@ unico modello che fa tutto, ma tre ruoli distinti che collaborano:
 | # | Ruolo | Modello | Compito | Quando si attiva |
 |---|---|---|---|---|
 | 1 | **Timestral** (termico) | qwen2.5:0.5b | Monitora temperatura CPU/GPU, adatta i parametri LLM (temperatura, top_p, num_ctx, max_steps) in base allo stato termico. Modula il tick rate dell'orchestratore. | Sempre (ogni 30 s) |
-| 2 | **LLM worker** (coder) | qwen2.5-coder:3b (base) / granite4:7b-a1b-h (heavy) | Genera codice, esegue task, scrive file. Il modello che "lavora". | Ad ogni task |
+| 2 | **LLM worker** (coder) | qwen2.5-coder:3b (base) / MIO_qwen3-coder:30b-cpu8k (heavy) / mimo-v2.6-8k (fallback big) | Genera codice, esegue task, scrive file. Il modello che "lavora". | Ad ogni task |
 | 3 | **Decision model** (planner) | tev1:4b | Scompone i task generici in 2-8 sotto-task atomici. Decide la struttura del lavoro. | Solo per task generici/complessi |
 
 ### Come si dividono i compiti
@@ -277,7 +277,7 @@ Prima di ogni esecuzione, il sistema sceglie il modello worker:
 |---|---|---|
 | `bassa` | qwen2.5-coder:3b (base) | Task semplici, nessun simbodo citato |
 | `media` | qwen2.5-coder:3b (base) | 1-2 concetti medi o 1 file toccato |
-| `alta` | granite4:7b-a1b-h (heavy) | Keyword avanzate o ≥2 file toccati |
+| `alta` | MIO_qwen3-coder:30b-cpu8k (heavy) | Keyword avanzate o ≥2 file toccati |
 | fallback | qwen2.5-coder:3b (base) | Heavy non installato o termico critico |
 
 ---
@@ -379,19 +379,22 @@ sistema sceglie il modello combinando due segnali (`CORE/routing.py`):
   file il task tocca (definizione ∪ chiamate) e a che profondità arrivano
   le dipendenze a valle. ≥2 file toccati o profondità ≥3 → `alta`.
 
-Livello `alta` → heavy `worker_granite` (`granite4:7b-a1b-h`, MoE con ~1B
-parametri attivi) **se installato**, altrimenti fallback automatico sul
-base — fail-open ovunque: senza config o senza ollama si usa sempre il
-base, mai un crash. **Isteresi**: una volta heavy, i task `media` restano
-heavy; solo un task `bassa` torna al 3B (niente sfarfallio tra task
-consecutivi). Attivo solo in live (CLI/GUI): con un client finto da test
+Livello `alta` → heavy `worker_mio30b` (`MIO_qwen3-coder:30b-cpu8k`,
+Qwen3-Coder 30B MoE in variante CPU-only 8k) **se installato**, altrimenti
+fallback automatico sul base — fail-open ovunque: senza config o senza ollama
+si usa sempre il base, mai un crash. **Isteresi**: una volta heavy, i task
+`media` restano heavy; solo un task `bassa` torna al 3B (niente sfarfallio tra
+task consecutivi). Attivo solo in live (CLI/GUI): con un client finto da test
 resta OFF per il determinismo. Ogni modello può definire il proprio
 `timeout` in `[models.*]`, che sovrascrive `[ollama].request_timeout`.
 
-Verifica sperimentale (suite T1–T10, routing OFF, stessa pipeline):
+Verifica sperimentale storica (suite T1–T10, routing OFF, stessa pipeline):
 3B **10/10 in 139 s**; 4B 4/10 in 2.678 s (×19 più lento, timeout LLM) →
 scartato; `granite4:7b-a1b-h` spot-check 2/2 (31 s e 10 s, primo
-tentativo) → scelto come heavy. I test unit sono in `tests/test_routing.py`.
+tentativo) → era l'heavy di riferimento, oggi non installato. Il profilo
+heavy attuale è `worker_mio30b` (`MIO_qwen3-coder:30b-cpu8k`, ctx 8192,
+`think=false`, timeout 900 s), con fallback `worker_coder_big` =
+`mimo-v2.6-8k`. I test unit sono in `tests/test_routing.py`.
 
 ### Timestral — tuning dinamico + LLM Tuner
 
@@ -601,8 +604,12 @@ ollama pull qwen2.5-coder:1.5b
 # Worker coding base (GPU, ~2 GB) — task concreti e deterministici
 ollama pull qwen2.5-coder:3b
 
-# Heavy per complessità alta (MoE, ~4.2 GB) — refactoring e task complessi
-ollama pull granite4:7b-a1b-h
+# Heavy per complessità alta (MoE, ~18 GB, CPU-only) — variante locale MIO_qwen3-coder:30b-cpu8k
+ollama pull qwen3-coder:30b
+
+# Fallback/big coding (9B, ~6.6 GB) — variante locale mimo-v2.6-8k
+ollama pull mimo-v2.6:9b
+ollama create mimo-v2.6-8k -f ModelFiles/Modelfile-mimo-v2.6-8k
 
 # Worker general (circa 1 GB)
 ollama pull qwen2.5:1.5b
@@ -625,7 +632,7 @@ ollama pull tev1:4b
 ```
 Router (qwen2.5:0.5b, RAM)  →  Routing per complessità  →  Verifica (gate statici + runtime)
                                 ├─ semplice/media → Coder 3B Q4_K_M (GPU) · 10/10 suite T1–T10
-                                └─ alta (keyword o impatto ≥2 file) → granite4:7b-a1b-h (heavy)
+                                └─ alta (keyword o impatto ≥2 file) → MIO_qwen3-coder:30b-cpu8k (heavy)
                                         ↓ heavy non installato: fallback automatico sul 3B
         task comunque fallito → worker_general (RAM) come secondo tentativo
 ```

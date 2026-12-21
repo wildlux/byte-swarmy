@@ -194,9 +194,12 @@ Security is enforced at the **Tool Layer**, not the Prompt Layer.
 
 ### 13.7 Model Configuration
 - Base: qwen2.5-coder:3b (10/10 suite, 139s).
-- Heavy: granite4:7b-a1b-h (10/10 suite, ~175s, e2e routing PASS).
+- Mid: qwen2.5-coder:7b (worker_coder_mid).
+- Heavy attuale: worker_mio30b = MIO_qwen3-coder:30b-cpu8k (ctx 8192, CPU-only, think=false, timeout 900s).
+- Fallback/big: worker_coder_big = worker_mimo_8k = mimo-v2.6-8k (ctx 8192, think=false, timeout 600s).
+- Heavy storico: granite4:7b-a1b-h (10/10 suite, ~175s, e2e routing PASS), oggi non installato.
 - Rejected: kirito1/qwen3-coder:4b (4/10, ×19 slower, timeout).
-- Per-model timeout: worker_coder_big=600s, worker_granite=600s.
+- Per-model timeout: worker_coder_big=600s, worker_mio30b=900s.
 
 ### 13.8 Test Suite
 - 160+ tests across 12 batteries.
