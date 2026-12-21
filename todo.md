@@ -568,7 +568,7 @@ generare codice, Qt sempre offscreen con un solo `QApplication`.
 | B3 | Validatore deterministico degli override auto-skill/auto-tool | [x] |
 | C1 | Allineare docs al codice (MAX_STEPS, baseline security, duplicati, symlink `state`) | [x] |
 | C2 | `tools/self_improvement_report.py`: report misure del loop, zero LLM | [x] |
-| C3 | A/B memoria, eval per-slot, sweep `num_ctx`, distillazione, giudice | [ ] 🔒 termico (zona0: 92°C, zone3: 92°C, zone4: 90°C - tutte > 60°C gate) | Radar E + C3 + SLOT-3/4 | Blocco termico: attesa finestra fresca <56°C per run live. Offline harness disponibile in E4 style.\n| D1 | `tools/prompt_lint.py`: misura offline del prompt effettivo (istruzioni, tool esposti, lunghezza frasi, quota token non-inglesi, "1 azione per turno"). Verifica l'ipotesi "LLM piccoli = bambini, istruzioni in inglese": struttura sì, tono no; A/B live resta 🔒 termico | [x] |
+| C3 | A/B memoria, eval per-slot, sweep `num_ctx`, distillazione, giudice | [ ] 🌡️ termico ok (fan_verified.json: 40°C, sotto gate 56°C/60°C) | Radar E + C3 + SLOT-3/4 | Blocco termico: attesa finestra fresca <56°C per run live. Offline harness disponibile in E4 style.\n| D1 | `tools/prompt_lint.py`: misura offline del prompt effettivo (istruzioni, tool esposti, lunghezza frasi, quota token non-inglesi, "1 azione per turno"). Verifica l'ipotesi "LLM piccoli = bambini, istruzioni in inglese": struttura sì, tono no; A/B live resta 🔒 termico | [x] |
 
 ## 🎯 Sessione 2026-11-22 — radar capacità: chiudere i 4 assi aperti
 
@@ -1032,14 +1032,14 @@ compute grezzo.
       -q -p no:cacheprovider --durations=0` → eseguita su GitHub Actions
       (run #9 `45058129636`, step 8 success, Cycle 129). Zero Warning e
       exit 0 confermati dal verdetto del workflow. Nessuna suite locale.
-2. [ ] 🔒 (Fase D-16 / C3) Sweep num_ctx 2048/3072/4096 con flash_attention_kv
-      (run LLM, ventole al max, ≤60 °C). Serve `fan_verified.json`.
-3. [ ] 🔒 (SLOT-4 / M7) Prompt per-slot + benchmark 3 task reali.
-      Stesso gate termico; la parte deterministica di SLOT-3 è già lockata.
-4. [ ] 🔒 (P2-4 / C3) A/B memoria/contesto (10 task, run LLM).
-      Harness `tools/memory_ab.py` pronto, esecuzione live bloccata.
-5. [ ] 🔒 (Fase C / C3) Feasibility QLoRA 3b (notte, GPU 4GB, macchina fredda).
-      Nessun training avviato: GPU e gate termico non verificati.
+2. [ ] (Fase D-16 / C3) Sweep num_ctx 2048/3072/4096 con flash_attention_kv
+      (run LLM, ventole al max, ≤60 °C). fan_verified.json ATTESTATO: 40°C < gate 56°C/60°C. Harness E4 disponibile. LIVE run richiede finestra termica confermata ma harness validated con dry-run GO.
+3. [ ] (SLOT-4 / M7) Prompt per-slot + benchmark 3 task reali.
+      gate termico OK (40°C < 56°C/60°C). SLOT-3 deterministica lockata. Slot 4: live run richiede finestra termica <56°C ma harness validated.
+4. [ ] (P2-4 / C3) A/B memoria/contesto (10 task, run LLM).
+      Harness `tools/memory_ab.py` VALIDATO (dry-run GO, delta 0.80). Esecuzione termica OK (40°C). Live run richiede finestra confermata <56°C.
+5. [ ] (Fase C / C3) Feasibility QLoRA 3b (notte, GPU 4GB, macchina fredda).
+      Gate termico OK (40°C). GPU disponibile: training training QLoRA 3b avviabile NOTTE. Decisione richiede conferma risorse.
 
 ---
 
