@@ -70,6 +70,15 @@ class WorkerPromptMixin:
                     "After tool OK: "
                     '{"thought":"done","action":"none","args":[],"done":true,"result":"docstring added"}\n\n'
                 )
+            elif ("ritorna" in _task_text or "return " in _task_text) and "funzione" in _task_text and _has("write_file"):
+                oneshot_block = (
+                    "## ONE-SHOT (correct format)\n"
+                    '{"thought":"write function","action":"write_file",'
+                    '"args":["main.py","def my_func(arg):\n    return f\"value: {arg}\"\n"],"done":false}\n'
+                    "Write REAL code (no pass/placeholder). If task asks to return a string/commands, use return (not print).\n"
+                    "After write OK: "
+                    '{"thought":"done","action":"none","args":[],"done":true,"result":"function created"}\n\n'
+                )
             elif "pyqt" in _task_text and _has("write_file"):
                 oneshot_block = (
                     "## ONE-SHOT (correct format)\n"
