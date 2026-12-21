@@ -93,9 +93,11 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 - Note/Handoff: commit b93ebba204bed2d884b2597dd90d397c88eaf0ff
 
 ### 2026-12-21 — Nemotron (agente corrente)
-- Stato: DOING
-- Compito: P5: policy auto-approve wiring — verifica e allineamento meccanismo auto-approvazione tra skill e tool (pattern 3 successi + gate verde).
-- File: CORE/tool_proposer.py, CORE/skill_proposer.py
-- Dipendenze: tests/test_tool_proposer.py, tests/test_skill_proposer.py
-- Gate/Test: pytest test_tool_proposer.py 6/6 passed, test_skill_proposer.py 14/14 passed
-- Note/Handoff: scelta confermata a iceman (seq=17). Modifica: commento allineamento auto-approve. Commit 9570b54.
+- Stato: DONE
+- Compito: 12 TOOL_SIGNATURES / 3 skill opencode overflow — verifica completata.
+  - 12 tool signatures: gia presenti (commit bd2ee1f, in totale 64 voci, tutte confermate).
+  - 3 skill opencode overflow: 0 overflow rilevati (42 skill opencode + 35 skill worker, tutte entro cap 2500/1500).
+- File: CORE/tool_support.py, CORE/skill_budget.py
+- Dipendenze: tests/test_tool_proposer.py, tests/test_skill_proposer.py, tests/test_skill_budget.py
+- Gate/Test: tutti i test passage (32/32 passed)
+- Note/Handoff: verifica eseguita. Task completato. Prossimo task a piacere.
