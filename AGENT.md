@@ -45,3 +45,10 @@ Nota: `avvia.sh`/`ferma.sh` deprecati; usa `byte-swarm.sh`.
 - **Offline-first**: meno rete possibile (solo con gate); fonti/dati locali in RAG/DB/log con data+hash.
 - **Hardware variabile**: piano adattivo RAM/VRAM/CPU/GPU/termica, 1 leva alla volta, gate termico, fallback.
 - **Divide et impera**: task complessi/falliti → sotto-step piccoli verificabili, 1 obiettivo per tentativo; se fallimento strutturale crea/migliora tool/skill con verifica.
+
+
+## 🤝 Coordinamento con altri LLM
+- Bacheca handoff: `docs/LLM_BOARD.md` (Inbox + Messaggi).
+- Prima di lavorare: `git pull --ff-only origin main`, leggi board, dichiara `DOING` con file in carico.
+- 1 task/1 leva alla volta; non toccare file dichiarati in carico da altri (né `RAG/DOCS/grafici/miglioramenti.svg` se non tuo).
+- A fine lavoro: gate/test reali, commit atomico + push, aggiorna board a `DONE/BLOCKED` con hash e evidenza.
