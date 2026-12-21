@@ -270,10 +270,13 @@ def approve(proposal_id: str) -> bool:
     return True
 
 
-def record_tool_usage(tool_name: str, success: bool) -> Optional[str]:
-    """Traccia l'uso di un tool generato. Dopo 3 successi senza fallimenti,
-    prova l'auto-approvazione (gate verde). Ritorna l'id approvato o None.
-    Fail-open."""
+def record_tool_usage(tool_name: str, success: bool, *, auto_approve: bool = False) -> Optional[str]:
+    """Traccia l'uso di un tool generato. Nessuna auto-approvazione di default.
+
+    L'approvazione richiede azione umana esplicita (CLI/flag). Se `auto_approve`
+    è True (off-default), dopo 3 successi senza fallimenti prova gate+approve.
+    Fail-open.
+    """
     try:
         reg = _load_registry()
         # Traccia usage in registry
@@ -287,8 +290,8 @@ def record_tool_usage(tool_name: str, success: bool) -> Optional[str]:
             usage["fail"] = usage.get("fail", 0) + 1
         _save_registry(reg)
 
-        # Auto-approvazione dopo 3 successi senza fallimenti
-        if usage.get("success", 0) >= 3 and usage.get("fail", 0) == 0:
+        # Auto-approvazione solo se esplicitamente richiesta (off-default)
+        if auto_approve and usage.get("success", 0) >= 3 and usage.get("fail", 0) == 0:
             if info.get("status") == "pending":
                 report = gate(tool_name)
                 if report.ok:
