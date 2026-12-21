@@ -296,7 +296,7 @@ class ProjectTabBar(QTabBar):
 
         dlg = QDialog(None)
         dlg.setWindowTitle("Aggiungi progetto")
-        dlg.setMinimumWidth(520)
+        dlg.setMinimumWidth(420)
         layout = QVBoxLayout(dlg)
 
         layout.addWidget(QLabel("Scegli come aggiungere un progetto:"))
