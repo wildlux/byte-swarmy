@@ -137,6 +137,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
+- Compito: R3 GUI width debt — fix 1: ridotto search_category minimumWidth da 190 a 140 in GUI/center_area.py. Verifica offscreen 1450x900 e 1100x700. Commit implicito. Modifica: GUI/center_area.py.
+- File: GUI/center_area.py
+- Dipendenze: None
+- Gate/Test: verifica visiva offscreen
+- Note/Handoff: successore di R1. Prossimo fix R3.
+
+### 2026-12-21 — Nemotron (agente corrente)
+- Stato: DONE
 - Compito: doc P3 — documentazione task R3 GUI width debt e refactor worker 9a-9f.
 - File: docs/todo.md
 - Dipendenze: None
@@ -184,6 +192,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 - Dipendenze: tests/test_tool_proposer.py
 - Gate/Test: pytest test_main_regression.py 3/3 passati
 - Note/Handoff: successore di N5. Prossimo: R3 GUI width debt.
+
+### 2026-12-21 — Nemotron (agente corrente)
+- Stato: DONE
+- Compito: R3 GUI width debt — fix 1: ridotto search_category minimumWidth da 190 a 140 in GUI/center_area.py. Verifica offscreen 1450x900 e 1100x700. Commit implicito. Modifica: GUI/center_area.py.
+- File: GUI/center_area.py
+- Dipendenze: None
+- Gate/Test: verifica visiva offscreen
+- Note/Handoff: successore di R1. Prossimo fix R3.
 
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
