@@ -1,7 +1,7 @@
 [ollama]
 host = "http://localhost:11434"
 request_timeout = 300
-first_token_timeout = 120
+first_token_timeout = 240
 
 [models.orchestrator]
 name = "qwen2.5:1.5b"
@@ -37,9 +37,11 @@ seed = 42
 no_tools = false
 
 [models.worker_coder_big]
-name = "kirito1/qwen3-coder:4b"
+# Fallback/passo successivo: Mimo v2.6 9B in variante 8k (vedi ModelFiles/Modelfile-mimo-v2.6-8k).
+# Sostituisce kirito1/qwen3-coder:4b (non installato).
+name = "mimo-v2.6-8k"
 temperature = 0.2
-top_p = 0.8
+top_p = 0.9
 top_k = 20
 repeat_penalty = 1.1
 repeat_last_n = 256
@@ -47,6 +49,8 @@ num_ctx = 8192
 num_predict = 1024
 seed = 42
 timeout = 600
+no_tools = false
+think = false
 
 [models.worker_coder_mid]
 # Profilo medio: qwen2.5-coder 7B Q4 (più capace del 3B, entra in RAM 32GB;
@@ -64,7 +68,8 @@ timeout = 600
 no_tools = false
 
 [models.worker_mimo_v2_6_24k]
-# Mimo v2.6 9B (Ollama). Buon compromesso su 32GB RAM; su GTX 1050 4GB va in offload parziale.
+# Mimo v2.6 9B (Ollama), variante 24k. KV cache ~3GB: su GTX 1050 4GB va in offload
+# parziale e resta lento; preferire worker_mimo_8k come default.
 # Creare variante: ollama create mimo-v2.6-24k -f ModelFiles/Modelfile-mimo-v2.6-24k
 name = "mimo-v2.6-24k"
 temperature = 0.2
@@ -79,10 +84,12 @@ timeout = 900
 no_tools = false
 think = false
 
-[models.worker_granite]
-name = "granite4:7b-a1b-h"
+[models.worker_mimo_8k]
+# Mimo v2.6 9B in variante 8k: miglior compromesso qualità/velocità su 32GB RAM + 4GB VRAM.
+# Creare variante: ollama create mimo-v2.6-8k -f ModelFiles/Modelfile-mimo-v2.6-8k
+name = "mimo-v2.6-8k"
 temperature = 0.2
-top_p = 0.8
+top_p = 0.9
 top_k = 20
 repeat_penalty = 1.1
 repeat_last_n = 256
@@ -90,6 +97,11 @@ num_ctx = 8192
 num_predict = 1024
 seed = 42
 timeout = 600
+no_tools = false
+think = false
+
+# [models.worker_granite] rimosso: granite4:7b-a1b-h non è installato su questa macchina.
+# Heavy attuale: worker_mio30b. Per riattivarlo, scarica il modello e ripristina il blocco.
 
 [models.worker_general]
 name = "qwen2.5:1.5b"
@@ -115,11 +127,14 @@ seed = 42
 timeout = 600
 # qwen3.5 ha thinking attivo di default: senza think=false /api/chat
 # consuma num_predict in CoT e restituisce content vuoto.
+# Nota: il Modelfile di qwen3.5-16k fissa temperature 1, top_p 0.95,
+# presence_penalty 1.5 e num_ctx 16384 (hanno priorità su questi valori).
 think = false
 no_tools = false
 
 [models.worker_r1]
-name = "deepseek-r1:7b"
+# Aggiornato al modello installato (deepseek-r1:7b non era presente).
+name = "deepseek-r1:14b"
 temperature = 0.1
 top_p = 0.8
 top_k = 20
@@ -132,37 +147,27 @@ timeout = 900
 think = false
 no_tools = false
 
-[models.worker_deepseek_coder]
-name = "deepseek-coder:6.7b"
-temperature = 0.1
-top_p = 0.8
-top_k = 20
-repeat_penalty = 1.1
-repeat_last_n = 256
-num_ctx = 4096
-num_predict = 768
-seed = 42
-timeout = 900
-no_tools = false
+# [models.worker_deepseek_coder] rimosso: deepseek-coder:6.7b non è installato.
 
 [models.worker_mio30b]
-# Variante locale MIO (base qwen3-coder:30b, num_ctx 32768 nel Modelfile).
-# 18 GB: con 32 GB RAM sta in memoria, ma su GTX 1050 4 GB parte su CPU.
-# Timeout alto e 1 solo runner per via del carico; nessun thinking.
-name = "MIO_qwen3-coder:30bn-32k"
+# Variante locale MIO CPU-only (Modelfile: num_gpu 0, num_thread 4, num_ctx 8192).
+# 18.6GB: con 32GB RAM sta in memoria, ma su GTX 1050 4GB non entra; timeout alto, no thinking.
+# La variante 32k (30bn-32k) è stata sostituita da cpu8k: meno KV cache, prefill più veloce.
+name = "MIO_qwen3-coder:30b-cpu8k"
 temperature = 0.2
 top_p = 0.8
 top_k = 20
 repeat_penalty = 1.05
 repeat_last_n = 256
-num_ctx = 32768
+num_ctx = 8192
 num_predict = 1024
 seed = 42
 timeout = 900
 no_tools = false
+think = false
 
 [models.embedding]
-name = "moondream:latest"
+name = "nomic-embed-text:latest"
 
 [fast_lane]
 enabled = false
@@ -172,7 +177,7 @@ max_attempts = 2
 
 [complexity_routing]
 enabled = true
-heavy_model = "worker_granite"
+heavy_model = "worker_mio30b"
 
 [thermal]
 enabled = true
