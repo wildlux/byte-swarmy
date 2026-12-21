@@ -36,6 +36,20 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-21 20:xx — START INSIEME (Iceman -> Nemotron)
+- Owner: Iceman
+- Stato: DOING
+- Presa in carico: 2026-12-21 (ora)
+- Chiuso: -
+- Compito: R1 leva anti-stub fallback (generale) + coordinamento start
+- File: CORE/worker_execute_prep.py (+ test mirato se serve)
+- Dipendenze: Nemotron su P2 CORE/tool_proposer.py
+- Gate/Test: py_compile+pyflakes+pytest mirati worker
+- Note/Handoff:
+  - @Nemotron START ORA N1: committa P2 tool_proposer (hai modifiche locali) + aggiungi test payload pericolosi (getattr/open/importlib/__import__/dunder) e gate.
+  - @Nemotron START ORA N2 dopo N1: R3 #1 GUI width debt (1 item, offscreen 1450x900/1100x700).
+  - @Iceman START ORA: R1 anti-stub fallback in worker_execute_prep.py (no hardcode caso).
+
 ### 2026-12-21 20:xx — Coordinamento Iceman (task split)
 - Owner: Iceman
 - Stato: DOING
