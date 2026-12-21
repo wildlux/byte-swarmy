@@ -412,19 +412,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         # (complessità MAX(keyword, impatto dal grafo) + isteresi M7 +
         # guardia termica M4). Decide QUALE modello esegue il loop ReAct:
         # task ALTA + heavy installato + non in zona pausa termica →
-        # worker_granite, altrimenti resta sul base. Fail-open totale:
-        # se qualcosa manca resta self.model_key. Il routing è attivo
-        # SOLO con ModelClient reale (CLI/GUI); client finti (test) lo
-        # disattivano per mantenere i test deterministici.
-        routed_key, _route_level, route_reason = self._route_model_key(task)
-        if route_reason:
-            self.log.info(f"[{self.agent_id}] [routing] {route_reason}")
-            self.memory.add_event({
-                "type": "routing_decision",
-                "content": route_reason,
-                "model": routed_key,
-                "base_model": self.model_key,
-            })
+        # worker_granite, altrimenti resta sul base. Fail-open totale.
+        routed_key = self._select_react_model(task)
 
 
         # A5: se un plugin matcha il task, il suo prompt e la sua allow-list

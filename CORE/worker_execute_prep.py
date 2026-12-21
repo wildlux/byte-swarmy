@@ -54,3 +54,17 @@ class WorkerExecutePrepMixin:
         except Exception as _e:
             self.log.debug("[workspace_snapshot] fail-open: %s", _e)
         return task
+
+    def _select_react_model(self, task: dict) -> str:
+        """M9 routing per ReAct: decide quale modello esegue il loop.
+        Fail-open totale: se qualcosa manca resta self.model_key."""
+        routed_key, _route_level, route_reason = self._route_model_key(task)
+        if route_reason:
+            self.log.info(f"[{self.agent_id}] [routing] {route_reason}")
+            self.memory.add_event({
+                "type": "routing_decision",
+                "content": route_reason,
+                "model": routed_key,
+                "base_model": self.model_key,
+            })
+        return routed_key
