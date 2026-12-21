@@ -134,6 +134,50 @@ class TestMixinStaticGate(unittest.TestCase):
                 f"{cls.__name__} ({path.name}) non è una base di ToolSet",
             )
 
+    def test_nessun_metodo_duplicato_tra_mixin_e_toolset(self):
+        """Evita copie dimenticate in ToolSet (che shadowano il mixin)."""
+        owner: dict[str, str] = {}
+        duplicates: list[str] = []
+        for _path, cls in _mixin_classes():
+            for name, _member in inspect.getmembers(cls, inspect.isfunction):
+                if name in owner:
+                    duplicates.append(f"{name}: {owner[name]} vs {cls.__name__}")
+                owner[name] = cls.__name__
+                if name in ToolSet.__dict__:
+                    duplicates.append(f"{name}: {cls.__name__} vs ToolSet")
+        self.assertEqual(
+            duplicates, [],
+            "metodi definiti in più punti (estrazione incompleta?):\n"
+            + "\n".join(duplicates),
+        )
+
+    def test_riferimenti_self_dei_mixin_risolvono_su_toolset(self):
+        """Ogni self.<attr> letto nei mixin esiste su ToolSet o è assegnato."""
+        assigned: set[str] = set()
+        loaded: dict[str, set[str]] = {}
+        paths = [ROOT / "CORE" / "tools.py"] + _mixin_modules()
+        for path in paths:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if (
+                    isinstance(node, ast.Attribute)
+                    and isinstance(node.value, ast.Name)
+                    and node.value.id == "self"
+                ):
+                    if isinstance(node.ctx, ast.Store):
+                        assigned.add(node.attr)
+                    else:
+                        loaded.setdefault(node.attr, set()).add(path.name)
+        missing = {
+            name: sorted(files)
+            for name, files in loaded.items()
+            if not hasattr(ToolSet, name) and name not in assigned
+        }
+        self.assertEqual(
+            missing, {},
+            f"attributi self.* usati dai mixin ma assenti su ToolSet: {missing}",
+        )
+
     def test_import_mixin_senza_side_effect_su_cwd(self):
         """Import in processo pulito: nessun file creato nella cwd."""
         modules = [f"CORE.{p.stem}" for p in _mixin_modules()]
