@@ -227,7 +227,7 @@ class TestSuitePanel(QWidget):
         nav_label = QLabel("Vai a:")
         nav_row.addWidget(nav_label)
         self.nav_combo = QComboBox()
-        self.nav_combo.setMinimumWidth(220)
+        self.nav_combo.setMinimumWidth(160)
         self.nav_combo.currentIndexChanged.connect(self._on_nav_changed)
         nav_row.addWidget(self.nav_combo, stretch=1)
         outer.addLayout(nav_row)
