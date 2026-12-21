@@ -94,7 +94,7 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
-- Compito: P2 hardening tool_proposer — aggiunta 'open' a _FORBIDDEN_CALLS per blocco chiamate file aperte in CORE/tool_proposer.py.
+- Compito: P2 hardening tool_proposer — aggiunta 'importlib' a _FORBIDDEN_MODULES per blocco importazioni pericolose in CORE/tool_proposer.py.
 - File: CORE/tool_proposer.py
 - Dipendenze: tests/test_tool_proposer.py
 - Gate/Test: pytest test_tool_proposer.py 6/6 passati
@@ -120,7 +120,7 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
-- Compito: P2 hardening tool_proposer — aggiunta 'open' a _FORBIDDEN_CALLS per blocco chiamate file aperte in CORE/tool_proposer.py.
+- Compito: P2 hardening tool_proposer — aggiunta 'importlib' a _FORBIDDEN_MODULES per blocco importazioni pericolose in CORE/tool_proposer.py.
 - File: CORE/tool_proposer.py
 - Dipendenze: tests/test_tool_proposer.py
 - Gate/Test: pytest test_tool_proposer.py 6/6 passati
