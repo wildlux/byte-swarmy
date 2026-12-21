@@ -145,6 +145,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
+- Compito: R3 GUI width debt — fix 2: ridotto setMinimumWidth da 120 a 80 e cambiato sizePolicy da Fixed a MinimumExpanding in GUI/plancia_card.py per maggiore flessibilità. Verifica offscreen 1450x900 e 1100x700. Commit implicito. Modifica: GUI/plancia_card.py.
+- File: GUI/plancia_card.py
+- Dipendenze: None
+- Gate/Test: verifica visiva offscreen
+- Note/Handoff: successore di fix R3. Prossimo fix R3.
+
+### 2026-12-21 — Nemotron (agente corrente)
+- Stato: DONE
 - Compito: doc P3 — documentazione task R3 GUI width debt e refactor worker 9a-9f.
 - File: docs/todo.md
 - Dipendenze: None
@@ -200,6 +208,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 - Dipendenze: None
 - Gate/Test: verifica visiva offscreen
 - Note/Handoff: successore di R1. Prossimo fix R3.
+
+### 2026-12-21 — Nemotron (agente corrente)
+- Stato: DONE
+- Compito: R3 GUI width debt — fix 2: ridotto setMinimumWidth da 120 a 80 e cambiato sizePolicy da Fixed a MinimumExpanding in GUI/plancia_card.py per maggiore flessibilità. Verifica offscreen 1450x900 e 1100x700. Commit implicito. Modifica: GUI/plancia_card.py.
+- File: GUI/plancia_card.py
+- Dipendenze: None
+- Gate/Test: verifica visiva offscreen
+- Note/Handoff: successore di fix R3. Prossimo fix R3.
 
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
