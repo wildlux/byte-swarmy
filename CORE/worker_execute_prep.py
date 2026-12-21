@@ -91,3 +91,20 @@ class WorkerExecutePrepMixin:
                 f"[{self.agent_id}] planner: checklist con "
                 f"{len(self.task_plan.missing())} item obbligatori")
         return prompt
+
+    def _compute_step_budget(self, task: dict) -> tuple[int, int]:
+        """Calcola (max_steps, max_steps_cap) per il loop ReAct."""
+        # MAX_STEPS dinamico via tuner (se disponibile), altrimenti default.
+        try:
+            _tuner = getattr(self.models, "llm_tuner", None)
+            _max_steps = _tuner.get_max_steps() if _tuner is not None else self.MAX_STEPS
+        except Exception:
+            _max_steps = self.MAX_STEPS
+        _max_steps = max(2, min(12, int(_max_steps)))
+        # Task docstring semplici: pochi step, ma lasciare margine al breaker+retry.
+        _task_text = (str((task or {}).get("title", "")) + " " + str((task or {}).get("description", ""))).lower()
+        _allowed = set(self.tools.allowed_tools()) if hasattr(self.tools, "allowed_tools") else set()
+        if "docstring" in _task_text and "add_docstring" in _allowed:
+            _max_steps = min(_max_steps, 8)
+        _max_steps_cap = 20  # hard cap; adaptive boost può salire fino a qui
+        return _max_steps, _max_steps_cap

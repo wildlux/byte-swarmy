@@ -476,19 +476,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         plan_retries = 0  # C1: done respinti dalla checklist
         marker_retries = 0  # marker richiesto assente dai file scritti
 
-        # MAX_STEPS dinamico via tuner (se disponibile), altrimenti default.
-        try:
-            _tuner = getattr(self.models, "llm_tuner", None)
-            _max_steps = _tuner.get_max_steps() if _tuner is not None else self.MAX_STEPS
-        except Exception:
-            _max_steps = self.MAX_STEPS
-        _max_steps = max(2, min(12, int(_max_steps)))
-        # Task docstring semplici: pochi step, ma lasciare margine al breaker+retry.
-        _task_text = (str((task or {}).get("title", "")) + " " + str((task or {}).get("description", ""))).lower()
-        _allowed = set(self.tools.allowed_tools()) if hasattr(self.tools, "allowed_tools") else set()
-        if "docstring" in _task_text and "add_docstring" in _allowed:
-            _max_steps = min(_max_steps, 8)
-        _max_steps_cap = 20  # hard cap; adaptive boost può salire fino a qui
+        _max_steps, _max_steps_cap = self._compute_step_budget(task)
         for step in range(_max_steps_cap):
             if step >= _max_steps:
                 break
