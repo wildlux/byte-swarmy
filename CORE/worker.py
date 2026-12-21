@@ -18,6 +18,7 @@ from CORE import feedback_corpus as feedback_corpus_module
 from CORE import task_plan as task_plan_module
 from CORE import tool_contract as tool_contract_module
 from CORE import worker_guards as worker_guards_module
+from CORE import worker_workspace as worker_workspace_module
 from CORE.import_check import format_report
 from CORE.memory import AgentMemory
 from CORE.ollama_client import ModelClient
@@ -378,15 +379,10 @@ class Worker:
         tests/ e verificare. Con opt-out (eval) la verifica è possibile
         solo se il progetto ha già una directory `tests/`.
         """
-        if getattr(self, "enable_test_generation", True):
-            return True
-        root = getattr(self.tools, "project_root", None)
-        if not root:
-            return False
-        try:
-            return (Path(root) / "tests").is_dir()
-        except OSError:
-            return False
+        return worker_workspace_module.check_tests_possible(
+            getattr(self, "enable_test_generation", True),
+            getattr(self.tools, "project_root", None),
+        )
 
     def _workspace_snapshot(self, max_files: int = 12, max_chars: int = 6000) -> str:
         """Snapshot compatto dei file sorgente esistenti (contesto per refactor/fix).
@@ -395,39 +391,7 @@ class Worker:
         così il modello può scegliere cosa modificare senza inventare path.
         """
         root = getattr(self.tools, "project_root", None)
-        if not root:
-            return ""
-        try:
-            base = Path(root)
-            files = []
-            for pat in ("*.py", "*/*.py", "*/*/*.py"):
-                for p in sorted(base.glob(pat)):
-                    if not p.is_file():
-                        continue
-                    rel = p.relative_to(base).as_posix()
-                    if rel.startswith("tests/") or "__pycache__" in rel or "/refs/" in rel:
-                        continue
-                    files.append((rel, p))
-            if not files:
-                return ""
-            parts = ["[workspace files]"]
-            total = 0
-            for rel, p in files[:max_files]:
-                try:
-                    text = p.read_text(encoding="utf-8", errors="replace")
-                except Exception:
-                    continue
-                if len(text) > 1500:
-                    text = text[:1500] + "\n# ... truncated ..."
-                block = f"--- {rel} ---\n{text.rstrip()}\n"
-                if total + len(block) > max_chars and parts:
-                    parts.append(f"--- {rel} --- (omesso, budget contesto)")
-                    continue
-                parts.append(block)
-                total += len(block)
-            return "\n".join(parts).strip()
-        except Exception:
-            return ""
+        return worker_workspace_module.workspace_snapshot(root, max_files=max_files, max_chars=max_chars)
 
     def _reset_task_memory(self) -> None:
         """Cycle 147 — azzera TUTTA la memoria di task prima dell'inferenza.
@@ -438,14 +402,9 @@ class Worker:
         precedenti dello stesso agent_id (caricati dal provider SQLite) e
         finiva nel prompt iniziale. Qui puliamo anche `working`.
         """
-        for attr in ("events", "working", "long_term"):
-            if hasattr(self.memory, attr):
-                setattr(self.memory, attr, [])
-        if hasattr(self.memory, "reset_short_term"):
-            self.memory.reset_short_term()
+        worker_workspace_module.reset_task_memory(self.memory)
         self._error_history = []
         self._cleanup_error_context_file()
-
     def __init__(self, agent_id: str, model_key: str,
                  tools: ToolSet, memory: AgentMemory,
                  model_client: ModelClient, logger, plugins=None, *,
@@ -3219,34 +3178,7 @@ class Worker:
 
     def _project_state(self) -> str:
         """Snapshot veloce dello stato del progetto (senza shell)."""
-        try:
-            root = self.tools.project_root
-            candidates = []
-            for path in root.rglob("*"):
-                if not path.is_file():
-                    continue
-                rel = path.relative_to(root)
-                parts = rel.parts
-                # Refs/.byteswarm fuori dall'inventario: in workspace eval
-                # occupavano le prime 10 voci e main.py non arrivava mai
-                # nel prompt (il modello indovinava path inesistenti).
-                if ".git" in parts or ".byteswarm" in parts:
-                    continue
-                if len(parts) >= 2 and parts[0] == "GUI" and parts[1] == "refs":
-                    continue
-                candidates.append(rel)
-            candidates.sort(key=lambda r: (len(r.parts), str(r)))
-            files = [str(p) for p in candidates[:10]]
-            out = "\n".join(files) if files else "(empty project)"
-            try:
-                if (root / "GUI" / "refs").is_dir():
-                    out += "\nREFS: cheat sheets available — call list_refs()"
-            except Exception:
-                pass
-            return out
-        except Exception:
-            return "(cannot read project state)"
-
+        return worker_workspace_module.project_state(getattr(self.tools, "project_root", None))
     @staticmethod
     def _paths_from_write_args(tool_name: str, args: list) -> list[str]:
         """Path toccati da una scrittura (gestisce edit_multi/edit_range)."""
