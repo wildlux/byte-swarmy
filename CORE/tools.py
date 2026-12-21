@@ -548,7 +548,7 @@ class ToolSet:
             "run_test_suite", "run_tests", "list_refs", "list_tools", "diary_llm", "retrieve_similar_task",
             "api_lookup", "spawn_subagent", "get_subagent_report",
             "list_subagents",
-            "run_macro", "plan_read", "plan_update", "plan_clear", "web_fetch", "web_search", "diagnose_file",
+            "run_macro", "plan_read", "plan_update", "plan_clear", "web_fetch", "web_search", "web_ingest", "web_sources", "web_rag_search", "diagnose_file",
             "run_bash_bg", "bash_status", "bash_stop", "bash_list", "bash_log",
         }
         try:
@@ -2632,6 +2632,57 @@ class ToolSet:
             return f"SEARCH: {q}\n" + "\n".join(results)
         except Exception as e:
             return f"ERROR web_search: {e}"
+
+    # ----- web RAG locale (fonti+data+contenuto) -----
+    def _web_state_dir(self) -> str:
+        return str(self.cfg.get("paths", {}).get("state_dir", "state"))
+
+    def web_ingest(self, url: str, query: str = "", title: str = "", max_bytes: int = 20000) -> str:
+        """Scarica una URL e la salva nel mini DB RAG (fonte/data/contenuto)."""
+        fetched = self.web_fetch(url, max_bytes=max_bytes)
+        if fetched.startswith("ERROR"):
+            return fetched
+        content = fetched
+        # estrai body dopo header
+        if "\n\n" in fetched:
+            content = fetched.split("\n\n", 1)[1]
+        try:
+            from CORE.web_rag import upsert_source
+            res = upsert_source(self._web_state_dir(), url=url, title=title, query=query, content_text=content, status="ok")
+            return f"OK: web_ingest id={res.get('id')} dedup={res.get('dedup')} hash={res.get('hash')} url={url}"
+        except Exception as e:
+            return f"ERROR web_ingest: {e}"
+
+    def web_sources(self, limit: int = 20) -> str:
+        """Elenca fonti web salvate nel mini DB."""
+        try:
+            from CORE.web_rag import list_sources
+            rows = list_sources(self._web_state_dir(), limit=limit)
+            if not rows:
+                return "(no web sources)"
+            lines = ["WEB SOURCES:"]
+            for r in rows:
+                ts = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(r.get('fetched_at') or 0))
+                lines.append(f"- [{r.get('id')}] {ts} {r.get('domain')} hash={r.get('content_hash')} len={r.get('content_len')} {r.get('url')}")
+            return "\n".join(lines)
+        except Exception as e:
+            return f"ERROR web_sources: {e}"
+
+    def web_rag_search(self, query: str, limit: int = 5) -> str:
+        """Cerca nelle fonti web salvate (RAG locale)."""
+        try:
+            from CORE.web_rag import search_sources
+            rows = search_sources(self._web_state_dir(), query=query, limit=limit)
+            if not rows:
+                return "(no matches)"
+            lines = [f"WEB RAG RESULTS for: {query}"]
+            for r in rows:
+                ts = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(r.get('fetched_at') or 0))
+                snippet = str(r.get('snippet') or '').replace('\n',' ')[:240]
+                lines.append(f"- [{r.get('id')}] {ts} {r.get('url')}\n  {snippet}")
+            return "\n".join(lines)
+        except Exception as e:
+            return f"ERROR web_rag_search: {e}"
 
     def _preexec(self, timeout: int):
         """Limiti per processo (Linux/Unix)."""

@@ -281,7 +281,7 @@ class Worker:
         "  retrieve=retrieve_similar_task(query,k=3)  # zero LLM, not automatic\n"
         "  bash=run_bash(cmd,cwd='.',timeout) test=run_test_suite() tests=run_tests(target) diagnose=diagnose_file(path)\n"
         "  bash_bg=run_bash_bg(cmd,cwd) bstatus=bash_status(id) bstop=bash_stop(id) blist=bash_list() blog=bash_log(id)\n"
-        "  plan_read() plan_update(items) plan_clear()  web_fetch(url) web_search(query)  lint=lint_code(path)\n"
+        "  plan_read() plan_update(items) plan_clear()  web_fetch(url) web_search(query) web_ingest(url,query) web_rag_search(query)  lint=lint_code(path)\n"
         "  git_status  git_diff(rev)  git_commit(msg)  git_log(n)\n"
         "  git_branch(action,name)  git_merge(branch)\n"
         "  list_tools()  # unsure\n\n"
@@ -383,6 +383,9 @@ class Worker:
         "plan_clear": "plan_clear",
         "web_fetch": "web_fetch",
         "web_search": "web_search",
+        "web_ingest": "web_ingest",
+        "web_sources": "web_sources",
+        "web_rag_search": "web_rag_search",
         "diagnose": "diagnose_file",
         "bash_bg": "run_bash_bg",
         "bstatus": "bash_status",
@@ -1064,6 +1067,9 @@ class Worker:
             "plan_clear": "  plan_clear()",
             "web_fetch": "  web_fetch(url,max_bytes)",
             "web_search": "  web_search(query,max_results)",
+            "web_ingest": "  web_ingest(url,query,title,max_bytes)",
+            "web_sources": "  web_sources(limit)",
+            "web_rag_search": "  web_rag_search(query,limit)",
             "lint": "  lint=lint_code(path)",
             "diary": "  diary=diary_llm(task_id,content)  # task diary",
             "git_status": "  git_status",
@@ -3769,6 +3775,17 @@ class Worker:
             elif name == "web_search":
                 max_results = int(args[1]) if len(args) > 1 else 5
                 return self.tools.web_search(args[0], max_results=max_results)
+            elif name == "web_ingest":
+                query = str(args[1]) if len(args) > 1 else ""
+                title = str(args[2]) if len(args) > 2 else ""
+                max_bytes = int(args[3]) if len(args) > 3 else 20000
+                return self.tools.web_ingest(args[0], query=query, title=title, max_bytes=max_bytes)
+            elif name == "web_sources":
+                limit = int(args[0]) if args else 20
+                return self.tools.web_sources(limit=limit)
+            elif name == "web_rag_search":
+                limit = int(args[1]) if len(args) > 1 else 5
+                return self.tools.web_rag_search(args[0], limit=limit)
             elif name == "lint_code":
                 return self.tools.lint_code(args[0])
             elif name == "rename_symbol":
