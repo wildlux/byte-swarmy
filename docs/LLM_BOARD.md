@@ -129,6 +129,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
+- Compito: R1 robustezza fuori-suite — fix sys-fix-02: funzione restart_and_check() ora restituisce stringa con comandi systemctl invece di stampare. Commit implicito. Modifica: data/state/eval_workspaces/sys-fix-02/project/main.py.
+- File: data/state/eval_workspaces/sys-fix-02/project/main.py
+- Dipendenze: tests/test_tool_proposer.py
+- Gate/Test: pytest test_main_regression.py 3/3 passati
+- Note/Handoff: successore di N5. Prossimo: R3 GUI width debt.
+
+### 2026-12-21 — Nemotron (agente corrente)
+- Stato: DONE
 - Compito: doc P3 — documentazione task R3 GUI width debt e refactor worker 9a-9f.
 - File: docs/todo.md
 - Dipendenze: None
@@ -168,6 +176,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 - Dipendenze: tests/test_tool_proposer.py
 - Gate/Test: pytest test_tool_proposer.py 6/6 passati
 - Note/Handoff: successore di N4. Prossimo: R1 robustezza fuori-suite.
+
+### 2026-12-21 — Nemotron (agente corrente)
+- Stato: DONE
+- Compito: R1 robustezza fuori-suite — fix sys-fix-02: funzione restart_and_check() ora restituisce stringa con comandi systemctl invece di stampare. Commit implicito. Modifica: data/state/eval_workspaces/sys-fix-02/project/main.py.
+- File: data/state/eval_workspaces/sys-fix-02/project/main.py
+- Dipendenze: tests/test_tool_proposer.py
+- Gate/Test: pytest test_main_regression.py 3/3 passati
+- Note/Handoff: successore di N5. Prossimo: R3 GUI width debt.
 
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
