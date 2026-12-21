@@ -2524,6 +2524,17 @@ class ToolSet:
                 allow = [str(x).lower() for x in allow if str(x).strip()]
                 if not any(dom == a or dom.endswith("." + a) for a in allow):
                     return False, f"domain not allowed: {dom}"
+            # rate limit semplice
+            now = time.time()
+            rl = getattr(self, "_web_last_ts", [])
+            window = int(self.cfg.get("security", {}).get("web_rate_window_s", 60) or 60)
+            max_calls = int(self.cfg.get("security", {}).get("web_rate_max_calls", 20) or 20)
+            rl = [x for x in rl if now - x < window]
+            if len(rl) >= max_calls:
+                self._web_last_ts = rl
+                return False, f"rate limit exceeded ({len(rl)}/{max_calls} in {window}s)"
+            rl.append(now)
+            self._web_last_ts = rl
             return True, ""
         except Exception as e:
             return False, str(e)
