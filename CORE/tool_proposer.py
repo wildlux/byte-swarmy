@@ -29,7 +29,7 @@ GENERATED_FILE = ROOT / "CORE" / "generated_tools.py"
 REGISTRY_FILE = ROOT / "state" / "tool_proposals" / "registry.json"
 
 # Chiamate vietate nelle bozze (rilevate via AST, non per testo).
-_FORBIDDEN_CALLS = frozenset({"eval", "exec", "compile", "__import__", "input"})
+_FORBIDDEN_CALLS = frozenset({"eval", "exec", "compile", "__import__", "input", "open"})
 _FORBIDDEN_ATTRS = frozenset({
     "system", "popen", "Popen", "run", "call", "check_output",
     "remove", "rmtree", "unlink", "rmdir",
