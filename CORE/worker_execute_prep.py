@@ -92,6 +92,40 @@ class WorkerExecutePrepMixin:
                 f"{len(self.task_plan.missing())} item obbligatori")
         return prompt
 
+    def _handle_max_steps(self, task: dict, wrote_file: bool, last_tool_result: str,
+                          _allow_think_retry: bool) -> str:
+        """Fallback/errore a fine loop: successo soft se ha scritto file, altrimenti retry think=false o errore."""
+        if wrote_file:
+            self.log.info(f"[{self.agent_id}] max steps reached but file was written, declaring done")
+            self.memory.add_event({"type": "fallback_done", "content": "file written but no explicit done"})
+            return f"COMPLETED (fallback): file written. Last tool result: {last_tool_result[:200]}"
+
+        self.memory.add_event({"type": "max_steps_reached"})
+        # Regola: se fallisce per max-steps e think non è già disattivato, riprova una volta senza thinking.
+        if _allow_think_retry:
+            try:
+                _cfg = self.models.models_cfg.get(self.model_key, {}) if hasattr(self.models, "models_cfg") else {}
+                _think = _cfg.get("think", None)
+            except Exception:
+                _think = None
+            if _think is not False:
+                self.log.info(f"[{self.agent_id}] max steps reached: retry once with think=false")
+                _old = "__MISSING__"
+                try:
+                    if hasattr(self.models, "models_cfg") and self.model_key in self.models.models_cfg:
+                        _old = self.models.models_cfg[self.model_key].get("think", "__MISSING__")
+                        self.models.models_cfg[self.model_key]["think"] = False
+                    return self.execute(task, _allow_think_retry=False)
+                finally:
+                    try:
+                        if _old == "__MISSING__":
+                            self.models.models_cfg[self.model_key].pop("think", None)
+                        else:
+                            self.models.models_cfg[self.model_key]["think"] = _old
+                    except Exception:
+                        pass
+        return "ERROR: max steps reached without completion"
+
     def _compute_step_budget(self, task: dict) -> tuple[int, int]:
         """Calcola (max_steps, max_steps_cap) per il loop ReAct."""
         # MAX_STEPS dinamico via tuner (se disponibile), altrimenti default.

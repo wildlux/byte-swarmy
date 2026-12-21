@@ -1469,37 +1469,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                     "Next step (JSON only):"
                 )
 
-        # FALLBACK: se abbiamo scritto almeno un file con successo, consideriamo done
-        if wrote_file:
-            self.log.info(f"[{self.agent_id}] max steps reached but file was written, declaring done")
-            self.memory.add_event({"type": "fallback_done", "content": "file written but no explicit done"})
-            return f"COMPLETED (fallback): file written. Last tool result: {last_tool_result[:200]}"
-
-        self.memory.add_event({"type": "max_steps_reached"})
-        # Regola: se fallisce per max-steps e think non è già disattivato, riprova una volta senza thinking.
-        if _allow_think_retry:
-            try:
-                _cfg = self.models.models_cfg.get(self.model_key, {}) if hasattr(self.models, "models_cfg") else {}
-                _think = _cfg.get("think", None)
-            except Exception:
-                _think = None
-            if _think is not False:
-                self.log.info(f"[{self.agent_id}] max steps reached: retry once with think=false")
-                _old = "__MISSING__"
-                try:
-                    if hasattr(self.models, "models_cfg") and self.model_key in self.models.models_cfg:
-                        _old = self.models.models_cfg[self.model_key].get("think", "__MISSING__")
-                        self.models.models_cfg[self.model_key]["think"] = False
-                    return self.execute(task, _allow_think_retry=False)
-                finally:
-                    try:
-                        if _old == "__MISSING__":
-                            self.models.models_cfg[self.model_key].pop("think", None)
-                        else:
-                            self.models.models_cfg[self.model_key]["think"] = _old
-                    except Exception:
-                        pass
-        return "ERROR: max steps reached without completion"
+        # FALLBACK / MAX STEPS
+        return self._handle_max_steps(task, wrote_file, last_tool_result, _allow_think_retry)
 
 
 
