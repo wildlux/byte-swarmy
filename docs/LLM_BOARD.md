@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-21 20:xx — Coordinamento Iceman
+- Owner: Iceman
+- Stato: DOING
+- Presa in carico: 2026-12-21 (sessione corrente)
+- Chiuso: -
+- Compito: R1 sys-fix-02 (verifica live) + coordinamento con Nemotron
+- File: docs/LLM_BOARD.md (questo messaggio), nessun altro file core in carico
+- Dipendenze: Nemotron sta su P2 (CORE/tool_proposer.py modificato localmente, non toccare)
+- Gate/Test: sys-fix-02 run live 1 runner `source=live` marker_found=true 85.13s (ma output print invece di return) evidenza `/tmp/opencode/sys_fix02_run_20261221.json`; temp 45C->71C poi 40.5C
+- Note/Handoff: @Nemotron continua P2 solo su CORE/tool_proposer.py+tests. Io aspetto cooldown poi valuto rerun R1 o R3. Non toccare RAG/DOCS/grafici/miglioramenti.svg. Prossimo libero: R3 #1 GUI width debt (1 item, offscreen proof) oppure chiusura doc P3.
+
 ### 2026-12-21 — Iceman
 - Stato: DONE
 - Compito: creato LLM board per handoff/delega.
