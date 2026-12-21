@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import re
 import time
 from pathlib import Path
 
@@ -233,17 +232,4 @@ class WorkerRoutingMixin:
         return f"ERROR: generazione diretta fallita: {res['error']}"
 
     # ── 🆕 Cycle 64: CORSAIA VELOCE (single-shot) ──────────────────────
-    # Il benchmark esterno (RAG/DOCS/BENCH.md) ha dimostrato che il prompt
-    # "nudo" batte il loop ReAct: 50% primo colpo in ~14s contro 12.5% in
-    # ~192s. La corsia veloce riusa ESATTAMENTE quel prompt per i task
-    # con un solo file target, e delega la scrittura a ToolSet.write_file
-    # (che ha già dentro AST scanner, safe path, runtime verifier e
-    # rollback — difese deterministiche che il benchmark ha mostrato
-    # costare poco). Zero loop ReAct, zero audit LLM, zero test generation:
-    # un solo colpo, al massimo un retry con l'errore specifico.
-
-    _FAST_LANE_FILE_RE = re.compile(
-        r"[A-Za-z0-9_\-/][A-Za-z0-9_\-./]{0,120}"
-        r"\.(?:py|md|txt|json|toml|cfg|ini|ya?ml|sh)\b"
-    )
 
