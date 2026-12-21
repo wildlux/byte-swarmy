@@ -103,20 +103,31 @@ EOF
 # === CHECK PRELIMINARE DIPENDENZE ===
 
 check_quick() {
-    # Check rapido: venv esiste e PyQt6 importabile?
+    # Check rapido: venv esiste e PyQt6/tomli_w importabili?
     [ -d ".venv" ] || return 1
-    source .venv/bin/activate 2>/dev/null || return 1
-    python -c "import PyQt6, tomli_w" 2>/dev/null || return 1
+    if [ -x ".venv/bin/python" ]; then
+        .venv/bin/python -c "import PyQt6, tomli_w" 2>/dev/null || return 1
+    else
+        source .venv/bin/activate 2>/dev/null || return 1
+        python -c "import PyQt6, tomli_w" 2>/dev/null || return 1
+    fi
     return 0
 }
 
 ensure_env() {
-    # Se richiesto setup esplicito, o check fallisce, lancia setup.sh
+    # Setup esplicito: usa setup.sh se presente, altrimenti tollera se env è ok.
     if [ "${SETUP_FORCE:-0}" = "1" ]; then
         if [ -f "./setup.sh" ]; then
             exec ./setup.sh
+        fi
+        if check_quick; then
+            echo "ℹ️  setup.sh non trovato, ma .venv e dipendenze base sono ok: continuo."
         else
-            echo "❌ setup.sh non trovato in $SCRIPT_DIR"
+            echo "❌ setup.sh non trovato in $SCRIPT_DIR e ambiente non pronto."
+            echo "   Installa manualmente:"
+            echo "   python3 -m venv .venv"
+            echo "   source .venv/bin/activate"
+            echo "   pip install -r GUI/requirements_gui.txt"
             exit 1
         fi
     fi
@@ -125,15 +136,18 @@ ensure_env() {
         show_banner
         echo
         echo "⚠️  Dipendenze non verificate o mancanti."
-        echo "   Eseguo setup.sh per verificare e installare..."
-        echo
         if [ -f "./setup.sh" ]; then
+            echo "   Eseguo setup.sh per verificare e installare..."
+            echo
             chmod +x ./setup.sh
             ./setup.sh
             # Dopo setup, riattiva venv
             source .venv/bin/activate
+        elif [ -d ".venv" ] && .venv/bin/python -c "import PyQt6, tomli_w" 2>/dev/null; then
+            echo "   setup.sh non trovato, ma .venv + PyQt6/tomli_w sono presenti: continuo."
         else
-            echo "❌ setup.sh non trovato. Installa manualmente:"
+            echo "❌ setup.sh non trovato e ambiente non pronto."
+            echo "   Installa manualmente:"
             echo "   python3 -m venv .venv"
             echo "   source .venv/bin/activate"
             echo "   pip install -r GUI/requirements_gui.txt"
