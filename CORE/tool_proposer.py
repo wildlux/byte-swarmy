@@ -275,13 +275,27 @@ def record_tool_usage(tool_name: str, success: bool, *, auto_approve: bool = Fal
 
     L'approvazione richiede azione umana esplicita (CLI/flag). Se `auto_approve`
     è True (off-default), dopo 3 successi senza fallimenti prova gate+approve.
-    Fail-open.
+    Fail-open. La presenza di `no_tools=True` in info disabilita
+    automaticamente l'approvazione per quel tool.
+
+    Modello coerente con worker_routing.py: CONFIG → models.⟨model_key⟩.no_tools
+    e actors.json → llm.no_tools.
     """
     try:
         reg = _load_registry()
         # Traccia usage in registry
         info = reg.get(tool_name)
         if info is None:
+            return None
+        # Disabilita auto-approve se tool marcato no_tools=True
+        if info.get("no_tools", False) and auto_approve:
+            # Registry: registra comunque l’usage, ma salta gate+approve
+            usage = info.setdefault("usage", {"success": 0, "fail": 0})
+            if success:
+                usage["success"] = usage.get("success", 0) + 1
+            else:
+                usage["fail"] = usage.get("fail", 0) + 1
+            _save_registry(reg)
             return None
         usage = info.setdefault("usage", {"success": 0, "fail": 0})
         if success:
