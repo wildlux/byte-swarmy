@@ -150,6 +150,27 @@ def _remove_trailing_commas(text: str) -> str:
     return re.sub(r",\s*([}\]])", r"\1", text)
 
 
+def _parse_call_args(args_str: str):
+    """Parsa args di una call-form rispettando stringhe/parantesi/virgole."""
+    try:
+        node = ast.parse(f"__f__({args_str})", mode="eval")
+        call = node.body
+        if not isinstance(call, ast.Call):
+            return None
+        out = []
+        for arg in call.args:
+            try:
+                out.append(ast.literal_eval(arg))
+            except Exception:
+                seg = ast.get_source_segment(f"__f__({args_str})", arg)
+                if seg is None:
+                    return None
+                out.append(seg.strip().strip("\'\""))
+        return out
+    except Exception:
+        return None
+
+
 _BROKEN_CONCAT_RE = re.compile(
     r'"\s*\+\s*([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*|\([^()]*\))*)\s*\+\s*"'
 )
@@ -221,11 +242,22 @@ def _args_from_mapping(mapping: dict, action: str) -> list:
     out: list = []
     used: set = set()
     for canonical in order:
+        found_key = None
+        found_val = None
         for alias in (canonical, *_ARG_ALIASES.get(canonical, ())):
-            if alias in mapping and alias not in used:
-                out.append(mapping[alias])
-                used.add(alias)
-                break
+            if alias in mapping:
+                if found_key is None:
+                    found_key = alias
+                    found_val = mapping[alias]
+                elif mapping[alias] != found_val:
+                    raise ValueError(f"conflicting aliases for {canonical}: {found_key} vs {alias}")
+        if found_key is not None:
+            out.append(found_val)
+            used.add(found_key)
+            # mark all aliases as used so they don't leak into extras
+            for alias in (canonical, *_ARG_ALIASES.get(canonical, ())):
+                if alias in mapping:
+                    used.add(alias)
     for key, value in mapping.items():
         if key not in used:
             out.append(value)
@@ -252,6 +284,14 @@ def _normalize_edit_multi_args(args: list) -> list:
 
 def _normalize_args(action: str, args) -> list:
     """Normalizza args dict/lista-di-dict/lista-annidata in una lista piatta."""
+    try:
+        return _normalize_args_inner(action, args)
+    except ValueError:
+        return []
+
+
+def _normalize_args_inner(action: str, args) -> list:
+    """Implementazione interna (può sollevare ValueError su conflitti)."""
     if isinstance(args, str):
         try:
             args = json.loads(args)
@@ -385,9 +425,8 @@ def parse_action(raw: str) -> Optional[dict]:
                     data["args"] = parsed
             elif not args:
                 if args_str:
-                    parts = [p.strip().strip("'\"")
-                             for p in args_str.split(",")]
-                    args = [p for p in parts if p]
+                    parsed_args = _parse_call_args(args_str)
+                    args = parsed_args if parsed_args is not None else []
                 else:
                     args = []
                 data["action"] = func_name
