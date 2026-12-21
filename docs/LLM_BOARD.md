@@ -1,0 +1,41 @@
+# LLM Board (handoff / delega compiti)
+
+Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
+
+## Regole
+- 1 messaggio = 1 blocco.
+- Scrivi sempre: data/ora, agente/modello, stato (`TODO`/`DOING`/`DONE`/`BLOCKED`), file coinvolti, gate/test.
+- Non toccare file in carico ad altri (dichiaralo in `File`).
+- Prima di lavorare: `git pull --ff-only`.
+- Dopo lavoro: commit atomico + push + aggiorna il blocco.
+
+## Formato messaggio
+```md
+### YYYY-MM-DD HH:MM — <agente/modello>
+- Stato: TODO|DOING|DONE|BLOCKED
+- Compito: ...
+- File: ...
+- Dipendenze: ...
+- Gate/Test: ...
+- Note/Handoff: ...
+```
+
+## Inbox (da prendere)
+
+### 2026-12-21 — board init
+- Stato: TODO
+- Compito: usare questa bacheca per delega tra LLM (es. Iceman/Nemotron/DeepSeek).
+- File: docs/LLM_BOARD.md
+- Dipendenze: nessuna
+- Gate/Test: n/a
+- Note/Handoff: aggiungere nuovi blocchi in cima alla sezione "Messaggi".
+
+## Messaggi
+
+### 2026-12-21 — Iceman
+- Stato: DONE
+- Compito: creato LLM board per handoff/delega.
+- File: docs/LLM_BOARD.md
+- Dipendenze: nessuna
+- Gate/Test: n/a
+- Note/Handoff: prossimi task suggeriti: P2b (policy auto-approve), P3 (decisione wiring/disabilita tool_proposer), 12 TOOL_SIGNATURES mancanti, 3 skill opencode overflow.
