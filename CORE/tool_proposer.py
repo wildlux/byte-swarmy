@@ -166,11 +166,26 @@ def _save_registry(reg: dict) -> None:
                             encoding="utf-8")
 
 
+def _safe_proposal_id(name: str) -> str:
+    """Valida nome proposta: solo identificatore Python-safe, no path traversal."""
+    import re
+    if not isinstance(name, str):
+        raise ValueError("invalid proposal name")
+    pid = name.strip()
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", pid):
+        raise ValueError(f"invalid proposal name: {name!r}")
+    base = PROPOSALS_DIR.resolve()
+    path = (PROPOSALS_DIR / f"{pid}.py").resolve()
+    if not path.is_relative_to(base):
+        raise ValueError(f"invalid proposal path: {name!r}")
+    return pid
+
+
 def propose(name: str, code: str) -> str:
     """Salva una bozza e ritorna il proposal id."""
     _ensure_dirs()
-    pid = name
-    path = PROPOSALS_DIR / f"{pid}.py"
+    pid = _safe_proposal_id(name)
+    path = (PROPOSALS_DIR / f"{pid}.py").resolve()
     path.write_text(code, encoding="utf-8")
     reg = _load_registry()
     reg[pid] = {"status": "pending", "file": str(path)}
@@ -186,10 +201,16 @@ def list_proposals() -> list[tuple[str, str]]:
 
 def gate(proposal_id: str) -> GateReport:
     _ensure_dirs()
+    try:
+        proposal_id = _safe_proposal_id(proposal_id)
+    except Exception as e:
+        return GateReport(str(proposal_id), (GateCheck("nome", False, str(e)),))
     reg = _load_registry()
     if proposal_id not in reg:
         return GateReport(proposal_id, (GateCheck("esiste", False, "proposta non trovata"),))
     path = Path(reg[proposal_id]["file"])
+    if not path.resolve().is_relative_to(PROPOSALS_DIR.resolve()):
+        return GateReport(proposal_id, (GateCheck("path", False, "path fuori proposals"),))
     code = path.read_text(encoding="utf-8") if path.exists() else ""
     return _gate(proposal_id, code)
 
@@ -197,10 +218,16 @@ def gate(proposal_id: str) -> GateReport:
 def approve(proposal_id: str) -> bool:
     """Approva: copia la bozza in CORE/generated_tools.py e registra."""
     _ensure_dirs()
+    try:
+        proposal_id = _safe_proposal_id(proposal_id)
+    except Exception:
+        return False
     reg = _load_registry()
     if proposal_id not in reg:
         return False
     path = Path(reg[proposal_id]["file"])
+    if not path.resolve().is_relative_to(PROPOSALS_DIR.resolve()):
+        return False
     if not path.exists():
         return False
     code = path.read_text(encoding="utf-8")
