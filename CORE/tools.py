@@ -522,6 +522,16 @@ class ToolSet:
         except Exception as e:
             return f"ERROR updating plan: {e}"
 
+    def plan_clear(self) -> str:
+        """Svuota il piano/todo agente."""
+        p = self._plan_path()
+        try:
+            if p.exists():
+                p.unlink()
+            return "PLAN: cleared"
+        except Exception as e:
+            return f"ERROR clearing plan: {e}"
+
     def allowed_tools(self) -> set[str]:
         """Tool che il worker può realmente chiamare."""
         tools = {
@@ -538,7 +548,7 @@ class ToolSet:
             "run_test_suite", "run_tests", "list_refs", "list_tools", "diary_llm", "retrieve_similar_task",
             "api_lookup", "spawn_subagent", "get_subagent_report",
             "list_subagents",
-            "run_macro", "plan_read", "plan_update", "web_fetch", "web_search", "diagnose_file",
+            "run_macro", "plan_read", "plan_update", "plan_clear", "web_fetch", "web_search", "diagnose_file",
             "run_bash_bg", "bash_status", "bash_stop", "bash_list", "bash_log",
         }
         try:

@@ -281,7 +281,7 @@ class Worker:
         "  retrieve=retrieve_similar_task(query,k=3)  # zero LLM, not automatic\n"
         "  bash=run_bash(cmd,cwd='.',timeout) test=run_test_suite() tests=run_tests(target) diagnose=diagnose_file(path)\n"
         "  bash_bg=run_bash_bg(cmd,cwd) bstatus=bash_status(id) bstop=bash_stop(id) blist=bash_list() blog=bash_log(id)\n"
-        "  plan_read() plan_update(items)  web_fetch(url) web_search(query)  lint=lint_code(path)\n"
+        "  plan_read() plan_update(items) plan_clear()  web_fetch(url) web_search(query)  lint=lint_code(path)\n"
         "  git_status  git_diff(rev)  git_commit(msg)  git_log(n)\n"
         "  git_branch(action,name)  git_merge(branch)\n"
         "  list_tools()  # unsure\n\n"
@@ -380,6 +380,7 @@ class Worker:
         "retrieve": "retrieve_similar_task",
         "plan_read": "plan_read",
         "plan_update": "plan_update",
+        "plan_clear": "plan_clear",
         "web_fetch": "web_fetch",
         "web_search": "web_search",
         "diagnose": "diagnose_file",
@@ -1060,6 +1061,7 @@ class Worker:
             "diagnose": "  diagnose=diagnose_file(path)",
             "plan_read": "  plan_read()",
             "plan_update": "  plan_update(items)",
+            "plan_clear": "  plan_clear()",
             "web_fetch": "  web_fetch(url,max_bytes)",
             "web_search": "  web_search(query,max_results)",
             "lint": "  lint=lint_code(path)",
@@ -3759,6 +3761,8 @@ class Worker:
                 if not isinstance(items, list):
                     items = [items]
                 return self.tools.plan_update(items)
+            elif name == "plan_clear":
+                return self.tools.plan_clear()
             elif name == "web_fetch":
                 max_bytes = int(args[1]) if len(args) > 1 else 20000
                 return self.tools.web_fetch(args[0], max_bytes=max_bytes)
