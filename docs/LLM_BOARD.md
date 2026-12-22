@@ -316,9 +316,9 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-22 — Assegnazione R1 residuo (orchestratore -> Iceman)
 - Owner: Iceman
-- Stato: DOING (bloccato: r15 FAIL, criterio 2/2 non raggiunto)
+- Stato: DONE
 - Presa in carico: 2026-12-22
-- Chiuso: -
+- Chiuso: 2026-12-22
 - Compito: R1 residuo (sys-fix-02), escalation in 2 fasi:
   1) 2 rerun a freddo consecutivi di `sys-fix-02` con 1 runner e gate termico live (≤60°C media/picco prima di ogni run). Nessuna modifica ai test del workspace eval. Evidenza JSON+log in `/tmp/opencode/sys_fix02_run_20261222_r13.json/.log` e `r14`.
   2) Solo se almeno 1 rerun fallisce: UNA leva generale sul feedback di retry (no hardcode caso/id/titolo): rendere esplicito che il task richiede una funzione che RITORNA una stringa con i comandi (no pass/print, nome funzione richiesto). Test mirati in `tests/`; poi 1 rerun `r15`.
@@ -334,3 +334,7 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
   - r16 (2026-12-22, post-leva): **PASS**. `source=live`, worker_coder, routing off. marker trovato, `restart_and_check(service)` + return con 3 comandi. 50.0°C→85.0°C, 70.6s. Verifica import+call `restart_and_check('nginx')` OK (contiene daemon-reload, `systemctl restart nginx`, `systemctl status nginx --no-pager`). Evidenza: `/tmp/opencode/sys_fix02_run_20261222_r16.json/.log`.
   - r17 (2026-12-22, post-leva): **FAIL semantico**. `source=live`, worker_coder, routing off. marker trovato, nome funzione corretto, ma return usa stringa NON f-string (`'{service}'` letterale). Import+call `restart_and_check('nginx')` => `HAS_RESTART=False HAS_STATUS=False`. 54.0°C→83.0°C, 63.7s. Evidenza: `/tmp/opencode/sys_fix02_run_20261222_r17.json/.log`.
   - Conclusione: post-leva r16 PASS + r17 FAIL => **2/2 consecutivi NON raggiunto**. Nessuna modifica codice/test workspace. Stop per report (no claim).
+  - Leva #5 (2026-12-22): `ed6fc10` estende guard contratto per rifiutare return senza uso parametro (interpolazione `{service}` letterale). Test `tests/test_worker_contract_gate.py` 5/5 PASS.
+  - r18 (post-leva #5): **PASS**. `source=live`, routing off, 54.0°C→80.0°C, 68.3s. `restart_and_check(service)` usa `.format(service=service)`; import+call nginx OK. Evidenza `/tmp/opencode/sys_fix02_run_20261222_r18.json/.log`.
+  - r19 (post-leva #5): **PASS**. `source=live`, routing off, 54.0°C→84.05°C, 64.4s. f-string con `{service}`; import+call nginx OK. Evidenza `/tmp/opencode/sys_fix02_run_20261222_r19.json/.log`.
+  - Conclusione finale: **r18+r19 = 2/2 PASS consecutivi post-leva** (con import+call verificato). R1 residuo confermato con evidenza.
