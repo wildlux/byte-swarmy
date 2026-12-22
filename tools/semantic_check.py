@@ -66,11 +66,11 @@ def _quoted_command_lines(node: ast.AST) -> list[str]:
     return issues
 
 
-def check_file(path: Path, task: str, markers: list[str]) -> dict:
-    out = {"ok": True, "issues": [], "file": str(path)}
-    text = path.read_text(encoding="utf-8", errors="ignore") if path.exists() else ""
+def check_source(text: str, task: str, markers: list[str],
+                 name: str = "<source>") -> dict:
+    out = {"ok": True, "issues": [], "file": name}
     if not text.strip():
-        return {"ok": False, "issues": ["file missing or empty"], "file": str(path)}
+        return {"ok": False, "issues": ["file missing or empty"], "file": name}
 
     task_low = task.lower()
     wanted = _wanted_name(task)
@@ -80,7 +80,7 @@ def check_file(path: Path, task: str, markers: list[str]) -> dict:
     try:
         tree = ast.parse(text)
     except Exception as e:
-        return {"ok": False, "issues": [f"syntax error: {e}"], "file": str(path)}
+        return {"ok": False, "issues": [f"syntax error: {e}"], "file": name}
 
     funcs = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
     if wanted:
@@ -120,6 +120,11 @@ def check_file(path: Path, task: str, markers: list[str]) -> dict:
 
     out["ok"] = len(out["issues"]) == 0
     return out
+
+
+def check_file(path: Path, task: str, markers: list[str]) -> dict:
+    text = path.read_text(encoding="utf-8", errors="ignore") if path.exists() else ""
+    return check_source(text, task, markers, name=str(path))
 
 
 def main() -> int:
