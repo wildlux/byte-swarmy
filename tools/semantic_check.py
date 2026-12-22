@@ -37,6 +37,35 @@ def _uses_name(node: ast.AST, name: str) -> bool:
     return False
 
 
+_QUOTES = ("'", '"')
+
+
+def _stub_statements(fn: ast.AST) -> list[str]:
+    """Statement stub nel corpo della funzione: pass / ... / return None."""
+    issues = []
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Pass):
+            issues.append("stub statement: pass")
+        elif isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant) and n.value.value is Ellipsis:
+            issues.append("stub statement: ...")
+        elif isinstance(n, ast.Return) and isinstance(n.value, ast.Constant) and n.value.value is None:
+            issues.append("stub statement: return None")
+    return issues
+
+
+def _quoted_command_lines(node: ast.AST) -> list[str]:
+    """Righe di stringa interamente racchiuse tra apici (comando non eseguibile)."""
+    issues = []
+    for n in ast.walk(node):
+        if not (isinstance(n, ast.Constant) and isinstance(n.value, str)):
+            continue
+        for line in n.value.splitlines():
+            s = line.strip()
+            if len(s) >= 2 and s[0] in _QUOTES and s[-1] == s[0]:
+                issues.append(f"fully quoted command line: {s}")
+    return issues
+
+
 def check_file(path: Path, task: str, markers: list[str]) -> dict:
     out = {"ok": True, "issues": [], "file": str(path)}
     text = path.read_text(encoding="utf-8", errors="ignore") if path.exists() else ""
@@ -63,6 +92,7 @@ def check_file(path: Path, task: str, markers: list[str]) -> dict:
             fn = target[0]
             arg_names = [a.arg for a in fn.args.args + fn.args.kwonlyargs]
             returns = [n for n in ast.walk(fn) if isinstance(n, ast.Return) and n.value is not None]
+            out["issues"].extend(_stub_statements(fn))
             if wants_return and not returns:
                 out["issues"].append(f"function {wanted} has no return value")
             if wants_return and returns:
@@ -76,6 +106,9 @@ def check_file(path: Path, task: str, markers: list[str]) -> dict:
                         out["issues"].append(
                             f"return does not use parameter(s) {arg_names}; possible missing interpolation"
                         )
+                if wants_string:
+                    for r in returns:
+                        out["issues"].extend(_quoted_command_lines(r.value))
     elif wants_return:
         has_return = any(isinstance(n, ast.Return) and n.value is not None for n in ast.walk(tree))
         if funcs and not has_return:
