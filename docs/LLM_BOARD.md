@@ -316,8 +316,8 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-22 — Assegnazione R1 residuo (orchestratore -> Iceman)
 - Owner: Iceman
-- Stato: TODO
-- Presa in carico: -
+- Stato: DOING
+- Presa in carico: 2026-12-22 01:xx (sessione corrente)
 - Chiuso: -
 - Compito: R1 residuo (sys-fix-02), escalation in 2 fasi:
   1) 2 rerun a freddo consecutivi di `sys-fix-02` con 1 runner e gate termico live (≤60°C media/picco prima di ogni run). Nessuna modifica ai test del workspace eval. Evidenza JSON+log in `/tmp/opencode/sys_fix02_run_20261222_r13.json/.log` e `r14`.
