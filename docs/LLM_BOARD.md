@@ -338,3 +338,8 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
   - r18 (post-leva #5): **PASS**. `source=live`, routing off, 54.0°C→80.0°C, 68.3s. `restart_and_check(service)` usa `.format(service=service)`; import+call nginx OK. Evidenza `/tmp/opencode/sys_fix02_run_20261222_r18.json/.log`.
   - r19 (post-leva #5): **PASS**. `source=live`, routing off, 54.0°C→84.05°C, 64.4s. f-string con `{service}`; import+call nginx OK. Evidenza `/tmp/opencode/sys_fix02_run_20261222_r19.json/.log`.
   - Conclusione finale: **r18+r19 = 2/2 PASS consecutivi post-leva** (con import+call verificato). R1 residuo confermato con evidenza.
+  - r20 (2026-12-22, orchestratore, riproduzione fresca): **FAIL semantico**. `source=live`, worker_coder, routing off. 44.5°C→79.05°C, 64.5s. main.py aveva `pass` prima del return e prima riga quotata (`"systemctl daemon-reload"`) → comando non eseguibile. Evidenza `/tmp/opencode/sys_fix02_run_20261222_r20.json/.log`.
+  - Leva #6 (2026-12-22): `ae4dc53` estende contract gate per rifiutare pass/ellipsis/return None nel corpo e righe comando interamente quotate nel return stringa. Test `tests/test_worker_contract_gate.py` 9/9 PASS.
+  - r21 (2026-12-22, post-leva #6): **PASS**. `source=live`, routing off, 50.0°C→82.05°C, 68.8s. Import+call `restart_and_check('nginx')` OK (3 comandi, no riga quotata). Evidenza `/tmp/opencode/sys_fix02_run_20261222_r21.json/.log`.
+  - r22 (2026-12-22, post-leva #6): **PASS**. `source=live`, routing off, 57.0°C→84.05°C, 68.1s. Import+call `restart_and_check('nginx')` OK. Evidenza `/tmp/opencode/sys_fix02_run_20261222_r22.json/.log`.
+  - Conclusione aggiornata: **r21+r22 = 2/2 PASS consecutivi post-leva #6** (con import+call verificato). R1 resta storicamente fragile ma ultima conferma è verde.
