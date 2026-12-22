@@ -193,6 +193,186 @@ def test_run_live_ab_usa_soglie_e_verdetto_di_memory_ab():
     json.dumps(data)
 
 
+def test_checkpoint_dopo_ogni_chiamata_e_resume_non_ripete(tmp_path):
+    tasks = [
+        {"id": "t1", "prompt": "dimmi alfa", "expected": "alfa", "aided": True},
+        {"id": "t2", "prompt": "dimmi beta", "expected": "beta", "aided": True},
+    ]
+
+    class R:
+        def context_for(self, task):
+            return f"RISPOSTA: {task['expected']}"
+
+    class Interrupt(Exception):
+        pass
+
+    state = tmp_path / "state.json"
+    calls1 = []
+
+    def solver1(prompt, context):
+        calls1.append(context)
+        if len(calls1) == 3:
+            raise Interrupt("stop simulato")
+        if "RISPOSTA:" in context:
+            return context.split("RISPOSTA:", 1)[1].strip()
+        return "non lo so"
+
+    m1 = live.LiveThermalMonitor(sample_fn=lambda: _sample(50.0, 50.0))
+    with pytest.raises(Interrupt):
+        live.run_live_ab(solver1, R(), monitor=m1, tasks=tasks,
+                         model_key="worker_coder", state_path=state,
+                         resume=False)
+    partial = json.loads(state.read_text(encoding="utf-8"))
+    assert partial["partial"] is True
+    assert partial["complete"] is False
+    assert partial["in_progress"] is True
+    assert partial["completed_calls"] == 2
+    assert len(partial["tasks"]) == 2
+    assert all(t["arm"] == "with_context" for t in partial["tasks"])
+    assert partial["sessions"][-1]["in_progress"] is True
+
+    calls2 = []
+
+    def solver2(prompt, context):
+        calls2.append(context)
+        if "RISPOSTA:" in context:
+            return context.split("RISPOSTA:", 1)[1].strip()
+        return "non lo so"
+
+    m2 = live.LiveThermalMonitor(sample_fn=lambda: _sample(48.0, 48.0))
+    res = live.run_live_ab(
+        solver2, R(), monitor=m2, tasks=tasks, model_key="worker_coder",
+        state_path=state, resume=True)
+    assert len(calls2) == 2
+    assert all(c == "" for c in calls2)  # restano solo le chiamate senza contesto
+    assert res["complete"] is True
+    assert res["partial"] is False
+    assert res["completed_calls"] == 4
+    assert res["total_calls"] == 4
+    assert res["arms"]["with_context"].passed == 2
+    assert res["arms"]["without_context"].passed == 0
+    assert res["delta"] == 1.0
+    assert res["verdict"] == "GO"
+    data = json.loads(state.read_text(encoding="utf-8"))
+    assert data["complete"] is True
+    assert data["partial"] is False
+    assert len(data["tasks"]) == 4
+    assert [(t["arm"], t["id"]) for t in data["tasks"]] == [
+        ("with_context", "t1"), ("with_context", "t2"),
+        ("without_context", "t1"), ("without_context", "t2"),
+    ]
+    assert len(data["sessions"]) == 2
+    assert data["sessions"][0].get("interrupted") is True
+    assert data["sessions"][1]["in_progress"] is False
+    assert data["sessions"][1]["new_calls"] == 2
+
+
+def test_resume_rifiuta_checkpoint_incompatibile(tmp_path):
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({
+        "source": "live", "live": True, "task_set_id": "altro-id",
+        "model_key": "worker_coder", "tasks": [],
+    }), encoding="utf-8")
+    tasks = [{"id": "t1", "prompt": "x", "expected": "x", "aided": True}]
+
+    class R:
+        def context_for(self, task):
+            return ""
+
+    m = live.LiveThermalMonitor(sample_fn=lambda: _sample(50.0, 50.0))
+    with pytest.raises(live.CheckpointError, match="incompatibile"):
+        live.run_live_ab(lambda p, c: "", R(), monitor=m, tasks=tasks,
+                         model_key="worker_coder", state_path=state,
+                         resume=True)
+
+
+def test_abort_termico_salva_progresso_e_resume(tmp_path):
+    tasks = [
+        {"id": "t1", "prompt": "dimmi alfa", "expected": "alfa", "aided": True},
+        {"id": "t2", "prompt": "dimmi beta", "expected": "beta", "aided": True},
+    ]
+
+    class R:
+        def context_for(self, task):
+            return f"RISPOSTA: {task['expected']}"
+
+    state = tmp_path / "state.json"
+    temp = {"v": 50.0}
+    m = live.LiveThermalMonitor(
+        sample_fn=lambda: _sample(temp["v"], temp["v"]))
+    calls = 0
+
+    def solver(prompt, context):
+        nonlocal calls
+        calls += 1
+        m.wait_for_call("before_call")
+        if calls == 2:
+            temp["v"] = 90.0
+        answer = (context.split("RISPOSTA:", 1)[1].strip()
+                  if "RISPOSTA:" in context else "non lo so")
+        m.after_call_sample("after_call")
+        return answer
+
+    with pytest.raises(live.ThermalAbort, match="pericolo") as exc_info:
+        live.run_live_ab(solver, R(), monitor=m, tasks=tasks,
+                         model_key="worker_coder", state_path=state,
+                         resume=False)
+    assert exc_info.value.state_saved is True
+    partial = json.loads(state.read_text(encoding="utf-8"))
+    assert partial["aborted"] is True
+    assert partial["partial"] is True
+    assert partial["completed_calls"] == 1
+    assert len(partial["tasks"]) == 1
+    assert partial["sessions"][-1]["aborted"] is True
+
+    temp["v"] = 50.0
+    m2 = live.LiveThermalMonitor(
+        sample_fn=lambda: _sample(temp["v"], temp["v"]))
+    calls2 = []
+
+    def solver2(prompt, context):
+        calls2.append(context)
+        if "RISPOSTA:" in context:
+            return context.split("RISPOSTA:", 1)[1].strip()
+        return "non lo so"
+
+    res = live.run_live_ab(
+        solver2, R(), monitor=m2, tasks=tasks, model_key="worker_coder",
+        state_path=state, resume=True)
+    assert len(calls2) == 3
+    assert res["complete"] is True
+    assert res["aborted"] is False
+    assert res["completed_calls"] == 4
+    data = json.loads(state.read_text(encoding="utf-8"))
+    assert data["complete"] is True
+    assert data["aborted"] is False
+    assert len(data["sessions"]) == 2
+    assert data["sessions"][0]["aborted"] is True
+
+
+def test_write_aborted_con_resume_preserva_task(tmp_path):
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({
+        "source": "live", "live": True, "started_at": "2026-12-22T00:00:00+00:00",
+        "task_set_id": ab.TASK_SET_ID, "model_key": "worker_coder",
+        "tasks": [{"id": "t1", "arm": "with_context", "context_chars": 1,
+                   "pass": True, "answer_preview": "x"}],
+        "sessions": [{"started_at": "2026-12-22T00:00:00+00:00",
+                      "in_progress": True}],
+        "complete": False, "partial": True,
+    }), encoding="utf-8")
+    m = live.LiveThermalMonitor(sample_fn=lambda: _sample(50.0, 50.0))
+    live._write_aborted(state, m, "worker_coder",
+                        "preflight termico fallito", resume=True)
+    data = json.loads(state.read_text(encoding="utf-8"))
+    assert len(data["tasks"]) == 1
+    assert data["aborted"] is True
+    assert data["complete"] is False
+    assert data["partial"] is True
+    assert data["sessions"][0].get("interrupted") is True
+    assert data["sessions"][-1]["aborted"] is True
+
+
 def test_prompt_uguale_nei_due_bracci_tranne_contesto():
     a = live.build_solver_prompt("Domanda?", "")
     b = live.build_solver_prompt("Domanda?", "CONTESTO X")

@@ -7,8 +7,13 @@ Perché un runner separato da ``tools/memory_ab.py``:
   qui vive il collegamento al solver reale (Ollama) e al retriever reale.
 - Il gate termico live viene misurato DAI SENSORI al momento del run
   (coretemp, media+picco): ``data/state/fan_verified.json`` è storico e non
-  viene usato come autorizzazione. Soglia C3: < 56 °C prima del run; abort
-  immediato oltre 60 °C durante il run.
+  viene usato come autorizzazione. Soglia C3: < 56 °C prima del run e prima
+  di ogni chiamata (cooldown se caldo), stop su timeout o pericolo >= 90 °C;
+  i picchi transitori post-call sono registrati in evidenza.
+- Checkpoint atomico dopo ogni chiamata: ``--resume`` riprende un run
+  parziale dallo stesso ``--out`` (stesso task_set_id/model_key), senza
+  ripetere le chiamate già completate. Ogni sessione rifà il gate termico
+  fresco < 56 °C.
 
 Uso:
   # solo retriever reale, zero LLM / zero rete (verifica offline)
@@ -16,6 +21,10 @@ Uso:
 
   # run live (1 runner alla volta, gate termico live < 56 °C)
   .venv/bin/python tools/run_memory_ab_live.py --live \
+      --model-key worker_coder --out data/state/memory_ab_live.json
+
+  # riprendere un run parziale (stessi task/modello, gate fresco)
+  .venv/bin/python tools/run_memory_ab_live.py --live --resume \
       --model-key worker_coder --out data/state/memory_ab_live.json
 """
 from __future__ import annotations
@@ -64,6 +73,11 @@ class ThermalAbort(RuntimeError):
         self.reason = reason
         self.sample = sample
         self.summary = summary or {}
+        self.state_saved = False
+
+
+class CheckpointError(ValueError):
+    """Checkpoint assente/illeggibile o incompatibile con il run richiesto."""
 
 
 def _utc() -> str:
@@ -383,66 +397,278 @@ def make_live_solver(config, logger, model_key: str = "worker_coder",
     return solver
 
 
+ARM_NAMES = ("with_context", "without_context")
+
+
+def _atomic_write_json(path: Path, data: dict) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+                   encoding="utf-8")
+    tmp.replace(path)
+
+
+def _task_pairs(task_list: list[dict]) -> list[tuple[str, dict]]:
+    return [(arm, task) for arm in ARM_NAMES for task in task_list]
+
+
+def _key(arm: str, task_id: str) -> tuple[str, str]:
+    return (arm, task_id)
+
+
+def _ordered_records(completed: dict[tuple[str, str], dict],
+                     pairs: list[tuple[str, dict]]) -> list[dict]:
+    out = []
+    for arm, task in pairs:
+        rec = completed.get(_key(arm, task["id"]))
+        if rec is not None:
+            out.append(dict(rec))
+    return out
+
+
+def _arms_json(records: list[dict],
+               task_list: list[dict]) -> tuple[dict, float, float]:
+    total = len(task_list)
+    out = {}
+    rates = {}
+    for arm in ARM_NAMES:
+        passed = sum(1 for r in records
+                     if r.get("arm") == arm and r.get("pass"))
+        rate = (passed / total) if total else 0.0
+        rates[arm] = rate
+        out[arm] = {
+            "passed": passed,
+            "total": total,
+            "rate": round(rate, 4),
+        }
+    return out, rates["with_context"], rates["without_context"]
+
+
+def _load_resume_state(path: Path, model_key: str,
+                       task_list: list[dict]) -> dict:
+    """Carica un checkpoint live; CheckpointError se non valido/incompatibile."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise CheckpointError(
+            f"checkpoint illeggibile/non JSON: {exc}") from exc
+    if not isinstance(data, dict):
+        raise CheckpointError("checkpoint non valido: oggetto JSON atteso")
+    if data.get("source") != "live" or not data.get("live"):
+        raise CheckpointError("checkpoint non valido: non è un run live")
+    if data.get("task_set_id") != ab.TASK_SET_ID:
+        raise CheckpointError("checkpoint incompatibile: task_set_id diverso")
+    if data.get("model_key") != model_key:
+        raise CheckpointError("checkpoint incompatibile: model_key diverso")
+    valid_arms = set(ARM_NAMES)
+    valid_ids = {t["id"] for t in task_list}
+    raw_tasks = data.get("tasks") or []
+    if not isinstance(raw_tasks, list):
+        raise CheckpointError("checkpoint non valido: tasks non è una lista")
+    records = []
+    seen = set()
+    for rec in raw_tasks:
+        if not isinstance(rec, dict):
+            raise CheckpointError(
+                "checkpoint non valido: record task non oggetto")
+        arm = rec.get("arm")
+        tid = rec.get("id")
+        if arm not in valid_arms or tid not in valid_ids:
+            raise CheckpointError(
+                f"checkpoint incompatibile: task/arm sconosciuto {arm}:{tid}")
+        if "pass" not in rec:
+            continue
+        key = (arm, tid)
+        if key in seen:
+            continue
+        seen.add(key)
+        try:
+            ctx_chars = int(rec.get("context_chars", 0) or 0)
+        except (TypeError, ValueError):
+            ctx_chars = 0
+        records.append({
+            "id": tid,
+            "arm": arm,
+            "context_chars": ctx_chars,
+            "pass": bool(rec.get("pass")),
+            "answer_preview": str(rec.get("answer_preview", "")),
+        })
+    raw_sessions = data.get("sessions")
+    sessions = list(raw_sessions) if isinstance(raw_sessions, list) else []
+    if (sessions and isinstance(sessions[-1], dict)
+            and sessions[-1].get("in_progress")):
+        sessions[-1] = dict(sessions[-1])
+        sessions[-1]["in_progress"] = False
+        sessions[-1]["interrupted"] = True
+    return {
+        "records": records,
+        "started_at": data.get("started_at"),
+        "sessions": sessions,
+    }
+
+
+def _state_json(base: dict, task_list: list[dict],
+                pairs: list[tuple[str, dict]],
+                completed: dict[tuple[str, str], dict],
+                monitor: LiveThermalMonitor, session_entry: dict, *,
+                finished_at: str | None, aborted: bool = False,
+                abort_reason: str | None = None,
+                in_progress: bool = False) -> dict:
+    records = _ordered_records(completed, pairs)
+    arms, with_rate, without_rate = _arms_json(records, task_list)
+    complete = (not aborted and not in_progress and bool(pairs)
+                and len(records) == len(pairs))
+    return {
+        "source": base["source"],
+        "live": True,
+        "started_at": base["started_at"],
+        "finished_at": finished_at,
+        "task_set_id": base["task_set_id"],
+        "model_key": base["model_key"],
+        "thresholds": dict(base["thresholds"]),
+        "arms": arms,
+        "delta": round(with_rate - without_rate, 4) if complete else None,
+        "verdict": ab.verdict(with_rate, without_rate) if complete else None,
+        "retriever": dict(base["retriever"]),
+        "tasks": records,
+        "thermal": monitor.summary(),
+        "sessions": list(base["sessions"]) + [dict(session_entry)],
+        "aborted": bool(aborted),
+        "abort_reason": abort_reason,
+        "partial": not complete,
+        "complete": complete,
+        "in_progress": bool(in_progress),
+        "completed_calls": len(records),
+        "total_calls": len(pairs),
+    }
+
+
 def run_live_ab(solver, retriever, *, monitor: LiveThermalMonitor,
                 tasks=ab.TASK_SET, model_key: str = "",
-                answer_preview_chars: int = 240) -> dict:
-    """Esegue l'A/B vero (2 bracci x 10 task) con gate termico live."""
+                answer_preview_chars: int = 240,
+                state_path: Path | str | None = None,
+                resume: bool = False) -> dict:
+    """Esegue l'A/B vero (2 bracci x 10 task) con gate termico live.
+
+    Con ``state_path`` scrive uno stato parziale atomico dopo ogni chiamata;
+    ``resume=True`` ricarica i task già completati dallo stesso file (stesso
+    task_set_id/model_key) e salta quelle chiamate. Ogni invocazione rifà
+    comunque il preflight termico fresco.
+    """
+    task_list = list(tasks)
+    pairs = _task_pairs(task_list)
     monitor.preflight()
+    state_file = Path(state_path) if state_path is not None else None
+    completed: dict[tuple[str, str], dict] = {}
+    started_at = _utc()
+    sessions_prev: list[dict] = []
+    if resume and state_file is not None and state_file.exists():
+        prev = _load_resume_state(state_file, model_key, task_list)
+        for rec in prev["records"]:
+            completed[_key(rec["arm"], rec["id"])] = rec
+        if prev["started_at"]:
+            started_at = str(prev["started_at"])
+        sessions_prev = list(prev["sessions"])
+    base = {
+        "source": "live",
+        "started_at": started_at,
+        "task_set_id": ab.TASK_SET_ID,
+        "model_key": model_key,
+        "thresholds": {
+            "min_with_rate": ab.MIN_WITH_RATE,
+            "min_delta": ab.MIN_DELTA,
+            "pre_run_max_c_exclusive": PRE_RUN_MAX_C,
+            "pre_call_max_c_exclusive": PRE_CALL_MAX_C,
+            "danger_over_c": DANGER_OVER_C,
+        },
+        "retriever": {
+            "kind": type(retriever).__name__,
+            "docs_chunks": len(getattr(retriever, "docs", []) or []),
+            "top_k": getattr(retriever, "top_k", None),
+        },
+        "sessions": sessions_prev,
+    }
+    completed_before = len(completed)
+    new_calls = 0
+    session_entry = {
+        "started_at": _utc(),
+        "finished_at": None,
+        "completed_before": completed_before,
+        "completed_after": completed_before,
+        "new_calls": 0,
+        "aborted": False,
+        "abort_reason": None,
+        "in_progress": True,
+        "thermal": None,
+    }
+
+    def snapshot(*, finished_at=None, aborted=False, abort_reason=None,
+                 in_progress=False) -> dict:
+        session_entry.update({
+            "finished_at": finished_at,
+            "completed_after": len(completed),
+            "new_calls": new_calls,
+            "aborted": bool(aborted),
+            "abort_reason": abort_reason,
+            "in_progress": bool(in_progress),
+            "thermal": monitor.summary(),
+        })
+        data = _state_json(
+            base, task_list, pairs, completed, monitor, session_entry,
+            finished_at=finished_at, aborted=aborted,
+            abort_reason=abort_reason, in_progress=in_progress)
+        if state_file is not None:
+            _atomic_write_json(state_file, data)
+        return data
+
+    snapshot(in_progress=True)
     try:
-        out = {
-            "source": "live",
-            "live": True,
-            "started_at": _utc(),
-            "finished_at": None,
-            "task_set_id": ab.TASK_SET_ID,
-            "model_key": model_key,
-            "thresholds": {
-                "min_with_rate": ab.MIN_WITH_RATE,
-                "min_delta": ab.MIN_DELTA,
-                "pre_run_max_c_exclusive": PRE_RUN_MAX_C,
-                "pre_call_max_c_exclusive": PRE_CALL_MAX_C,
-                "danger_over_c": DANGER_OVER_C,
-            },
-            "tasks": [],
-            "arms": {},
-            "retriever": {
-                "kind": type(retriever).__name__,
-                "docs_chunks": len(getattr(retriever, "docs", []) or []),
-                "top_k": getattr(retriever, "top_k", None),
-            },
-            "aborted": False,
-            "abort_reason": None,
+        for arm, task in pairs:
+            key = _key(arm, task["id"])
+            if key in completed:
+                continue
+            context = (retriever.context_for(task)
+                       if arm == "with_context" else "")
+            answer = solver(task["prompt"], context)
+            ok = ab.check_answer(answer, task)
+            completed[key] = {
+                "id": task["id"],
+                "arm": arm,
+                "context_chars": len(context),
+                "pass": ok,
+                "answer_preview": str(answer)[:answer_preview_chars],
+            }
+            new_calls += 1
+            snapshot(in_progress=True)
+        final_state = snapshot(finished_at=_utc(), in_progress=False)
+        out = dict(final_state)
+        out["arms"] = {
+            arm: ab.Arm(arm, final_state["arms"][arm]["passed"],
+                        final_state["arms"][arm]["total"])
+            for arm in ARM_NAMES
         }
-        task_list = list(tasks)
-        for arm_name in ("with_context", "without_context"):
-            passed = 0
-            for task in task_list:
-                context = (retriever.context_for(task)
-                           if arm_name == "with_context" else "")
-                answer = solver(task["prompt"], context)
-                ok = ab.check_answer(answer, task)
-                passed += int(ok)
-                out["tasks"].append({
-                    "id": task["id"],
-                    "arm": arm_name,
-                    "context_chars": len(context),
-                    "pass": ok,
-                    "answer_preview": str(answer)[:answer_preview_chars],
-                })
-            out["arms"][arm_name] = ab.Arm(arm_name, passed, len(task_list))
-        with_rate = out["arms"]["with_context"].rate
-        without_rate = out["arms"]["without_context"].rate
-        out["delta"] = round(with_rate - without_rate, 4)
-        out["verdict"] = ab.verdict(with_rate, without_rate)
-        out["finished_at"] = _utc()
-        out["thermal"] = monitor.summary()
         return out
     except ThermalAbort as exc:
         exc.summary = monitor.summary()
+        snapshot(finished_at=_utc(), aborted=True,
+                 abort_reason=str(exc), in_progress=False)
+        exc.state_saved = state_file is not None
         raise
 
 
 def _result_to_json(result: dict) -> dict:
+    arms = {}
+    for k, a in result.get("arms", {}).items():
+        if isinstance(a, dict):
+            arms[k] = {
+                "passed": int(a.get("passed", 0)),
+                "total": int(a.get("total", 0)),
+                "rate": round(float(a.get("rate", 0.0)), 4),
+            }
+        else:
+            arms[k] = {"passed": a.passed, "total": a.total,
+                       "rate": round(a.rate, 4)}
     out = {
         "source": result.get("source"),
         "live": bool(result.get("live")),
@@ -451,41 +677,89 @@ def _result_to_json(result: dict) -> dict:
         "task_set_id": result.get("task_set_id"),
         "model_key": result.get("model_key"),
         "thresholds": result.get("thresholds", {}),
-        "arms": {
-            k: {"passed": a.passed, "total": a.total,
-                "rate": round(a.rate, 4)}
-            for k, a in result.get("arms", {}).items()
-        },
+        "arms": arms,
         "delta": result.get("delta"),
         "verdict": result.get("verdict"),
         "retriever": result.get("retriever", {}),
         "tasks": result.get("tasks", []),
         "thermal": result.get("thermal"),
+        "sessions": result.get("sessions", []),
         "aborted": bool(result.get("aborted")),
         "abort_reason": result.get("abort_reason"),
+        "partial": bool(result.get("partial", False)),
+        "complete": bool(result.get("complete", False)),
+        "in_progress": bool(result.get("in_progress", False)),
+        "completed_calls": result.get("completed_calls"),
+        "total_calls": result.get("total_calls"),
     }
     return out
 
 
 def _write_aborted(out: Path, monitor: LiveThermalMonitor,
-                   model_key: str, reason: str) -> None:
+                   model_key: str, reason: str,
+                   resume: bool = False) -> None:
+    """Scrive un abort; con resume=True preserva i task del checkpoint."""
+    if resume and out.exists():
+        try:
+            data = json.loads(out.read_text(encoding="utf-8"))
+            if (isinstance(data, dict)
+                    and data.get("source") == "live"
+                    and data.get("task_set_id") == ab.TASK_SET_ID
+                    and data.get("model_key") == model_key):
+                tasks = data.get("tasks") if isinstance(data.get("tasks"), list) else []
+                sessions = list(data.get("sessions") or [])
+                if (sessions and isinstance(sessions[-1], dict)
+                        and sessions[-1].get("in_progress")):
+                    sessions[-1] = dict(sessions[-1])
+                    sessions[-1]["in_progress"] = False
+                    sessions[-1]["interrupted"] = True
+                now = _utc()
+                sessions.append({
+                    "started_at": now, "finished_at": now,
+                    "completed_before": len(tasks),
+                    "completed_after": len(tasks), "new_calls": 0,
+                    "aborted": True, "abort_reason": reason,
+                    "in_progress": False, "thermal": monitor.summary(),
+                })
+                data["sessions"] = sessions
+                data["thermal"] = monitor.summary()
+                data["aborted"] = True
+                data["abort_reason"] = reason
+                data["finished_at"] = now
+                data["partial"] = not bool(data.get("complete"))
+                data["in_progress"] = False
+                _atomic_write_json(out, data)
+                return
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            pass
+    now = _utc()
     data = {
         "source": "live",
         "live": True,
+        "started_at": now,
         "aborted": True,
         "abort_reason": reason,
         "model_key": model_key,
         "task_set_id": ab.TASK_SET_ID,
-        "finished_at": _utc(),
+        "finished_at": now,
         "thermal": monitor.summary(),
         "arms": {},
         "delta": None,
         "verdict": None,
         "tasks": [],
+        "sessions": [{
+            "started_at": now, "finished_at": now,
+            "completed_before": 0, "completed_after": 0, "new_calls": 0,
+            "aborted": True, "abort_reason": reason,
+            "in_progress": False, "thermal": monitor.summary(),
+        }],
+        "partial": True,
+        "complete": False,
+        "in_progress": False,
+        "completed_calls": 0,
+        "total_calls": len(ab.TASK_SET) * 2,
     }
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
-                   encoding="utf-8")
+    _atomic_write_json(out, data)
 
 
 def _check_retriever() -> int:
@@ -513,6 +787,7 @@ def _check_retriever() -> int:
 
 def _live(args) -> int:
     out = Path(args.out)
+    resume = bool(getattr(args, "resume", False))
     monitor = LiveThermalMonitor(
         max_wait_s=args.max_wait_s, poll_s=args.poll_s)
 
@@ -531,26 +806,34 @@ def _live(args) -> int:
     try:
         monitor.wait_preflight()
     except ThermalAbort as exc:
-        _write_aborted(out, monitor, args.model_key, str(exc))
+        _write_aborted(out, monitor, args.model_key, str(exc),
+                       resume=resume)
         print(f"🔒 {exc}", file=sys.stderr)
         return 2
 
     try:
         result = run_live_ab(
-            solver, retriever, monitor=monitor, model_key=args.model_key)
+            solver, retriever, monitor=monitor, model_key=args.model_key,
+            state_path=out, resume=resume)
+    except CheckpointError as exc:
+        print(f"❌ {exc}", file=sys.stderr)
+        return 4
     except ThermalAbort as exc:
-        _write_aborted(out, monitor, args.model_key, str(exc))
+        if not exc.state_saved:
+            _write_aborted(out, monitor, args.model_key, str(exc),
+                           resume=resume)
         print(f"🔒 {exc}", file=sys.stderr)
         return 3
     data = _result_to_json(result)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
-                   encoding="utf-8")
+    _atomic_write_json(out, data)
     print(json.dumps({
         "out": str(out),
         "arms": data["arms"],
         "delta": data["delta"],
         "verdict": data["verdict"],
+        "complete": data.get("complete"),
+        "completed_calls": data.get("completed_calls"),
+        "total_calls": data.get("total_calls"),
         "thermal": {
             "before": data["thermal"]["temp_before_c"],
             "max": data["thermal"]["temp_max_observed_c"],
@@ -566,6 +849,8 @@ def main(argv=None) -> int:
                     help="solo retriever reale, zero LLM/rete")
     ap.add_argument("--live", action="store_true",
                     help="esegue l'A/B live con gate termico live")
+    ap.add_argument("--resume", action="store_true",
+                    help="riprende un run parziale da --out (stessi task/modello)")
     ap.add_argument("--config", default="CONFIG/config.toml")
     ap.add_argument("--model-key", default="worker_coder")
     ap.add_argument("--top-k", type=int, default=3)
