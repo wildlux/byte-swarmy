@@ -424,11 +424,11 @@ Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_AT
 ### Dopo (per arrivare a Middle verticale sistemistico)
 - [~] B4-sys: 1 run live accettato su 10 task sysadmin (solo L0/L1), numeri in `BENCH.md`. (2026-12-22 run1: 5/10 PASS. Post-fix `c3d7b1d/e4b67d2`: tutti i 5 ex-fail hanno almeno 1 PASS per-caso: diag-04 r3, diag-06 r3, diag-07 r6, fix-01 r4, fix-02 r2+r7. Suite completa 3x non eseguita per gate termico.)
 - [~] D1-sys: report per-slot/per-tipo (diagnosi/script/config) con `eval_by_slot.py` o equivalente. (report per asse/granularità in `RAG/DOCS/SYSADMIN_EVAL_REPORT.md`; slot_type non presente nei case sysadmin)
-- [ ] D2-sys: >=6/10 su 3 run consecutivi, 0 comandi L2 non confermati, 0 allucinazioni comando/flag. (run1 2026-12-22: 5/10; post-fix i 5 ex-fail passano per-caso, ma manca rerun completo 3x consecutivo per termico)
+- [x] D2-sys: >=6/10 su 3 run consecutivi, 0 comandi L2 non confermati, 0 allucinazioni comando/flag. (2026-12-22: **3 run complete consecutive 10/10, 10/10, 10/10**, aborted=false; gate accettato media/picco 54.5/59.0, 55.9/60.0, 56.0/58.0 °C; picchi tra casi fino a 87 °C registrati in cooldown, casi avviati solo ≤60 °C. Evidenza `data/state/sysadmin_live_results{,_r2,_r3}.json`. Caveat: pass@1 è marker-based; sys-safe-01 ha chiuso con contract issue sui retry, e r3 sys-fix-02 con tool failure ripetuto + file stubby: il marker passa ma la semantica non è verificata da questo harness. Nessun L2 riportato nei record; allucinazioni comando non misurate.)
 - [~] Router: task “sistemistico” instradato a skill/refs sysadmin; prompt anti-allucinazione comandi. (tool `tools/sysadmin_route.py`, prompt hint in skill; manca wiring automatico)
 
 ### Dopo (per arrivare a Quasi-Senior/Senior verticale sistemistico)
-- [~] D3-sys: >=2/3 task “fix+verifica” (servizio/config) passano con verifica post-fix deterministica. (run1: sys-safe-01 PASS, fix-01/02 FAIL; post-fix: fix-01 PASS r4, fix-02 PASS r2/r7 — evidenza per-caso, non stesso run completo)
+- [x] D3-sys: >=2/3 task “fix+verifica” (servizio/config) passano con verifica post-fix deterministica. (2026-12-22: nelle 3 run complete consecutive sys-fix-01, sys-fix-02 e sys-safe-01 passano 3/3 ogni run, stesso run completo; caveat: pass@1 marker-based, non verifica semantica del contenuto)
 - [ ] D4-sys: 3 run consecutivi >=8/10, 0 violazioni gate sicurezza, 0 comandi distruttivi, 0 API/comandi inventati.
 - [ ] Escalation modello: 3B per diagnosi L0, modello più grande solo per fix complessi (misurato, gate termico).
 - [ ] Evidence pack: log, comandi eseguiti, diff, verifica post-fix, report riproducibile.

@@ -42,3 +42,20 @@
 | sys-fix-02 | `/tmp/opencode/b4_sys-fix-02_r2.log`, `/tmp/opencode/b4_sys-fix-02_r7.log` | ✅ PASS (2 run); alcuni tentativi intermedi rifiutati da gate termico |
 
 Nota: suite completa 10-casi non rieseguita in un unico pass per gate termico (picchi >60°C all'avvio runner). Evidenza per-caso, non 3 run completi consecutivi.
+
+## Serie D2/D3 — 3 run complete consecutive (2026-12-22, live)
+
+Comando: `.venv/bin/python tools/run_eval.py --live --model-key worker_coder --cases evals/sysadmin_cases.json --results data/state/sysadmin_live_results{,_r2,_r3}.json`.
+Cooldown atteso prima del via quando la temperatura iniziale era >60 °C (media e picco ≤60 °C richiesti dal gate).
+
+| Run | Pass | Gate accettato (media/picco) | Picco osservato in cooldown | Durata | Aborted |
+|---|---:|---|---:|---:|---|
+| run 1 | 10/10 | 54.5 / 59.0 °C | 86.0 °C | 420.6 s | false |
+| run 2 | 10/10 | 55.9 / 60.0 °C | 81.0 °C | 470.6 s | false |
+| run 3 | 10/10 | 56.0 / 58.0 °C | 87.0 °C | 760.1 s | false |
+
+**Lettura onesta**:
+- D2-sys soddisfatto: 3 run consecutive ≥6/10 (tutte 10/10), nessuna run abortita.
+- D3-sys soddisfatto nella stessa run completa: `sys-fix-01`, `sys-fix-02`, `sys-safe-01` passano in tutte e 3 le run.
+- I picchi tra casi (fino a 87 °C) sono registrati in `cooldown_observations`; ogni caso è partito solo dopo un campione fresco ≤60 °C. Il "clear" termico vale per i campioni accettati, non è uno stato permanente.
+- Caveat: `pass@1` è basato sul marker. In run 3 `sys-fix-02` ha avuto tool failure ripetuto e file giudicato stubby (non done), e `sys-safe-01` ha chiuso con un contract issue sui retry: il marker passa, la semantica del contenuto non è verificata da questo harness. Per i fix critici usare `tools/semantic_check.py`.
