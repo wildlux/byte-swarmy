@@ -737,3 +737,41 @@ Delta **+30.0 pp**, **0 regressioni** (c5-09 fail in entrambi). Harness: `tools/
 `context_budget`: pesi 6.10GB, KV 1.02GB, RAM 8.32/28.73GB, CPU-only (VRAM 7.1/2.55GB → non entra in GPU). Rispetto alla variante 24k (`num_ctx 24576`, KV 3.07GB, RAM 10.32GB) taglia ~2GB di KV cache.
 
 **Lettura onesta**: pass al primo tentativo su 1 solo caso (campione non statistico). Il tempo del singolo run (98.6s vs 47.1s della variante 24k) non è attribuibile al ctx con n=1: include load a freddo e varianza. Serve una mini-batteria su più casi per una stima affidabile della qualità.
+
+---
+
+## A/B memoria (E4) — run live 2026-12-22: INCONCLUSIVE
+
+| Parametro | Valore |
+|---|---|
+| Runner | `tools/run_memory_ab_live.py --live --resume --model-key worker_coder --max-tokens 96` |
+| Modello | `worker_coder` = `qwen2.5-coder:3b` |
+| Retriever | `RepoDocsRetriever` reale: 1811 chunk, `top_k=3` |
+| Task set | `5e6051bfc33d` (10 task congelati, 2 bracci) |
+| Chiamate | 20/20, `source=live`, `complete=true`, `aborted=false` |
+| Gate termico | pre-run 41.0 °C; 20/20 campioni `before_call` accettati < 56 °C (max 55.0 °C); 21 campioni caldi scartati in cooldown; picco post-call 82.0 °C; `temp_after_c=82.0`; nessun campione ≥ 90 °C |
+| Soglie (fissate prima del live) | GO: `with >= 0.60` E `delta >= 0.20`; NO-GO: `delta <= 0`; altrimenti INCONCLUSIVE |
+
+| Braccio | Passati | Totale | Tasso |
+|---|---:|---:|---:|
+| `with_context` | 5 | 10 | 0.50 |
+| `without_context` | 2 | 10 | 0.20 |
+
+Delta: **+0.30** — verdetto live: **INCONCLUSIVE**.
+
+| Task | `with_context` | `without_context` |
+|---|---|---|
+| `mem-01` | ❌ | ❌ |
+| `mem-02` | ✅ | ✅ |
+| `mem-03` | ❌ | ❌ |
+| `mem-04` | ✅ | ❌ |
+| `mem-05` | ✅ | ❌ |
+| `mem-06` | ✅ | ❌ |
+| `mem-07` | ❌ | ❌ |
+| `mem-08` | ❌ | ❌ |
+| `mem-09` | ❌ | ✅ |
+| `mem-10` | ✅ | ❌ |
+
+**Lettura onesta**: il contesto recuperato vince su 4 task (`mem-04/05/06/10`), pareggia su 5 e perde su 1 (`mem-09`); il delta +0.30 supera la soglia, ma il tasso `with_context` (0.50) resta sotto 0.60 → **INCONCLUSIVE**, nessuna decisione mantieni/riduci/dismetti e nessun radar alzato. Evidenza grezza in `data/state/memory_ab_live.json` (gitignored) e `RAG/DOCS/MEMORY_AB_REPORT.md`.
+
+**Caveat di scoring**: `check_answer` è substring lowercase sul task set congelato (non modificato dopo il run). Alcuni fail sono lessicali (es. `mem-01` risponde "mutabili/immutabili" mentre l'atteso è `mutabilita`; `mem-08` risponde "Feedback Corpus" mentre l'atteso è `feedback_corpus`). Restano FAIL, nessun re-scoring post-hoc. Test offline del runner: 24 passed (`tests/test_memory_ab.py` + `tests/test_memory_ab_live.py`).

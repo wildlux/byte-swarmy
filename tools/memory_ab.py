@@ -178,8 +178,10 @@ def markdown(result: dict) -> str:
         f"**Modalità**: {mode} — task set `{d['task_set_id']}` "
         f"({d['n_tasks']} task congelati).",
         "",
-        f"**Gate termico**: {d['thermal_gate']} — live richiede "
-        f"`fan_rpm > 0` e `temp_c <= {MAX_TEMP_C:.0f}` in `{FAN_FILE.relative_to(ROOT)}`.",
+        f"**Gate termico**: {d['thermal_gate']} — il dry-run non usa LLM; "
+        "il runner live `tools/run_memory_ab_live.py` richiede coretemp "
+        "fresco < 56 °C prima del run e di ogni chiamata (cooldown), stop "
+        "pericolo ≥ 90 °C. `fan_verified.json` è storico, non clear permanente.",
         "",
         "| Soglia (fissata prima del live) | Valore |",
         "|---|---:|",
@@ -209,9 +211,9 @@ def markdown(result: dict) -> str:
     lines += [
         "",
         "⚠️ Il dry-run valida solo l'harness: il verdetto sull'impatto reale "
-        "della memoria arriva da 10 task con LLM live, 🔒 bloccato finché "
-        "le ventole non sono verificate. Non usare questi numeri per alzare "
-        "l'asse Memoria/contesto del radar.",
+        "della memoria arriva dal runner live `tools/run_memory_ab_live.py` "
+        "sui 10 task (esito registrato in `RAG/DOCS/BENCH.md`). Non usare "
+        "questi numeri per alzare l'asse Memoria/contesto del radar.",
         "",
     ]
     return "\n".join(lines)
