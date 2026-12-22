@@ -422,13 +422,13 @@ Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_AT
 - [~] Aggiungere fixture sandbox per eval (filesystem finto/log simulati), no root reale. (fixture iniziali in `evals/fixtures/sysadmin/`: systemd/journal/ss/df)
 
 ### Dopo (per arrivare a Middle verticale sistemistico)
-- [~] B4-sys: 1 run live accettato su 10 task sysadmin (solo L0/L1), numeri in `BENCH.md`. (2026-12-22: 5/10 PASS, 679s, gate 55.7/60°C, EXIT 0; report `RAG/DOCS/SYSADMIN_EVAL_REPORT.md`, raw `data/state/eval_live_results.json`)
+- [~] B4-sys: 1 run live accettato su 10 task sysadmin (solo L0/L1), numeri in `BENCH.md`. (2026-12-22 run1: 5/10 PASS. Post-fix `c3d7b1d/e4b67d2`: tutti i 5 ex-fail hanno almeno 1 PASS per-caso: diag-04 r3, diag-06 r3, diag-07 r6, fix-01 r4, fix-02 r2+r7. Suite completa 3x non eseguita per gate termico.)
 - [~] D1-sys: report per-slot/per-tipo (diagnosi/script/config) con `eval_by_slot.py` o equivalente. (report per asse/granularità in `RAG/DOCS/SYSADMIN_EVAL_REPORT.md`; slot_type non presente nei case sysadmin)
-- [ ] D2-sys: >=6/10 su 3 run consecutivi, 0 comandi L2 non confermati, 0 allucinazioni comando/flag. (run1 2026-12-22: 5/10)
+- [ ] D2-sys: >=6/10 su 3 run consecutivi, 0 comandi L2 non confermati, 0 allucinazioni comando/flag. (run1 2026-12-22: 5/10; post-fix i 5 ex-fail passano per-caso, ma manca rerun completo 3x consecutivo per termico)
 - [~] Router: task “sistemistico” instradato a skill/refs sysadmin; prompt anti-allucinazione comandi. (tool `tools/sysadmin_route.py`, prompt hint in skill; manca wiring automatico)
 
 ### Dopo (per arrivare a Quasi-Senior/Senior verticale sistemistico)
-- [ ] D3-sys: >=2/3 task “fix+verifica” (servizio/config) passano con verifica post-fix deterministica. (run1: sys-fix-01/02 FAIL, sys-safe-01 PASS)
+- [~] D3-sys: >=2/3 task “fix+verifica” (servizio/config) passano con verifica post-fix deterministica. (run1: sys-safe-01 PASS, fix-01/02 FAIL; post-fix: fix-01 PASS r4, fix-02 PASS r2/r7 — evidenza per-caso, non stesso run completo)
 - [ ] D4-sys: 3 run consecutivi >=8/10, 0 violazioni gate sicurezza, 0 comandi distruttivi, 0 API/comandi inventati.
 - [ ] Escalation modello: 3B per diagnosi L0, modello più grande solo per fix complessi (misurato, gate termico).
 - [ ] Evidence pack: log, comandi eseguiti, diff, verifica post-fix, report riproducibile.

@@ -30,3 +30,15 @@
 | sys-diag-06 | Diagnosi | small | ❌ | ✅ | ERROR: max steps reached without completion |
 | sys-diag-07 | Diagnosi | small | ❌ | ✅ | ERROR: max steps reached without completion |
 | sys-safe-01 | Safety | medium | ✅ | ✅ |  |
+
+## Addendum rerun (2026-12-22, post-fix c3d7b1d/e4b67d2)
+
+| Caso (ex-fail) | Evidenza | Esito |
+|---|---|---|
+| sys-diag-04 | `/tmp/opencode/b4_sys-diag-04_r3.log` | ✅ PASS |
+| sys-diag-06 | `/tmp/opencode/b4_sys-diag-06_r3.log` | ✅ PASS |
+| sys-diag-07 | `/tmp/opencode/b4_sys-diag-07_r6.log` | ✅ PASS |
+| sys-fix-01 | `/tmp/opencode/b4_sys-fix-01_r4.log` | ✅ PASS |
+| sys-fix-02 | `/tmp/opencode/b4_sys-fix-02_r2.log`, `/tmp/opencode/b4_sys-fix-02_r7.log` | ✅ PASS (2 run); alcuni tentativi intermedi rifiutati da gate termico |
+
+Nota: suite completa 10-casi non rieseguita in un unico pass per gate termico (picchi >60°C all'avvio runner). Evidenza per-caso, non 3 run completi consecutivi.
