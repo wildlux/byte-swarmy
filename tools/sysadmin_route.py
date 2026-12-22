@@ -22,7 +22,9 @@ def route(text: str) -> dict:
         "hits": hits[:8],
         "prompt_hint": (
             "Usa solo comandi Linux reali; verifica con --help/man; preferisci L0 read-only; "
-            "L1 con backup+verifica; L2 solo con conferma esplicita. Non inventare flag."
+            "L1 con backup+verifica; L2 solo con conferma esplicita. Non inventare flag. "
+            "Se il task chiede 'ritorna un comando...': ritorna una STRINGA con il comando shell (es. 'df -h', 'getent hosts ...'); "
+            "NON chiamare tool/funzioni inesistenti (read_file, run...) dentro il codice; NON usare placeholder."
         ) if is_sys else "",
     }
 
