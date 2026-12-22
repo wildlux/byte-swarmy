@@ -207,23 +207,61 @@ class WorkerExecutePrepMixin:
                         name = wanted or target_fn.name
                         return (f"devi definire def {name}(...): ... return {what}; "
                                 "niente print/pass o funzione senza return.")
+                    name = wanted or target_fn.name
+                    # Stub nel corpo (pass/ellipsis/return None) anche se poi c'e' un return.
+                    for st in ast.walk(target_fn):
+                        if isinstance(st, ast.Pass):
+                            return (f"devi definire def {name}(...): ... return <valore>; "
+                                    "niente pass/placeholder nel corpo.")
+                        if isinstance(st, ast.Expr) and isinstance(getattr(st, 'value', None), ast.Constant) and st.value.value is Ellipsis:
+                            return (f"devi definire def {name}(...): ... return <valore>; "
+                                    "niente .../placeholder nel corpo.")
+                        if isinstance(st, ast.Return) and (st.value is None or (isinstance(st.value, ast.Constant) and st.value.value is None)):
+                            return (f"devi definire def {name}(...): ... return <valore>; "
+                                    "niente return None/return vuoto.")
                     # Semantica: se la funzione ha parametri e il task chiede stringa/comandi,
                     # il return deve usare il parametro (evita '{service}' letterale / print-style).
                     arg_names = [a.arg for a in target_fn.args.args + target_fn.args.kwonlyargs]
+                    returns = [n for n in ast.walk(target_fn) if isinstance(n, ast.Return) and n.value is not None]
                     if wants_string and arg_names:
-                        returns = [n for n in ast.walk(target_fn) if isinstance(n, ast.Return) and n.value is not None]
-                        def _uses_name(node, name):
+                        def _uses_name(node, name_):
                             for nn in ast.walk(node):
-                                if isinstance(nn, ast.Name) and nn.id == name:
+                                if isinstance(nn, ast.Name) and nn.id == name_:
                                     return True
-                                if isinstance(nn, ast.FormattedValue) and isinstance(getattr(nn, 'value', None), ast.Name) and nn.value.id == name:
+                                if isinstance(nn, ast.FormattedValue) and isinstance(getattr(nn, 'value', None), ast.Name) and nn.value.id == name_:
                                     return True
                             return False
                         used_any = any(_uses_name(r.value, a) for r in returns if r.value is not None for a in arg_names)
                         if not used_any:
-                            name = wanted or target_fn.name
                             return (f"devi definire def {name}(...): ... return f\"...{{{arg_names[0]}}}...\"; "
                                     f"il return deve usare il parametro {arg_names[0]} (niente stringa costante/{{service}} letterale, niente print).")
+                    # Valida stringa comando riga-per-riga (no riga interamente quotata / vuota).
+                    if wants_string and returns:
+                        def _str_parts(node):
+                            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                                return [node.value]
+                            if isinstance(node, ast.JoinedStr):
+                                parts=[]
+                                for v in node.values:
+                                    if isinstance(v, ast.Constant) and isinstance(v.value, str):
+                                        parts.append(v.value)
+                                    elif isinstance(v, ast.FormattedValue):
+                                        parts.append('{x}')
+                                return [''.join(parts)]
+                            return []
+                        for r in returns:
+                            for sval in _str_parts(r.value):
+                                for raw in sval.split('\n'):
+                                    line = raw.strip()
+                                    if not line:
+                                        continue
+                                    if (len(line) >= 2 and ((line[0] == line[-1] == '"') or (line[0] == line[-1] == "'"))):
+                                        return (f"devi definire def {name}(...): ... return stringa con comandi reali; "
+                                                "niente riga interamente tra apici/quote (es. \"systemctl ...\").")
+                                    # comando vuoto/spazzatura tipo solo quote
+                                    if line in ('"', "'", '""', "''"):
+                                        return (f"devi definire def {name}(...): ... return stringa con comandi reali; "
+                                                "niente riga comando vuota/quotata.")
             return ""
         except Exception:
             return ""

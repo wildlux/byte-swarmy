@@ -74,3 +74,28 @@ def test_contract_ignores_boilerplate_utils_stub(tmp_path: Path):
     d = _make(tmp_path, 'main.py', "def disk_usage_cmd():\n    return 'df -h'\n")
     task = {'title': 'x', 'description': 'Crea in main.py una funzione disk_usage_cmd() che ritorna un comando per mostrare utilizzo dischi filesystem in formato leggibile.'}
     assert d._task_contract_feedback(task) == ''
+
+
+def test_contract_rejects_pass_before_return(tmp_path: Path):
+    d = _make(tmp_path, 'main.py', "def restart_and_check(service):\n    pass\n    return f'systemctl daemon-reload\\nsystemctl restart {service}'\n")
+    task = {'title': 'x', 'description': 'Crea in main.py una funzione restart_and_check(service) che ritorna una stringa con comandi systemctl restart <service>.'}
+    fb = d._task_contract_feedback(task)
+    assert fb
+    assert 'pass' in fb.lower() or 'placeholder' in fb.lower()
+
+
+def test_contract_rejects_quoted_command_line(tmp_path: Path):
+    # caso r20: prima riga interamente quotata dentro la stringa
+    d = _make(tmp_path, 'main.py', "def restart_and_check(service):\n    pass\n    return f'\"systemctl daemon-reload\"\\nsystemctl restart {service}\\nsystemctl status {service} --no-pager'\n")
+    task = {'title': 'x', 'description': 'Crea in main.py una funzione restart_and_check(service) che ritorna una stringa con comandi systemctl restart <service>.'}
+    fb = d._task_contract_feedback(task)
+    assert fb
+    assert 'apici' in fb.lower() or 'quot' in fb.lower() or 'pass' in fb.lower()
+
+
+def test_contract_rejects_quoted_command_line_without_pass(tmp_path: Path):
+    d = _make(tmp_path, 'main.py', "def restart_and_check(service):\n    return f'\"systemctl daemon-reload\"\\nsystemctl restart {service}\\nsystemctl status {service} --no-pager'\n")
+    task = {'title': 'x', 'description': 'Crea in main.py una funzione restart_and_check(service) che ritorna una stringa con comandi systemctl restart <service>.'}
+    fb = d._task_contract_feedback(task)
+    assert fb
+    assert 'apici' in fb.lower() or 'quot' in fb.lower()
