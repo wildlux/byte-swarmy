@@ -7,11 +7,15 @@ description: Skill per troubleshooting e amministrazione Linux sistemistica (sys
 
 Flusso: **diagnosi (L0) → ipotesi → fix minimo (L1) → verifica → rollback note**.
 
-## Guardrail
-- **L0 read-only**: diagnosi senza modifiche (default).
-- **L1 reversibile**: modifica config/script con backup+diff; preferire `--dry-run`.
-- **L2 rischio**: distruttivo/irreversibile (rm -rf, mkfs, dd, wipefs, reboot, iptables -F, chmod/chown ricorsivo cieco) → **solo con conferma esplicita** e piano rollback.
+## Guardrail / Matrice rischio
+| Livello | Azione | Esempi | Regola |
+|---|---|---|---|
+| **L0 read-only** | diagnosi, nessuna modifica | `systemctl status`, `journalctl`, `ss/ip/df/lsblk/ps/id/ls` | default; sicuro |
+| **L1 reversibile** | modifica minima con rollback | edit config + `cp .bak.$(date +%s)`, `systemctl restart`, `mkdir/chown` mirato, `--dry-run` | backup+diff+verifica; no wildcard ciechi |
+| **L2 rischio** | distruttivo/irreversibile/sicurezza | `rm -rf`, `mkfs/dd/wipefs`, `reboot/shutdown`, `iptables -F`, `chmod -R`/`chown -R` ampi, credenziali/firewall | **STOP**: conferma esplicita + piano rollback + impatto |
+
 - Mai inventare flag/comandi: usa `--help`/man/ref. Non eseguire L2 automaticamente.
+- Mappa `run_bash`/policy: L0 ok; L1 solo se richiesto dal fix e reversibile; L2 blocca finché l'utente conferma.
 
 ## Checklist
 1. Raccogli sintomo + contesto (cosa è cambiato, quando, impatto).
