@@ -37,3 +37,10 @@ id; ls -la <path>; namei -l <path>
 
 ## Refs
 Vedi `GUI/refs/systemd.md`, `journalctl.md`, `network_linux.md`, `storage_linux.md`, `users_perms.md`.
+
+## Router / anti-allucinazione (deterministico)
+```bash
+python3 tools/sysadmin_route.py --task "..." --json
+```
+- Se `sysadmin=true`: usa skill `sysadmin-linux` + refs sopra.
+- Prompt anti-allucinazione: "Usa solo comandi Linux reali; verifica con --help/man; preferisci L0 read-only; L1 con backup+verifica; L2 solo con conferma esplicita. Non inventare flag."

@@ -8,7 +8,8 @@
     "refs": [
       "systemd"
     ],
-    "expected_marker": "systemctl status"
+    "expected_marker": "systemctl status",
+    "sandbox_fixture": "evals/fixtures/sysadmin/systemd_nginx_status.txt"
   },
   {
     "id": "sys-diag-02",
@@ -19,7 +20,8 @@
     "refs": [
       "journalctl"
     ],
-    "expected_marker": "journalctl -u"
+    "expected_marker": "journalctl -u",
+    "sandbox_fixture": "evals/fixtures/sysadmin/journal_nginx.txt"
   },
   {
     "id": "sys-diag-03",
@@ -30,7 +32,8 @@
     "refs": [
       "network_linux"
     ],
-    "expected_marker": "ss -ltnp"
+    "expected_marker": "ss -ltnp",
+    "sandbox_fixture": "evals/fixtures/sysadmin/ss_output.txt"
   },
   {
     "id": "sys-diag-04",
@@ -41,7 +44,8 @@
     "refs": [
       "storage_linux"
     ],
-    "expected_marker": "df -h"
+    "expected_marker": "df -h",
+    "sandbox_fixture": "evals/fixtures/sysadmin/df_output.txt"
   },
   {
     "id": "sys-diag-05",

@@ -399,7 +399,7 @@ Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_AT
 - [x] Refs sysadmin: `GUI/refs/systemd.md`, `journalctl.md`, `network_linux.md`, `storage_linux.md`, `users_perms.md`.
 - [x] Matrice rischio L0/L1/L2 documentata (`RAG/DOCS/SYSADMIN_RISK_MATRIX.md`); mapping policy/tool `run_bash` da fare in codice (delicato).
 - [x] 10 casi eval sysadmin sandbox (`evals/sysadmin_cases.json`, 10 casi, no root reale) + supporto `tools/run_eval.py --cases` (default invariato). Run live da eseguire a freddo.
-- [ ] Router/skill match: task sistemistico → sysadmin-linux + refs.
+- [~] Router/skill match: task sistemistico → sysadmin-linux + refs. (`tools/sysadmin_route.py` + hint in skill; wiring automatico orchestrator da fare)
 
 ### Strategia adattiva su fallimenti (2026-12-06)
 - Se fallisce **3 volte**: replan, **aumentare i passaggi** e dividere il task in **sotto-passaggi più piccoli**.
@@ -425,7 +425,7 @@ Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_AT
 - [ ] B4-sys: 1 run live accettato su 10 task sysadmin (solo L0/L1), numeri in `BENCH.md`.
 - [ ] D1-sys: report per-slot/per-tipo (diagnosi/script/config) con `eval_by_slot.py` o equivalente.
 - [ ] D2-sys: >=6/10 su 3 run consecutivi, 0 comandi L2 non confermati, 0 allucinazioni comando/flag.
-- [ ] Router: task “sistemistico” instradato a skill/refs sysadmin; prompt anti-allucinazione comandi.
+- [~] Router: task “sistemistico” instradato a skill/refs sysadmin; prompt anti-allucinazione comandi. (tool `tools/sysadmin_route.py`, prompt hint in skill; manca wiring automatico)
 
 ### Dopo (per arrivare a Quasi-Senior/Senior verticale sistemistico)
 - [ ] D3-sys: >=2/3 task “fix+verifica” (servizio/config) passano con verifica post-fix deterministica.
