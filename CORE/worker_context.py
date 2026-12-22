@@ -131,7 +131,26 @@ class WorkerContextMixin:
         hist.append(item)
         # contesto compatto per prompt
         recent = hist[-6:]
+        hint_lines = []
+        try:
+            from tools.error_hint import suggest
+            seen = set()
+            for x in recent[-3:]:
+                for m in (suggest(x).get("matches") or []):
+                    key = (m.get("casistica"), m.get("skill"))
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    hint_lines.append(
+                        f"- {m.get('casistica')}: usa skill `{m.get('skill')}`; tool `{m.get('tool')}` ({m.get('why')})"
+                    )
+                if len(hint_lines) >= 3:
+                    break
+        except Exception:
+            hint_lines = []
         text = "Known errors from previous attempts (do not repeat):\n" + "\n".join(f"- {x}" for x in recent)
+        if hint_lines:
+            text += "\nSuggested skill/tool (casistica):\n" + "\n".join(hint_lines[:3])
         if len(text) <= 1200:
             return text
         # troppo lungo: scrivi dettaglio completo in file tmp e mantieni prompt corto
