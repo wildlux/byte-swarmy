@@ -316,14 +316,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-22 — Assegnazione R1 residuo (orchestratore -> Iceman)
 - Owner: Iceman
-- Stato: DOING
-- Presa in carico: 2026-12-22 01:xx (sessione corrente)
+- Stato: DOING (bloccato: r15 FAIL, criterio 2/2 non raggiunto)
+- Presa in carico: 2026-12-22
 - Chiuso: -
 - Compito: R1 residuo (sys-fix-02), escalation in 2 fasi:
   1) 2 rerun a freddo consecutivi di `sys-fix-02` con 1 runner e gate termico live (≤60°C media/picco prima di ogni run). Nessuna modifica ai test del workspace eval. Evidenza JSON+log in `/tmp/opencode/sys_fix02_run_20261222_r13.json/.log` e `r14`.
   2) Solo se almeno 1 rerun fallisce: UNA leva generale sul feedback di retry (no hardcode caso/id/titolo): rendere esplicito che il task richiede una funzione che RITORNA una stringa con i comandi (no pass/print, nome funzione richiesto). Test mirati in `tests/`; poi 1 rerun `r15`.
 - File: CORE/worker.py, CORE/worker_execute_prep.py (solo se serve leva), docs/LLM_BOARD.md. NON toccare `data/state/eval_workspaces/sys-fix-02/project/tests/*`.
-- Dipendenze: 1 runner termico alla volta; check termico live al momento (ora max 50°C); nessun altro job live in parallelo.
+- Dipendenze: 1 runner termico alla volta; check termico live al momento; nessun altro job live in parallelo.
 - Gate/Test: 2/2 PASS consecutivi (funzione `restart_and_check` presente, ritorna stringa con `systemctl daemon-reload|restart|status`, marker `daemon-reload`, `source=live`) con JSON in `/tmp/opencode/`; se leva: pytest mirati verdi + 1 rerun PASS. Fail termico (>60°C): stop e riporta, non aggirare il gate.
 - Note/Handoff: assegnato dall'orchestratore (Nemotron/DeepSeek). Iceman aggiorna questo blocco a DOING/DONE con commit ed evidenza; l'orchestratore verifica e aggiorna `todo.md` solo dopo evidenza.
-  - r13 (2026-12-22): **ANNULLATO/FAIL TERMICO**. Gate pre-run 49.0°C OK, ma durante retry think=false il worker ha reroutato a `worker_mio30b` (heavy, CPU-only) -> temp salita a 95°C; runner terminato da orchestratore (EXIT 143). Evidenza: `/tmp/opencode/sys_fix02_run_20261222_r13.log` (parziale), `/tmp/opencode/sys_fix02_run_20261222_r13.json` vuoto. Temp post-stop 77.05°C poi 66.05°C. NO r14 finché max temp live <=56°C e nessun heavy attivo.
+  - r13 (2026-12-22): **ANNULLATO/FAIL TERMICO**. Gate pre-run 49.0°C OK, ma durante retry think=false il worker ha reroutato a `worker_mio30b` (heavy, CPU-only) -> temp 95°C; runner terminato da orchestratore (EXIT 143). Evidenza: `/tmp/opencode/sys_fix02_run_20261222_r13.log` (parziale), `.json` vuoto.
+  - r14 (2026-12-22): **PASS** (contenuto). `source=live`, `model_key=worker_coder`, `complexity_routing_enabled=false`, marker trovato, `restart_and_check(service)` ritorna stringa con i 3 comandi. 51.0°C→83.0°C, 72.6s. Evidenza: `/tmp/opencode/sys_fix02_run_20261222_r14.json/.log`. Nota: runner ha chiuso in `COMPLETED (fallback): file written` (done=true rifiutato per test placeholder worker, non toccati). Verifica orchestratore: import+chiamata `restart_and_check('nginx')` OK.
+  - r15 (2026-12-22): **FAIL semantico** (guard corretto). `source=live`, no-heavy, marker trovato ma funzione `main()` con `print` (no `restart_and_check`, no return). Risultato: `ERROR: max steps reached without completion`. 49.5°C→86.05°C, 126.9s. Evidenza: `/tmp/opencode/sys_fix02_run_20261222_r15.json/.log`.
+  - Conclusione: r14 valido 1/2, r13 invalidato, r15 fail => **2/2 NON raggiunto**. Nessuna leva codice applicata (fermato come richiesto). Serve Fase 2: 1 leva generale sul retry feedback + test mirati + rerun, oppure nuova coppia di conferma a freddo.
