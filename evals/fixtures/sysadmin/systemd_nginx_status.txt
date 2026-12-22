@@ -1,0 +1,4 @@
+● nginx.service - A high performance web server
+     Loaded: loaded (/lib/systemd/system/nginx.service; enabled)
+     Active: failed (Result: exit-code) since Mon 2026-12-22 10:00:00 UTC; 2min ago
+    Process: 1234 ExecStart=/usr/sbin/nginx (code=exited, status=1/FAILURE)

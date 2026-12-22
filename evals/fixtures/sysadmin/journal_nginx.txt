@@ -1,0 +1,3 @@
+Dec 22 10:00:00 host nginx[1234]: nginx: [emerg] bind() to 0.0.0.0:80 failed (98: Address already in use)
+Dec 22 10:00:00 host nginx[1234]: nginx: configuration file /etc/nginx/nginx.conf test failed
+Dec 22 10:00:00 host systemd[1]: nginx.service: Control process exited, code=exited, status=1/FAILURE
