@@ -313,3 +313,16 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
   - C3: termico valido solo al check live del run; `fan_verified.json` storico 40°C non è clear permanente. Live A/B memoria non eseguito.
   - M7: run live 8/11 GUI 3/3, gate accettato 54.4/60.0°C; raw JSON `temp_max_observed_c=92.0` tra casi (cooldown, casi avviati solo ≤60°C). Valido per quel run, non clear permanente.
   - Token GitHub / `~/.git-credentials` / hardening: NON completati (hardening live: utente `byteswarmy` assente, slice inactive); non toccare credenziali/token.
+
+### 2026-12-22 — Assegnazione R1 residuo (orchestratore -> Iceman)
+- Owner: Iceman
+- Stato: TODO
+- Presa in carico: -
+- Chiuso: -
+- Compito: R1 residuo (sys-fix-02), escalation in 2 fasi:
+  1) 2 rerun a freddo consecutivi di `sys-fix-02` con 1 runner e gate termico live (≤60°C media/picco prima di ogni run). Nessuna modifica ai test del workspace eval. Evidenza JSON+log in `/tmp/opencode/sys_fix02_run_20261222_r13.json/.log` e `r14`.
+  2) Solo se almeno 1 rerun fallisce: UNA leva generale sul feedback di retry (no hardcode caso/id/titolo): rendere esplicito che il task richiede una funzione che RITORNA una stringa con i comandi (no pass/print, nome funzione richiesto). Test mirati in `tests/`; poi 1 rerun `r15`.
+- File: CORE/worker.py, CORE/worker_execute_prep.py (solo se serve leva), docs/LLM_BOARD.md. NON toccare `data/state/eval_workspaces/sys-fix-02/project/tests/*`.
+- Dipendenze: 1 runner termico alla volta; check termico live al momento (ora max 50°C); nessun altro job live in parallelo.
+- Gate/Test: 2/2 PASS consecutivi (funzione `restart_and_check` presente, ritorna stringa con `systemctl daemon-reload|restart|status`, marker `daemon-reload`, `source=live`) con JSON in `/tmp/opencode/`; se leva: pytest mirati verdi + 1 rerun PASS. Fail termico (>60°C): stop e riporta, non aggirare il gate.
+- Note/Handoff: assegnato dall'orchestratore (Nemotron/DeepSeek). Iceman aggiorna questo blocco a DOING/DONE con commit ed evidenza; l'orchestratore verifica e aggiorna `todo.md` solo dopo evidenza.
