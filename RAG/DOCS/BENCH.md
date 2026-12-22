@@ -654,6 +654,25 @@ Il verdetto è rigenerato dalle source of truth: `RAG/DOCS/SLOT5_EVAL_REPORT.md`
 
 ---
 
+## Middle M7 — Run live 2026-12-21/22 (evidenza reale)
+
+| Parametro | Valore |
+|---|---|
+| Esecuzione | `tools/run_eval.py --live`, worker reale, un caso per volta |
+| Modello | `worker_coder` |
+| Gate | live termico rispettato (<=60°C media/picco) |
+| Accettazione | `tools/eval_by_slot.py --results data/state/eval_live_results.json --out RAG/DOCS/SLOT5_EVAL_REPORT.md` → EXIT 0 |
+| Casi | 11 con `expected_marker` eseguiti, 2 esclusi |
+
+| Run | Pass | GUI | Gate (media/picco) | Durata |
+|---|---:|---:|---:|---:|
+| 2026-12-21 | 7/11 (64%) | 3/3 (100%) | 52.9 / 60.0 °C | 1167.4s |
+| 2026-12-22 (conferma) | 8/11 (73%) | 3/3 (100%) | 54.4 / 60.0 °C | 666.4s |
+
+**Lettura onesta**: soglia numerica superata in **2 run consecutivi** (>=6/11 e >=2/3 GUI). Evidenza reale/live. Non sostituisce una prova di stabilità lunga su più giorni/configurazioni; va trattata come conferma pratica, non come garanzia assoluta.
+
+---
+
 ## D2/D4 — Serie 203337Z_6a7eba9 (2026-12-17, evidenza live)
 
 | Parametro | Valore |
