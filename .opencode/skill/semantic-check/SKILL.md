@@ -23,6 +23,12 @@ python3 tools/semantic_check.py --file path/file.py \
 ```
 Exit 0=OK, 1=FAIL. Nessuna modifica ai file.
 
+## Router errore -> skill/tool (casistica)
+```bash
+python3 tools/error_hint.py --error "SyntaxError: ..." --json
+```
+Ritorna l'errore + skill/tool suggeriti (es. syntax -> py_compile/json-guard, semantica -> semantic_check).
+
 ## Regola
 - FAIL = non dichiarare done; correggi nome/return/interpolazione, poi ricontrolla.
 - Non cambiare test attesi per far passare il check.
