@@ -51,11 +51,26 @@ def suggest(error_text: str) -> dict:
     return {"error": text[:500], "matches": matches}
 
 
+def list_rules() -> list[dict]:
+    return [{"casistica": r["id"], "pattern": r["pattern"], "skill": r["skill"], "tool": r["tool"], "why": r["why"]} for r in RULES]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--error", required=True)
+    ap.add_argument("--error", help="Testo errore/log da classificare")
+    ap.add_argument("--list", action="store_true", help="Elenca casistiche supportate")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
+    if args.list:
+        res = {"rules": list_rules()}
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        else:
+            for r in res["rules"]:
+                print(f"- {r['casistica']}: {r['skill']} | {r['tool']}")
+        return 0
+    if not args.error:
+        ap.error("--error è richiesto (o usa --list)")
     res = suggest(args.error)
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
