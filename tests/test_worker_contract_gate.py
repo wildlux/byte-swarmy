@@ -65,3 +65,12 @@ def test_contract_rejects_return_without_param_interpolation(tmp_path: Path):
     assert fb
     assert 'service' in fb
     assert 'return' in fb.lower()
+
+
+def test_contract_ignores_boilerplate_utils_stub(tmp_path: Path):
+    (tmp_path / 'utils').mkdir()
+    (tmp_path / 'utils' / '__init__.py').write_text('', encoding='utf-8')
+    (tmp_path / 'utils' / 'math.py').write_text('def add(a,b):\n    pass\n', encoding='utf-8')
+    d = _make(tmp_path, 'main.py', "def disk_usage_cmd():\n    return 'df -h'\n")
+    task = {'title': 'x', 'description': 'Crea in main.py una funzione disk_usage_cmd() che ritorna un comando per mostrare utilizzo dischi filesystem in formato leggibile.'}
+    assert d._task_contract_feedback(task) == ''

@@ -167,7 +167,10 @@ class WorkerExecutePrepMixin:
                 if not p.is_file():
                     continue
                 rel = p.relative_to(root).as_posix()
-                if rel.startswith("tests/") or rel.startswith("state/") or "/tests/" in ("/" + rel):
+                # Ignora test/snapshot/state e boilerplate template workspace.
+                if (rel.startswith("tests/") or rel.startswith("state/") or "/tests/" in ("/" + rel)
+                        or rel.startswith("utils/") or rel.startswith("GUI/") or rel.startswith("templates/")
+                        or rel.startswith("vendor/") or "/__pycache__/" in ("/" + rel)):
                     continue
                 py_files.append(p)
             if not py_files:
