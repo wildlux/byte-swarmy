@@ -136,6 +136,14 @@ Obiettivo: **arginare subito il rischio**, poi chiudere i debiti che rendono il 
 | R1 | Robustezza fuori-suite: `sys-fix-02` (case singolo) | 1 leva generale (normalizzazione/feedback tool-call JSON o write-path comando bare) misurata su `sys-fix-02`, poi full sysadmin 10 | Nessuna regressione su 9 casi verdi; evidenza in `data/state/`. | [~] Leve #1-#3 (`bebfc45`,`95f6f92`,`fa6b9e9`) + fix guard `34289cf`. r5 PASS, r7 contenuto corretto, r8 PASS, r9 PASS (`/tmp/opencode/sys_fix02_run_20261222_r9.json`); r6 FAIL. Migliorato, quasi stabile (non chiudere modificando test attesi). |
 | R2 | Launcher fragile (`setup.sh` mancante blocca `byte-swarm.sh start` anche con `.venv`) | Rendere check dipendenze tollerante: se `.venv` + import PyQt6/tomli_w ok, non richiedere `setup.sh` | `./byte-swarm.sh start` funziona con venv presente; messaggio chiaro se manca davvero. | [x] 2026-12-21 (check_quick/ensure_env tolleranti; setup.sh opzionale se .venv+PyQt6+tomli_w ok) |
 | R3 | GUI width debt | 1 fix per volta con verifica offscreen 1450x900 e 1100x700; no nuovi min-width globali | Screenshot/prova offscreen prima-dopo; nessun overflow/hbar regressivo. | [~] 8 riduzioni width evidenti verificate offscreen (device_panel 190→120, search_bar 320→200, debt_ledger 420→320, test_suite 220→160, project_tab_bar 520→420, search_category 190→140, PlanciaCard min 120→80+sizePolicy, PlanciaCard title max width). **Audit #1..#9 mai tracciato in repo** → non chiudibile come audit numerato. |
+
+### Piano d’attacco facile (aperti residui)
+| # | Task | Azione facile | Done quando |
+|---:|---|---|---|
+| 1 | R1 conferma | 2 rerun a freddo di `sys-fix-02` (1 runner, gate termico). Nessuna modifica test attesi. | 2/2 PASS consecutivi con evidenza `/tmp/opencode/...json` |
+| 2 | R1 se ricade | 1 sola leva generale: migliorare feedback “ritorna stringa/comandi, no pass/print” nel retry prompt (no hardcode case). Poi 1 rerun. | PASS con `source=live` o fallimento con errore onesto |
+| 3 | R3 chiusura onesta | Se emerge lista audit #1..#9: fix 1-per-1 con offscreen. Se NON emerge: chiudere come “width debt evidenti ridotti, audit numerato inesistente”. | lista reale chiusa oppure nota finale esplicita in todo/board |
+| 4 | M7 stabilità (opzionale) | Ripetere `run_eval.py --live` solo a freddo se serve ulteriore conferma. | altro run >=6/11 e GUI>=2/3 |
 | C5 | C5 ON/OFF run LLM controllato | Eseguire A/B ON/OFF con 1 runner, gate termico, evidenza reale | Log/verdetto salvato in `data/state/`; nessun claim senza output. | [x] Evidenza live in `data/state/c5_off.json`(6/10), `c5_on.json`(9/10), `c5_r2_off.json`(7/10), `c5_r2_on.json`(8/10) — non abortiti |
 
 **Ordine consigliato**: P1 → P2/P2b → P3 (decisione) → P4 → R2 (quick win) → P5 → P6 → P7 → R1 → R3.
