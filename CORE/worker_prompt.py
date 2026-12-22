@@ -108,6 +108,20 @@ class WorkerPromptMixin:
         refs_block = self._build_refs_block(task)
         marker_block = self._required_marker_line(task)
 
+        sysadmin_block = ""
+        try:
+            from tools.sysadmin_route import route as _sys_route
+            _sr = _sys_route((str(task.get('title', '')) + " " + str(task.get('description', ''))))
+            if _sr.get('sysadmin'):
+                sysadmin_block = (
+                    "## SYSADMIN (L0/L1) — anti-allucinazione comandi\n"
+                    + str(_sr.get('prompt_hint', ''))
+                    + "\nSkill: sysadmin-linux. Refs: " + ",".join(_sr.get('refs', []))
+                    + "\n\n"
+                )
+        except Exception:
+            sysadmin_block = ""
+
         # 🆕 Retrieval di codice: simboli rilevanti al task dal code_map.
         # Riduce il contesto (solo chunk pertinenti) → meno RAM/token.
         code_symbols_block = ""
@@ -142,6 +156,7 @@ class WorkerPromptMixin:
             f"TASK: {task.get('title', '')} | DESC: {task.get('description', '')} | "
             f"STATE: {self._project_state()} | CTX: {ctx} | "
             f"RULES: {Planner.WORKER_CONSTRAINTS} | SKILL: {skill_block}\n"
+            f"{sysadmin_block}"
             f"{oneshot_block}"
             f"REFS (API reference — use these, do not invent):\n{refs_block}\n"
             f"{marker_block}"
