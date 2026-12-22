@@ -175,11 +175,12 @@ class WorkerExecutePrepMixin:
             # consider only recently relevant small set; any stubby py means suspicious
             if any(self._looks_like_stub_py(p) for p in py_files):
                 return True
+            task_text = ((str((task or {}).get("title", "")) + " " + str((task or {}).get("description", ""))))
+            task_low = task_text.lower()
             # Se il task chiede esplicitamente un return/ritorno stringa, rifiuta codice senza return.
-            task_text = ((str((task or {}).get("title", "")) + " " + str((task or {}).get("description", "")))).lower()
-            wants_return = ("ritorna" in task_text or "return " in task_text or "restituisc" in task_text)
+            wants_return = ("ritorna" in task_low or "return " in task_low or "restituisc" in task_low)
+            import ast, re
             if wants_return:
-                import ast
                 for p in py_files:
                     try:
                         tree = ast.parse(p.read_text(encoding="utf-8", errors="ignore"))
@@ -188,6 +189,21 @@ class WorkerExecutePrepMixin:
                     funcs = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
                     if funcs and not any(isinstance(n, ast.Return) for n in ast.walk(tree)):
                         return True
+            # Se il task nomina una funzione specifica, deve esistere nel codice.
+            m = re.search(r"\b(?:funzione|function|def)\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", task_text)
+            if m:
+                wanted = m.group(1)
+                found_name = False
+                for p in py_files:
+                    try:
+                        tree = ast.parse(p.read_text(encoding="utf-8", errors="ignore"))
+                    except Exception:
+                        continue
+                    if any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == wanted for n in ast.walk(tree)):
+                        found_name = True
+                        break
+                if not found_name:
+                    return True
             return False
         except Exception:
             return False
