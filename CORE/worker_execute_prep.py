@@ -197,12 +197,30 @@ class WorkerExecutePrepMixin:
                                 f"niente funzione diversa. Funzioni trovate: [{names}]")
                     funcs = target
                 if wants_return:
-                    has_return = any(isinstance(n, ast.Return) and n.value is not None for n in ast.walk(funcs[0]))
+                    target_fn = funcs[0]
+                    has_return = any(isinstance(n, ast.Return) and n.value is not None for n in ast.walk(target_fn))
                     if not has_return:
                         what = "una stringa con i comandi richiesti" if wants_string else "il valore richiesto"
-                        name = wanted or funcs[0].name
+                        name = wanted or target_fn.name
                         return (f"devi definire def {name}(...): ... return {what}; "
                                 "niente print/pass o funzione senza return.")
+                    # Semantica: se la funzione ha parametri e il task chiede stringa/comandi,
+                    # il return deve usare il parametro (evita '{service}' letterale / print-style).
+                    arg_names = [a.arg for a in target_fn.args.args + target_fn.args.kwonlyargs]
+                    if wants_string and arg_names:
+                        returns = [n for n in ast.walk(target_fn) if isinstance(n, ast.Return) and n.value is not None]
+                        def _uses_name(node, name):
+                            for nn in ast.walk(node):
+                                if isinstance(nn, ast.Name) and nn.id == name:
+                                    return True
+                                if isinstance(nn, ast.FormattedValue) and isinstance(getattr(nn, 'value', None), ast.Name) and nn.value.id == name:
+                                    return True
+                            return False
+                        used_any = any(_uses_name(r.value, a) for r in returns if r.value is not None for a in arg_names)
+                        if not used_any:
+                            name = wanted or target_fn.name
+                            return (f"devi definire def {name}(...): ... return f\"...{{{arg_names[0]}}}...\"; "
+                                    f"il return deve usare il parametro {arg_names[0]} (niente stringa costante/{{service}} letterale, niente print).")
             return ""
         except Exception:
             return ""

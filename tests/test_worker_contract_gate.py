@@ -56,3 +56,12 @@ def test_contract_ignores_unrelated_task(tmp_path: Path):
     d = _make(tmp_path, 'main.py', "def helper():\n    return 1\n")
     task = {'title': 'Refactor', 'description': 'Sposta la costante in alto nel file.'}
     assert d._task_contract_feedback(task) == ''
+
+
+def test_contract_rejects_return_without_param_interpolation(tmp_path: Path):
+    d = _make(tmp_path, 'main.py', "def restart_and_check(service):\n    return 'systemctl daemon-reload\\nsystemctl restart {service}'\n")
+    task = {'title': 'x', 'description': 'Crea una funzione restart_and_check(service) che ritorna una stringa con comandi systemctl restart <service>.'}
+    fb = d._task_contract_feedback(task)
+    assert fb
+    assert 'service' in fb
+    assert 'return' in fb.lower()
