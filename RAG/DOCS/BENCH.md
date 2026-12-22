@@ -660,7 +660,7 @@ Il verdetto è rigenerato dalle source of truth: `RAG/DOCS/SLOT5_EVAL_REPORT.md`
 |---|---|
 | Esecuzione | `tools/run_eval.py --live`, worker reale, un caso per volta |
 | Modello | `worker_coder` |
-| Gate | live termico rispettato (<=60°C media/picco) |
+| Gate | live termico rispettato prima di ogni caso (<=60°C media/picco); vedi nota termica sotto |
 | Accettazione | `tools/eval_by_slot.py --results data/state/eval_live_results.json --out RAG/DOCS/SLOT5_EVAL_REPORT.md` → EXIT 0 |
 | Casi | 11 con `expected_marker` eseguiti, 2 esclusi |
 
@@ -670,6 +670,8 @@ Il verdetto è rigenerato dalle source of truth: `RAG/DOCS/SLOT5_EVAL_REPORT.md`
 | 2026-12-22 (conferma) | 8/11 (73%) | 3/3 (100%) | 54.4 / 60.0 °C | 666.4s |
 
 **Lettura onesta**: soglia numerica superata in **2 run consecutivi** (>=6/11 e >=2/3 GUI). Evidenza reale/live. Non sostituisce una prova di stabilità lunga su più giorni/configurazioni; va trattata come conferma pratica, non come garanzia assoluta.
+
+**Nota termica (evidenza raw)**: nel JSON `data/state/eval_live_results.json` il gate accettato prima dei casi è 54.4 / 60.0 °C, ma `temp_max_observed_c` è **92.0 °C** e `cooldown_observations` registra campioni caldi tra 62 e 92 °C tra un caso e l'altro. Il runner ha applicato il cooldown (poll 10 s, 120 s totali) e avviato ogni caso solo dopo un campione fresco ≤60 °C (media e picco): nessun caso è partito sopra soglia, ma il "clear" termico vale solo per i campioni accettati e non è uno stato permanente.
 
 ---
 
