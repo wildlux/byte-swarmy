@@ -458,8 +458,6 @@ def _check_retriever() -> int:
 
 
 def _live(args) -> int:
-    from CORE.orchestrator import load_config, setup_logger
-
     out = Path(args.out)
     monitor = LiveThermalMonitor(
         max_wait_s=args.max_wait_s, poll_s=args.poll_s)
@@ -469,6 +467,10 @@ def _live(args) -> int:
         _write_aborted(out, monitor, args.model_key, str(exc))
         print(f"🔒 {exc}", file=sys.stderr)
         return 2
+
+    # Import pesanti (orchestrator -> ToolSet/ModelClient) solo DOPO il gate:
+    # il preflight termico deve misurare la macchina a riposo, non l'import.
+    from CORE.orchestrator import load_config, setup_logger
 
     config = load_config(args.config)
     logger = setup_logger(config)
