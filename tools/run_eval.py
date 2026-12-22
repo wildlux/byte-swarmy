@@ -328,6 +328,7 @@ def run_live(cases: list[dict], gate: dict, worker_factory,
              temp_fn=None, out_path: Path = DEFAULT_RESULTS,
              project_root: Path = PROJECT_ROOT, *,
              model_key: str | None = None,
+             num_ctx: int | None = None,
              samples: int = TEMP_SAMPLES, interval: float = TEMP_INTERVAL_S,
              sleep_fn=None, cooldown_max_s: float = COOLDOWN_MAX_S,
              cooldown_poll_s: float = COOLDOWN_POLL_S) -> dict:
@@ -450,6 +451,7 @@ def run_live(cases: list[dict], gate: dict, worker_factory,
     data = {
         "source": "live",
         "model_key": model_key,
+        **({"num_ctx": int(num_ctx)} if num_ctx else {}),
         "started_at": run_started_at,
         "finished_at": run_finished_at,
         "elapsed_s": run_elapsed_s,
@@ -468,7 +470,15 @@ def run_live(cases: list[dict], gate: dict, worker_factory,
     return data
 
 
-def build_default_worker_factory(model_key: str = "worker_coder"):
+def apply_num_ctx(config: dict, model_key: str, num_ctx: int) -> dict:
+    """Override contesto per lo sweep C3 (0 = lascia la config invariata)."""
+    if num_ctx:
+        config.setdefault("models", {}).setdefault(model_key, {})["num_ctx"] = int(num_ctx)
+    return config
+
+
+def build_default_worker_factory(model_key: str = "worker_coder",
+                                 num_ctx: int = 0):
     """Factory reale: importa CORE solo quando il gate è già stato superato."""
     def factory(case: dict):
         import logging
@@ -479,6 +489,7 @@ def build_default_worker_factory(model_key: str = "worker_coder"):
         from CORE.worker import Worker
 
         config = load_config(str(ROOT / "CONFIG" / "config.toml"))
+        apply_num_ctx(config, model_key, num_ctx)
         log = logging.getLogger("eval_live")
         workspace = prepare_case_workspace(case["id"])
         config["paths"]["project_root"] = str(workspace)
@@ -546,6 +557,8 @@ def main(argv=None) -> int:
                         help="filtra per granularità (debug più veloce)")
     parser.add_argument("--cases", type=Path, default=CASES,
                         help="file JSON casi (default: evals/cases.json)")
+    parser.add_argument("--num-ctx", type=int, default=0,
+                        help="override num_ctx del modello (0=config; sweep C3)")
     args = parser.parse_args(argv)
 
     cases = load_cases(args.cases)
@@ -578,8 +591,11 @@ def main(argv=None) -> int:
             print("Procedura: RAG/DOCS/RPM_MEASUREMENT_PROCEDURE.md",
                   file=sys.stderr)
             return 2
-        data = run_live(cases, gate, build_default_worker_factory(args.model_key),
-                        out_path=args.results, model_key=args.model_key)
+        data = run_live(cases, gate,
+                        build_default_worker_factory(args.model_key,
+                                                     num_ctx=args.num_ctx),
+                        out_path=args.results, model_key=args.model_key,
+                        num_ctx=args.num_ctx)
         print(json.dumps(data, indent=2, ensure_ascii=False) if args.json
               else _live_text(data, args.results))
         return 3 if data["aborted"] else 0

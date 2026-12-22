@@ -198,6 +198,27 @@ def test_run_live_registra_model_key(tmp_path):
     assert saved["model_key"] == "worker_deepseek_coder"
 
 
+def test_apply_num_ctx_override():
+    cfg = {"models": {"worker_coder": {"num_ctx": 8192}}}
+    assert reval.apply_num_ctx(cfg, "worker_coder", 0)["models"]["worker_coder"]["num_ctx"] == 8192
+    assert reval.apply_num_ctx(cfg, "worker_coder", 3072)["models"]["worker_coder"]["num_ctx"] == 3072
+    assert reval.apply_num_ctx({}, "worker_coder", 2048)["models"]["worker_coder"]["num_ctx"] == 2048
+
+
+def test_run_live_registra_num_ctx(tmp_path):
+    """Lo sweep C3 deve lasciare il valore di num_ctx nel JSON di evidenza."""
+    cases = [c for c in reval.load_cases() if c["id"] == "eval-minimal-02"]
+    out = tmp_path / "results.json"
+    g = reval.require_gate(gate(tmp_path), temp_fn=lambda: 44, interval=0)
+
+    data = reval.run_live(cases, g, fake_factory(tmp_path),
+                          temp_fn=lambda: 46, out_path=out, interval=0,
+                          num_ctx=3072)
+    assert data["num_ctx"] == 3072
+    saved = json.loads(out.read_text(encoding="utf-8"))
+    assert saved["num_ctx"] == 3072
+
+
 def test_fallimento_worker_e_error_non_diventa_pass(tmp_path):
     cases = reval.load_cases()
     g = reval.require_gate(gate(tmp_path), temp_fn=lambda: 44, interval=0)
