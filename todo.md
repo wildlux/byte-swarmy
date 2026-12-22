@@ -416,7 +416,7 @@ Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_AT
 - Fuori scope v1: azioni distruttive automatiche (rm -rf, mkfs, dd, wipefs, iptables -F, reboot) e modifiche root senza conferma.
 
 ### Subito (prep, offline)
-- [~] Definire matrice rischio comandi: **L0 read-only** / **L1 reversibile** / **L2 rischio (conferma)**; mappare su `run_bash`/policy. (matrice in `.opencode/skill/sysadmin-linux/SKILL.md`; enforcement policy code ancora da collegare)
+- [x] Definire matrice rischio comandi: **L0 read-only** / **L1 reversibile** / **L2 rischio (conferma)**; mappare su `run_bash`/policy. (matrice in skill sysadmin; enforcement in `SAFETY/security.py`+`SAFETY/approvals.py` via `classify_bash_command`/`requires_human`, fail-closed fallback regex)
 - [x] Creare skill `sysadmin-linux` (checklist: diagnosi → ipotesi → verifica → fix minimo → verifica post-fix) + refs (`systemd`, `journalctl`, `networking-linux`, `storage-linux`, `users-perms`). (skill presente; matrice L0/L1/L2 esplicitata)
 - [~] Definire 10 casi eval sysadmin (deterministici/sandbox) con marker/verifica: es. servizio fallito, porta occupata, permesso errato, unit systemd, cron/timer, DNS rotto, fstab check, disco pieno (simulato), utente/gruppo, log analysis. (10 casi+marker in `evals/sysadmin_cases.json`; check `tools/sysadmin_eval_check.py`)
 - [~] Aggiungere fixture sandbox per eval (filesystem finto/log simulati), no root reale. (fixture iniziali in `evals/fixtures/sysadmin/`: systemd/journal/ss/df)
