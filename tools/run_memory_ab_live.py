@@ -39,9 +39,8 @@ import tools.memory_ab as ab  # noqa: E402
 
 # Soglie termiche live (non usano fan_verified.json storico).
 PRE_RUN_MAX_C = 56.0          # il run parte solo con media E picco < 56 °C
-ABORT_OVER_C = 60.0           # oltre 60 °C: stop immediato, nessun aggiramento
-COOLDOWN_TRIGGER_C = 56.0     # se tra una chiamata e l'altra si tocca 56 °C
-COOLDOWN_TARGET_C = 54.0      # si riparte solo dopo un campione live < 54 °C
+PRE_CALL_MAX_C = 56.0         # gate prima di ogni chiamata (più stretto dei 60 °C)
+DANGER_OVER_C = 90.0          # pericolo: stop immediato se campione >= 90 °C
 DEFAULT_MAX_WAIT_S = 300.0
 DEFAULT_POLL_S = 10.0
 
@@ -185,18 +184,23 @@ class RepoDocsRetriever:
 
 
 class LiveThermalMonitor:
-    """Campiona i sensori live prima/durante il run e applica il gate C3.
+    """Campiona i sensori live e applica la policy termica C3.
 
-    - preflight: media E picco < PRE_RUN_MAX_C (56 °C), altrimenti abort.
-    - dopo una chiamata: se picco/media > ABORT_OVER_C (60 °C) abort;
-      se >= COOLDOWN_TRIGGER_C attende cooldown fino a < COOLDOWN_TARGET_C.
-    - registra l'evidenza di tutti i campioni e il picco osservato.
+    Policy (allineata a ``tools/run_eval.py``: gate prima di ogni unità con
+    cooldown, mai gate aggirato; il picco transitorio intra-call è registrato):
+
+    - preflight: campione FRESCO con media E picco < PRE_RUN_MAX_C (56 °C).
+    - prima di ogni chiamata: attende un campione fresco < PRE_CALL_MAX_C
+      (56 °C, più stretto del gate repo ≤60 °C); se il cooldown non basta
+      entro max_wait_s, abortisce.
+    - dopo ogni chiamata: registra il campione (picco osservato incluso);
+      abortisce subito solo in caso di pericolo (>= DANGER_OVER_C, 90 °C).
     """
 
-    def __init__(self, sample_fn=None, sleep_fn=None, *, pre_max_c: float = PRE_RUN_MAX_C,
-                 abort_over_c: float = ABORT_OVER_C,
-                 cooldown_trigger_c: float = COOLDOWN_TRIGGER_C,
-                 cooldown_target_c: float = COOLDOWN_TARGET_C,
+    def __init__(self, sample_fn=None, sleep_fn=None, *,
+                 pre_max_c: float = PRE_RUN_MAX_C,
+                 pre_call_max_c: float = PRE_CALL_MAX_C,
+                 danger_over_c: float = DANGER_OVER_C,
                  max_wait_s: float = DEFAULT_MAX_WAIT_S,
                  poll_s: float = DEFAULT_POLL_S,
                  now_fn=None):
@@ -209,9 +213,8 @@ class LiveThermalMonitor:
         self.sleep_fn = sleep_fn or time.sleep
         self.now_fn = now_fn or time.monotonic
         self.pre_max_c = float(pre_max_c)
-        self.abort_over_c = float(abort_over_c)
-        self.cooldown_trigger_c = float(cooldown_trigger_c)
-        self.cooldown_target_c = float(cooldown_target_c)
+        self.pre_call_max_c = float(pre_call_max_c)
+        self.danger_over_c = float(danger_over_c)
         self.max_wait_s = float(max_wait_s)
         self.poll_s = float(poll_s)
         self.observations: list[dict] = []
@@ -232,9 +235,14 @@ class LiveThermalMonitor:
 
     def summary(self) -> dict:
         return {
-            "gate_policy": (f"live coretemp: pre < {self.pre_max_c:.0f}C, "
-                            f"abort > {self.abort_over_c:.0f}C, "
-                            f"cooldown se >= {self.cooldown_trigger_c:.0f}C"),
+            "gate_policy": (
+                f"live coretemp: pre < {self.pre_max_c:.0f}C, "
+                f"pre-call < {self.pre_call_max_c:.0f}C con cooldown, "
+                f"stop pericolo >= {self.danger_over_c:.0f}C o timeout cooldown"
+            ),
+            "pre_run_max_c_exclusive": self.pre_max_c,
+            "pre_call_max_c_exclusive": self.pre_call_max_c,
+            "danger_over_c": self.danger_over_c,
             "temp_before_c": self.temp_before_c,
             "temp_after_c": self.temp_after_c,
             "temp_max_observed_c": round(self.temp_max_observed_c, 1),
@@ -288,29 +296,51 @@ class LiveThermalMonitor:
                 f"{self.pre_max_c:.0f}C)", sample, self.summary())
         return sample
 
-    def checkpoint(self, label: str = "after_call") -> dict:
+    def wait_for_call(self, label: str = "before_call") -> dict:
+        """Gate pre-chiamata: attende un campione fresco < pre_call_max_c.
+
+        Se la temperatura è già in zona di pericolo (>= danger_over_c) o il
+        cooldown non riesce a scendere sotto soglia entro max_wait_s, il run
+        viene fermato con ``ThermalAbort`` (nessun bypass).
+        """
         deadline = self.now_fn() + self.max_wait_s
         while True:
             sample = self._sample_ok(self.sample_fn())
             self._observe(sample, label)
-            self.temp_after_c = round(
-                max(sample["temp_c"], sample["temp_max_c"]), 1)
-            if (sample["temp_c"] > self.abort_over_c
-                    or sample["temp_max_c"] > self.abort_over_c):
+            if (sample["temp_c"] >= self.danger_over_c
+                    or sample["temp_max_c"] >= self.danger_over_c):
                 raise ThermalAbort(
-                    f"abort termico ({label}): media {sample['temp_c']:.1f}C, "
-                    f"picco {sample['temp_max_c']:.1f}C oltre "
-                    f"{self.abort_over_c:.0f}C", sample, self.summary())
-            if (sample["temp_c"] < self.cooldown_trigger_c
-                    and sample["temp_max_c"] < self.cooldown_trigger_c):
+                    f"pericolo termico ({label}): media "
+                    f"{sample['temp_c']:.1f}C, picco {sample['temp_max_c']:.1f}C "
+                    f">= {self.danger_over_c:.0f}C", sample, self.summary())
+            if (0.0 < sample["temp_c"] < self.pre_call_max_c
+                    and 0.0 < sample["temp_max_c"] < self.pre_call_max_c):
                 return sample
             if self.now_fn() >= deadline:
                 raise ThermalAbort(
                     f"cooldown termico esaurito ({label}): media "
                     f"{sample['temp_c']:.1f}C, picco {sample['temp_max_c']:.1f}C "
-                    f"non sotto {self.cooldown_target_c:.0f}C", sample,
+                    f"non sotto {self.pre_call_max_c:.0f}C", sample,
                     self.summary())
             self.sleep_fn(self.poll_s)
+
+    def after_call_sample(self, label: str = "after_call") -> dict:
+        """Registra il campione post-chiamata e ferma solo il pericolo.
+
+        Il picco transitorio sopra 60 °C viene registrato in evidenza; il
+        prossimo ``wait_for_call`` farà cooldown prima di un'altra chiamata.
+        """
+        sample = self._sample_ok(self.sample_fn())
+        self._observe(sample, label)
+        self.temp_after_c = round(
+            max(sample["temp_c"], sample["temp_max_c"]), 1)
+        if (sample["temp_c"] >= self.danger_over_c
+                or sample["temp_max_c"] >= self.danger_over_c):
+            raise ThermalAbort(
+                f"pericolo termico ({label}): media "
+                f"{sample['temp_c']:.1f}C, picco {sample['temp_max_c']:.1f}C "
+                f">= {self.danger_over_c:.0f}C", sample, self.summary())
+        return sample
 
 
 def build_solver_prompt(question: str, context: str) -> str:
@@ -335,19 +365,19 @@ def build_solver_prompt(question: str, context: str) -> str:
 def make_live_solver(config, logger, model_key: str = "worker_coder",
                      monitor: LiveThermalMonitor | None = None,
                      max_tokens: int = 96):
-    """Solver reale: ModelClient Ollama, con checkpoint termico live."""
+    """Solver reale: ModelClient Ollama, con gate termico live pre/post call."""
     from CORE.ollama_client import ModelClient
 
     client = ModelClient(config, logger)
 
     def solver(prompt: str, context: str) -> str:
         if monitor is not None:
-            monitor.checkpoint("before_call")
+            monitor.wait_for_call("before_call")
         answer = client.call(
             model_key, build_solver_prompt(prompt, context),
             max_tokens=max_tokens)
         if monitor is not None:
-            monitor.checkpoint("after_call")
+            monitor.after_call_sample("after_call")
         return answer
 
     return solver
@@ -370,7 +400,8 @@ def run_live_ab(solver, retriever, *, monitor: LiveThermalMonitor,
                 "min_with_rate": ab.MIN_WITH_RATE,
                 "min_delta": ab.MIN_DELTA,
                 "pre_run_max_c_exclusive": PRE_RUN_MAX_C,
-                "abort_over_c": ABORT_OVER_C,
+                "pre_call_max_c_exclusive": PRE_CALL_MAX_C,
+                "danger_over_c": DANGER_OVER_C,
             },
             "tasks": [],
             "arms": {},

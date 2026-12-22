@@ -109,33 +109,35 @@ def test_wait_preflight_scaduto_abortisce_senza_bypass():
     assert clock.sleeps == [10.0, 10.0]
 
 
-def test_abort_immediato_oltre_60_durante_il_run():
-    samples = iter([_sample(50.0, 50.0), _sample(61.0, 61.0)])
+def test_abort_per_pericolo_oltre_90_durante_il_run():
+    samples = iter([_sample(50.0, 50.0), _sample(50.0, 50.0),
+                    _sample(90.0, 90.0)])
     m = live.LiveThermalMonitor(sample_fn=lambda: next(samples))
     calls = []
 
     def solver(prompt, context):
         calls.append((prompt, context))
-        m.checkpoint("after_call")
+        m.wait_for_call("before_call")
+        m.after_call_sample("after_call")
         return "risposta"
 
-    with pytest.raises(live.ThermalAbort, match="oltre 60"):
+    with pytest.raises(live.ThermalAbort, match="pericolo"):
         live.run_live_ab(solver, live.RepoDocsRetriever(), monitor=m,
                          model_key="worker_coder")
     assert len(calls) == 1
-    assert m.summary()["temp_max_observed_c"] == 61.0
+    assert m.summary()["temp_max_observed_c"] == 90.0
 
 
-def test_cooldown_tra_chiamate_se_tocca_56():
+def test_cooldown_tra_chiamate_se_tocca_70():
     clock = _FakeClock()
-    samples = iter([_sample(57.0, 57.0), _sample(53.0, 53.0)])
+    samples = iter([_sample(70.0, 70.0), _sample(53.0, 53.0)])
     m = live.LiveThermalMonitor(
         sample_fn=lambda: next(samples), sleep_fn=clock.sleep,
         now_fn=clock.now, max_wait_s=30.0, poll_s=10.0)
-    m.preflight = lambda: _sample(50.0, 50.0)  # bypass per il test del solo checkpoint
-    out = m.checkpoint("after_call")
+    out = m.wait_for_call("before_call")
     assert out["temp_c"] == 53.0
     assert clock.sleeps == [10.0]
+    assert m.summary()["temp_max_observed_c"] == 70.0
 
 
 def test_cooldown_esaurito_abortisce():
@@ -144,8 +146,17 @@ def test_cooldown_esaurito_abortisce():
         sample_fn=lambda: _sample(57.0, 57.0), sleep_fn=clock.sleep,
         now_fn=clock.now, max_wait_s=20.0, poll_s=10.0)
     with pytest.raises(live.ThermalAbort, match="cooldown"):
-        m.checkpoint("after_call")
+        m.wait_for_call("before_call")
     assert clock.sleeps == [10.0, 10.0]
+
+
+def test_picco_transitorio_post_call_registrato_senza_abort():
+    m = live.LiveThermalMonitor(sample_fn=lambda: _sample(70.0, 70.0))
+    out = m.after_call_sample("after_call")
+    assert out["temp_c"] == 70.0
+    assert m.summary()["temp_after_c"] == 70.0
+    assert m.summary()["temp_max_observed_c"] == 70.0
+    assert m.summary()["observations"][-1]["phase"] == "after_call"
 
 
 def test_run_live_ab_usa_soglie_e_verdetto_di_memory_ab():
