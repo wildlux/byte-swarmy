@@ -5,6 +5,8 @@ description: "Browser in-app OpenCode: apri/leggi pagine, click/fill, screenshot
 
 # Browser (in-app)
 
+## Regole
+
 - Usa `tools.browser.*` via Code Mode; `search({namespace:"browser"})` per firme esatte.
 - Ogni azione richiede `tabID` esplicito (da `tabs.open`/`tabs.list`). `focus` non sceglie target.
 - `tabs.open({url})` apre pagina (localhost = macchina del server OpenCode). `tabs.open({path})` mostra file workspace; HTML diventa tab.

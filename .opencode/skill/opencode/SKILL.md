@@ -5,6 +5,8 @@ description: "Guida OpenCode (V2): config, MCP, plugin, API/SDK, service, troubl
 
 # OpenCode (V2) — guida rapida
 
+## Regole
+
 - Fonte verità: https://opencode.ai/docs/ (V2). Non usare V1 salvo migrazione esplicita.
 - Config: `opencode.json(c)` con `$schema https://opencode.ai/config.json`; globale `~/.config/opencode/opencode.json(c)`, progetto `opencode.json(c)` o `.opencode/opencode.json(c)`. Merge: direct poi .opencode (vince) poi globale.
 - CLI/terminal settings: `~/.config/opencode/cli.json` (non in opencode.json).

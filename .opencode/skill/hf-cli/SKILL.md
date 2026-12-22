@@ -5,6 +5,8 @@ description: "Hugging Face Hub CLI (`hf`): download/upload, repo, cache, buckets
 
 # hf-cli (Hugging Face)
 
+## Regole
+
 - Install: `curl -LsSf https://hf.co/cli/install.sh | bash -s`. Usa `hf` (non `huggingface-cli`).
 - Help: `hf --help`; auth sotto `hf auth ...` (`login`, `whoami`, `token`).
 - Core: `hf download REPO_ID [--type model|dataset|space] [--local-dir ...]`, `hf upload REPO_ID <path> [--type ...] [--private]`, `hf cp SRC DST`, `hf sync`.
