@@ -104,6 +104,10 @@ KEYWORDS: dict[str, list[str]] = {
         "swiftui", "kotlin", "jetpack compose", "app ios", "app android",
         "crea app mobile", "sviluppo mobile", "android studio", "xcode",
     ],
+    "parla-con": [
+        "parla con", "parla a", "manda task", "invia task",
+        "chiedi a", "talk to",
+    ],
     "networking-cisco": [
         "cisco", "ios", "vlan", "acl", "nat", "ospf", "eigrp", "routing",
         "switch", "ccna", "configurazione rete", "trunk",
