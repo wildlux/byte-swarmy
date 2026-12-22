@@ -475,6 +475,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         correction_reasons: list[str] = []  # A2: reason della triple
         plan_retries = 0  # C1: done respinti dalla checklist
         marker_retries = 0  # marker richiesto assente dai file scritti
+        contract_retries = 0  # contratto task (nome funzione/return) non rispettato
 
         _max_steps, _max_steps_cap = self._compute_step_budget(task)
         for step in range(_max_steps_cap):
@@ -672,6 +673,40 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                     self.log.warning(
                         f"[{self.agent_id}] done with marker `{_missing_marker}` "
                         "still missing (retries exhausted)")
+
+                # --- CONTRACT GATE: nome funzione/return richiesti dal task ---
+                _contract_issue = (self._task_contract_feedback(task) if wrote_file else "")
+                if _contract_issue:
+                    if contract_retries < 2:
+                        contract_retries += 1
+                        _wrote = ", ".join(sorted(written_paths)[-3:]) or "(none)"
+                        _last = str(last_tool_result or "")[:300].replace("\n", " ")
+                        self.log.info(
+                            f"[{self.agent_id}] done=true rifiutato: "
+                            f"contratto task non rispettato (retry {contract_retries}/2)")
+                        self.memory.add_event({
+                            "type": "contract_gate_rejected",
+                            "content": _contract_issue[:300],
+                        })
+                        _err_ctx = self._record_error("task_contract_failed", _contract_issue)
+                        prompt = (
+                            f"PREVIOUS ATTEMPT FAILED (retry {contract_retries}/2)\n"
+                            f"What failed: {_contract_issue}\n"
+                            f"What you did: wrote [{_wrote}]. Last tool result: {_last}\n"
+                            f"{_err_ctx}\n"
+                            "Do not repeat:\n"
+                            "- Do not declare done without the requested function name and return.\n"
+                            "- Do not use print/pass or a different function name.\n"
+                            "Do this now:\n"
+                            "- Define the requested function with the exact requested name.\n"
+                            "- Make it RETURN the requested string/value (no print/pass).\n"
+                            "- Then declare done.\n\n"
+                            "Next step (JSON only):"
+                        )
+                        correction_reasons.append(prompt)
+                        continue
+                    self.log.warning(
+                        f"[{self.agent_id}] done with contract issue still present (retries exhausted): {_contract_issue[:200]}")
 
                 # --- P1-2: IMPORT-CHECK (nomi indefiniti) ---
                 # Stesso contratto del test-gate C78: non si dichiara done

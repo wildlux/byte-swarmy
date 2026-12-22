@@ -155,58 +155,61 @@ class WorkerExecutePrepMixin:
             return True
         return all(_is_stub_fn(fn) for fn in funcs)
 
-    def _written_files_look_stub(self, task: dict | None = None) -> bool:
-        """Rileva fallback-stub su file .py scritti nel workspace."""
+    def _task_contract_feedback(self, task: dict | None = None) -> str:
+        """Feedback esplicito se il codice scritto non rispetta contratto nome/return richiesto dal task.
+        Fail-open: su errore interno ritorna stringa vuota."""
         try:
             root = Path(getattr(self.tools, "project_root", ""))
             if not root.exists():
-                return False
+                return ""
             py_files = []
             for p in root.rglob("*.py"):
                 if not p.is_file():
                     continue
                 rel = p.relative_to(root).as_posix()
-                # Ignora test/snapshot/state: non sono l'output del task.
                 if rel.startswith("tests/") or rel.startswith("state/") or "/tests/" in ("/" + rel):
                     continue
                 py_files.append(p)
             if not py_files:
-                return False
-            # consider only recently relevant small set; any stubby py means suspicious
+                return ""
             if any(self._looks_like_stub_py(p) for p in py_files):
-                return True
+                return "il file scritto e' stub/placeholder (pass/...). Scrivi implementazione reale."
             task_text = ((str((task or {}).get("title", "")) + " " + str((task or {}).get("description", ""))))
             task_low = task_text.lower()
-            # Se il task chiede esplicitamente un return/ritorno stringa, rifiuta codice senza return.
             wants_return = ("ritorna" in task_low or "return " in task_low or "restituisc" in task_low)
+            wants_string = ("stringa" in task_low or "comand" in task_low)
             import ast, re
-            if wants_return:
-                for p in py_files:
-                    try:
-                        tree = ast.parse(p.read_text(encoding="utf-8", errors="ignore"))
-                    except Exception:
-                        continue
-                    funcs = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
-                    if funcs and not any(isinstance(n, ast.Return) for n in ast.walk(tree)):
-                        return True
-            # Se il task nomina una funzione specifica, deve esistere nel codice.
             m = re.search(r"\b(?:funzione|function|def)\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", task_text)
-            if m:
-                wanted = m.group(1)
-                found_name = False
-                for p in py_files:
-                    try:
-                        tree = ast.parse(p.read_text(encoding="utf-8", errors="ignore"))
-                    except Exception:
-                        continue
-                    if any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == wanted for n in ast.walk(tree)):
-                        found_name = True
-                        break
-                if not found_name:
-                    return True
-            return False
+            wanted = m.group(1) if m else ""
+            for p in py_files:
+                try:
+                    tree = ast.parse(p.read_text(encoding="utf-8", errors="ignore"))
+                except Exception:
+                    continue
+                funcs = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+                if not funcs:
+                    continue
+                if wanted:
+                    target = [n for n in funcs if n.name == wanted]
+                    if not target:
+                        names = ", ".join(sorted({n.name for n in funcs})[:5])
+                        return (f"devi definire def {wanted}(...): ...; "
+                                f"niente funzione diversa. Funzioni trovate: [{names}]")
+                    funcs = target
+                if wants_return:
+                    has_return = any(isinstance(n, ast.Return) and n.value is not None for n in ast.walk(funcs[0]))
+                    if not has_return:
+                        what = "una stringa con i comandi richiesti" if wants_string else "il valore richiesto"
+                        name = wanted or funcs[0].name
+                        return (f"devi definire def {name}(...): ... return {what}; "
+                                "niente print/pass o funzione senza return.")
+            return ""
         except Exception:
-            return False
+            return ""
+
+    def _written_files_look_stub(self, task: dict | None = None) -> bool:
+        """Rileva fallback-stub su file .py scritti nel workspace."""
+        return bool(self._task_contract_feedback(task))
 
     def _handle_max_steps(self, task: dict, wrote_file: bool, last_tool_result: str,
                           _allow_think_retry: bool) -> str:
