@@ -200,11 +200,11 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 - Compito: R3 GUI width debt — fix 2: ridotto setMinimumWidth da 120 a 80 e cambiato sizePolicy da Fixed a MinimumExpanding in GUI/plancia_card.py per maggiore flessibilità. Verifica offscreen 1450x900 e 1100x700. Commit implicito. Modifica: GUI/plancia_card.py.
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
-- Compito: R3 GUI width debt — fix 3: aggiunto setMaximumWidth(80) a PlanciaCard title_lbl in GUI/plancia_card.py per fissare width massimo. Verifica offscreen 1450x900 e 1100x700. Audit #1-#9 documentati.
+- Compito: R3 GUI width debt — fix 3: aggiunto setMaximumWidth(80) a PlanciaCard title_lbl in GUI/plancia_card.py per fissare width massimo. Verifica offscreen 1450x900 e 1100x700. Nessun audit numerato #1-#9 in repo: 8 width fix evidenti verificati offscreen.
 - File: GUI/plancia_card.py
 - Dipendenze: None
 - Gate/Test: verifica visiva offscreen
-- Note/Handoff: audit items #1-#9 tracciate; prossimo M7.
+- Note/Handoff: 8 width fix evidenti verificati offscreen, nessun audit numerato in repo; prossimo M7.
 
 ### 2026-12-21 — Nemotron (agente corrente)
 - Stato: DONE
