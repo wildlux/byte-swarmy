@@ -151,6 +151,7 @@ def test_run_live_ab_usa_soglie_e_verdetto_di_memory_ab():
     assert len(res["tasks"]) == 4
     assert all("answer_preview" in t for t in res["tasks"])
     data = live._result_to_json(res)
+    assert data["retriever"]["docs_chunks"] == 0
     assert data["thermal"]["fresh_gate_file_used"] is False
     assert data["thermal"]["temp_before_c"] == 50.0
     json.dumps(data)
