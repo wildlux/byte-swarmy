@@ -84,6 +84,31 @@ def test_preflight_blocca_se_temperatura_non_sotto_56():
     assert m.summary()["fresh_gate_file_used"] is False
 
 
+def test_wait_preflight_attende_un_campione_fresco_sotto_56():
+    clock = _FakeClock()
+    samples = iter([_sample(83.0, 83.0), _sample(50.0, 50.0)])
+    m = live.LiveThermalMonitor(
+        sample_fn=lambda: next(samples), sleep_fn=clock.sleep,
+        now_fn=clock.now, max_wait_s=30.0, poll_s=10.0)
+    sample = m.wait_preflight()
+    assert sample["temp_c"] == 50.0
+    assert clock.sleeps == [10.0]
+    s = m.summary()
+    assert s["temp_before_c"] == 50.0
+    assert s["temp_max_observed_c"] == 83.0
+    assert [o["temp_c"] for o in s["observations"]] == [83.0, 50.0]
+
+
+def test_wait_preflight_scaduto_abortisce_senza_bypass():
+    clock = _FakeClock()
+    m = live.LiveThermalMonitor(
+        sample_fn=lambda: _sample(57.0, 57.0), sleep_fn=clock.sleep,
+        now_fn=clock.now, max_wait_s=20.0, poll_s=10.0)
+    with pytest.raises(live.ThermalAbort, match="preflight"):
+        m.wait_preflight()
+    assert clock.sleeps == [10.0, 10.0]
+
+
 def test_abort_immediato_oltre_60_durante_il_run():
     samples = iter([_sample(50.0, 50.0), _sample(61.0, 61.0)])
     m = live.LiveThermalMonitor(sample_fn=lambda: next(samples))

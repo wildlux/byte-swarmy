@@ -252,6 +252,29 @@ class LiveThermalMonitor:
             "temp_policy": sample.get("temp_policy", ""),
         }
 
+    def wait_preflight(self) -> dict:
+        """Attende un campione live < pre_max_c, poi lo registra come gate.
+
+        Non aggira il gate: ogni campione (anche caldo) resta in evidenza;
+        il run parte solo dopo un campione FRESCO con media E picco sotto
+        soglia. Se il tempo massimo scade, solleva ``ThermalAbort``.
+        """
+        deadline = self.now_fn() + self.max_wait_s
+        while True:
+            sample = self._sample_ok(self.sample_fn())
+            self._observe(sample, "preflight")
+            if (0.0 < sample["temp_c"] < self.pre_max_c
+                    and 0.0 < sample["temp_max_c"] < self.pre_max_c):
+                self.temp_before_c = round(
+                    max(sample["temp_c"], sample["temp_max_c"]), 1)
+                return sample
+            if self.now_fn() >= deadline:
+                raise ThermalAbort(
+                    f"preflight termico fallito: media {sample['temp_c']:.1f}C, "
+                    f"picco {sample['temp_max_c']:.1f}C (richiesto < "
+                    f"{self.pre_max_c:.0f}C)", sample, self.summary())
+            self.sleep_fn(self.poll_s)
+
     def preflight(self) -> dict:
         sample = self._sample_ok(self.sample_fn())
         self._observe(sample, "preflight")
@@ -461,15 +484,11 @@ def _live(args) -> int:
     out = Path(args.out)
     monitor = LiveThermalMonitor(
         max_wait_s=args.max_wait_s, poll_s=args.poll_s)
-    try:
-        monitor.preflight()
-    except ThermalAbort as exc:
-        _write_aborted(out, monitor, args.model_key, str(exc))
-        print(f"🔒 {exc}", file=sys.stderr)
-        return 2
 
-    # Import pesanti (orchestrator -> ToolSet/ModelClient) solo DOPO il gate:
-    # il preflight termico deve misurare la macchina a riposo, non l'import.
+    # Init pesante (import orchestrator, solver, retriever) PRIMA del gate:
+    # così il campione < 56 °C è preso a macchina già inizializzata, al
+    # momento reale del run. L'eventuale calore da import viene registrato
+    # e si attende un campione fresco sotto soglia (nessun bypass).
     from CORE.orchestrator import load_config, setup_logger
 
     config = load_config(args.config)
@@ -478,6 +497,13 @@ def _live(args) -> int:
         config, logger, model_key=args.model_key, monitor=monitor,
         max_tokens=args.max_tokens)
     retriever = RepoDocsRetriever(top_k=args.top_k)
+    try:
+        monitor.wait_preflight()
+    except ThermalAbort as exc:
+        _write_aborted(out, monitor, args.model_key, str(exc))
+        print(f"🔒 {exc}", file=sys.stderr)
+        return 2
+
     try:
         result = run_live_ab(
             solver, retriever, monitor=monitor, model_key=args.model_key)
