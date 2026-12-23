@@ -7,8 +7,9 @@ codice più modulare e manutenibile (obiettivo CU6: spezzare control_center.py).
 
 from __future__ import annotations
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QLabel, QTabWidget, QVBoxLayout, QGridLayout, QWidget,
+    QLabel, QScrollArea, QTabWidget, QVBoxLayout, QGridLayout, QWidget,
     QSizePolicy,
 )
 
@@ -264,8 +265,22 @@ def build_plancia_categories(open_panel_callback):
             page_lay.addLayout(grid)
 
         page_lay.addStretch(1)
+
+        # Mai sforo dell'area di disegno: ogni scheda vive in una
+        # QScrollArea (widgetResizable) con scrollbar AsNeeded — se le
+        # card superano la finestra, la scroll compara invece di tagliare
+        # il contenuto in modo irrecuperabile.
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setVerticalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        scroll.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        scroll.setWidget(page)
+
         short_title = cat["title"].split(" & ")[0]
-        tabs.addTab(page, f"{cat['icon']} {short_title}")
+        tabs.addTab(scroll, f"{cat['icon']} {short_title}")
         tabs.setTabToolTip(tab_index, cat["title"])
 
     # Metadati usati dal filtro globale per nascondere le schede vuote.

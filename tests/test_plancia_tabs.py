@@ -84,3 +84,73 @@ def test_filtro_nasconde_schede_vuote_e_seleziona_quella_giusta():
     center.global_search.clear()
     _app.processEvents()
     assert all(tabs.isTabVisible(i) for i in range(tabs.count()))
+
+
+def test_ogni_scheda_e_scrollabile_con_scrollbar_as_needed():
+    """Regression 2026-12-23: le card sforavano l'area di disegno.
+
+    Ogni scheda della Plancia deve vivere in una QScrollArea con
+    widgetResizable e scrollbar (verticali e orizzontali) AsNeeded: se le
+    card superano la finestra, la scrollbar compara invece di tagliare il
+    contenuto in modo irrecuperabile.
+    """
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtWidgets import QScrollArea
+    from GUI.panels import build_plancia_categories
+
+    tabs, _cards, _cats = build_plancia_categories(lambda key: None)
+    for i in range(tabs.count()):
+        page = tabs.widget(i)
+        assert isinstance(page, QScrollArea), (
+            f"scheda {i} non è avvolta in QScrollArea")
+        assert page.widgetResizable() is True, (
+            f"scheda {i}: widgetResizable disattivato")
+        assert (page.verticalScrollBarPolicy()
+                == Qt.ScrollBarPolicy.ScrollBarAsNeeded), (
+            f"scheda {i}: scrollbar verticale non AsNeeded")
+        assert (page.horizontalScrollBarPolicy()
+                == Qt.ScrollBarPolicy.ScrollBarAsNeeded), (
+            f"scheda {i}: scrollbar orizzontale non AsNeeded")
+
+
+def test_card_non_sforano_area_disegno_a_finestra_stretta():
+    """A finestra stretta (800x600) nessuna card deve uscire dal
+    viewport della sua scroll area: o sta dentro, o la scrollbar è
+    presente (contenuto raggiungibile, mai tagliato irrecuperabile)."""
+    from PyQt6.QtWidgets import QScrollArea
+
+    center = _window().center
+
+    old_size = center.size()
+    try:
+        center.resize(800, 600)
+        _app.processEvents()
+        for key, card in center.cards.items():
+            if not card.isVisible():
+                continue
+            # La card vive dentro una QScrollArea: il viewport è il
+            # bounds effettivo dell'area di disegno.
+            scroll = None
+            p = card.parentWidget()
+            while p is not None:
+                if isinstance(p, QScrollArea):
+                    scroll = p
+                    break
+                p = p.parentWidget()
+            assert scroll is not None, f"card {key} senza scroll area"
+            # Geometria in coordinate globali (le geometrie locali sono
+            # relative al parent e non confrontabili col viewport).
+            card_right = card.mapToGlobal(card.rect().topRight()).x()
+            vp = scroll.viewport()
+            vp_right = vp.mapToGlobal(vp.rect().topRight()).x()
+            vp_left = vp.mapToGlobal(vp.rect().topLeft()).x()
+            card_left = card.mapToGlobal(card.rect().topLeft()).x()
+            inside = card_left >= vp_left and card_right <= vp_right
+            scrolls = (scroll.horizontalScrollBar().maximum() > 0
+                       or scroll.verticalScrollBar().maximum() > 0)
+            assert inside or scrolls, (
+                f"card {key} sfora l'area di disegno senza scrollbar "
+                f"(card.right={card_right}, vp.right={vp_right})")
+    finally:
+        center.resize(old_size)
+        _app.processEvents()

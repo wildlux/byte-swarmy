@@ -47,8 +47,8 @@ class PlanciaCard(QFrame):
         self.setObjectName("card")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.MinimumExpanding)
-        self.setMinimumWidth(80)
-        self.setMaximumWidth(80)
+        self.setMinimumWidth(100)
+        self.setMaximumWidth(16777215)
 
         title_lbl = QLabel(title)
         title_lbl.setStyleSheet("font-size:13px; font-weight:bold; ")
@@ -56,17 +56,21 @@ class PlanciaCard(QFrame):
         # Le righe restano su una linea (tooltip = testo completo): il
         # word-wrap alzava l'altezza minima di tutte le schede.
         title_lbl.setWordWrap(not row)
+        title_lbl.setMinimumWidth(0)
         title_lbl.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+            QSizePolicy.Policy.Ignored if row else QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Preferred,
         )
 
         sub_lbl = QLabel(subtitle)
         sub_lbl.setToolTip(subtitle)
         sub_lbl.setWordWrap(not row)
+        sub_lbl.setMinimumWidth(0)
         sub_lbl.setStyleSheet("font-size:10px; ")
         _theme_prop(sub_lbl, "role", "muted")
         sub_lbl.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+            QSizePolicy.Policy.Ignored if row else QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Preferred,
         )
 
         badge_lbl = _make_badge(badge, badge_color) if badge else None
