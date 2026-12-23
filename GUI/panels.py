@@ -261,7 +261,13 @@ def build_plancia_categories(open_panel_callback):
                 cards[key] = row
                 card_categories[key] = cat["key"]
                 card_tab_indices[key] = tab_index
-                grid.addWidget(row, i // 2, i % 2)
+                # Allineamento esplicito: con la card a sizePolicy
+                # Maximum (al contenuto) la cella resta larga e senza
+                # allineamento Qt la centrava invece di affibbiarla a
+                # sinistra.
+                grid.addWidget(row, i // 2, i % 2,
+                               Qt.AlignmentFlag.AlignLeft
+                               | Qt.AlignmentFlag.AlignTop)
             page_lay.addLayout(grid)
 
         page_lay.addStretch(1)

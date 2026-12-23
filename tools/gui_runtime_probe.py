@@ -256,7 +256,14 @@ def capture_state(root, out_dir: Path, *, name: str = "state",
         root.resize(int(width), int(height))
     root.show()
     if process_events:
-        app.processEvents()
+        # Stabilizza layout + ridisegno: un singolo processEvents non
+        # basta (i QLabel dentro le scroll area venivano grabati con il
+        # testo non ancora ridisegnato → screenshot incoerente col JSON).
+        for _ in range(10):
+            app.processEvents()
+        root.repaint()
+        for _ in range(3):
+            app.processEvents()
     if zoom is not None and hasattr(root, "_apply_zoom"):
         root._apply_zoom(int(zoom))
         app.processEvents()

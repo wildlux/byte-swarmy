@@ -64,7 +64,15 @@ class PlanciaCard(QFrame):
         super().__init__(parent)
         self.setObjectName("card")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.MinimumExpanding)
+        # row=True: Maximum = la card si ferma al contenuto (testo wrap10
+        # parole + badge) invece di espandersi a tutta la colonna: niente
+        # vuoto tra il badge in alto a destra e il subtitle a sinistra.
+        # Può comunque restringersi (serve alla scroll area a finestre
+        # strette). Tile: Expanding come prima.
+        self.setSizePolicy(
+            QSizePolicy.Policy.Maximum if row else QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.MinimumExpanding,
+        )
         self.setMinimumWidth(100)
         self.setMaximumWidth(16777215)
 
@@ -74,25 +82,39 @@ class PlanciaCard(QFrame):
         # Le righe restano su una linea (tooltip = testo completo): il
         # word-wrap alzava l'altezza minima di tutte le schede.
         title_lbl.setWordWrap(not row)
-        title_lbl.setMinimumWidth(0)
+        # row: min-width naturale (= larghezza del testo) così su finestre
+        # strette la card non si comprime tagliando il titolo, ma la
+        # scroll area mostra la scrollbar orizzontale.
+        if not row:
+            title_lbl.setMinimumWidth(0)
+        # row: Preferred (non Ignored) così la sizeHint del titolo
+        # contribuisce alla larghezza della card al contenuto; con
+        # Ignored la card collassava alla larghezza minima.
         title_lbl.setSizePolicy(
-            QSizePolicy.Policy.Ignored if row else QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Preferred if row else QSizePolicy.Policy.Expanding,
             QSizePolicy.Policy.Preferred,
         )
 
         sub_lbl = QLabel(subtitle)
         sub_lbl.setToolTip(subtitle)
-        # Riga (row=True): wrap a max ~10 parole per riga così la card non
-        # usa tutto lo spazio orizzontale del canvas (tooltip = testo
-        # completo). Tile: word-wrap come prima.
-        sub_lbl.setWordWrap(True if row else not row)
+        # Riga (row=True): niente word-wrap automatico — il wrap a max 10
+        # parole per riga è già forzato dai \n di _wrap_words, quindi
+        # sizeHint larghezza/altezza sono deterministiche (con word-wrap
+        # Qt ricalcolava l'altezza a larghezza minima → testo tagliato).
+        # Tile: word-wrap come prima.
+        sub_lbl.setWordWrap(not row)
         if row and len(subtitle.split()) > _ROW_MAX_WORDS:
             _wrap_words(sub_lbl, subtitle, _ROW_MAX_WORDS)
-        sub_lbl.setMinimumWidth(0)
+        # row: min-width naturale (= riga più lunga dei \n) → su finestre
+        # strette compare la scrollbar invece di tagliare il testo.
+        if not row:
+            sub_lbl.setMinimumWidth(0)
         sub_lbl.setStyleSheet("font-size:10px; ")
         _theme_prop(sub_lbl, "role", "muted")
+        # row: Preferred così la larghezza del testo wrappato (max 10
+        # parole per riga) determina la larghezza della card.
         sub_lbl.setSizePolicy(
-            QSizePolicy.Policy.Ignored if row else QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Preferred if row else QSizePolicy.Policy.Expanding,
             QSizePolicy.Policy.Preferred,
         )
 
