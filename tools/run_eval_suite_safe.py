@@ -27,7 +27,19 @@ def wait_cool(target: float, timeout_s: int) -> float:
             raise SystemExit(f'TIMEOUT cooldown: {t}C > {target}C')
         time.sleep(20)
 
-def run_one(py: str, cases: str, case_id: str, log: Path) -> dict:
+def run_verify(py: str, case_id: str) -> dict:
+    """Esegue verify_command deterministico (non cambia il pass/fail del case)."""
+    cmd = [py, 'tools/sysadmin_verify.py', '--case', case_id]
+    try:
+        r = subprocess.run(cmd, text=True, capture_output=True, timeout=60,
+                           cwd=str(Path(__file__).resolve().parents[1]))
+        out = (r.stdout or '') + (('\n' + r.stderr) if r.stderr else '')
+        return {'verify_rc': r.returncode, 'verify_ok': r.returncode == 0, 'verify_output_tail': out.strip()[-400:]}
+    except Exception as e:
+        return {'verify_rc': -1, 'verify_ok': False, 'verify_error': str(e)}
+
+
+def run_one(py: str, cases: str, case_id: str, log: Path, do_verify: bool = False) -> dict:
     cmd = [py, 'tools/run_eval.py', '--live', '--cases', cases, '--only-case', case_id]
     with open(log, 'w') as fh:
         r = subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=str(Path(__file__).resolve().parents[1]))
@@ -45,6 +57,8 @@ def run_one(py: str, cases: str, case_id: str, log: Path) -> dict:
             out['source'] = d.get('source')
         except Exception:
             pass
+    if do_verify:
+        out.update(run_verify(py, case_id))
     out['max_temp_after'] = max_temp()
     return out
 
@@ -55,6 +69,7 @@ def main() -> int:
     ap.add_argument('--cool-below', type=float, default=52.0)
     ap.add_argument('--timeout', type=int, default=1200)
     ap.add_argument('--python', default='.venv/bin/python')
+    ap.add_argument('--verify', action='store_true', help='Esegue verify_command post-case (non cambia passed)')
     args = ap.parse_args()
 
     case_defs = json.loads(Path(args.cases).read_text())
@@ -66,7 +81,7 @@ def main() -> int:
         t = wait_cool(args.cool_below, args.timeout)
         print(f'RUN {cid} temp={t}', flush=True)
         log = Path(f'/tmp/opencode/suite_{Path(args.cases).stem}_{cid}.log')
-        rec = run_one(args.python, args.cases, cid, log)
+        rec = run_one(args.python, args.cases, cid, log, do_verify=args.verify)
         rec['temp_before'] = t
         summary['results'].append(rec)
         print(f"EXIT {cid} {rec.get('exit')} passed={rec.get('passed')}", flush=True)
