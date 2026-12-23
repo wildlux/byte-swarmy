@@ -355,6 +355,10 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [ ] Analisi video/frame: estrazione frame da video/stream, OCR/UI detection, timeline eventi.
 - [ ] Guardrail: privacy/redaction, limiti dimensione, formati supportati, nessun upload non richiesto.
 
+## Progettazione futuristica (NON eseguire ora)
+
+- [ ] Valutare modello `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` (MoE 35B/3B attivi) come profilo opzionale (no default). Requisiti: llama.cpp build recente con supporto Qwen4 (PR #33626 merged). Pesi: IQ3_XXS 15.5GB / Q3_K 16.6GB + n-gram Q8_0 21.8GB (o BF16 41GB). Prova solo a freddo, 1 caso, misura temp/tempo/pass; non toccare `worker_coder` default.
+
 ### Ordine operativo consigliato (prossima sessione)
 1. Fase 0 (termico+modelli+tree pulito).
 2. Un solo run live conservativo B4/B6 e salva numeri.
