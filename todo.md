@@ -367,7 +367,7 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 
 - [x] **P0 — Chiudere evidenza D4**: report riproducibile salvato/committato (serie 203337Z, verdict + BENCH + TEST_D2_ATTEMPTS).
 - [x] **P1 — Fedeltà API (api-02 cronico)**: prima 0/3, diagnosi (ref debt_ledger errata/CLI-only), leva = ref corretta (`ledger_api.md` + sezione Python in `debt_ledger.md`), dopo **3/3 PASS** (attempts=1). Controllo api-01 da completare a freddo (non toccato dalla leva).
-- [ ] **P2 — Variabilità refactor/api-01**: solo dopo P1 verde; misura `eval-refactor-01` x3 + `eval-api-01` x3; 1 leva solo se regressione reale.
+- [~] **P2 — Variabilità refactor/api-01**: misura eseguita 2026-12-23 (seq, cooldown <=52°C). `eval-api-01` 3/3 PASS. `eval-refactor-01` 0/3 PASS (r1: model unavailable 240s; r2: write-first/no file; r3: stubby/circuit breaker, marker False). Evidenza `data/state/p2_variability_r1r3.json`. Nessuna leva case-specific (etica: no aiuto harness).
 - [x] **P3 — `tools/bench_report.py` offline**: legge `full_d2_*` verdict/run json, produce tabella per caso/serie + pass@1 + Wilson 95% + media/min/max elapsed + pattern + frontiera Pareto (pass_rate vs sec/caso); test deterministico su fixture.
 - [x] **P4 — Middle residui**: B4/D1 chiusi; B5 misurato (2 A/B, no promozione, baseline mantenuta); api-01/02 stabili 3/3+3/3.
 
