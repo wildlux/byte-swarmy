@@ -437,7 +437,8 @@ class CenterArea(QWidget):
             if not hasattr(card, "_search_orig_style"):
                 card._search_orig_style = card.styleSheet()
             haystack = " ".join(
-                child.text().lower() for child in card.findChildren(_QLabel)
+                " ".join(child.text().split()).lower()
+                for child in card.findChildren(_QLabel)
             )
             matches_query = not query or query in haystack
             visible = in_category and matches_query
@@ -489,7 +490,8 @@ class CenterArea(QWidget):
         matches = []
         for key, card in self.cards.items():
             haystack = " ".join(
-                child.text().lower() for child in card.findChildren(_QLabel)
+                " ".join(child.text().split()).lower()
+                for child in card.findChildren(_QLabel)
             )
             if query in haystack:
                 matches.append(key)

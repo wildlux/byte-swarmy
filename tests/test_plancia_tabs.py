@@ -54,14 +54,29 @@ def test_plancia_ha_una_scheda_per_categoria():
 
 def test_righe_compatte_non_tile():
     """Le righe della Plancia hanno il layout orizzontale (row=True)."""
+    from PyQt6.QtWidgets import QWidget, QVBoxLayout
     from GUI.panels import build_plancia_categories
 
     tabs, cards, _cats = build_plancia_categories(lambda key: None)
     row = cards["skills"]
     assert row.objectName() == "card"
     assert row.layout().direction() == row.layout().Direction.LeftToRight
-    # La riga è più larga che alta: non è un tile quadrato.
-    assert row.sizeHint().width() > row.sizeHint().height()
+    # La sizeHint di un QLabel word-wrapped è ingannevole fuori contesto
+    # (calcolata a larghezza minima → altezza enorme): la verifica "più
+    # larga che alta" si fa sulla geometria REALE dopo il layout.
+    host = QWidget()
+    lay = QVBoxLayout(host)
+    lay.addWidget(tabs)
+    host.resize(800, 600)
+    host.show()
+    _app.processEvents()
+    try:
+        for key, card in cards.items():
+            g = card.geometry()
+            assert g.width() > g.height(), (
+                f"card {key} sembra un tile quadrato: {g.width()}x{g.height()}")
+    finally:
+        host.close()
 
 
 def test_filtro_nasconde_schede_vuote_e_seleziona_quella_giusta():
@@ -84,6 +99,65 @@ def test_filtro_nasconde_schede_vuote_e_seleziona_quella_giusta():
     center.global_search.clear()
     _app.processEvents()
     assert all(tabs.isTabVisible(i) for i in range(tabs.count()))
+
+
+def test_badge_in_alto_a_destra_e_wrap_10_parole():
+    """Badge sulla stessa linea del titolo (in alto a destra) e subtitle
+    wrappato a max 10 parole per riga: la card non allunga il testo per
+    tutto il canvas orizzontale."""
+    from PyQt6.QtWidgets import QLabel
+    from GUI.panels import build_plancia_categories
+    from GUI.plancia_card import PlanciaCard, _ROW_MAX_WORDS
+
+    _tabs, cards, _cats = build_plancia_categories(lambda key: None)
+
+    # Geometria valida solo dopo il layout: mostra le card in un host.
+    from PyQt6.QtWidgets import QWidget, QVBoxLayout
+    host = QWidget()
+    _lay = QVBoxLayout(host)
+    _lay.addWidget(_tabs)
+    host.resize(900, 700)
+    host.show()
+    _app.processEvents()
+
+    # 1) Badge in testa (non centrato verticalmente) e sulla stessa
+    #    linea del titolo: entrambi figli della card, top quasi uguale.
+    checked = 0
+    for key, card in cards.items():
+        q_labels = card.findChildren(QLabel)
+        badge = next((l for l in q_labels
+                      if "border-radius:10px" in l.styleSheet()), None)
+        if badge is None:
+            continue  # card senza badge
+        checked += 1
+        title = next(l for l in q_labels if l is not badge
+                     and l.text().strip()
+                     and "font-weight:bold" in l.styleSheet())
+        # In alto: il badge non deve essere centrato verticalmente.
+        assert badge.geometry().top() < card.height() // 3, (
+            f"card {key}: badge non in alto (top={badge.geometry().top()}, "
+            f"h={card.height()})")
+        # Stessa riga del titolo (allineato con l'ultima parola).
+        assert abs(badge.geometry().top() - title.geometry().top()) <= 6, (
+            f"card {key}: badge (top={badge.geometry().top()}) e titolo "
+            f"(top={title.geometry().top()}) non sulla stessa riga")
+    assert checked >= 3, "nessun badge trovato nelle card"
+
+    # 2) Wrap a max 10 parole per riga nei subtitle lunghi.
+    long_sub = ("pipeline di integrazione e delivery build test deploy "
+                "automatici con controllo versione e notifiche continue "
+                "oltre ottanta parole di descrizione fittizia per forzare "
+                "il wrap su piu righe di testo nella card")
+    assert len(long_sub.split()) > _ROW_MAX_WORDS
+    card = PlanciaCard("Titolo", long_sub, badge="X", row=True)
+    sub = next(l for l in card.findChildren(QLabel)
+               if "pipeline" in l.text().lower())
+    for line in sub.text().split("\n"):
+        assert len(line.split()) <= _ROW_MAX_WORDS, (
+            f"riga con {len(line.split())} parole: {line!r}")
+    # Il tooltip resta il testo completo (nessuna perdita).
+    assert sub.toolTip() == long_sub
+    host.close()
 
 
 def test_ogni_scheda_e_scrollabile_con_scrollbar_as_needed():

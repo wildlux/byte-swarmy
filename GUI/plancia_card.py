@@ -13,6 +13,24 @@ from PyQt6.QtWidgets import (
 
 from GUI.theme.theme import set_prop as _theme_prop
 
+# Massimo parole per riga nel subtitle delle righe (row=True): tiene il
+# testo entro una larghezza ragionevole invece di allungarsi per tutto
+# il canvas. Il tooltip resta il testo completo.
+_ROW_MAX_WORDS = 10
+
+
+def _wrap_words(label: QLabel, text: str, max_words: int) -> None:
+    """Impone un wrap a ``max_words`` parole per riga inserendo \\n.
+
+    QLabel con wordWrap da solo non limita le parole per riga (wrappa in
+    base alla larghezza disponibile): qui si spezza il testo ogni N
+    parole. Il tooltip del label resta il testo originale completo.
+    """
+    words = text.split()
+    lines = [" ".join(words[i:i + max_words])
+             for i in range(0, len(words), max_words)]
+    label.setText("\n".join(lines))
+
 
 def _make_badge(text: str, color: str) -> QLabel:
     """Badge compatto con testo bianco su colore solido (leggibile nei temi)."""
@@ -64,7 +82,12 @@ class PlanciaCard(QFrame):
 
         sub_lbl = QLabel(subtitle)
         sub_lbl.setToolTip(subtitle)
-        sub_lbl.setWordWrap(not row)
+        # Riga (row=True): wrap a max ~10 parole per riga così la card non
+        # usa tutto lo spazio orizzontale del canvas (tooltip = testo
+        # completo). Tile: word-wrap come prima.
+        sub_lbl.setWordWrap(True if row else not row)
+        if row and len(subtitle.split()) > _ROW_MAX_WORDS:
+            _wrap_words(sub_lbl, subtitle, _ROW_MAX_WORDS)
         sub_lbl.setMinimumWidth(0)
         sub_lbl.setStyleSheet("font-size:10px; ")
         _theme_prop(sub_lbl, "role", "muted")
@@ -81,11 +104,18 @@ class PlanciaCard(QFrame):
             lay.setSpacing(12)
             text_lay = QVBoxLayout()
             text_lay.setSpacing(2)
-            text_lay.addWidget(title_lbl)
+            # Riga 1: titolo a sinistra + badge in alto a destra, entrambi
+            # sulla stessa linea (il badge si allinea con l'ultima parola
+            # del titolo): si risparmia la colonna verticale del badge.
+            head = QHBoxLayout()
+            head.setSpacing(8)
+            head.addWidget(title_lbl, stretch=1)
+            if badge_lbl is not None:
+                head.addWidget(badge_lbl,
+                              alignment=Qt.AlignmentFlag.AlignTop)
+            text_lay.addLayout(head)
             text_lay.addWidget(sub_lbl)
             lay.addLayout(text_lay, stretch=1)
-            if badge_lbl is not None:
-                lay.addWidget(badge_lbl, alignment=Qt.AlignmentFlag.AlignVCenter)
         else:
             lay = QVBoxLayout(self)
             lay.setContentsMargins(14, 10, 14, 10)
