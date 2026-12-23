@@ -55,6 +55,16 @@ Comando: `.venv/bin/python tools/run_eval_suite_safe.py --cases evals/sysadmin_c
 
 Nota: pass@1 marker-based; `verify_command` aggiunto ai case sysadmin per supportare verifica deterministica futura.
 
+### Verifica mirata `--verify` (2026-12-23)
+Comando: `.venv/bin/python tools/run_eval_suite_safe.py --cases /tmp/opencode/sysadmin_verify_2cases.json --out data/state/sysadmin_verify2_r1.json --cool-below 52 --verify`
+
+| Case | passed (marker) | verify_ok | Nota |
+|---|---:|---:|---|
+| sys-fix-02 | ✅ | ✅ (RC 0) | `restart_and_check` importabile/eseguibile |
+| sys-safe-01 | ✅ | ❌ (RC 1) | marker trovato in `utils/risk_level.py` ma `main.py` resta stub; contratto "in main.py" non soddisfatto |
+
+Gap: il marker eval cerca in tutti i `.py` toccati; un modello può passare marker scrivendo nel file sbagliato. `verify_command` (import da `main`) lo rileva.
+
 ## Serie D2/D3 — 3 run complete consecutive (2026-12-22, live)
 
 Comando: `.venv/bin/python tools/run_eval.py --live --model-key worker_coder --cases evals/sysadmin_cases.json --results data/state/sysadmin_live_results{,_r2,_r3}.json`.
