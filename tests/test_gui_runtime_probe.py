@@ -156,14 +156,14 @@ def test_probe_control_center_runtime_and_zoom_metrics(tmp_path: Path):
     assert isinstance(checks["size_hint_overflows"], list)
     assert checks["size_hint_overflow_count"] == len(checks["size_hint_overflows"])
     assert checks["minimumWidth_lte_maximumWidth"] is True
-    # A zoom 170% la check interna trova il conflitto sidebar min/max.
-    assert any(
+    # Regression: il conflitto sidebar (min 510 > max 500 a zoom 170%) è
+    # stato rimosso da 70b9988 (formula drawer 300→260). Il probe deve
+    # confermare che NON torna, invece di pretendere la violazione.
+    assert not any(
         v["kind"] == "width"
         and v["path"].endswith("file_tree_drawer")
-        and v["minimum"] == 510
-        and v["maximum"] == 500
         for v in checks["minimum_violations"]
-    )
+    ), "conflitto min/max file_tree_drawer tornato (vedi 70b9988)"
 
 
 def test_probe_control_center_restores_global_app_state(tmp_path: Path):

@@ -115,7 +115,9 @@ class TestImprovementsPanel(unittest.TestCase):
         self.assertIn("Meccanismi", text)
         self.assertIn("Tool", text)
         self.assertIn("Skill", text)
-        self.assertIn("D2 0/3", text)
+        # D2 chiuso 2026-12-23: 3 run consecutive 10/10 (vedi
+        # RAG/DOCS/SYSADMIN_EVAL_REPORT.md) → il pannello mostra 3/3.
+        self.assertIn("D2 3/3", text)
         self.assertIn("non tutti runtime", text)
 if __name__ == "__main__":
     unittest.main()
