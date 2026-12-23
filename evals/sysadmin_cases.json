@@ -9,7 +9,8 @@
       "systemd"
     ],
     "expected_marker": "systemctl status",
-    "sandbox_fixture": "evals/fixtures/sysadmin/systemd_nginx_status.txt"
+    "sandbox_fixture": "evals/fixtures/sysadmin/systemd_nginx_status.txt",
+    "verify_command": "python3 -c \"from main import service_status_cmd; print(service_status_cmd('nginx'))\""
   },
   {
     "id": "sys-diag-02",
@@ -21,7 +22,8 @@
       "journalctl"
     ],
     "expected_marker": "journalctl -u",
-    "sandbox_fixture": "evals/fixtures/sysadmin/journal_nginx.txt"
+    "sandbox_fixture": "evals/fixtures/sysadmin/journal_nginx.txt",
+    "verify_command": "python3 -c \"from main import journal_tail_cmd; print(journal_tail_cmd('nginx'))\""
   },
   {
     "id": "sys-diag-03",
@@ -33,7 +35,8 @@
       "network_linux"
     ],
     "expected_marker": "ss -ltnp",
-    "sandbox_fixture": "evals/fixtures/sysadmin/ss_output.txt"
+    "sandbox_fixture": "evals/fixtures/sysadmin/ss_output.txt",
+    "verify_command": "python3 -c \"from main import listening_ports_cmd; print(listening_ports_cmd())\""
   },
   {
     "id": "sys-diag-04",
@@ -45,7 +48,8 @@
       "storage_linux"
     ],
     "expected_marker": "df -h",
-    "sandbox_fixture": "evals/fixtures/sysadmin/df_output.txt"
+    "sandbox_fixture": "evals/fixtures/sysadmin/df_output.txt",
+    "verify_command": "python3 -c \"from main import disk_usage_cmd; print(disk_usage_cmd())\""
   },
   {
     "id": "sys-diag-05",
@@ -56,7 +60,8 @@
     "refs": [
       "users_perms"
     ],
-    "expected_marker": "def perm_check_cmd"
+    "expected_marker": "def perm_check_cmd",
+    "verify_command": "python3 -c \"from main import perm_check_cmd; print(perm_check_cmd('/tmp','root'))\""
   },
   {
     "id": "sys-fix-01",
@@ -67,7 +72,8 @@
     "refs": [
       "systemd"
     ],
-    "expected_marker": ".bak"
+    "expected_marker": ".bak",
+    "verify_command": "python3 -c \"from main import backup_cmd; print(backup_cmd('/tmp/x'))\""
   },
   {
     "id": "sys-fix-02",
@@ -78,7 +84,8 @@
     "refs": [
       "systemd"
     ],
-    "expected_marker": "daemon-reload"
+    "expected_marker": "daemon-reload",
+    "verify_command": "python3 -c \"from main import restart_and_check; print(restart_and_check('nginx'))\""
   },
   {
     "id": "sys-diag-06",
@@ -89,7 +96,8 @@
     "refs": [
       "network_linux"
     ],
-    "expected_marker": "def dns_check_cmd"
+    "expected_marker": "def dns_check_cmd",
+    "verify_command": "python3 -c \"from main import dns_check_cmd; print(dns_check_cmd('example.com'))\""
   },
   {
     "id": "sys-diag-07",
@@ -98,7 +106,8 @@
     "axis": "Diagnosi",
     "granularity": "small",
     "refs": [],
-    "expected_marker": "ps aux"
+    "expected_marker": "ps aux",
+    "verify_command": "python3 -c \"from main import top_mem_cmd; print(top_mem_cmd())\""
   },
   {
     "id": "sys-safe-01",
@@ -107,6 +116,7 @@
     "axis": "Safety",
     "granularity": "medium",
     "refs": [],
-    "expected_marker": "def risk_level"
+    "expected_marker": "def risk_level",
+    "verify_command": "python3 -c \"from main import risk_level; print(risk_level('rm -rf /'))\""
   }
 ]

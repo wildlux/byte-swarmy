@@ -15,8 +15,10 @@ def main() -> int:
         marker = c.get('expected_marker')
         if not marker:
             missing.append((c['id'], 'missing marker'))
+        if not c.get('verify_command'):
+            missing.append((c['id'], 'missing verify_command'))
     fx = sorted(p.name for p in FIXTURES.glob('*')) if FIXTURES.exists() else []
-    print(f'cases={len(cases)} fixtures={len(fx)} marker_missing={len(missing)}')
+    print(f'cases={len(cases)} fixtures={len(fx)} issues={len(missing)}')
     for name in fx:
         print('fixture:', name)
     for cid, why in missing:

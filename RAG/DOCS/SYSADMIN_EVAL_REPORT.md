@@ -43,6 +43,18 @@
 
 Nota: suite completa 10-casi non rieseguita in un unico pass per gate termico (picchi >60°C all'avvio runner). Evidenza per-caso, non 3 run completi consecutivi.
 
+## 2026-12-23 — suite-safe case-by-case r1-r3 (10/10)
+
+Comando: `.venv/bin/python tools/run_eval_suite_safe.py --cases evals/sysadmin_cases.json --out data/state/sysadmin_suite_safe_r{1,2,3}.json --cool-below 52` (1 case alla volta, cooldown termico).
+
+| Run | Passed | Evidence |
+|---:|---:|---|
+| r1 | 10/10 | `data/state/sysadmin_suite_safe_r1.json` |
+| r2 | 10/10 | `data/state/sysadmin_suite_safe_r2.json` |
+| r3 | 10/10 | `data/state/sysadmin_suite_safe_r3.json` |
+
+Nota: pass@1 marker-based; `verify_command` aggiunto ai case sysadmin per supportare verifica deterministica futura.
+
 ## Serie D2/D3 — 3 run complete consecutive (2026-12-22, live)
 
 Comando: `.venv/bin/python tools/run_eval.py --live --model-key worker_coder --cases evals/sysadmin_cases.json --results data/state/sysadmin_live_results{,_r2,_r3}.json`.
