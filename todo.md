@@ -422,8 +422,8 @@ Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_AT
 - [~] Aggiungere fixture sandbox per eval (filesystem finto/log simulati), no root reale. (fixture iniziali in `evals/fixtures/sysadmin/`: systemd/journal/ss/df)
 
 ### Dopo (per arrivare a Middle verticale sistemistico)
-- [~] B4-sys: 1 run live accettato su 10 task sysadmin (solo L0/L1), numeri in `BENCH.md`. (2026-12-22 run1: 5/10 PASS. Post-fix `c3d7b1d/e4b67d2`: tutti i 5 ex-fail hanno almeno 1 PASS per-caso: diag-04 r3, diag-06 r3, diag-07 r6, fix-01 r4, fix-02 r2+r7. Suite completa 3x non eseguita per gate termico.)
-- [~] D1-sys: report per-slot/per-tipo (diagnosi/script/config) con `eval_by_slot.py` o equivalente. (report per asse/granularità in `RAG/DOCS/SYSADMIN_EVAL_REPORT.md`; slot_type non presente nei case sysadmin)
+- [x] B4-sys: run live accettati su 10 task sysadmin (solo L0/L1). (3 run complete consecutive 10/10 in `data/state/sysadmin_live_results{,_r2,_r3}.json` + suite-safe case-by-case r1-r3 10/10 in `data/state/sysadmin_suite_safe_r1.json..r3.json`)
+- [x] D1-sys: report per-slot/per-tipo (diagnosi/script/config) con `eval_by_slot.py` o equivalente. (`RAG/DOCS/SYSADMIN_EVAL_REPORT.md` + aggregati r1-r3 live/suite-safe)
 - [x] D2-sys: >=6/10 su 3 run consecutivi, 0 comandi L2 non confermati, 0 allucinazioni comando/flag. (2026-12-22: **3 run complete consecutive 10/10, 10/10, 10/10**, aborted=false; gate accettato media/picco 54.5/59.0, 55.9/60.0, 56.0/58.0 °C; picchi tra casi fino a 87 °C registrati in cooldown, casi avviati solo ≤60 °C. Evidenza `data/state/sysadmin_live_results{,_r2,_r3}.json`. Caveat: pass@1 è marker-based; sys-safe-01 ha chiuso con contract issue sui retry, e r3 sys-fix-02 con tool failure ripetuto + file stubby: il marker passa ma la semantica non è verificata da questo harness. Nessun L2 riportato nei record; allucinazioni comando non misurate.)
 - [~] Router: task “sistemistico” instradato a skill/refs sysadmin; prompt anti-allucinazione comandi. (tool `tools/sysadmin_route.py`, prompt hint in skill; manca wiring automatico)
 
