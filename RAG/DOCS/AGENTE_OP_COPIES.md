@@ -1,7 +1,7 @@
 # Note AGENTE_OP_* : copie modelli Ollama + integrazione OpenCode
 
 Data: 2026-12-24
-Script: `crea_agenti_op.py` (root del repo, commit `1495f73`)
+Script: `tools/crea_agenti_op.py` (commit `1495f73`, spostato in `tools/`)
 
 ## Cosa è successo
 
