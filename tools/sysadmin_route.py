@@ -28,6 +28,29 @@ def route(text: str) -> dict:
         ) if is_sys else "",
     }
 
+
+def format_context_block(text: str) -> str:
+    """Blocco CTX deterministico per task sistemistici ("" se non matcha).
+
+    Una sola sorgente: riutilizza ``route()`` (skill/refs/hint) senza
+    duplicare liste hardcoded. Fail-open: qualsiasi errore -> "".
+    """
+    try:
+        r = route(text)
+        if not r.get("sysadmin"):
+            return ""
+        hint = str(r.get("prompt_hint") or "")
+        skill = str(r.get("skill") or "")
+        refs = ",".join(str(x) for x in (r.get("refs") or []))
+        return (
+            "## SYSADMIN (L0/L1) — anti-allucinazione comandi\n"
+            + hint
+            + f"\nSkill: {skill}. Refs: {refs}"
+        )
+    except Exception:
+        return ""
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", required=True)

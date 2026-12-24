@@ -6,41 +6,33 @@ keywords: refactoring, refactor, rinomina, rename, estrai metodo, estrai funzion
 # Recipe: refactoring (single file)
 
 STEPS:
-1. Read existing main.py; preserve behavior. Do not replace real code with TEMPLATE.
-2. Choose ONE operation from the table.
-3. EXTRACT: insert exact new name; move/call logic; preserve prints.
-4. `lint_code`, then `run_test_suite`.
-5. done=true only after tests ran; if failed, fix/rerun. Never `not_tested`.
+1. Leggi `project/main.py` **una volta sola**; preserva il comportamento.
+2. Scegli UNA operazione dalla tabella.
+3. EXTRACT: inserisci il nome esatto, sposta la logica reale, chiama la nuova funzione.
+4. Scrivi subito il file completo con `write_file` (no loop di letture), poi `lint_code` e `run_test_suite`.
+5. `done=true` solo dopo i test verdi; mai `not_tested`.
 
 ## OPERATION
-| Task says... | Operation | Delta |
+| Task dice... | Operazione | Delta |
 |---|---|---|
-| rinomina, rename, symbol | RENAME | rename the def and its call |
-| estrai, extract, method, validate_input | EXTRACT | move the logic into the new function and call it |
-| type hints, annotations, types | TYPEHINTS | annotate params and return |
+| rinomina, rename, symbol | RENAME | rinomina def e chiamata |
+| estrai, extract, method, validate_input | EXTRACT | sposta la logica nella nuova funzione e chiamala |
+| type hints, annotations, types | TYPEHINTS | annota parametri e return |
 | async, await, asynchronous | ASYNC | `async def`, `await`, `asyncio.run(main())` |
-| modularize, split, modules | MODULARIZE | two functions and two markers |
+| modularize, split, modules | MODULARIZE | due funzioni e due marker |
 
-## TEMPLATE
+## TEMPLATE (schema, MAI copiare i `{{...}}`)
 ```python
 def {{ NEW NAME }}({{ PARAMS }}):
     """{{ WHAT }}"""
-    {{ BODY }}
+    {{ BODY }}   # logica reale copiata dal sorgente
     return {{ RESULT }}
-
-
-def main():
-    result = {{ NEW NAME }}({{ ARGS }})
-    print(f"{{ MARKER }}={result}")
-
-
-if __name__ == "__main__":
-    main()
 ```
 
 RULES:
-- ONE file: project/main.py. Keep the program output identical.
-- EXTRACT: the new function MUST have the exact name the task asks for.
-- ASYNC: use `async def` + `await` + `asyncio.run(main())`.
-- MODULARIZE: two functions, two prints, one `main()`.
-- Replace every {{...}} in TEMPLATE; print marker only if requested.
+- Un solo file: `project/main.py`. Output identico.
+- Niente `pass`, `...`, `TODO` o `{{...}}` nel codice: la funzione estratta ha implementazione reale ed e' chiamata.
+- EXTRACT: nome esatto richiesto dal task; mantieni i print originali.
+- ASYNC: `async def` + `await` + `asyncio.run(main())`.
+- MODULARIZE: due funzioni, due print, un `main()`.
+- Stampa il marker solo se richiesto.

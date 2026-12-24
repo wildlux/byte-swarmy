@@ -235,5 +235,17 @@ class WorkerContextMixin:
             ctx = self._compress_context(ctx, model_key)
         except Exception:
             pass
+
+        # Wiring deterministico del router sistemistico: skill/refs + hint
+        # anti-allucinazione. Dopo la compressione per preservare il testo
+        # verbatim; fail-open e solo per task classificati sysadmin.
+        try:
+            from tools.sysadmin_route import format_context_block as _sysadmin_ctx
+            _sys_ctx = _sysadmin_ctx(
+                str(task.get("title", "")) + " " + str(task.get("description", "")))
+            if _sys_ctx:
+                ctx = (ctx + "\n\n" if ctx else "") + _sys_ctx
+        except Exception:
+            pass
         return ctx
 
