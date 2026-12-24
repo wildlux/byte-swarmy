@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+"""Confronta per ogni modello Ollama passato argv le risposte think=False/True.
+
+Interroga `/api/generate` su 127.0.0.1:11434 con prompt minimale, attende il
+raffreddamento termico via `sensors` (<=60 °C) prima di ogni chiamata e salva
+tempi/tok/s/thinking_len in `data/state/benchmarks/think_all_results.json`.
+"""
 import json, time, subprocess, shutil, sys, re
 from datetime import datetime, timezone
 from pathlib import Path

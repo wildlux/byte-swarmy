@@ -39,7 +39,7 @@ User (IT/EN/ZH)
 ┌──────────────────────────────────────────────────────┐
 │ Worker (ReAct loop, MAX_STEPS = 10)                  │
 │ Thought → Action (tool) → Observation → Thought      │
-│ 52 tools, sandboxed via bubblewrap                   │
+│ 64 tools, sandboxed via bubblewrap                   │
 │ Streaming tokens → state/streaming.txt               │
 └──────────────────────────────────────────────────────┘
    │
@@ -157,7 +157,7 @@ Agents use a tiered persistence system:
 
 ---
 
-## 3. Toolset (52 tools)
+## 3. Toolset (64 tools)
 
 The worker can call any of these tools through the sandboxed `ToolSet`:
 

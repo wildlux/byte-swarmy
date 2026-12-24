@@ -3,7 +3,8 @@
 
 Per ogni file .md in GUI/refs/:
 - legge il modulo target dall'intestazione `# Modulo: CORE.xxx`
-  (fallback: nome del file senza suffisso _api);
+  (fallback: nome del file senza suffisso _api solo se il ref cita simboli
+  Python; i cheat sheet di soli comandi shell sono trattati come `external`);
 - estrae i simbodi citati in backtick (es. `TaskQueue.add()`);
 - verifica che esistano davvero nel modulo (risoluzione attributo chain);
 - confronta le firme dichiarate con `# Firma: `foo(a, b=1)`` (nomi e ordine
@@ -73,10 +74,23 @@ def declared_targets(path: Path) -> tuple[list[str], list[str]]:
     """Moduli e namespace dichiarati nel ref (anche in più sezioni)."""
     text = path.read_text(encoding="utf-8")
     modules = MODULE_RE.findall(text)
+    namespaces = NAMESPACE_RE.findall(text)
     if not modules:
+        # I ref di soli comandi shell non documentano alcuna API Python:
+        # non inventare `CORE.<stem>` (modulo inesistente), trattali come
+        # `external` (nessun simbolo da validare via importlib).
+        has_py_api = bool(
+            namespaces
+            or SIG_RE.search(text)
+            or VERSION_RE.search(text)
+            or re.search(r"`[A-Za-z_]\w*(?:\.\w+)*\(\)`", text)
+            or re.search(r"`[A-Z]\w*(?:\.\w+)*`", text)
+        )
+        if not has_py_api:
+            return ["external"], namespaces
         stem = path.stem.replace("_api", "")
         modules = [f"CORE.{stem}"]
-    return modules, NAMESPACE_RE.findall(text)
+    return modules, namespaces
 
 
 def resolve_module(path: Path):

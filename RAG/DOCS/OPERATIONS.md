@@ -251,3 +251,20 @@ soglie eval immutati; nessun claim senza output reale.
 bash tools/ci_gate.sh
 ```
 Controlla: py_compile/pyflakes (tools chiave), validità JSON `evals/*.json`, pytest harness mirato, smoke `bench_report`. Nessun LLM, nessun run live.
+
+---
+
+## 5. Regole modelli/agenti e coordinamento (dettaglio da `AGENT.md`)
+
+### Regole modelli/agenti (2026-12-21)
+- Agenti coding tool/JSON: **`think=false`**, contesto **8k–16k**, **1 parametro alla volta** e misura (tempo/tok/s/test).
+- **Offline-first**: meno rete possibile (solo con gate); fonti/dati locali in RAG/DB/log con data+hash.
+- **Hardware variabile**: piano adattivo RAM/VRAM/CPU/GPU/termica, 1 leva alla volta, gate termico, fallback.
+- **Divide et impera**: task complessi/falliti → sotto-step piccoli verificabili, 1 obiettivo per tentativo; se fallimento strutturale crea/migliora tool/skill con verifica.
+
+
+### 🤝 Coordinamento con altri LLM
+- Bacheca handoff: `docs/LLM_BOARD.md` (Inbox + Messaggi).
+- Prima di lavorare: `git pull --ff-only origin main`, leggi board, dichiara `DOING` con file in carico.
+- 1 task/1 leva alla volta; non toccare file dichiarati in carico da altri (né `RAG/DOCS/grafici/miglioramenti.svg` se non tuo).
+- A fine lavoro: gate/test reali, commit atomico + push, aggiorna board a `DONE/BLOCKED` con hash e evidenza.

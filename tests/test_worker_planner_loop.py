@@ -70,7 +70,12 @@ def _done(text="fatto"):
                        "done": True, "result": text})
 
 
-def _write(path="main.py", content="x = 1\n"):
+# Codice minimo ma NON stub: una funzione con return reale (il guard
+# `_looks_like_stub_py` rifiuta moduli con sole assegnazioni o pass/...).
+_CODE = "def main():\n    return 1\n"
+
+
+def _write(path="main.py", content=_CODE):
     return json.dumps({"thought": "scrivo", "action": "write_file",
                        "args": [path, content], "done": False})
 
@@ -84,7 +89,7 @@ def test_json_invalido_poi_azione_valida(tmp_path):
     result = worker.execute(task)
 
     assert result == "ok"
-    assert (project / "main.py").read_text() == "x = 1\n"
+    assert (project / "main.py").read_text() == _CODE
     assert any("not valid JSON" in c["prompt"] for c in model.calls)
     assert worker.task_plan.is_complete()
 
@@ -133,7 +138,7 @@ def test_codice_breve_write_completa_la_checklist(tmp_path):
     task = {"id": "p-5", "title": "crea main.py",
             "description": "scrivi il file", "allow_unverified_done": True}
     short_write = json.dumps({"thought": "scrivo", "action": "write",
-                              "args": ["main.py", "x = 1\n"], "done": False})
+                              "args": ["main.py", _CODE], "done": False})
     worker, model, project = _worker(
         tmp_path, [short_write, _done("ok")], task)
 

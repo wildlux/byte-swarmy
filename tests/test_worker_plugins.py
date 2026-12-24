@@ -163,7 +163,7 @@ def test_allowlist_blocca_tool_fuori_dal_plugin(tmp_path):
             "description": "pyqt6 con main.py", "allow_unverified_done": True}
     replies = [
         _action("git_status"),
-        _action("write_file", "main.py", "x = 1\n"),
+        _action("write_file", "main.py", "def main():\n    return 1\n"),
         _done("ok"),
     ]
     worker, model, project = _worker(
@@ -172,7 +172,7 @@ def test_allowlist_blocca_tool_fuori_dal_plugin(tmp_path):
     result = worker.execute(task)
 
     assert result == "ok"
-    assert (project / "main.py").read_text() == "x = 1\n"
+    assert (project / "main.py").read_text() == "def main():\n    return 1\n"
     denied = [e for e in worker.memory.short_term
               if e.get("type") == "plugin_denied"]
     assert len(denied) == 1
