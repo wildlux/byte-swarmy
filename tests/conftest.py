@@ -62,6 +62,19 @@ def _isolate_gui_settings(tmp_path, monkeypatch):
     yield
 
 
+@pytest.fixture(autouse=True)
+def _isolate_persistent_memory(tmp_path, monkeypatch):
+    """Isola state/persistent_memory.json e state/preferences.db reali.
+
+    I test che invocano clarify()/build_context_for_prompt() non devono
+    contaminare le preferenze utente persistenti della macchina.
+    """
+    import CORE.persistent_memory as pm
+
+    monkeypatch.setattr(pm, "MEMORY_FILE", tmp_path / "persistent_memory.json")
+    yield
+
+
 collect_ignore = [
     str(ROOT / "tests" / "archiviati"),
     str(ROOT / "project"),
