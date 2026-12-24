@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""crea_agenti_op.py — Crea una copia (AGENTE_OP_<nome>) di ogni modello LLM installato su Ollama.
+"""tools/crea_agenti_op.py — Crea una copia (AGENTE_OP_<nome>) di ogni modello LLM installato su Ollama.
 
 Pipeline:
   1. Rileva RAM totale e VRAM dalla macchina (CORE.hardware_detector,
@@ -18,7 +18,7 @@ Pipeline:
      il parametro num_ctx calcolato.
 
 Uso:
-    python3 crea_agenti_op.py [--dry-run] [--max-ctx N] [--host URL]
+    python3 tools/crea_agenti_op.py [--dry-run] [--max-ctx N] [--host URL]
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ import urllib.request
 from pathlib import Path
 
 # Root del progetto (per importare CORE.hardware_detector).
-_ROOT = Path(__file__).resolve().parent
+_ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
