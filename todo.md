@@ -359,6 +359,12 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 
 - [ ] Valutare modello `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` (MoE 35B/3B attivi) come profilo opzionale (no default). Requisiti: llama.cpp build recente con supporto Qwen4 (PR #33626 merged). Pesi: IQ3_XXS 15.5GB / Q3_K 16.6GB + n-gram Q8_0 21.8GB (o BF16 41GB). Prova solo a freddo, 1 caso, misura temp/tempo/pass; non toccare `worker_coder` default.
 
+## Preferenze utente ricorrenti (SQLite)
+
+- [x] Database `state/preferences.db` (tabella `user_preferences`: key, value JSON, category, occurrences, created_at/updated_at) + wrapper deterministico `CORE/preferences_db.py` (API `set_pref`/`get_pref`/`list_prefs`/`delete_pref`/`import_from_persistent_memory`/`format_context_block` + CLI, migrazione idempotente dallo schema a 5 colonne). Test `tests/test_preferences_db.py`: 4 passed; py_compile/pyflakes OK.
+- [x] Integrazione fail-open: `CORE/clarifier.py` mirror delle preferenze nel DB (stessa dir di `persistent_memory.json`) + `CORE/worker_context.py` inietta solo preferenze ricorrenti (`occurrences>=2`) nel CTX. Test mirati `tests/test_preferences_db.py` + `tests/test_clarifier.py` + `tests/test_worker_context.py`: 44 passed.
+- [ ] Verifica live: registrare preferenza ricorrente, riavviare, confermare persistenza e iniezione nel prompt (con evidenza reale, no sintetico); migrazione di eventuali profili JSON preesistenti (`import-json`).
+
 ### Ordine operativo consigliato (prossima sessione)
 1. Fase 0 (termico+modelli+tree pulito).
 2. Un solo run live conservativo B4/B6 e salva numeri.

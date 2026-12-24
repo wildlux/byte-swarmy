@@ -239,6 +239,9 @@ class TestPersistPreferences(unittest.TestCase):
         clarify("rifattorizza il modulo auth per usare OAuth2", answers=answers)
         prefs = get_preferences()
         self.assertTrue(len(prefs) > 0)
+        from CORE.preferences_db import list_prefs
+        db_prefs = list_prefs(db_path=self.tmp / "preferences.db")
+        self.assertEqual(len(db_prefs), len(prefs))
 
 
 class TestClarificationDialogSmoke(unittest.TestCase):

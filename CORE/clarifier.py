@@ -271,10 +271,16 @@ def clarify(task_title: str, task_description: str = "",
     for q in questions:
         ans = answers.get(q.id, "non specificato")
         enriched_parts.append(f"- {q.text} → {ans}")
-        # Q4: salva la preferenza
+        # Q4: salva la preferenza (JSON legacy + DB SQLite ricorrenti)
         try:
+            from pathlib import Path as _Path
+            import CORE.persistent_memory as _pm
             from CORE.persistent_memory import record_preference
-            record_preference(q.text[:60], ans)
+            from CORE.preferences_db import set_pref
+            key = q.text[:60]
+            record_preference(key, ans)
+            set_pref(None, key, ans, category="clarification",
+                     db_path=_Path(_pm.MEMORY_FILE).parent / "preferences.db")
         except Exception:
             pass
 

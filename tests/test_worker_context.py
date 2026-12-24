@@ -159,3 +159,14 @@ def test_build_ctx_includes_plan_and_errors(worker, monkeypatch):
     out = worker._build_ctx({"id": "case-a", "case_id": "case-a", "title": "t", "description": "d"}, model_key="qwen2.5-coder:3b")
     assert "PLAN: do thing" in out
     assert "PREVIOUS ERRORS" in out
+
+
+def test_build_ctx_includes_recurring_db_preferences(worker, tmp_path):
+    from CORE.preferences_db import set_pref
+    db_path = tmp_path / "preferences.db"
+    set_pref(None, "stile", "conciso", "general", db_path=db_path)
+    assert "USER PREFERENCES" not in worker._build_ctx({"title": "t"})
+    set_pref(None, "stile", "conciso", "general", db_path=db_path)
+    out = worker._build_ctx({"title": "t"})
+    assert "USER PREFERENCES (recurring)" in out
+    assert "stile (x2): conciso" in out

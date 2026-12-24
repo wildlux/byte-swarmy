@@ -203,6 +203,17 @@ class WorkerContextMixin:
         except Exception:
             pass
 
+        # Preferenze utente ricorrenti dal DB SQLite (affianca il JSON legacy).
+        try:
+            import CORE.persistent_memory as _pm
+            from CORE.preferences_db import format_context_block
+            _db = Path(_pm.MEMORY_FILE).parent / "preferences.db"
+            pref_ctx = format_context_block(db_path=_db)
+            if pref_ctx:
+                parts.append(pref_ctx)
+        except Exception:
+            pass
+
         # Piano/todo persistente (se presente) - contesto operativo.
         try:
             plan = self.tools.plan_read()
