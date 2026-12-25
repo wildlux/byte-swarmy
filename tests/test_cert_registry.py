@@ -14,7 +14,7 @@ from tools import cert_registry as cr  # noqa: E402
 def test_all_ids_sorted_unique():
     ids = cr.all_ids()
     assert ids == sorted(set(ids))
-    for expected in ["CCNA", "AZ-900", "LPIC", "VCP", "ACP", "Android", "iOS", "A+"]:
+    for expected in ["CCNA", "AZ-900", "LPIC", "VMware", "ACP", "Android", "iOS", "A+"]:
         assert expected in ids
 
 

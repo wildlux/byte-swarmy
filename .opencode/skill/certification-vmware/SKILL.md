@@ -1,6 +1,6 @@
 ---
 name: certification-vmware
-description: Skill di routing per la famiglia vmware dei certificati elencati nel todo (VCP). Usa quando l'utente chiede di prepararsi o studiare il certificato VMware.
+description: Skill di routing per la famiglia vmware dei certificati elencati nel todo (VMware). Usa quando l'utente chiede di prepararsi o studiare il certificato VMware.
 ---
 
 # Famiglia vmware — skill di routing
@@ -9,12 +9,12 @@ Questa skill è la famiglia `vmware` del registry `tools/cert_registry.py`.
 
 ## Certificati della famiglia
 
-VCP
+VMware
 
 ## Flusso
 
 - `tools/cert_registry.py --family vmware` → skill della famiglia e lista codici.
-- `tools/cert_registry.py --id VCP` → voce con vendor, famiglia, skill, dominio e URL ufficiale.
+- `tools/cert_registry.py --id VMware` → voce con vendor, famiglia, skill, dominio e URL ufficiale.
 
 ## Limiti
 

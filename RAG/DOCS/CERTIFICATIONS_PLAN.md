@@ -38,7 +38,7 @@ Voce del todo "Roadmap competenze/certificazioni (NON eseguire ora)". Integrazio
 | mobile-android | `certification-android` (nuova) | Android (AOSP, ADB, Kotlin/Compose, Play Console) |
 | mobile-ios | `certification-ios` (nuova) | iOS/iPadOS/watchOS (Xcode, signing, profiles) |
 | comptia | `certification-comptia` (nuova) | A+, Network+, Security+, Linux+ |
-| vmware | `certification-vmware` (nuova) | VCP |
+| vmware | `certification-vmware` (nuova) | VMware |
 
 Tool registry: `tools/cert_registry.py` (CLI: `--json`, `--family`, `--id`, `--plan`) e test `tests/test_cert_registry.py` (11 test). Ogni voce registry contiene `id`, `vendor`, `family`, `skill`, `domain` e `url`. I nuovi skill sono skill di routing: puntano a `tools/cert_registry.py` per l'elenco, il mapping famiglia→skill, il dominio per codice e gli URL ufficiali; non preparano l'esame.
 

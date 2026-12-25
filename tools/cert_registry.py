@@ -53,7 +53,7 @@ FAMILIES: dict[str, dict] = {
     },
     "vmware": {
         "skill": "certification-vmware",
-        "certs": ["VCP"],
+        "certs": ["VMware"],
     },
 }
 
@@ -89,7 +89,7 @@ URLS: dict[str, str] = {
     "Network+": "https://www.comptia.org/certifications/network",
     "Security+": "https://www.comptia.org/certifications/security",
     "Linux+": "https://www.comptia.org/certifications/linux",
-    "VCP": "https://www.vmware.com/certification",
+    "VMware": "https://www.vmware.com/certification",
 }
 
 # id -> dominio (dal todo: "AZ-900/104/305" -> Azure, ecc.)
@@ -124,7 +124,7 @@ DOMAIN: dict[str, str] = {
     "Network+": "CompTIA Network+",
     "Security+": "CompTIA Security+",
     "Linux+": "CompTIA Linux+",
-    "VCP": "VMware",
+    "VMware": "VMware",
 }
 
 # id -> vendor (dai siti ufficiali)
@@ -159,7 +159,7 @@ VENDORS: dict[str, str] = {
     "Network+": "CompTIA",
     "Security+": "CompTIA",
     "Linux+": "CompTIA",
-    "VCP": "VMware",
+    "VMware": "VMware",
 }
 
 
