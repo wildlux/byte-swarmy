@@ -126,10 +126,11 @@ def test_measured_evidence_scope_and_history():
         "Evidenza misurata",
         "D2/D4 consecutive (current)",
         "Sysadmin live (S6)",
+        "Sysadmin D2-sys (3 run)",
         "C5 planner ON (harness)",
-        "Full suite passed (riusata)",
+        "Full suite passed (2026-12-25)",
         "203337Z_6a7eba9",
-        "1550 passed",
+        "1749 passed",
         "3 skipped",
         "1 xfailed",
         "1080 subtests",
@@ -140,7 +141,8 @@ def test_measured_evidence_scope_and_history():
         assert marker in svg, marker
     assert "Full suite green" in svg
     rendered = " ".join(" ".join(ET.fromstring(svg).itertext()).split())
-    assert "1550 passed" in rendered
+    assert "1749 passed" in rendered
+    assert "1550 passed" not in svg
 
 
 def test_real_improvements_and_known_gaps():
@@ -151,7 +153,7 @@ def test_real_improvements_and_known_gaps():
     assert "C5" in proven
     assert "S6 sysadmin" in proven
     assert "Thermal evidence JSON" in proven
-    assert "1550 passed" in proven
+    assert "1749 passed" in proven
     assert "Guardrail verificati" in proven
     for marker in (
         "sys-fix-02",
@@ -203,7 +205,35 @@ def test_other_repo_counters_available():
     assert g.label_count() > 0
     assert g.cloud_provider_count() > 0
     assert g.CURRENT_HEAD
-    assert g.CURRENT_VERIFIED_DATE == "2026-12-18"
+    assert g.CURRENT_VERIFIED_DATE == "2026-12-25"
+
+
+def test_radar_evidence_and_sysadmin_vertical():
+    svg = g.build_svg()
+    rendered = " ".join(" ".join(ET.fromstring(svg).itertext()).split())
+    for marker in (
+        "Evidenze radar per casistica",
+        "Radar verticale sysadmin (L0/L1/L2)",
+        "Diagnosi L0",
+        "Fix L1 + verifica",
+        "Guardrail L2",
+        "Preflight/dry-run",
+        "Audit log comandi",
+        "Evidence pack",
+        "Escalation modello",
+    ):
+        assert marker in rendered, marker
+    assert len(g.CORE_RADAR_AXES) == len(g.CORE_RADAR_CURRENT)
+    assert len(g.CORE_RADAR_AXES) == len(g.CORE_RADAR_GOAL)
+    assert len(g.SYSADMIN_RADAR_AXES) == len(g.SYSADMIN_RADAR_CURRENT)
+    assert len(g.SYSADMIN_RADAR_AXES) == len(g.SYSADMIN_RADAR_GOAL)
+    assert all(0 <= v <= 4 for v in g.CORE_RADAR_CURRENT)
+    assert all(0 <= v <= 4 for v in g.SYSADMIN_RADAR_CURRENT)
+    evidence = " ".join(g.RADAR_EVIDENCE)
+    for topic in ("GUI", "API", "Refactor", "Planner", "Sysadmin",
+                  "Mobile", "Web/JS", "CMS", "Django", "Linguaggi"):
+        assert topic in evidence, topic
+    assert any("Pianificazione (C5)" == a for a in g.CORE_RADAR_AXES)
 
 
 def test_deterministic_regeneration():

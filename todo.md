@@ -338,14 +338,14 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 - [x] Evidenza termica: `temp_max_observed_c` + `cooldown_observations` nel JSON (no cambio gate/abort/soglie) + test.
 
 ### Criterio "Senior pieno"
-- [x] D4 verde ✅ + C5 senza regressioni ✅ (2 conferme) + S2 gate verde ✅ + S4 debt ledger aggiornato ✅ + S3 audit ✅ + S6 L2 guard + sysadmin baseline 7/10 ✅. (Residuo: alzare sysadmin >7/10 e pulizia grafici storici)
+- [x] D4 verde ✅ + C5 senza regressioni ✅ (2 conferme) + S2 gate verde ✅ + S4 debt ledger aggiornato ✅ + S3 audit ✅ + S6 L2 guard + sysadmin baseline 7/10 ✅. (Residuo chiuso: sysadmin post-B 9/10 + D2-sys 10/10 x3 marker-based; pulizia grafici storici completata 2026-12-25)
 
 ## Grafici "miglioramenti" (copertura casistiche)
 - [x] Radar: legenda generica Junior/Middle/Senior (etichette) aggiornata.
-- [ ] Aggiornare valori "Junior (oggi/misurato)" di tutti i radar con evidenze reali per casistica (GUI, API, refactor, planner, sysadmin, mobile, web/JS, CMS, Django, linguaggi).
-- [ ] Allineare barre/sezioni storiche del generatore (`tools/gen_grafici.py`) allo stato attuale (rimuovere testi obsoleti D2 0/3 ecc. nelle sezioni profonde).
-- [ ] Aggiungere radar/asse sysadmin verticale (L0/L1/L2, diagnosi, fix+verify) con punteggi solo da evidenza.
-- [ ] Generare SVG e verificare well-formed dopo ogni update (`.venv/bin/python tools/gen_grafici.py`).
+- [x] Aggiornare valori "Junior (oggi/misurato)" di tutti i radar con evidenze reali per casistica (GUI, API, refactor, planner, sysadmin, mobile, web/JS, CMS, Django, linguaggi): aggiunta sezione `RADAR_EVIDENCE` con evidenza per casistica; valore prudente dove manca runtime verificato (es. JS/PHP/CMS/Django/HTML/CSS = 1/4 checklist-only).
+- [x] Allineare barre/sezioni storiche del generatore (`tools/gen_grafici.py`) allo stato attuale: Full 1749 passed (2026-12-25, 3 skipped, 1 xfailed, 1080 subtests), rimosso "1550 passed" e date/claim obsoleti.
+- [x] Aggiungere radar/asse sysadmin verticale (L0/L1/L2, diagnosi, fix+verify) con punteggi solo da evidenza: `Radar verticale sysadmin (L0/L1/L2)` + `RADAR_EVIDENCE` (D2-sys 10/10 x3 marker-based; verify sys-safe-01 FAIL; preflight/audit/escalation a 0/1).
+- [x] Generare SVG e verificare well-formed dopo ogni update (`.venv/bin/python tools/gen_grafici.py`): `RAG/DOCS/grafici/miglioramenti.svg` 93981 byte, parse XML OK; targeted `tests/test_gen_grafici_charts.py`, `tests/test_gen_grafici_data.py`, `tests/test_improvements_panel.py`: 24 passed; py_compile/pyflakes OK.
 
 ## Roadmap competenze/certificazioni (NON eseguire ora)
 

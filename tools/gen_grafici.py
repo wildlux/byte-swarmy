@@ -34,8 +34,8 @@ CYAN = "#0891b2"
 GREEN = "#16a34a"
 PURPLE = "#9333ea"
 SLATE = "#334155"
-CURRENT_VERIFIED_DATE = "2026-12-18"
-CURRENT_HEAD = "477e70d (main)"
+CURRENT_VERIFIED_DATE = "2026-12-25"
+CURRENT_HEAD = "203a638 (main) + update grafici"
 TARGETED_PASSED = 140
 GUI_PROBE_PASSED = 10
 D2_CURRENT = 3
@@ -67,24 +67,24 @@ S1_SUBSET = {
     ],
 }
 FULL_BASELINE = {
-    "passed": 1550,
+    "passed": 1749,
     "failed": 0,
     "errors": 0,
     "skipped": 3,
     "xfailed": 1,
     "subtests": 1080,
-    "commit": "2781d14/6a7eba9 (riusata, serie 203337Z)",
-    "duration": "n/a (riusata)",
-    "label": "Full suite · green (riusata)",
+    "commit": "2026-12-25 (exit 0)",
+    "duration": "57m23s",
+    "label": "Full suite · green (2026-12-25)",
 }
 S0_PASSED_CASES = [
     "eval-gui-01", "eval-minimal-01", "eval-minimal-02", "eval-api-02",
     "eval-memory-01", "eval-arch-01", "eval-slot-01",
 ]
 KNOWN_FAILURES = [
-    "Sysadmin live: 9/10 (post-B). Residuo: sys-fix-02 FAIL (limite formato JSON modello 3B).",
-    "Radar per-casistica: valori indicativi; non tutti gli assi rimisurati con evidenza nuova.",
-    "Hardening residuo non-blocking: pulizia storica doc/grafici (questo file) e follow-up mirati.",
+    "Sysadmin live: 9/10 (post-B) — residuo sys-fix-02; D2-sys 10/10 x3 marker-based, verify sys-safe-01 FAIL (stub).",
+    "Radar per-casistica: valori 0–4 prudenti con evidenza; assi senza run dedicate restano indicativi.",
+    "Hardening residuo: preflight/audit log/escalation sysadmin e follow-up mirati non ancora implementati.",
 ]
 FIXED_S1 = [
     "test_attest_rpm — fixed: `now` propagato a gate e lettura.",
@@ -99,28 +99,32 @@ FIXED_S1 = [
     "test_clarifier_gui_bridge — attesa Event-based; 10/10 stabile sotto carico.",
 ]
 PROVEN = [
-    "D4 verde: 10/11,10/11,10/11 GUI 3/3x3 (203337Z_6a7eba9), 0 violazioni/warning.",
-    "C5 ON/OFF harness: OFF 6/10 vs ON 9/10 (+30pp), repeat +10pp, 0 regressioni.",
-    "S6 sysadmin: baseline 7/10 -> 9/10 (leva1+levaB), L2 guard + test; sys-fix-02 residuo.",
+    "D4 verde: 10/11,10/11,10/11 GUI 3/3x3 (203337Z_6a7eba9), nessuna violazione/warning.",
+    "C5 ON/OFF harness: OFF 6/10 vs ON 9/10 (+30pp), repeat +10pp, nessuna regressione.",
+    "S6 sysadmin: baseline 7/10 -> 9/10 (leva1+levaB), L2 guard + test; D2-sys 3 run 10/10 x3 (marker-based).",
     "Thermal evidence JSON: temp_max_observed_c + cooldown_observations (no gate change) + test.",
-    "Full suite baseline: 1550 passed, 3 skipped, 1 xfailed, 1080 subtests (riusata, 2781d14/6a7eba9).",
+    "Full suite 2026-12-25: 1749 passed, 3 skipped, 1 xfailed, 1080 subtests (exit 0).",
     "Guardrail verificati (WRITE_FIRST/retry/breaker/patch_code/verify_file_contains) + circuit breaker `22cd34b`.",
     "S1 harness eval isolato (`data/state/eval_workspaces`), refs copiati read-only.",
+    "Registry certificati + 6 skill routing (11 test) e preferenze SQLite (44 test).",
 ]
 GAPS = [
-    "Sysadmin sys-fix-02: residuo (modello 3B, JSON malformato) — non fixato con leve A/B/C.",
     "Eval matematica verticale non esiste; la verticalizzazione è dichiarata, non misurata.",
-    "Valori radar per-casistica: restano indicativi dove manca evidenza nuova misurata.",
+    "Valori radar per-casistica: prudenti; assi senza evidenza nuova restano indicativi.",
     "Clarifier: trigger keyword regex + QInputDialog; falsi positivi/UX ancora possibili (non rimisurati qui).",
     "Coverage verticale != copertura universale: domini non misurati non vanno dichiarati verdi.",
-    "JS web/desktop, PHP, CMS, Django, mobile: checklist/backlog; no runtime framework support completo.",
+    "JS web/desktop, PHP, CMS, Django, mobile: checklist/backlog; nessun runtime framework verificato.",
+    "Sysadmin: verify_command sys-safe-01 FAIL (main.py stub); preflight/audit/escalation non implementati.",
+    "Certificazioni: skill di routing + registry; nessuna preparazione esame misurata.",
+    "Multimodal e verifica live preferenze: backlog, non implementati.",
 ]
 ROADMAP = [
     "1. Mantenere D2/D4 verdi: 3 consecutive valid runs, same profile, ≥6/11 e GUI ≥2/3; `evals/cases.json` intatto.",
-    "2. Sysadmin: indagare sys-fix-02 solo con leva generale (formato JSON/tool-calling), misura prima/dopo.",
+    "2. Sysadmin: chiudere verifica semantica (verify_command) e preflight/audit; leva solo generale + misura.",
     "3. Grafici/doc: mantenere generatori e SVG allineati all'evidenza (no numeri storici come current).",
     "4. Clarifier/GUI: migliorare solo con triage+test+misura (no claim senza run).",
     "5. Nuove verticali: aggiungere eval dedicate prima di dichiarare supporto.",
+    "6. Certificazioni: piano in RAG/DOCS/CERTIFICATIONS_PLAN.md; nessuna preparazione esame dichiarata.",
 ]
 
 
@@ -404,11 +408,35 @@ DJANGO_COMPONENTS = [
 CORE_RADAR_AXES = [
     "Task GUI (creazione)", "Mobile iOS/Android", "Modifiche minime",
     "Refactoring mecc.", "Gate / verifica", "Fedeltà API",
-    "Chiarimenti ambigui", "Architettura", "Memoria / contesto",
+    "Pianificazione (C5)", "Chiarimenti ambigui", "Architettura",
+    "Memoria / contesto",
 ]
-CORE_RADAR_CURRENT = [3, 2, 3, 2, 3, 3, 1, 3, 3]  # GUI alzata: D2 3/3 GUI x3 (203337Z)
-CORE_RADAR_GOAL = [3, 3, 3, 4, 4, 4, 3, 3, 4]
+CORE_RADAR_CURRENT = [3, 2, 3, 2, 3, 3, 3, 2, 3, 3]
+CORE_RADAR_GOAL = [3, 3, 3, 4, 4, 4, 3, 3, 3, 4]
 CORE_RADAR_SENIOR = [4] * len(CORE_RADAR_AXES)
+
+SYSADMIN_RADAR_AXES = [
+    "Diagnosi L0", "Fix L1 + verifica", "Guardrail L2",
+    "Preflight/dry-run", "Audit log comandi", "Evidence pack",
+    "Escalation modello",
+]
+SYSADMIN_RADAR_CURRENT = [3, 2, 3, 0, 0, 1, 1]
+SYSADMIN_RADAR_GOAL = [3] * len(SYSADMIN_RADAR_AXES)
+SYSADMIN_RADAR_SENIOR = [4] * len(SYSADMIN_RADAR_AXES)
+
+RADAR_EVIDENCE = [
+    "GUI: D2/D4 verde 10/11 x3, GUI 3/3 x3 (203337Z_6a7eba9), nessuna violazione/warning.",
+    "API: eval-api-01/02 3/3 PASS post-fix ref (2026-12-18); in D4 restano variabili (1 FAIL per run).",
+    "Refactor: eval-refactor-01 PASS 3/3 in D4; P2 variabilità 0/3 (r1-r3) -> valore prudente 2/4.",
+    "Planner: C5 ON 9/10 vs OFF 6/10 (+30pp), repeat +10pp, nessuna regressione; c5-09 fail in entrambi.",
+    "Sysadmin: D2-sys 3 run 10/10, suite-safe 10/10 x3; marker-based, verify sys-safe-01 FAIL (stub).",
+    "Chiarimenti: preferenze SQLite + clarifier mirror (44 test); iniezione solo occurrences>=2; live da fare.",
+    "Mobile: solo scaffold SwiftUI/Kotlin Compose + BP_ANDROID_IOS; nessuna build SDK verificata.",
+    "Web/JS: BP_JS_WEB checklist, nessuno scaffold/runtime verificato; valori 1/4 indicativi.",
+    "CMS: BP_CMS + BP_PHP checklist; nessun runtime CMS/PHP verificato.",
+    "Django: BP_DJANGO checklist/backlog; nessun runtime Django/DRF verificato.",
+    "Linguaggi: Python 4 (suite 1749 + Qt6 + SQLite); SQL 2 (DB preferenze, 44 test); HTML/CSS no runtime.",
+]
 
 
 def _render_spider(y: int, title: str, subtitle: str, axes: list[str], *,
@@ -493,16 +521,16 @@ def build_svg() -> str:
     parts.append(_t(MARGIN + 28, 60, "byte-swarmy · Miglioramenti", size=28,
                     fill="#ffffff", weight=800))
     parts.append(_t(MARGIN + 28, 88,
-                    "EVIDENCE UPDATE · 2026-12-18 · D2/D4/C5 verdi · S6 9/10 (residui minori)",
+                    "EVIDENCE UPDATE · 2026-12-25 · D2/D4/C5 verdi · Full 1749 · S6 9/10",
                     size=13, fill="#cbd5e1", weight=600))
     parts.append(_pill(W - 300, 46, 238, 32, "D2/D4 GREEN · C5 +30pp", RED,
                        fill="#1f2937"))
-    parts.append(_pill(W - 300, 88, 238, 30, "D2 10/11x3 · C5 9/10 · S6 9/10", ORANGE,
+    parts.append(_pill(W - 300, 88, 238, 30, "D2 10/11x3 · Full 1749 · S6 9/10", ORANGE,
                        fill="#1f2937"))
     p, _ = _paragraph(MARGIN + 28, 120,
                       "Evidenza corrente (scope dichiarato, no promotion): D4 verde 3/3 consecutive "
                       "10/11, GUI 3/3x3 (203337Z_6a7eba9). C5 ON 9/10 vs OFF 6/10 "
-                      "(+30pp, repeat +10pp). S6 sysadmin 9/10 (sys-fix-02 residuo).",
+                      "(+30pp). Full 1749 passed (2026-12-25). S6 sysadmin 9/10; D2-sys 10/10 x3.",
                       width_chars=105, size=13, leading=18, max_lines=2,
                       fill="#e2e8f0")
     parts.append(p)
@@ -511,9 +539,9 @@ def build_svg() -> str:
     metric_h = 112
     metrics_1 = [
         ("3/3", "D2/D4 consecutive", "10/11 x3 · GUI 3/3x3 · 203337Z_6a7eba9", GREEN),
-        ("9/10", "Sysadmin S6", "post-B; residuo sys-fix-02 (JSON 3B)", ORANGE),
+        ("9/10", "Sysadmin S6", "post-B; D2-sys 10/10 x3 marker-based", ORANGE),
         ("9/10", "C5 planner ON", "OFF 6/10 (+30pp) · repeat +10pp", GREEN),
-        ("1550", "Full suite passed", "3 skipped · 1 xfailed · 1080 subtests (riusata)", GREEN),
+        ("1749", "Full suite passed", "3 skipped · 1 xfailed · 1080 subtests · 2026-12-25", GREEN),
     ]
     for i, metric in enumerate(metrics_1):
         parts.append(_metric(MARGIN + i * (metric_w + 12), y, metric_w, metric_h, *metric))
@@ -536,11 +564,11 @@ def build_svg() -> str:
          f"(serie 203337Z_6a7eba9). Gate termico/aborted ok. Nessuna violazione.", GREEN),
         ("C5/S6 (evidenza)",
          "C5: ON 9/10 vs OFF 6/10 (+30pp), repeat +10pp, 0 regressioni. "
-         "S6 sysadmin: 9/10 (solo sys-fix-02 FAIL, limite formato JSON 3B).", ORANGE),
+         "S6 sysadmin: 9/10 (post-B); D2-sys 10/10 x3 marker-based; residuo sys-fix-02.", ORANGE),
         ("Full suite green",
          f"Full: {FULL_BASELINE['passed']} passed, {FULL_BASELINE['skipped']} skipped, "
          f"{FULL_BASELINE['xfailed']} xfailed, {FULL_BASELINE['subtests']} subtests "
-         f"(riusata, {FULL_BASELINE['commit']}).", GREEN),
+         f"({FULL_BASELINE['commit']}).", GREEN),
     ]
     vw = (W - 2 * MARGIN - 24) // 3
     for i, (title, body, color) in enumerate(verdicts):
@@ -573,10 +601,12 @@ def build_svg() -> str:
         ("GUI S1 subset (storico)", S1_SUBSET["gui_passed"], S1_SUBSET["gui_total"], PURPLE,
          "1/2 · storico; D2 GUI poi verde 3/3 x3"),
         ("Sysadmin live (S6)", 9, 10, ORANGE,
-         "9/10 post-B · unico residuo sys-fix-02 (limite JSON 3B)"),
+         "9/10 post-B · residuo sys-fix-02 (limite JSON 3B)"),
+        ("Sysadmin D2-sys (3 run)", 10, 10, GREEN,
+         "10/10 x3 (2026-12-22) marker-based · verify sys-safe-01 FAIL (stub)"),
         ("C5 planner ON (harness)", 9, 10, GREEN,
          "ON 9/10 vs OFF 6/10 (+30pp), repeat +10pp, 0 regressioni"),
-        ("Full suite passed (riusata)", FULL_BASELINE["passed"], full_total, GREEN,
+        ("Full suite passed (2026-12-25)", FULL_BASELINE["passed"], full_total, GREEN,
          f"{FULL_BASELINE['passed']} passed · {FULL_BASELINE['skipped']} skipped · "
          f"{FULL_BASELINE['xfailed']} xfailed · {FULL_BASELINE['subtests']} subtests · {FULL_BASELINE['commit']}"),
     ]:
@@ -601,7 +631,7 @@ def build_svg() -> str:
     parts.append(s)
     s, y = _list_section(
         y, "Fixed in S1 — storico",
-        "Verificato con test mirati/full suite S1 (storico). Baseline corrente: 1550 passed, 3 skipped, 1 xfailed.",
+        "Verificato con test mirati/full suite S1 (storico). Baseline corrente: 1749 passed, 3 skipped, 1 xfailed.",
         FIXED_S1, GREEN, two_columns=True)
     parts.append(s)
     s, y = _list_section(
@@ -612,10 +642,22 @@ def build_svg() -> str:
 
     s, y = _render_spider(
         y, "Radar capacità — nucleo (indicativo)",
-        "Assi originali ripristinati; punteggi 0–4 indicativi (non tutti rimisurati per casistica). "
-        "Evidenza forte: D2/D4 verde, C5 +30pp, S6 9/10; sys-fix-02 residuo.",
+        "Punteggi 0–4 prudenti con evidenza per casistica (sotto); assi senza run dedicate restano indicativi. "
+        "Evidenza forte: D2/D4 verde, C5 +30pp, Full 1749; sys-fix-02 residuo.",
         CORE_RADAR_AXES, current=CORE_RADAR_CURRENT, goal=CORE_RADAR_GOAL,
         senior=CORE_RADAR_SENIOR, radius=145)
+    parts.append(s)
+    s, y = _list_section(
+        y, "Evidenze radar per casistica",
+        "Ogni valore deriva dall'evidenza citata; dove manca runtime verificato il valore resta prudente (1/4).",
+        RADAR_EVIDENCE, CYAN)
+    parts.append(s)
+    s, y = _render_spider(
+        y, "Radar verticale sysadmin (L0/L1/L2)",
+        "Evidenza: D2-sys 3 run 10/10 (2026-12-22), suite-safe 10/10 x3, marker-based; "
+        "verify sys-safe-01 FAIL (main.py stub). Preflight/audit/escalation non implementati.",
+        SYSADMIN_RADAR_AXES, current=SYSADMIN_RADAR_CURRENT,
+        goal=SYSADMIN_RADAR_GOAL, senior=SYSADMIN_RADAR_SENIOR, radius=145)
     parts.append(s)
     s, y = _render_spider(
         y, "Radar CMS completo",
@@ -627,37 +669,36 @@ def build_svg() -> str:
     s, y = _render_spider(
         y, "Radar JavaScript web completo",
         "JS/TS + framework web verificati; `BP_JS_WEB` checklist, no scaffold runtime; "
-        "scelta UN framework per task; no mixing; skill specifiche proposed.",
+        "scelta UN framework per task; no mixing; valori 1/4 = checklist, nessuna eval runtime.",
         JS_FRAMEWORKS, radius=155)
     parts.append(s)
     s, y = _render_spider(
         y, "Radar JavaScript desktop",
         "Electron + Tauri + NW.js; `BP_JS_DESKTOP` checklist; `BP_ELECTRON`, "
-        "`BP_TAURI`, `BP_DESKTOP` proposed; no packaging/runtime verified.",
+        "`BP_TAURI`, `BP_DESKTOP` proposed; no packaging/runtime verified (1/4 backlog).",
         JS_DESKTOP, radius=140)
     parts.append(s)
     s, y = _render_spider(
         y, "Radar Django completo",
         "`BP_DJANGO` checklist + backlog; no runtime Django; `BP_DRF`, "
         "`BP_DJANGO_ADMIN`, `BP_DJANGO_TEMPLATES`, `BP_DJANGO_FORMS`, `BP_DJANGO_API` proposed; "
-        "mobile/desktop only API backend + separate shell, no confusion.",
+        "nessuna eval runtime (1/4 checklist).",
         DJANGO_COMPONENTS, radius=155)
     parts.append(s)
     s, y = _render_spider(
         y, "Radar mobile / cross-platform completo",
-        "`BP_ANDROID_IOS` base; `mobile-scaffold` SwiftUI + Kotlin Compose; "
-        "no SDK build verified; React Native/Flutter/Capacitor/Ionic/Tauri/PWA backlog.",
+        "`BP_ANDROID_IOS` base; `mobile-scaffold` SwiftUI + Kotlin Compose (2/4 scaffold); "
+        "no SDK build verified; React Native/Flutter/Capacitor/Ionic/Tauri/PWA backlog (1/4).",
         MOBILE_PLATFORMS,
         current=[2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1],
         goal=[3] * len(MOBILE_PLATFORMS), radius=155)
     parts.append(s)
     s, y = _render_spider(
         y, "Radar linguaggi / piattaforme",
-        "Linguaggi verificati; `BP_CODE` proposed; Python + Qt6 runtime repo; "
-        "JS/PHP/CMS/Django checklist; Kotlin/Swift scaffold; Dart backend API only; "
-        "HTML/CSS/SQL no full runtime claim.",
+        "Python 4 (suite 1749 + Qt6 + SQLite); SQL 2 (DB preferenze, 44 test); "
+        "Kotlin/Swift 2 scaffold; JS/TS/PHP/Dart/HTML/CSS 1 checklist-only, no runtime claim.",
         LANGUAGES,
-        current=[4, 1, 1, 1, 2, 2, 2, 0, 3, 3],
+        current=[4, 1, 1, 1, 2, 2, 2, 1, 1, 1],
         goal=[4, 3, 3, 3, 3, 3, 3, 3, 3, 3], radius=150)
     parts.append(s)
 
@@ -668,7 +709,7 @@ def build_svg() -> str:
     parts.append(s)
     s, y = _list_section(
         y, "Roadmap ordinata",
-        "Prossimo: mantenere evidenza D2/D4/C5/S6, sys-fix-02 solo con leva generale+misura, nuove verticali con eval; no scope creep.",
+        "Prossimo: mantenere evidenza D2/D4/C5, chiudere verifica semantica sysadmin, nuove verticali solo con eval; no scope creep.",
         ROADMAP, BLUE)
     parts.append(s)
     total_h = y + 44
@@ -676,7 +717,7 @@ def build_svg() -> str:
     parts.append(f'<line x1="{MARGIN}" y1="{footer_y - 10}" x2="{W - MARGIN}" y2="{footer_y - 10}" stroke="{BORDER}"/>')
     parts.append(_t(MARGIN, footer_y + 8,
                     f"Verificato {CURRENT_VERIFIED_DATE} · base HEAD {CURRENT_HEAD} · "
-                    f"S0 7/11 · S1 2/4 · full 1550/3skip/1xfail (riusata) · "
+                    f"S0 7/11 · S1 2/4 · full 1749/3skip/1xfail (2026-12-25) · "
                     f"Cycle {cycle} historical · deterministico zero LLM",
                     size=11, fill=MUTED))
     parts.append(_t(W - MARGIN, footer_y + 8, "No test ⇒ no claim · no screenshot ⇒ no pixel claim",
@@ -687,9 +728,9 @@ def build_svg() -> str:
         f'height="{total_h}" viewBox="0 0 {W} {total_h}" '
         f'role="img" aria-labelledby="title desc">\n'
         f'<title id="title">byte-swarmy Miglioramenti — reality check</title>\n'
-        f'<desc id="desc">Scheda aggiornata con evidenza: D2 verde, D4 verde, C5 no-regressioni, '
-        f'S0 7/11, S1 subset 2/4, full suite 1550 passed / 3 skipped / 1 xfailed (riusata), '
-        f'gap e roadmap.</desc>\n'
+        f'<desc id="desc">Scheda aggiornata con evidenza: D2/D4 verdi, C5 no-regressioni, '
+        f'Full suite 1749 passed / 3 skipped / 1 xfailed (2026-12-25), sysadmin 9/10 e D2-sys 10/10 x3 marker-based, '
+        f'radar con evidenze per casistica, gap e roadmap.</desc>\n'
         f'{background}\n' + "\n".join(parts) + "\n</svg>\n"
     )
 

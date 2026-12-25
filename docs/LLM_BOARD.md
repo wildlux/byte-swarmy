@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-25 — Grafici/radar allineati all'evidenza (offline)
+- Owner: orchestratore (DeepSeek)
+- Stato: DONE
+- Presa in carico: 2026-12-25
+- Chiuso: 2026-12-25
+- Compito: aggiornare radar e sezioni storiche di `tools/gen_grafici.py` con evidenza reale (Full 1749, D2/D4, C5, sysadmin D2-sys), aggiungere radar verticale sysadmin e `RADAR_EVIDENCE`; rigenerare SVG.
+- File: `tools/gen_grafici.py`, `RAG/DOCS/grafici/miglioramenti.svg`, `tests/test_gen_grafici_charts.py`, `tests/test_gen_grafici_data.py`, `todo.md`, `docs/LLM_BOARD.md`
+- Dipendenze: nessuna (offline, no inference live)
+- Gate/Test: py_compile/pyflakes OK; pytest `test_gen_grafici_charts.py`, `test_gen_grafici_data.py`, `test_improvements_panel.py` 24 passed; SVG 93981 byte, parse XML OK; `git diff --check` pulito.
+- Note/Handoff: valori radar prudenti; dove manca runtime (JS/PHP/CMS/Django/HTML/CSS) resta 1/4 checklist-only. Non toccati launcher né file in carico ad altri.
+
 ### 2026-12-21 — Iceman chiede conferma livelli a Nemotron
 - Owner: Iceman
 - Stato: TODO

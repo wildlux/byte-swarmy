@@ -43,3 +43,4 @@ def test_no_false_senior_or_old_claims_in_generated_chart():
     assert "Minimo prossimo: clarification + responsive Plancia" not in svg
     assert "1522 passed" not in svg
     assert "1522/0/0" not in svg
+    assert "1550 passed" not in svg
