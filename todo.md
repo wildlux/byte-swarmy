@@ -267,10 +267,14 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
     incompleto (Full interrotta a 88%, 8 `F`, 0 `E`, nessun summary/exit).
     NON è una Full verde e non va passato come `FULL_SUITE_LOG`. Serve una
     nuova Full pulita con exit 0 sul commit corrente.
-- [ ] **Verifiche fatte sul patch `/tmp`, non test reali**:
-  `bash -n` verde; scratch `patch -p1`, `cmp`, `bash -n` verde; `git diff --check` verde;
-  STOP reali preservati; reuse no-overwrite + condition matrix verde;
-  synthetic D2/D4 **5 PASS**; non applicare senza accordo; no Full/D2/D4 extra.
+- [x] **Verifiche sul patch (parte fatta), non test reali**:
+  `bash -n` verde su `.orig.sh` e sullo script ricostruito; scratch
+  `patch -p1` + `cmp` identico allo snapshot; `git diff --check` verde;
+  STOP reale verificato (repo sporco → `STOP repo_not_clean`, exit 1);
+  synthetic D2/D4 **5 PASS** (`artifacts/session_2026-12-12/test_launcher_verdict_synthetic.py`);
+  non applicato al repo (working tree pulito).
+- [ ] **Verifiche sul patch (residuo)**:
+  reuse no-overwrite + condition matrix verde.
 - [ ] **D4 triage dopo D2 (non ora; una leva per volta)**:
   - `eval-slot-01`: fix fixture applicato in `5119014` (template
     `# @@slot: greet` solo nel workspace del caso); verificato con
