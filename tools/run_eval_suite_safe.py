@@ -5,7 +5,7 @@ Non indebolisce il gate: ogni caso passa da run_eval.py --live (gate interno).
 Utile quando la suite completa fallisce al preflight per picchi termici.
 """
 from __future__ import annotations
-import argparse, glob, json, subprocess, time, sys
+import argparse, glob, json, subprocess, time
 from pathlib import Path
 
 def max_temp() -> float:

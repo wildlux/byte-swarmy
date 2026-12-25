@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 OLLAMA_HOST = "http://localhost:11434"
 
 AGENT_DIR = BASE_DIR / "OLLAMA_SML_AGENT"

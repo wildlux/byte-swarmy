@@ -9,7 +9,7 @@ Salva JSON in data/state/benchmarks/params_<ts>.json.
 """
 from __future__ import annotations
 
-import argparse, json, time, os, sys
+import argparse, json, time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen

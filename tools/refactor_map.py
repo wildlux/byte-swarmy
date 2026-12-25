@@ -7,7 +7,7 @@ Uso:
   python3 tools/refactor_map.py --root <dir> --pattern "age < 0|ValueError"
 """
 from __future__ import annotations
-import argparse, ast, os, re
+import argparse, re
 from pathlib import Path
 
 

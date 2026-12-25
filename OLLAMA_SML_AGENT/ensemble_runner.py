@@ -3,12 +3,10 @@ ensemble_runner.py — Esegue lo stesso task su più modelli SML e combina i ris
 """
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
-from typing import Optional
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from OLLAMA_SML_AGENT.sml_tester import _chiamata_ollama
 
 OLLAMA_HOST = "http://localhost:11434"

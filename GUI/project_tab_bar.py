@@ -17,7 +17,7 @@ import os
 import json
 from pathlib import Path
 
-from PyQt6.QtWidgets import QTabBar, QPushButton, QFileDialog, QInputDialog, QMessageBox
+from PyQt6.QtWidgets import QTabBar, QPushButton, QFileDialog, QMessageBox
 from PyQt6.QtCore import Qt, pyqtSignal
 
 

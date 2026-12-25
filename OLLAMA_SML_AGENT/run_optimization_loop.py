@@ -9,7 +9,7 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from OLLAMA_SML_AGENT.config import BASE_DIR, DEFAULT_SML_MODELS
 from OLLAMA_SML_AGENT.model_discovery import (
     scopri_modelli_ollama,
@@ -33,12 +33,6 @@ def main():
         modelli_test = [m["nome"] for m in modelli_piccoli]
 
     print(f"\nModelli da testare: {modelli_test}")
-
-    task_esempio = (
-        'Crea una funzione Python che legga un file di testo dentro project/ '
-        'e restituisca le righe non vuote. Include type hints, docstring e '
-        'gestione errore per file inesistente.'
-    )
 
     risultati_totali = {}
 

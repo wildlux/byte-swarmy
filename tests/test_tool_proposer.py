@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from CORE.tool_proposer import propose, gate, approve, reject, list_proposals, _gate
+from CORE.tool_proposer import propose, approve, list_proposals, _gate
 
 
 def _safe_code(name="my_tool"):

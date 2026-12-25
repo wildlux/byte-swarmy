@@ -27,8 +27,7 @@ BASE_DIR = Path(__file__).parent.parent.resolve()
 
 
 from PyQt6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
-    QLabel, QFrame, QSplitter,
+    QApplication, QMainWindow, QWidget, QVBoxLayout, QSplitter,
 )
 from PyQt6.QtGui import (
     QIcon,

@@ -8,12 +8,11 @@ e capire perché un modello fallisce o successo.
 from __future__ import annotations
 
 import json
-import os
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 LOGBOOK_DIR = BASE_DIR / "OLLAMA_SML_AGENT" / "logbook"
 
 

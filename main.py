@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Entry point per byte-swarmy."""
 import sys
-import os
 import traceback
 from datetime import datetime
 from pathlib import Path
@@ -19,16 +18,16 @@ def _install_crash_handler():
     def _crash_handler(exc_type, exc_value, exc_tb):
         ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         lines = [
-            f"════════════════════════════════════════════════════════════════════════════════",
+            "════════════════════════════════════════════════════════════════════════════════",
             f"CRASH RILEVATO alle {ts}",
             f"Tipo eccezione: {exc_type.__name__ if exc_type else 'Sconosciuto'}",
             f"Messaggio: {exc_value}",
-            f"",
-            f"Traceback:",
+            "",
+            "Traceback:",
         ]
         lines.extend(traceback.format_exception(exc_type, exc_value, exc_tb))
         lines.append(
-            f"═════════════════════════════════════════════════════════════════════════════════"
+            "═════════════════════════════════════════════════════════════════════════════════"
         )
         lines.append("")
         try:

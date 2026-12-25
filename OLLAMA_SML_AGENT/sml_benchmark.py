@@ -6,7 +6,6 @@ e produce un report comparativo in OLLAMA_SML_AGENT/results/.
 """
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
@@ -16,7 +15,7 @@ from OLLAMA_SML_AGENT.sml_database import (
     elenco_modelli,
     ultimo_benchmark,
 )
-from OLLAMA_SML_AGENT.sml_tester import esegui_tutti_i_test, salva_risultato_json
+from OLLAMA_SML_AGENT.sml_tester import esegui_tutti_i_test
 
 
 def benchmark_tutti() -> dict:

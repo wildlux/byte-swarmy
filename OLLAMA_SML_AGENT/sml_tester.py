@@ -28,7 +28,6 @@ from OLLAMA_SML_AGENT.sml_database import (
     salva_parametri,
     salva_risultato,
     salva_benchmark,
-    ultimo_benchmark,
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -347,9 +346,7 @@ def esegui_tutti_i_test(
 def salva_risultato_json(report: dict) -> str:
     """Salva il report su file JSON in OLLAMA_SML_AGENT/results/."""
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    import time
-
-    ts = datetime_str = __import__("datetime").datetime.now().strftime("%Y%m%d_%H%M%S")
+    ts = __import__("datetime").datetime.now().strftime("%Y%m%d_%H%M%S")
     nome_file = f"test_{report['modello'].replace(':', '_')}_{ts}.json"
     path = RESULTS_DIR / nome_file
     save_json(str(path), report)

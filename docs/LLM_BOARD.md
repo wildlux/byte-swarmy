@@ -36,6 +36,28 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-25 — Qualità statica D5 offline: pyflakes/import-check 0
+- Owner: orchestratore (DeepSeek)
+- Stato: DONE
+- Presa in carico: 2026-12-25
+- Chiuso: 2026-12-25
+- Compito: chiudere D5 su tutto il codice Python attivo: rimozione import morti, fix 4 undefined name (`OLLAMA_SML_AGENT/cli.py`), fix import/path errati in `OLLAMA_SML_AGENT` (db, sys.path, BASE_DIR, logbook/results).
+- File: `CORE/web_rag.py`, `GUI/control_center.py`, `GUI/project_tab_bar.py`, `main.py`, `OLLAMA_SML_AGENT/*.py` (14 file), `tools/{bench_ollama_params,func_analyzer,refactor_map,run_eval_suite_safe,sysadmin_verify}.py`, `tests/test_{bench_report_compare,failure_digest,tool_proposer}.py`, `RAG/DOCS/AGENTE_OP_COPIES.md`, `todo.md`, `docs/LLM_BOARD.md`
+- Dipendenze: nessuna (offline, no inference live)
+- Gate/Test: 495 file attivi → pyflakes 0 finding, `py_compile` OK, `import_check` 0 blocking; `OLLAMA_SML_AGENT/cli.py --help` exit 0, 14/14 moduli importabili; targeted pytest 19 file: 153 passed, 61 subtests; `git diff --check` pulito.
+- Note/Handoff: test mirati durati 56m per contesa CPU con la sessione Nemotron (poi interrotta); orfani/archiviati esclusi dal conteggio. Nessuna modifica a scoring/evals/marker.
+
+### 2026-12-25 22:30 — AGENTE_OP_nemotron3: timeout locale + fix config (offline)
+- Owner: orchestratore (DeepSeek)
+- Stato: DONE (diagnosi/fix) / condition matrix da riassegnare
+- Presa in carico: 2026-12-25 22:27
+- Chiuso: 2026-12-25 22:30
+- Compito: diagnosi "operazione non riuscita" con `AGENTE_OP_nemotron3:latest`: sessione `ses_d5659d174ffdbN3qEPqn5urrqx` ("Check the project") in loop di tool-call con argomenti corrotti (path spaziato es. `/home/ w i l d l u x/...`, `todo. md`), contesto 70–71k token, 4.4 tok/s, step 5–7 min; richiesta chiusa dal client a 5m0s → Ollama `500` + `aborting completion request due to client closing the connection`; CPU 94°C, ~25 GB RAM. Interrotta sessione + scaricato modello. Corretto typo config `~/.config/opencode/opencode.json` (`AGENTO_OP_qwen2.5:1.5b` → `AGENTE_OP_qwen2.5:1.5b`, in `model` e `agents.title.model`; backup `opencode.json.bak-20261225-2228`), verificati 16/16 modelli config ↔ Ollama.
+- File: `~/.config/opencode/opencode.json` (fuori repo), `RAG/DOCS/AGENTE_OP_COPIES.md`, `todo.md`, `docs/LLM_BOARD.md`
+- Dipendenze: nessuna (offline; nessuna inference live per termica)
+- Gate/Test: `/api/ps` vuoto dopo `ollama stop`; JSON config valido; 16/16 modelli config presenti in `/api/tags`; sessione `aborted`/`idle`.
+- Note/Handoff: riavviare/ricaricare OpenCode desktop per rileggere il config; non usare `AGENTE_OP_nemotron3:latest` (33B) per sessioni lunghe su 31 GB RAM + GTX 1050 4 GB (4.4 tok/s, contesto 70k → timeout). Condition matrix launcher non completata: riassegnare a sessione/modello diverso.
+
 ### 2026-12-25 — Grafici/radar allineati all'evidenza (offline)
 - Owner: orchestratore (DeepSeek)
 - Stato: DONE

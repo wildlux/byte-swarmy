@@ -5,9 +5,8 @@ from __future__ import annotations
 
 import json
 import urllib.request
-from typing import Optional
 
-from OLLAMA_SML_AGENT.config import OLLAMA_HOST, DEFAULT_SML_MODELS
+from OLLAMA_SML_AGENT.config import OLLAMA_HOST
 
 
 def scopri_modelli_ollama(host: str = f"{OLLAMA_HOST}/api/tags") -> list[dict]:

@@ -11,7 +11,7 @@ Script: `tools/crea_agenti_op.py` (commit `1495f73`, spostato in `tools/`)
    `num_ctx` calcolato dinamicamente).
 2. **Hardwar rilevato automaticamente**: RAM 31.23 GB, VRAM 4.00 GB (GTX 1050).
 3. **Config OpenCode aggiornata** (`~/.config/opencode/opencode.json`):
-   - `model` e `agents.title.model` puntano a `ollama/AGENTO_OP_qwen2.5:1.5b`
+   - `model` e `agents.title.model` puntano a `ollama/AGENTE_OP_qwen2.5:1.5b`
      (la copia più piccola, 0.92 GB).
    - `provider.ollama.models` ora elenca solo le 16 copie reali (nessun id fantasma).
    - `opencode models ollama` elenca le 16 copie `AGENTE_OP_*`.
@@ -39,6 +39,14 @@ Script: `tools/crea_agenti_op.py` (commit `1495f73`, spostato in `tools/`)
 
 Nota: il `num_ctx` inviato nelle creazioni non è riflesso nei metadati di questo
 istanza Ollama (mock v0.40.25); i `limit.context` del config usano i valori calcolati.
+
+Nota 2026-12-25: corretto il typo `AGENTO_OP_qwen2.5:1.5b` → `AGENTE_OP_qwen2.5:1.5b`
+in `~/.config/opencode/opencode.json` (`model` e `agents.title.model`) e in questo
+documento; verificati 16/16 modelli del config presenti in `/api/tags`.
+`AGENTE_OP_nemotron3:latest` (33B Q4, ~27,6 GB) su 31 GB RAM + GTX 1050 4 GB gira
+~4,4 tok/s: con contesti lunghi (70k token) ogni step supera i 5 minuti e il client
+chiude la connessione (`POST /v1/chat/completions` → 500). Usare modelli piccoli o
+sessioni brevi.
 
 Vedi anche `CONFIGURAZIONE_OPENCODE_OLLAMA/consiglia_ollama.sh` per la diagnosi
 OpenCode <-> Ollama (sola lettura).

@@ -4,16 +4,17 @@ cli.py — Interfaccia a linea di comando per l'ottimizzatore SML.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-from OLLAMA_SML_AGENT.config import DEFAULT_SML_MODELS
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from OLLAMA_SML_AGENT.model_discovery import (
     scopri_modelli_ollama,
     filtra_modelli_piccoli,
     stampa_modelli,
 )
+from OLLAMA_SML_AGENT.sml_tester import _leggi_system_prompt
 from OLLAMA_SML_AGENT.sml_tester_senior import esegui_tutti_i_test_senior
 from OLLAMA_SML_AGENT.auto_optimizer import AutoOptimizer
 from OLLAMA_SML_AGENT.ensemble_runner import EnsembleRunner
@@ -42,7 +43,6 @@ def cmd_ottimizza(args):
 
 
 def cmd_ensemble(args):
-    from OLLAMA_SML_AGENT.sml_tester import _leggi_system_prompt
     system_prompt = open(args.system, encoding="utf-8").read()
     ens = EnsembleRunner(args.modelli)
     risultati = ens.esegui_su_tutti(args.task, system_prompt)

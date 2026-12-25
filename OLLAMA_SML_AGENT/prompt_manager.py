@@ -3,9 +3,6 @@ prompt_manager.py — Gestione delle versioni di prompt per l'ottimizzazione.
 """
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Optional
-
 from OLLAMA_SML_AGENT.config import PROMPT_DIR
 
 

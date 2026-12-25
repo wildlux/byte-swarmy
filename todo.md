@@ -203,7 +203,15 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
       (`invented_api=0`, CB/WF/api_not_allowed/warnings=0). Artefatti:
       `data/state/full_d2_20261217T203337Z_6a7eba9/`.
 - [x] **D1 misura per-slot**: `tools/eval_by_slot.py` eseguito su risultati reali (serie 203337Z, 3 run); report `RAG/DOCS/D1_SLOT_REPORT_203337Z.md`.
-- [ ] **Qualità statica**: pyflakes/compile puliti sui file toccati; warning/import-check noti tracciati (D5) senza nuove regressioni.
+- [x] **Qualità statica (D5, 2026-12-25)**: 495 file Python attivi (git tracked,
+      esclusi `tests/archiviati`, `tools/legacy`, `artifacts`): pyflakes **0 finding**
+      (da 18), `py_compile` OK, `import_check` **0 blocking** (da 4 undefined in
+      `OLLAMA_SML_AGENT/cli.py`); rimossi import morti e corretti import/path rotti
+      in `OLLAMA_SML_AGENT` (`CORE.sml_database` → `OLLAMA_SML_AGENT.sml_database`;
+      `parent.parent.parent` → `parent.parent` in `sys.path`/`BASE_DIR`/`LOGBOOK_DIR`/
+      `RESULTS_DIR`), `cli.py --help` OK e 14/14 moduli importabili. Test mirati
+      (19 file: GUI, tool_proposer, sysadmin, brutal honesty): **153 passed,
+      61 subtests**; `git diff --check` pulito. Nessuna regressione nuova.
 - [x] **Criterio Middle**: D2 ✅ B4 ✅ D1 ✅ B5 misurato (nessuna variante migliore; baseline mantenuta) ✅ + stabilità api-01/02 3/3+3/3. **Middle pieni (evidenza disponibile)**.
 
 ### Fase 2 — Quasi-Senior (dopo Middle)
@@ -273,8 +281,18 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
   STOP reale verificato (repo sporco → `STOP repo_not_clean`, exit 1);
   synthetic D2/D4 **5 PASS** (`artifacts/session_2026-12-12/test_launcher_verdict_synthetic.py`);
   non applicato al repo (working tree pulito).
+- [x] **Verifica reuse no-overwrite (scratch, 2026-12-25)**:
+  su `/tmp/opencode/reuse-repo` con `FULL_SUITE_EXIT=0 FULL_SUITE_LOG=/tmp/opencode/fake_full_suite.log`
+  → `FULL_SUITE_REUSED=1`, `FULL_SUITE_EXIT=0`, `FULL_SUITE_LOG` invariato
+  (sha256 `763aa43e88b61da6795fbe68b7ddf8f0199f2a8bc2eccc39823c962c3a209796`);
+  `full_suite.exit` separato scritto in `LOG_DIR` (valore `0`); run poi fermata da
+  `STOP full_suite_or_targeted_pyflakes_not_green` perché il wrapper python scratch
+  non vedeva pyflakes.
 - [ ] **Verifiche sul patch (residuo)**:
-  reuse no-overwrite + condition matrix verde.
+  condition matrix verde. (Delegata a `AGENTE_OP_nemotron3:latest` sessione
+  `ses_d5659d174ffdbN3qEPqn5urrqx`; interrotta il 2026-12-25 perché in loop di
+  tool-call con argomenti corrotti — path con spazi — e step da 5–7 min:
+  nessun esito, da riassegnare.)
 - [ ] **D4 triage dopo D2 (non ora; una leva per volta)**:
   - `eval-slot-01`: fix fixture applicato in `5119014` (template
     `# @@slot: greet` solo nel workspace del caso); verificato con

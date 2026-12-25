@@ -3,22 +3,16 @@ auto_optimizer.py — Motore di ottimizzazione principale per un singolo modello
 """
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Optional
-
-from OLLAMA_SML_AGENT.config import BASE_DIR, DEFAULT_PARAMS
+from OLLAMA_SML_AGENT.config import DEFAULT_PARAMS
 from OLLAMA_SML_AGENT.prompt_manager import PromptManager
 from OLLAMA_SML_AGENT.evaluator import Evaluator
 
-from CORE.sml_database import (
+from OLLAMA_SML_AGENT.sml_database import (
     init_db,
     aggiungi_modello,
     get_modello_id,
-    salva_parametri,
-    salva_risultato,
-    salva_benchmark,
 )
-from OLLAMA_SML_AGENT.sml_tester import _chiamata_ollama, _leggi_system_prompt
+from OLLAMA_SML_AGENT.sml_tester import _chiamata_ollama
 from OLLAMA_SML_AGENT.logbook import salva_tentativo
 
 

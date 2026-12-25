@@ -1,6 +1,3 @@
-import sqlite3
-from pathlib import Path
-
 from tools.failure_digest import digest_rows, render_md
 
 

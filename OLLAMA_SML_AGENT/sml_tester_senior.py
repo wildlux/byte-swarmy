@@ -9,9 +9,7 @@ Dipendenze: solo stdlib.
 from __future__ import annotations
 
 import json
-import re
 import sys
-import urllib.request
 from pathlib import Path
 from typing import Optional
 
@@ -27,7 +25,7 @@ from OLLAMA_SML_AGENT.sml_database import (
 from OLLAMA_SML_AGENT.sml_tester import _leggi_system_prompt, _chiamata_ollama
 from OLLAMA_SML_AGENT.logbook import salva_tentativo
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 RESULTS_DIR = BASE_DIR / "OLLAMA_SML_AGENT" / "results"
 
 CAMPI_OBBLIGATORI = [

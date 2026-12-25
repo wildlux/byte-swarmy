@@ -11,7 +11,6 @@ Usabile per: R1 sys-fix-02 e futuri casi simili.
 import ast
 import sys
 import os
-from pathlib import Path
 from typing import Optional, Dict, Any
 
 
