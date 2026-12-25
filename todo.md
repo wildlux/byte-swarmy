@@ -209,7 +209,11 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 ### Fase 2 — Quasi-Senior (dopo Middle)
 - [x] **C5 planner A/B**: ON 9/10 vs OFF 6/10 (+30pp), nessuna regressione (evidenza live 2026-12-18).
 - [x] **D3 GUI**: >= 2/3 task GUI (py-gui) passano — evidenza serie 203337Z: GUI **3/3 x3** (anche 170255Z, 151154Z). Gate strutturale/marker reale.
-- [ ] **Recupero errori**: confermare retry per classe (syntax/runtime/api/gate) con evidenza da log (no loop).
+- [x] **Recupero errori**: confermato 2026-12-25 — `classify_error` mappa syntax/runtime/api/gate
+      (`tests/test_tool_contract.py::test_classify_error_e_hint`, 1 passed); `TaskPlan.observe_error`
+      dedup per classe (ripetuti → False, nessun nuovo recupero; item di recupero non obbligatori)
+      (`tests/test_task_plan.py::test_replan_dedup_per_classe_errore` + script offline: 4 classi,
+      revision +4, 4 item di recupero, 0 loop).
 - [ ] **H4/H6 teacher (opzionale, misurato)**: attivare solo se A/B positivo e risorse/termico ok; altrimenti restare rule-based.
 - [x] **Criterio Quasi-Senior**: D3 >=2/3 ✅ + C5 senza regressioni ✅ (+30pp ON) + 3 run stabili ✅ (D2/D4 serie).
 
