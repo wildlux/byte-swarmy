@@ -56,11 +56,9 @@ ora. Non dichiarare supporto completo senza test e evidenza reali.
 
 ## 🔖 Sessione 2026-12-08 — da riprendere domani
 
-- [ ] **Finire la suite completa BYTE-SWARMY**: la run è stata interrotta
-      volontariamente al ~49% (SIGKILL, nessun esito finale). Da rieseguire:
-      `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q --tb=short tests/ --ignore=tests/test_theme_sync.py --ignore=tests/archiviati`
-      e riportare passed/failed reali. Baseline attesa: ~1392 passed, 23 failed
-      e 5 errori già noti/pre-esistenti da confermare uno per uno.
+- [x] **Finire la suite completa BYTE-SWARMY**: 1749 passed, 3 skipped,
+      1 xfailed, 1080 subtests passed (exit 0), 2026-12-25
+      (`QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q --tb=short tests/ --ignore=tests/test_theme_sync.py --ignore=tests/archiviati`).
 - [x] **Middle/D2**: **D2 VERDE riconfermato 2026-12-16 su `0bf9f54`**
       (serie `20261216T151154Z`: 9/11, 9/11, 9/11 GUI 3/3-3/3-3/3,
       Full exit 0). Dettagli in `RAG/DOCS/TEST_D2_ATTEMPTS.md`.
