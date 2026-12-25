@@ -40,7 +40,7 @@ Voce del todo "Roadmap competenze/certificazioni (NON eseguire ora)". Integrazio
 | comptia | `certification-comptia` (nuova) | A+, Network+, Security+, Linux+ |
 | vmware | `certification-vmware` (nuova) | VCP |
 
-Tool registry: `tools/cert_registry.py` (CLI: `--json`, `--family`, `--id`, `--plan`) e test `tests/test_cert_registry.py` (9 test). I nuovi skill sono skill di routing: puntano a `tools/cert_registry.py` per l'elenco, il mapping famiglia→skill e gli URL ufficiali; non preparano l'esame.
+Tool registry: `tools/cert_registry.py` (CLI: `--json`, `--family`, `--id`, `--plan`) e test `tests/test_cert_registry.py` (11 test). Ogni voce registry contiene `id`, `vendor`, `family`, `skill`, `domain` e `url`. I nuovi skill sono skill di routing: puntano a `tools/cert_registry.py` per l'elenco, il mapping famiglia→skill, il dominio per codice e gli URL ufficiali; non preparano l'esame.
 
 ## 4. Voce todo
 

@@ -14,7 +14,7 @@ VCP
 ## Flusso
 
 - `tools/cert_registry.py --family vmware` → skill della famiglia e lista codici.
-- `tools/cert_registry.py --id VCP` → voce con vendor, famiglia, skill e URL ufficiale.
+- `tools/cert_registry.py --id VCP` → voce con vendor, famiglia, skill, dominio e URL ufficiale.
 
 ## Limiti
 

@@ -14,7 +14,7 @@ A+, Network+, Security+, Linux+
 ## Flusso
 
 - `tools/cert_registry.py --family comptia` → skill della famiglia e lista codici.
-- `tools/cert_registry.py --id A+` → voce con vendor, famiglia, skill e URL ufficiale.
+- `tools/cert_registry.py --id A+` → voce con vendor, famiglia, skill, dominio e URL ufficiale.
 
 ## Limiti
 

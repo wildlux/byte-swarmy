@@ -14,7 +14,7 @@ Android
 ## Flusso
 
 - `tools/cert_registry.py --family mobile-android` → skill della famiglia e lista codici.
-- `tools/cert_registry.py --id Android` → voce con vendor, famiglia, skill e URL ufficiale.
+- `tools/cert_registry.py --id Android` → voce con vendor, famiglia, skill, dominio e URL ufficiale.
 
 ## Limiti
 

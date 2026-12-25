@@ -55,12 +55,25 @@ def test_entry_for_known_has_url():
     assert e["vendor"] == "Microsoft"
     assert e["family"] == "microsoft"
     assert e["skill"] == "certification-microsoft"
+    assert e["domain"] == "Azure"
     assert e["url"].startswith("https://learn.microsoft.com")
 
 
 def test_tutti_i_certificati_hanno_url():
     for c in cr.CERTIFICATIONS:
         assert c["url"].startswith("http"), c["id"]
+
+
+def test_tutti_i_certificati_hanno_domain():
+    for c in cr.CERTIFICATIONS:
+        assert c.get("domain"), c["id"]
+
+
+def test_domain_specifici():
+    by_id = {c["id"]: c for c in cr.CERTIFICATIONS}
+    assert by_id["AZ-900"]["domain"] == "Azure"
+    assert by_id["DP-203"]["domain"] == "Data (in pensione 2025)"
+    assert by_id["MD-102"]["domain"].startswith("Endpoint")
 
 
 def test_skill_files_exist():

@@ -14,7 +14,7 @@ ACP, ADS
 ## Flusso
 
 - `tools/cert_registry.py --family apple` → skill della famiglia e lista codici.
-- `tools/cert_registry.py --id ACP` → voce con vendor, famiglia, skill e URL ufficiale.
+- `tools/cert_registry.py --id ACP` → voce con vendor, famiglia, skill, dominio e URL ufficiale.
 
 ## Limiti
 

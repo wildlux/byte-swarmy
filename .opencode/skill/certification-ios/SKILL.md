@@ -14,7 +14,7 @@ iOS
 ## Flusso
 
 - `tools/cert_registry.py --family mobile-ios` → skill della famiglia e lista codici.
-- `tools/cert_registry.py --id iOS` → voce con vendor, famiglia, skill e URL ufficiale.
+- `tools/cert_registry.py --id iOS` → voce con vendor, famiglia, skill, dominio e URL ufficiale.
 
 ## Limiti
 

@@ -92,6 +92,41 @@ URLS: dict[str, str] = {
     "VCP": "https://www.vmware.com/certification",
 }
 
+# id -> dominio (dal todo: "AZ-900/104/305" -> Azure, ecc.)
+DOMAIN: dict[str, str] = {
+    "CCNA": "CCNA",
+    "CCNP": "CCNP",
+    "CCIE": "CCIE",
+    "CyberOps": "CyberOps",
+    "DevNet Associate": "DevNet (Associate)",
+    "DevNet Professional": "DevNet (Professional)",
+    "AZ-900": "Azure",
+    "AZ-104": "Azure",
+    "AZ-305": "Azure",
+    "MS-900": "Microsoft 365",
+    "SC-900": "Cybersecurity",
+    "SC-200": "Cybersecurity",
+    "SC-300": "Cybersecurity",
+    "MD-102": "Endpoint (Intune, Windows Autopilot, co-management)",
+    "DP-900": "Data",
+    "DP-203": "Data (in pensione 2025)",
+    "AI-900": "AI",
+    "AI-102": "AI",
+    "PL-900": "Power Platform",
+    "ACP": "Apple Certified Support Professional",
+    "ADS": "Apple Device Support",
+    "Android": "Android (AOSP, ADB, Kotlin/Compose, Play Console)",
+    "iOS": "iOS/iPadOS/watchOS (Xcode, signing, profiles)",
+    "LPIC": "LPIC",
+    "RHCSA": "RHCSA",
+    "RHCE": "RHCE",
+    "A+": "CompTIA A+",
+    "Network+": "CompTIA Network+",
+    "Security+": "CompTIA Security+",
+    "Linux+": "CompTIA Linux+",
+    "VCP": "VMware",
+}
+
 # id -> vendor (dai siti ufficiali)
 VENDORS: dict[str, str] = {
     "CCNA": "Cisco",
@@ -137,6 +172,7 @@ def _build_entries() -> list[dict]:
                 "vendor": VENDORS[cid],
                 "family": family,
                 "skill": data["skill"],
+                "domain": DOMAIN[cid],
                 "url": URLS[cid],
             })
     return entries
@@ -205,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.json:
             print(json.dumps(item, indent=2, sort_keys=True))
         else:
-            print(f"{item['id']}\t{item['vendor']}\t{item['family']}\t{item['skill']}\t{item['url']}")
+            print(f"{item['id']}\t{item['vendor']}\t{item['family']}\t{item['skill']}\t{item['domain']}\t{item['url']}")
         return 0
 
     items = [c for c in CERTIFICATIONS if args.family is None or c["family"] == args.family]
