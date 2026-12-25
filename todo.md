@@ -341,6 +341,10 @@ poi avvicinare **Quasi-Senior (3.5/4)**. Regola: niente promozione senza gate.
 
 ## Roadmap competenze/certificazioni (NON eseguire ora)
 
+> **Integrazione completata** (skill per famiglia + tool registry):
+> un skill per famiglia e `tools/cert_registry.py` (test `tests/test_cert_registry.py`).
+> Dettagli, mapping famiglia->skill e plan d'attacco unificato:
+> `RAG/DOCS/CERTIFICATIONS_PLAN.md`.
 - [ ] **Cisco**: CCNA; poi CCNP (Enterprise/Security/Data Center/Collab), CCIE, CyberOps, DevNet (Associate/Professional) — skill/refs/eval per dominio.
 - [ ] **Microsoft**: AZ-900/104/305, MS-900, SC-900/200/300, MD-102, DP-900/203, AI-900/102, PL-900, certificazioni Windows Server/AD/Intune.
 - [ ] **Apple**: Apple Certified Support Professional, Apple Device Support, deployment/MDM (Jamf/Apple Business Manager), sviluppo iOS/macOS (Swift/SwiftUI/Xcode).
