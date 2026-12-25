@@ -13,6 +13,9 @@
 | **Senior** | **90,9%** (D4: 10/11) — GUI 3/3 (**100%**) | Senior: ≥8/11 (**72,7%**), GUI 3/3, 0 API/violazioni/gate/warning | D4 3 run consecutivi, 0 API inventate, 0 violazioni, hardening (CI, debt ledger, failure digest, L2) | Senior pieno (D4 verde: 3 run 10/11, GUI 3/3×3, 0 violazioni) |
 
 Note: la label storica del piano è "Junior+ (2/4)"; i % sopra sono da output reali.
+> **Chiarezza**: il % della riga Senior (90,9% = 10/11) è il tasso di passaggio
+> della serie D4, non un punteggio di completamento del livello Senior pieno.
+> "Senior pieno" = D4 verde + hardening residui (vedi §2).
 
 ## 2. Piano d'attacco (Senior)
 
