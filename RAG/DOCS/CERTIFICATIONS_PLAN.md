@@ -3,13 +3,14 @@
 > Unificato: gap verso Senior + integrazione dei certificati citati nel todo.
 > Tutti i numeri sono da output reali (vedi note); nessun numero sintetico.
 
-## 1. Panoramica livelli (Junior / Middle / Senior)
+## 1. Panoramica livelli (Junior / Middle / Quasi-Senior / Senior)
 
 | Livello | % misurato | Soglia | Cosa copre | Deve coprire |
 |---|---|---|---|---|
 | **Junior** | **99,8%** (1749/1753; Full suite 2026-12-25: 1749 passed, 3 skipped, 1 xfailed, exit 0) | test target verde, pyflakes/compile, skill budget | base offline: unit, contract (tool/planner), skill budget, docs/refs | nessuna regressione |
 | **Middle** | **73%** (M7 conferma 2026-12-22: 8/11) — serie D2/D4: **90,9%** (10/11) | ≥6/11 (**54,5%**) e GUI ≥2/3 (**66,7%**) | task reali (11 casi), stabilità api-01/02 3/3+3/3, per-slot D1, B4/B5/B6 | 3 run consecutivi ≥6/11 e GUI ≥2/3 |
-| **Senior / Quasi-Senior** | **90,9%** (D4: 10/11) — GUI 3/3 (**100%**) | Senior: ≥8/11 (**72,7%**), GUI 3/3, 0 API/violazioni/gate/warning; Quasi-Senior: ≥60%, GUI ≥65% | D4 3 run consecutivi, 0 API inventate, 0 violazioni, hardening (CI, debt ledger, failure digest, L2) | Senior pieno; prerequisiti Quasi-Senior |
+| **Quasi-Senior** | n/d (nessun % unico; criterio: overall ≥60%, GUI ≥65%, 0 warning/API/gate) | ≥60%, GUI ≥65%, 0 warning/API/gate | D3 GUI 3/3, C5 ON 9/10 vs OFF 6/10 (+30pp), 3 run stabili (D2/D4 serie) | raggiunto (criteri soddisfatti, verificate) |
+| **Senior** | **90,9%** (D4: 10/11) — GUI 3/3 (**100%**) | Senior: ≥8/11 (**72,7%**), GUI 3/3, 0 API/violazioni/gate/warning | D4 3 run consecutivi, 0 API inventate, 0 violazioni, hardening (CI, debt ledger, failure digest, L2) | Senior pieno (D4 verde: 3 run 10/11, GUI 3/3×3, 0 violazioni) |
 
 Note: la label storica del piano è "Junior+ (2/4)"; i % sopra sono da output reali.
 
