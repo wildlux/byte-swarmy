@@ -1,0 +1,72 @@
+/* BYTE-SWARMY - tema stile guida (chiaro) */
+* { font-family: "Ubuntu", "Noto Sans", "DejaVu Sans", sans-serif; font-size: 14px; font-style: normal; font-weight: 400; }
+* { font-weight: 400; }
+QWidget { background:#ffffff; color:#1f3354; }
+QMainWindow, QDialog { background:#ffffff; }
+QToolTip { background:#1f3354; color:#ffffff; border:none; padding:4px 8px; }
+
+/* Intestazione e superfici */
+QFrame[role="panel"] { background:#f7f8fa; border-radius:14px; border:1px solid #e2e8f0; }
+QFrame[role="tile"] { background:#ffffff; border-radius:18px; border:1px solid #e2e8f0; }
+
+/* Testo */
+QLabel { background:transparent; }
+QLabel[role="testo"] { color:#1f3354; font-weight:400; }
+QLabel[role="testo_secondario"] { color:#6b7280; font-weight:400; }
+QLabel[role="oro_chiaro"] { color:#ecd49a; font-weight:500; }
+QLabel[role="errore"] { color:#c4564c; }
+QLabel[role="successo"] { color:#2f7d46; }
+QLabel[role="metric"] { font-size:20pt; font-weight:600; }
+
+/* Pulsanti */
+QPushButton, QToolButton { background:#f7f8fa; border:none; border-radius:18px; padding:8px 14px; }
+QPushButton:hover, QToolButton:hover { background:#f7f0dc; }
+QPushButton:pressed { background:#f0f4f8; }
+QPushButton:disabled { background:#eef0f4; color:#8a939d; }
+QPushButton[role="primary"] { background:#1f3354; color:#ffffff; font-weight:700; border:none; }
+QPushButton[role="primary"]:hover { background:#1e2f44; }
+QPushButton[role="secondary"] { background:#f7f8fa; color:#1f3354; border:1px solid #d1d9e1; font-weight:500; }
+QPushButton[role="secondary"]:hover { background:#f0f4f8; }
+QPushButton[role="danger"] { color:#c4564c; }
+QPushButton[role="danger"]:hover { background:#fde0e0; }
+QPushButton[role="start"] { background:#1f3354; color:#ffffff; font-weight:600; border:none; }
+QPushButton[role="start"]:hover { background:#1e2f44; }
+QPushButton[role="stop"] { background:#fde0e0; color:#c4564c; font-weight:600; border:none; }
+QPushButton[role="stop"]:hover { background:#fbcfe8; }
+QPushButton[role="menu"] { background:transparent; color:#6b7280; padding:4px; }
+QPushButton[role="menu"]:hover { background:#f7f0dc; }
+QToolButton { padding:6px; }
+
+/* Campo input */
+QLineEdit { border:1px solid #1f3354; border-radius:18px; padding:8px 16px; background:#ffffff; }
+QLineEdit:focus { border:2px solid #d9b45b; }
+QLineEdit#quickCommand { padding:8px 12px; font-size:12px; }
+
+/* Tabelle e viste */
+QTableView, QTreeView, QTableWidget, QTreeWidget { background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; }
+QTableView::item, QTreeView::item { padding:6px 8px; border:none; }
+QTableView::item:hover, QTreeView::item:hover { background:#f7f0dc; }
+QHeaderView::section { background:#f7f8fa; color:#6b7280; font-weight:500; padding:8px 12px; border:none; border-bottom:1px solid #e2e8f0; }
+QTreeView::branch { margin:0; }
+
+/* GroupBox e pannelli */
+QGroupBox { background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; margin-top:20px; padding:20px 24px; }
+QGroupBox::title { subcontrol-origin:margin; left:24px; padding:0 12px; color:#6b7280; font-weight:500; background:#f7f8fa; }
+QGroupBox[role="impersonale"] { border:none; margin-top:0; padding:0; }
+QGroupBox[role="impersonale"]::title { background:transparent; }
+
+/* TabWidget */
+QTabWidget::pane { border:none; border-top:1px solid #e2e8f0; background:#f7f8fa; }
+QTabBar::tab { background:transparent; color:#6b7280; padding:10px 20px; border:none; border-bottom:2px solid transparent; margin-right:6px; min-width:80px; }
+QTabBar::tab:hover { color:#1f3354; }
+QTabBar::tab:selected { color:#1f3354; font-weight:500; border-bottom:2px solid #d9b45b; background:#ffffff; }
+QTabBar::tab:close-button { width:24px; height:24px; }/
+
+/* Pulseante per monitor */
+@keyframes pulse { 0% { opacity:1; } 50% { opacity:0.5; } 100% { opacity:1; } }
+QWidget[role="monitor"] > QLabel { animation:pulse 2s infinite; }
+
+/* Nessun corsivo in tutto il repo */
+QLabel, QPushButton, QToolButton, QLineEdit, QWidget { font-style:normal !important; }
+QGroupBox::title { font-style:normal !important; }
+

@@ -10,6 +10,7 @@ SETTINGS = ("byte-swarmy", "control-center")
 _FRIENDLY = {
     "dark": "Scuro",
     "light": "Chiaro",
+    "stile_light": "Stile Guida",
     "dark_amber": "Scuro Ambra",
     "dark_classic": "Scuro Classico",
     "dark_cyan": "Scuro Ciano",

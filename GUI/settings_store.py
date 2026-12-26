@@ -24,7 +24,7 @@ SETTINGS_FILE = os.path.join(_BASE, "CONFIG", "settings.json")
 HARDWARE_STRATEGIES = ("gpu+cpu", "gpu_only", "cpu_only", "cpu_then_gpu")
 
 DEFAULTS = {
-    "theme": "dark",          # "dark" o "light"
+    "theme": "stile_light",          # Tema predefinito "Stile Guida"
     "language": "it",         # "it" o "en" (work in progress)
     "git_remotes": [],        # [{"name": "origin", "url": "...", "token": "...", "type": "github|gitlab|git"}]
     # Strategia hardware (H1): default "cpu_only" until detect_gpu_at_startup
