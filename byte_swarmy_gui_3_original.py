@@ -210,7 +210,7 @@ BEE = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">'
        b'M54 40C68 20 82 30 74 42C68 50 58 48 53 46M42 50L26 58V68M54 50L70 58V68M44 30L38 22M52 30L58 22"/></g>'
        b'<g fill="#d9b45b"><circle cx="48" cy="34" r="6"/><path d="M48 40L57 47L48 54L39 47ZM39 57h18l-2 7H41Z'
        b'M42 68h12l-2 7h-8ZM45 79h6l-3 6Z"/></g></svg>')
-TINTS = {"➕": "#e0f2e4", "📁": "#fbefc4", "🔄": "#e0ecfd", "🗑️": "#fde0e0", "☐": "#ece3fb", "🧹": "#fde8d7"}
+TINTS = {"➕": "#e0f2e4", "📁": "#fbefc4", "🔄": "#e0ecfd", "🗑️": "#fde0e0", "☐": "#ece3fb", "🧹": "#fde8d7", "✏️": "#e8f0fe"}
 
 # Stato task → glifo (stessa semantica della coda reale in queue.db)
 _STATUS_GLYPH = {"pending": "⏳", "queued": "⏳", "planned": "🧭", "running": "▶",
@@ -479,10 +479,12 @@ def page(title, search=None):
     name.setCursor(Qt.CursorShape.PointingHandCursor)
     name.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
     head.addWidget(name)
+    w.search_edit = None
     if search:
         edit = QLineEdit()
         edit.setPlaceholderText(search)
         head.addWidget(edit, 1)
+        w.search_edit = edit
     else:
         head.addStretch()
     box.addLayout(head)
@@ -540,16 +542,17 @@ class Main(QMainWindow, *_ORCH_BASE):
         side = QVBoxLayout()
         if HAVE_SWARM:
             f, lst = self.panel("Archivio progetto",
-                                ["➕ Nuovo file", "📁 Cartella", "🔄 Aggiorna", "🗑️ Elimina"], [],
-                                {"➕": self._new_file, "📁": self._open_project_folder,
-                                 "🔄": self._refresh_files, "🗑️": self._delete_file})
+                                ["➕ File", "📁 Cartella", "✏️ Rinomina", "🔄 Aggiorna", "🗑️ Elimina"], [],
+                                {"➕": self._new_file, "📁": self._new_folder,
+                                 "✏️": self._rename_file, "🔄": self._refresh_files,
+                                 "🗑️": self._delete_file})
             self.files_list = lst
             side.addWidget(f)
             f, lst = self.panel("Lavori e compiti",
-                                ["☐ Seleziona", "🔄 Aggiorna", "➕ Nuovo", "🗑️ Elimina", "🧹 Svuota"], [],
-                                {"☐": self._toggle_task_selection, "🔄": self._refresh_tasks,
-                                 "➕": self._new_task, "🗑️": self._delete_task,
-                                 "🧹": self._clear_done_tasks})
+                                ["➕ Nuovo", "☐ Seleziona", "🔄 Aggiorna", "🧹 Svuota", "🗑️ Elimina"], [],
+                                {"➕": self._new_task, "☐": self._toggle_task_selection,
+                                 "🔄": self._refresh_tasks, "🧹": self._clear_done_tasks,
+                                 "🗑️": self._delete_task})
             self.tasks_list = lst
             side.addWidget(f)
         else:
@@ -719,12 +722,18 @@ class Main(QMainWindow, *_ORCH_BASE):
         self.stack.addWidget(w)
 
         w, box = page("Plancia", "Cosa vuoi fare?")
-        tiles = [tile(*t) for t in TILES]
-        box.addLayout(grid(tiles, 4))
+        self.plancia_search = w.search_edit
+        self._plancia_tiles = [(tile(*t), (t[1] + " " + t[2]).lower()) for t in TILES]
+        box.addLayout(grid([tw for tw, _ in self._plancia_tiles], 4))
         box.addStretch()
         self.stack.addWidget(w)
+        if self.plancia_search:
+            self.plancia_search.textChanged.connect(self._filter_plancia_tiles)
 
         w, box = page("Documenti RAG", "Cerca dentro i tuoi documenti…")
+        self.rag_search = w.search_edit
+        if self.rag_search:
+            self.rag_search.textChanged.connect(self._refresh_rag)
         drop = DropArea(self._ingest_files)
         row = QHBoxLayout(drop)
         row.setContentsMargins(24, 20, 24, 20)
@@ -974,8 +983,11 @@ class Main(QMainWindow, *_ORCH_BASE):
         menu = QMenu(self)
         menu.addAction("Apri", self._open_selected_file)
         menu.addAction("Apri cartella progetto", self._open_project_folder)
+        menu.addAction("Copia percorso", self._copy_file_path)
         menu.addSeparator()
         menu.addAction("➕ Nuovo file", self._new_file)
+        menu.addAction("📁 Nuova cartella", self._new_folder)
+        menu.addAction("✏️ Rinomina", self._rename_file)
         menu.addAction("🔄 Aggiorna", self._refresh_files)
         menu.addSeparator()
         act_del = menu.addAction("🗑️ Elimina", self._delete_file)
@@ -1129,6 +1141,65 @@ class Main(QMainWindow, *_ORCH_BASE):
             self._status(f"Errore creazione file: {e}")
             return
         self._refresh_files()
+
+    def _new_folder(self):
+        if not HAVE_SWARM:
+            self._status("Funzione disponibile solo nel progetto completo")
+            return
+        name, ok = QInputDialog.getText(self, "Nuova cartella",
+                                        "Nome cartella (relativa al progetto):")
+        name = (name or "").strip().replace("\\", "/")
+        if not ok or not name:
+            return
+        root = self._project_root().resolve()
+        target = (root / name).resolve()
+        if root != target and root not in target.parents:
+            self._status("Percorso fuori dal progetto: operazione annullata")
+            return
+        try:
+            target.mkdir(parents=True, exist_ok=True)
+        except Exception as e:
+            self._status(f"Errore creazione cartella: {e}")
+            return
+        self._refresh_files()
+
+    def _rename_file(self):
+        if not HAVE_SWARM:
+            self._status("Funzione disponibile solo nel progetto completo")
+            return
+        item = self.files_list.currentItem()
+        if item is None:
+            self._status("Seleziona prima un file/cartella")
+            return
+        path = Path(item.data(Qt.ItemDataRole.UserRole))
+        root = self._project_root().resolve()
+        resolved = path.resolve()
+        if root not in resolved.parents and resolved != root:
+            self._status("Rinomina consentita solo dentro la cartella progetto")
+            return
+        new_name, ok = QInputDialog.getText(self, "Rinomina", "Nuovo nome:", text=path.name)
+        new_name = (new_name or "").strip()
+        if not ok or not new_name or new_name == path.name:
+            return
+        target = resolved.with_name(new_name)
+        if root not in target.parents:
+            self._status("Percorso fuori dal progetto")
+            return
+        try:
+            resolved.rename(target)
+        except Exception as e:
+            self._status(f"Errore rinomina: {e}")
+            return
+        self._refresh_files()
+
+    def _copy_file_path(self):
+        item = self.files_list.currentItem()
+        if item is None:
+            self._status("Seleziona un file")
+            return
+        path = str(item.data(Qt.ItemDataRole.UserRole) or "")
+        QApplication.clipboard().setText(path)
+        self._status(f"Percorso copiato: {Path(path).name}")
 
     def _open_project_folder(self):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._project_root())))
@@ -1346,6 +1417,11 @@ class Main(QMainWindow, *_ORCH_BASE):
         self._rag_filter = flt
         self._refresh_rag()
 
+    def _filter_plancia_tiles(self, text=""):
+        q = (text or "").strip().lower()
+        for w, hay in getattr(self, '_plancia_tiles', []):
+            w.setVisible((not q) or (q in hay))
+
     def _refresh_rag(self):
         if not HAVE_SWARM:
             return
@@ -1355,8 +1431,11 @@ class Main(QMainWindow, *_ORCH_BASE):
         except Exception:
             docs = []
         self.rag_list.clear()
+        q = (self.rag_search.text().strip().lower() if getattr(self, 'rag_search', None) else "")
         for d in docs:
             if self._rag_filter and _rag_class(d.ext) != self._rag_filter:
+                continue
+            if q and q not in d.name.lower():
                 continue
             it = QListWidgetItem(f"{_rag_icon(d.ext)}  {d.name}\n"
                                  f"      {d.ext.upper()} · {d.chars} caratteri   ✓ pronto")
