@@ -245,6 +245,23 @@ ora. Non dichiarare supporto completo senza test e evidenza reali.
   backup pre-leva in `/tmp/opencode/`. Nessuna inferenza live, nessuna
   modifica a `evals/cases.json`, scoring, soglie termiche o marker.
 
+### 🔥 Sessione 2026-12-26 — Probe Ollama sotto carico (qwen2.5-coder:3b-16k)
+
+- [x] **Load + VRAM + tok/s**: 2 richieste `/api/generate` (`num_ctx=8192`,
+      temp 0.2, seed 42). Cold load **7.38 s** (wall 7.692 s), warm **0.705 s**
+      (load 0.003 s); eval tok/s 46.59 su 2 token e 29.24 su 17 token
+      (campione minimo, non baseline). `/api/ps`: `size_vram=2.264.599.100 B`
+      (~2,11 GiB), `context_length=8192`, `runner=llamacpp`; dopo
+      `ollama stop` modelli vuoti.
+- [x] **Termica**: pre 46 °C CPU / 40 °C GPU; picco campionato **73 °C CPU**
+      / 50 °C GPU durante il load; post-run 48/44 °C; post-unload 51/43 °C.
+      Il picco >60 °C impone pausa/cooldown prima di altri run live.
+- [x] **Evidenza**: `RAG/DOCS/BENCH.md` sezione 2026-12-26; JSON in
+      `/tmp/opencode/ollama_load_probe_20261226.json` e
+      `data/state/benchmarks/ollama_load_probe_20261226.json` (gitignored).
+- Nota: nessuna modifica a `evals/cases.json`, scoring, soglie o marker.
+  A/B `llama-server` non ancora eseguito (serve build/engine e cooldown).
+
 ### 🔍 Limature individuate (analisi offline 2026-12-08)
 
 Evidenze dal run live del 2026-12-06 (`data/state/eval_live.log`, 2/11) e dal

@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-26 15:04 — Probe Ollama sotto carico: load, VRAM, tok/s (live breve)
+- Owner: orchestratore (DeepSeek)
+- Stato: DONE
+- Presa in carico: 2026-12-26 15:03
+- Chiuso: 2026-12-26 15:04
+- Compito: misurare Ollama con `qwen2.5-coder:3b-16k` a `num_ctx=8192`: tempo di load a freddo vs warm, memoria `/api/ps` VRAM/RAM, temperatura CPU/GPU e tok/s su 2 richieste brevi, con unload finale.
+- File: `RAG/DOCS/BENCH.md`, `todo.md`, `docs/LLM_BOARD.md`; evidenza gitignored `data/state/benchmarks/ollama_load_probe_20261226.json` (+ `/tmp/opencode/`).
+- Dipendenze: cooldown termico; nessun altro job live in parallelo
+- Gate/Test: pre-run 46 °C CPU / 40 °C GPU (<60 °C); 2 chiamate reali `/api/generate` (`num_ctx=8192`, temp 0.2, seed 42): cold wall 7.692 s (load 7.382 s, prompt 145.08 tok/s, eval 46.59 tok/s su 2 token), warm wall 0.705 s (load 0.003 s, prompt 444.86 tok/s, eval 29.24 tok/s su 17 token); `/api/ps` `size_vram=2.264.599.100 B` (~2,11 GiB), `context_length=8192`, `runner=llamacpp`; `ollama stop` → `/api/ps` vuoto; picco campionato 73 °C CPU / 50 °C GPU durante il load, post-run 48/44 °C.
+- Note/Handoff: tok/s su 2/17 token = indicativi, non baseline; picco CPU 73 °C durante il load → attendere cooldown prima di altri run. A/B `llama-server` resta da fare (serve engine/build e condizioni termiche). Nessuna modifica a `evals/cases.json`, scoring, soglie, marker.
+
 ### 2026-12-26 15:02 — Allineamento config runtime/attori/tool (offline)
 - Owner: orchestratore (DeepSeek)
 - Stato: DONE

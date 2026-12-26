@@ -775,3 +775,22 @@ Delta: **+0.30** — verdetto live: **INCONCLUSIVE**.
 **Lettura onesta**: il contesto recuperato vince su 4 task (`mem-04/05/06/10`), pareggia su 5 e perde su 1 (`mem-09`); il delta +0.30 supera la soglia, ma il tasso `with_context` (0.50) resta sotto 0.60 → **INCONCLUSIVE**, nessuna decisione mantieni/riduci/dismetti e nessun radar alzato. Evidenza grezza in `data/state/memory_ab_live.json` (gitignored) e `RAG/DOCS/MEMORY_AB_REPORT.md`.
 
 **Caveat di scoring**: `check_answer` è substring lowercase sul task set congelato (non modificato dopo il run). Alcuni fail sono lessicali (es. `mem-01` risponde "mutabili/immutabili" mentre l'atteso è `mutabilita`; `mem-08` risponde "Feedback Corpus" mentre l'atteso è `feedback_corpus`). Restano FAIL, nessun re-scoring post-hoc. Test offline del runner: 24 passed (`tests/test_memory_ab.py` + `tests/test_memory_ab_live.py`).
+
+---
+
+## 2026-12-26 — Probe Ollama: load, VRAM, tok/s (qwen2.5-coder:3b-16k)
+
+**Metodo**: 2 richieste reali a `/api/generate` (stream=false, `num_ctx=8192`, `temperature=0.2`, `seed=42`) su `qwen2.5-coder:3b-16k`; campionamento termico ogni 0.25 s (zona `x86_pkg_temp` + `nvidia-smi`), `/api/ps` prima/dopo e `ollama stop` finale. Nessuna modifica a codice o eval.
+
+| Richiesta | Wall (s) | Load (s) | Prompt tok/s | Eval tok/s | Output |
+|---|---:|---:|---:|---:|---|
+| cold `num_predict=32` ("OK") | 7.692 | 7.382 | 145.08 (37 tok) | 46.59 (2 tok) | `OK` |
+| warm `num_predict=64` (`add(a,b)`) | 0.705 | 0.003 | 444.86 (50 tok) | 29.24 (17 tok) | codice `add` |
+
+| Metrica memoria/stato | Valore |
+|---|---|
+| `/api/ps` dopo load | `qwen2.5-coder:3b-16k`, `size` = `size_vram` = **2.264.599.100 B (~2,11 GiB)**, `context_length=8192`, `runner=llamacpp` |
+| `/api/ps` dopo unload (`ollama stop`) | `{"models":[]}` |
+| Temperatura | pre 46 °C CPU / 40 °C GPU; picco campionato **73 °C CPU** / 50 °C GPU; post-run 48/44 °C; post-unload 51/43 °C (poi 48/42 °C) |
+
+**Lettura onesta**: con `num_ctx=8192` il modello è interamente in VRAM (~2,11 GiB) e la prima chiamata paga 7,38 s di load, la seconda 0,70 s totali. I tok/s sono su 2/17 token generati: indicativi, non una baseline statistica. Il picco CPU di 73 °C durante il load supera i 60 °C pur partendo da 46 °C: evitare raffiche live ravvicinate e attendere cooldown. A/B `llama-server` non ancora misurato. Evidenza grezza: `/tmp/opencode/ollama_load_probe_20261226.json` e `data/state/benchmarks/ollama_load_probe_20261226.json` (gitignored).
