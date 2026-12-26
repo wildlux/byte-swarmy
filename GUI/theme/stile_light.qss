@@ -7,7 +7,8 @@ QToolTip { background:#1f3354; color:#ffffff; border:none; padding:4px 8px; }
 
 /* Intestazione e superfici */
 QFrame[role="panel"] { background:#f7f8fa; border-radius:14px; border:1px solid #e2e8f0; }
-QFrame[role="tile"] { background:#ffffff; border-radius:18px; border:1px solid #e2e8f0; }
+QFrame#card { background:#ffffff; border-radius:18px; border:1px solid #e2e8f0; padding:12px; }
+QFrame#card:hover { background:#f7f0dc; border-color:#d9b45b; }
 
 /* Testo */
 QLabel { background:transparent; }
