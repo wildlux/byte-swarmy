@@ -324,11 +324,13 @@ class ShellMixin:
         bar = QFrame()
         bar.setObjectName("command_bar")
         bar.setMinimumHeight(52)
+        bar.setStyleSheet("QFrame#command_bar { background: #ffffff; border-top: 1px solid #e2e8f0; }")
         lay = QtWidgets.QHBoxLayout(bar)
         lay.setContentsMargins(12, 6, 12, 6)
+        lay.setSpacing(8)
 
         self.cmd_input = QLineEdit()
-        self.cmd_input.setPlaceholderText("Comando o prompt (premi Invia; validazione pre-flight automatica)")
+        self.cmd_input.setPlaceholderText("Cosa deve fare lo sciame?")
         lay.addWidget(self.cmd_input)
 
         # Autocompletamento skill con trigger "@": mostra tutte le skill
@@ -354,17 +356,33 @@ class ShellMixin:
             print(f"label completion init fallito: {e}")
 
         self._cmd_attachments = []
-        self.record_cmd_btn = QPushButton("🎙️ Registra")
-        self.record_cmd_btn.setToolTip("Registra audio e invialo al RAG")
+        self.record_cmd_btn = QPushButton("🎙️")
+        self.record_cmd_btn.setToolTip("Registra audio")
+        self.record_cmd_btn.setFixedSize(36, 36)
+        self.record_cmd_btn.setStyleSheet(
+            "QPushButton { background: transparent; border: none; font-size: 16px; border-radius: 18px; }"
+            "QPushButton:hover { background: #f7f0dc; }"
+        )
         self.record_cmd_btn.clicked.connect(self._toggle_cmd_record)
         lay.addWidget(self.record_cmd_btn)
-        self.attach_cmd_btn = QPushButton("📎 Allega file")
-        self.attach_cmd_btn.setToolTip("Allega file e invialo al RAG")
+
+        self.attach_cmd_btn = QPushButton("📎")
+        self.attach_cmd_btn.setToolTip("Allega file")
+        self.attach_cmd_btn.setFixedSize(36, 36)
+        self.attach_cmd_btn.setStyleSheet(
+            "QPushButton { background: transparent; border: none; font-size: 16px; border-radius: 18px; }"
+            "QPushButton:hover { background: #f7f0dc; }"
+        )
         self.attach_cmd_btn.clicked.connect(self._attach_cmd_file)
         lay.addWidget(self.attach_cmd_btn)
+
         send = QPushButton("Invia")
         send.setObjectName("primary_btn")
         send.setMinimumHeight(34)
+        send.setStyleSheet(
+            "QPushButton#primary_btn { background: #1f3354; color: white; font-weight: bold; border-radius: 17px; padding: 6px 16px; }"
+            "QPushButton#primary_btn:hover { background: #1e2f44; }"
+        )
         # COLLEGA IL BOTTONE
         send.clicked.connect(self._send_command)
         # PERMETTI DI PREMERE INVIO
