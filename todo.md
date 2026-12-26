@@ -13,6 +13,33 @@ todo è **ordinato per impatto**: prima ciò che sblocca la misura e chiude
 i gap più grandi del radar, poi il motore del miglioramento, poi i gap
 medi, infine sottofondi e igiene.
 
+## 🚀 GUIDA OPERATIVA RAPIDA PER AI LOCALI — BASE FUNZIONANTE
+
+> **Istruzioni per qualsiasi AI locale (Qwen, DeepSeek, Llama, etc.) che lavora su questo repository**:
+> L'obiettivo è mantenere e completare la base software (`byte-swarmy`) affinché sia **100% stabile, verificata e funzionante** (GUI PyQt6 + Agente Swarm + Suite di Test + Eval).
+
+### 📋 Check-list di Base Funzionante (Da eseguire in ordine)
+1. **Verifica Ambiente & Dipendenze (Offline)**:
+   - Assicurarsi che esista il virtualenv `.venv` con Python 3.10+.
+   - Verificare i file di configurazione (`CONFIG/config.toml`) e la disponibilità dei modelli locali.
+2. **Esecuzione Test Suite (Gate Principale)**:
+   - Eseguire i test unitari e di integrazione per confermare lo stato verde:
+     ```bash
+     QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q tests/ --ignore=tests/archiviati
+     ```
+   - Eseguire il controllo di sintassi e linting statico:
+     ```bash
+     .venv/bin/python tools/security_scan.py
+     .venv/bin/python tools/ci_gate.sh
+     ```
+3. **Verifica GUI PyQt6 & Componenti**:
+   - Verificare che i moduli GUI e le plance si carichino correttamente senza errori di importazione o sintassi.
+4. **Regole Operative per l'AI**:
+   - **Una leva alla volta**: Non modificare più sistemi contemporaneamente.
+   - **Fail-Closed**: In caso di dubbio o conflitto, applica la regola più restrittiva e sicura.
+   - **Nessuna allucinazione di API**: Usa solo tool e librerie verificate presenti nel codebase.
+   - **Tracciamento**: Registra ogni progresso o completamento in `RAG/DOCS/IMPLEMENTED.md` e spunta il todo corrispondente.
+
 ## 🎯 Verticalizzazione agente — obiettivo
 
 **Settore specifico scelto (2026-12-10): programmazione informatica e
@@ -144,6 +171,37 @@ ora. Non dichiarare supporto completo senza test e evidenza reali.
       `git diff --check` pulito.
 - Nota: invariati `settings.json`, `actors.json`, `tool_settings.json`;
       nessuna modifica a `evals/cases.json`, scoring, soglie, marker.
+
+### 🔧 Sessione 2026-12-26 — Leva harness: verità COMPLETED/APPROVED (offline)
+
+- [x] **Stato verifica per-task**: `CORE/worker.py::execute` resetta
+      `last_verification_status`/`last_verification_override` all'inizio del
+      task, così un fallback non eredita lo stato di un task precedente.
+- [x] **Fallback onesti**: `CORE/worker_execute_prep.py` aggiunge
+      `_last_test_outcome` e `_record_fallback_verification`; nei fallback
+      `max_steps` e breaker l'ultimo esito test/import viene classificato e
+      registrato come evento `verification`. Con test/import rossi il worker
+      restituisce `ERROR` (`fallback_rejected`), non `COMPLETED`; senza test
+      resta `COMPLETED (fallback)` per compatibilità storica ma marcato
+      esplicitamente `UNVERIFIED` (`verification_status=not_tested`).
+- [x] **Audit non aggirabile**: `CORE/auditor.py` esegue il gate
+      deterministico e la verifica del worker PRIMA dell'auto-approve da
+      `useful_count`; rifiuta `verification=failed`, fallback non verificato e
+      file `.py` scritti senza test verdi (salvo override esplicito
+      `allow_unverified_done`/`context.verification_override`). Task non
+      Python/docs senza test restano approvabili.
+- [x] **Test offline**: nuovo `tests/test_harness_truthfulness.py` (10 test:
+      caso hello con test rosso → ERROR, breaker con test rosso → ERROR,
+      fallback senza test → COMPLETED marcato UNVERIFIED, audit su SyntaxError,
+      test rosso, fallback non verificato, `.py` non verificato + override,
+      test verde, docs non Python); suite mirata worker/audit/breaker/
+      verifica/testgen/cycle47/digest/context/usability → **132 passed,
+      17 subtests passed**; `py_compile` + `pyflakes` 0 finding;
+      `git diff --check` pulito.
+- Nota: preservata la modifica non commutata della scheda parallela in
+  `todo.md` (guida operativa AI locali). Nessuna modifica a
+  `evals/cases.json`, scoring D2/D4, soglie termiche, marker o `MAX_STEPS`.
+  Restano da allineare `settings.json`, `actors.json`, `tool_settings.json`.
 
 ### 🔍 Limature individuate (analisi offline 2026-12-08)
 

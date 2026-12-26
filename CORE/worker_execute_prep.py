@@ -5,7 +5,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from CORE.worker_support import _looks_like_file_path
+from CORE.worker_support import (
+    VERIFICATION_FAILED,
+    VERIFICATION_VERIFIED,
+    _is_test_tool_result,
+    _looks_like_file_path,
+    _test_run_unavailable,
+    _tests_passed,
+    classify_verification,
+    verification_report_line,
+)
 
 
 class WorkerExecutePrepMixin:
@@ -270,11 +279,67 @@ class WorkerExecutePrepMixin:
         """Rileva fallback-stub su file .py scritti nel workspace."""
         return bool(self._task_contract_feedback(task))
 
+    def _last_test_outcome(self):
+        """Ultimo esito test della history corrente: True/False/None.
+
+        None = nessuna suite eseguita (o suite non disponibile). Serve ai
+        fallback (max steps/breaker): anche senza un `done` esplicito non si
+        può dichiarare COMPLETED se l'ultimo test vero è rosso.
+        """
+        try:
+            history = self.memory.get_history()
+        except Exception:
+            return None
+        for event in reversed(list(history or [])):
+            if not _is_test_tool_result(event):
+                continue
+            content = str(event.get("content") or "")
+            if _test_run_unavailable(content):
+                return None
+            return _tests_passed(content)
+        return None
+
+    def _record_fallback_verification(self, test_passed) -> str:
+        """Registra lo stato di verifica di un fallback (mai done silenzioso)."""
+        try:
+            pending = (self.tools.pending_import_issues()
+                       if hasattr(self.tools, "pending_import_issues") else {})
+        except Exception:
+            pending = {}
+        status = classify_verification(pending, test_passed)
+        self.last_verification_status = status
+        try:
+            self.last_verification_override = False
+        except Exception:
+            pass
+        mode = "verified" if status == VERIFICATION_VERIFIED else "unverified"
+        line = verification_report_line(status, mode)
+        try:
+            self.memory.add_event({
+                "type": "verification",
+                "content": line or f"[verification_status={status}]",
+                "status": status,
+                "override": False,
+                "mode": "fallback",
+            })
+        except Exception:
+            pass
+        return status
+
     def _handle_max_steps(self, task: dict, wrote_file: bool, last_tool_result: str,
                           _allow_think_retry: bool) -> str:
         """Fallback/errore a fine loop: successo soft se ha scritto file, altrimenti retry think=false o errore."""
         if wrote_file:
-            if self._written_files_look_stub(task):
+            vstatus = self._record_fallback_verification(self._last_test_outcome())
+            if vstatus == VERIFICATION_FAILED:
+                self.log.warning(
+                    f"[{self.agent_id}] max steps reached: file written but "
+                    "verification failed (tests/import), not declaring done")
+                self.memory.add_event({
+                    "type": "fallback_rejected",
+                    "content": "file written but verification failed (tests/import)",
+                })
+            elif self._written_files_look_stub(task):
                 self.log.warning(f"[{self.agent_id}] max steps reached: file written but looks stubby, not declaring done")
                 self.memory.add_event({"type": "fallback_stub_rejected", "content": "file written but stub/placeholder content"})
             else:

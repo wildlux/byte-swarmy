@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-26 14:58 — Leva harness: verità COMPLETED/APPROVED (offline)
+- Owner: orchestratore (DeepSeek)
+- Stato: DONE
+- Presa in carico: 2026-12-26 13:10
+- Chiuso: 2026-12-26 14:58
+- Compito: chiudere i falsi `COMPLETED`/`APPROVED` del harness. `Worker.execute` resetta lo stato di verifica per task; i fallback `max_steps`/breaker classificano l'ultimo test reale, registrano un evento `verification` e, con test/import rossi, restituiscono `ERROR` invece di `COMPLETED`; senza test il fallback storico resta `COMPLETED (fallback)` ma marcato `UNVERIFIED` (`not_tested`). `AuditWorker.audit` esegue gate deterministico e verità della verifica PRIMA dell'auto-approve da `useful_count`: rifiuta test rossi, fallback non verificati e file `.py` scritti senza test verdi (salvo override esplicito).
+- File: `CORE/auditor.py`, `CORE/worker.py`, `CORE/worker_execute_prep.py`, `tests/test_harness_truthfulness.py`, `todo.md`, `docs/LLM_BOARD.md`.
+- Dipendenze: nessuna (offline; zero LLM live, `/api/ps` vuoto)
+- Gate/Test: nuovo `tests/test_harness_truthfulness.py` 10 passed; suite mirata 9 file (harness truthfulness, worker verification/contract gate/breaker fallback/testgen opt-in, cycle47 furbate, failure digest, context reset, usability hardcore) → **132 passed, 17 subtests passed**; `py_compile` + `.venv/bin/pyflakes` 0 finding; `git diff --check` pulito.
+- Note/Handoff: preservata la modifica uncommitted della scheda parallela in `todo.md` (guida operativa AI locali). Nessuna modifica a `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker. `run_eval.py` non chiama `AuditWorker`, quindi lo scoring eval resta invariato. Prossime leve: allineare `CONFIG/settings.json` (`cpu_then_gpu`, `detect_gpu_at_startup`), `CONFIG/actors.json`, `CONFIG/tool_settings.json`; poi misura Ollama sotto carico e A/B engine.
+
 ### 2026-12-26 13:06 — Leva Ollama: keep_alive `auto` (offline)
 - Owner: orchestratore (DeepSeek)
 - Stato: DONE

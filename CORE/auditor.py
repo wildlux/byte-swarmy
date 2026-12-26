@@ -16,6 +16,15 @@ from typing import Callable, Optional
 
 from CORE.constants import DEFAULT_NUM_CTX
 from CORE.ollama_client import ModelClient
+from CORE.worker_support import (
+    VERIFICATION_FAILED,
+    VERIFICATION_NOT_TESTED,
+    VERIFICATION_VERIFIED,
+    _is_test_tool_result,
+    _test_run_unavailable,
+    _tests_passed,
+    verification_override,
+)
 
 log = logging.getLogger("byte-swarmy.auditor")
 
@@ -91,26 +100,66 @@ class AuditWorker:
                         useful_count += 1
                         break
 
+        # C: il gate deterministico e la verità della verifica vengono PRIMA
+        # dell'auto-APPROVE. write_file/patch_code provano solo che un tool è
+        # stato chiamato, non che il risultato compili, rispetti il contratto
+        # o passi i test. L'auto-APPROVE resta per il resto.
+        det = None
+        if self.deterministic_gate and project_path and started_at:
+            det = self._deterministic_check(project_path, started_at)
+            if det is not None and det.get("decision") == "REJECT":
+                self.log.info(f"deterministic audit gate: {det['decision']}")
+                return det
+
+        vstatus = self._worker_verification_status(worker_history)
+        if vstatus == VERIFICATION_FAILED:
+            self.log.warning(
+                "deterministic audit gate: worker verification FAILED")
+            return {
+                "decision": "REJECT",
+                "feedback": "deterministic gate — verifica del worker "
+                            "fallita (test/import non superati): non "
+                            "approvo un task con test rossi.",
+                "severity": "HIGH",
+            }
+
+        used_fallback = self._worker_used_fallback(worker_result,
+                                                   worker_history)
+        override = verification_override(task)
+        if used_fallback and vstatus != VERIFICATION_VERIFIED and not override:
+            self.log.warning(
+                "deterministic audit gate: fallback COMPLETED senza verifica")
+            return {
+                "decision": "REJECT",
+                "feedback": "deterministic gate — COMPLETED (fallback) senza "
+                            f"verifica reale (verification_status={vstatus}): "
+                            "serve un test verde o un override esplicito.",
+                "severity": "HIGH",
+            }
+
+        if (useful_count > 0 and vstatus != VERIFICATION_VERIFIED
+                and not override
+                and self._worker_wrote_python(worker_history)):
+            self.log.warning(
+                "deterministic audit gate: file .py scritti ma non verificati")
+            return {
+                "decision": "REJECT",
+                "feedback": "deterministic gate — file .py scritti ma verifica "
+                            f"non eseguita (verification_status={vstatus}): "
+                            "serve run_test_suite verde o un override esplicito.",
+                "severity": "HIGH",
+            }
+
         if useful_count > 0:
             return {"decision": "APPROVE",
                    "feedback": f"auto-approved ({useful_count} useful tool calls)",
                    "severity": "LOW"}
 
-        # 🆕 C: gate deterministico PRIMA dell'audit LLM. Il LLM gira solo
-        # quando NESSUN tool utile è stato chiamato (il caso comune con
-        # write_file/patch_code è già auto-APPROVE senza LLM). Se i file
-        # scritti durante il task:
-        #   - compilano (AST)   → APPROVE senza spendere la chiamata LLM;
-        #   - hanno SyntaxError → REJECT con l'errore VERO nel feedback
-        #     (il loop di correzione riceve riga+messaggio esatti invece
-        #     della parafrasi vaga di un LLM).
-        # Se nessun file è stato scritto (task di risposta/analisi) →
-        # prosegui con l'audit LLM come prima (None = gate non applicable).
-        if self.deterministic_gate and project_path and started_at:
-            det = self._deterministic_check(project_path, started_at)
-            if det is not None:
-                self.log.info(f"deterministic audit gate: {det['decision']}")
-                return det
+        # C: gate deterministico (AST sui file scritti). Il LLM gira solo
+        # quando né tool utili né file recenti hanno dato una risposta
+        # deterministica (task di risposta/analisi senza artifact).
+        if det is not None:
+            return det
 
         # Fallback: usa il decision model LLM per review codice
         system_prompt = ("You are a senior code reviewer. Review the following "
@@ -146,6 +195,58 @@ class AuditWorker:
         return {"decision": "REJECT",
                "feedback": "No useful tools called and LLM review unavailable.",
                "severity": "HIGH"}
+
+    # ------------------------------------------------------------------
+    # Verità della verifica del worker (zero LLM): uno stato esplicito
+    # `verification` prevale; altrimenti si guarda l'ultimo test reale.
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _worker_verification_status(worker_history) -> str:
+        for event in reversed(list(worker_history or [])):
+            if not isinstance(event, dict):
+                continue
+            if event.get("type") == "verification":
+                status = event.get("status")
+                if status in (VERIFICATION_VERIFIED, VERIFICATION_FAILED,
+                              VERIFICATION_NOT_TESTED):
+                    return status
+            if _is_test_tool_result(event):
+                content = str(event.get("content") or "")
+                if _test_run_unavailable(content):
+                    return VERIFICATION_NOT_TESTED
+                return (VERIFICATION_VERIFIED if _tests_passed(content)
+                        else VERIFICATION_FAILED)
+        return VERIFICATION_NOT_TESTED
+
+    @staticmethod
+    def _worker_used_fallback(worker_result: str, worker_history) -> bool:
+        if str(worker_result or "").lstrip().upper().startswith(
+                "COMPLETED (FALLBACK)"):
+            return True
+        return any(
+            isinstance(event, dict) and event.get("type") == "fallback_done"
+            for event in (worker_history or [])
+        )
+
+    @staticmethod
+    def _worker_wrote_python(worker_history) -> bool:
+        """True se la history mostra scritture su file .py nel task."""
+        prefixes = (
+            "write_file(", "write(", "patch_code(", "patch(",
+            "edit_file(", "edit(", "edit_multi(", "edit_range(",
+            "apply_patch(", "add_docstring(", "doc(",
+        )
+        for event in (worker_history or []):
+            if not isinstance(event, dict) or event.get("type") != "tool_result":
+                continue
+            content = str(event.get("content") or "")
+            if not content.startswith(prefixes):
+                continue
+            head = content.split(" -> ", 1)[0]
+            if ".py" in head:
+                return True
+        return False
 
     # ------------------------------------------------------------------
     # 🆕 C: gate deterministico (AST, zero LLM)

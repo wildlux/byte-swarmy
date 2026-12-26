@@ -316,6 +316,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         # P1-1: riparte da 1 a ogni task — nessun valore ereditato dal
         # task precedente se un percorso esce senza aggiornarlo.
         self.last_attempts = 1
+        self.last_verification_status = VERIFICATION_NOT_TESTED
+        self.last_verification_override = False
         # C1: anche la checklist è per-task. I percorsi direct/fast-lane
         # non costruiscono un piano: non devono ereditare quello del run
         # precedente (che resterebbe nel system prompt compatto).
@@ -460,8 +462,22 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
 
             Il lavoro prodotto resta verificabile (marker/test) dal runner:
             scartarlo come errore brucia un caso già potenzialmente risolto.
+            Ma un test rosso o un file non verificato non diventa un done
+            silenzioso: lo stato viene tracciato e il runner può rifiutarlo.
             """
             if wrote_file:
+                vstatus = self._record_fallback_verification(
+                    self._last_test_outcome())
+                if vstatus == VERIFICATION_FAILED:
+                    self.memory.add_event({
+                        "type": "fallback_rejected",
+                        "content": f"breaker: {reason}; verification failed",
+                    })
+                    self.log.warning(
+                        f"[{self.agent_id}] breaker stop with failed "
+                        f"verification: {reason}")
+                    return (f"ERROR: {reason}; verifica fallita "
+                            "(test/import non superati) — non dichiaro done.")
                 self.memory.add_event({
                     "type": "fallback_done",
                     "content": f"breaker: {reason}",
