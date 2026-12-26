@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-25 23:30 — Fix config + calcolo num_ctx / copie AGENTE_OP (offline)
+- Owner: orchestratore (DeepSeek)
+- Stato: DONE
+- Presa in carico: 2026-12-25 23:05
+- Chiuso: 2026-12-25 23:30
+- Compito: allineare `CONFIG/config.toml` ai modelli installati (6 nomi mancanti su 12) e correggere `tools/crea_agenti_op.py::compute_ctx` (stima fissa 10 KiB/token → `evaluate_context_fit` con architettura/pesi reali, overhead CPU ×1,2, cap 16384), ricreare copie `AGENTE_OP_*` e allineare `opencode.json`.
+- File: `CONFIG/config.toml`, `ModelFiles/Modelfile-mimo-v2.6-8k`, `tools/crea_agenti_op.py`, `tests/test_crea_agenti_op.py`, `RAG/DOCS/AGENTE_OP_COPIES.md`, `todo.md`, `docs/LLM_BOARD.md`; fuori repo `~/.config/opencode/opencode.json` (+ backup `.bak-20261225-2328`) e copie Ollama.
+- Dipendenze: nessuna (offline; nessuna inferenza live, `/api/ps` vuoto)
+- Gate/Test: config 11/11 modelli presenti in `/api/tags` e `ollama show` OK; `tools/crea_agenti_op.py --dry-run --update-existing` coerente; esecuzione reale `--update-existing` exit 0 (19 copie: 16 update + 3 create); `/api/show` 19/19 `num_ctx` corretti (17×16384, 2×4096); pytest `test_crea_agenti_op.py` + `test_context_budget.py` + `test_config_validation.py` + `test_config_gates.py`: **33 passed**; `py_compile` + `pyflakes` OK; `git diff --check` pulito.
+- Note/Handoff: `[hardware] keep_alive_sec = 900` resta esplicito in config (non modificato in questa leva). `nemotron3` (25,74 GB pesi, max feasible 0) e `nemotron-3.5-lightning` (23,68 GB, max feasible 5120) non sono usabili live su 31 GB RAM + 4 GB VRAM. Riavviare/ricaricare OpenCode desktop per rileggere il config. Condition matrix launcher ancora da riassegnare.
+
 ### 2026-12-25 — Qualità statica D5 offline: pyflakes/import-check 0
 - Owner: orchestratore (DeepSeek)
 - Stato: DONE

@@ -67,6 +67,31 @@ ora. Non dichiarare supporto completo senza test e evidenza reali.
   (breaker `write_file`, guardie GUI, prompt one-shot, traduzione inglese) non
   sono ancora state misurate: un nuovo run completo può superare 6/11.
 
+### 🔧 Sessione 2026-12-25 — Fix config + copie AGENTE_OP (offline)
+
+- [x] **Config `CONFIG/config.toml` allineata ai modelli installati**: i 6 nomi
+      mancanti ora risolvono su `/api/tags` e `ollama show` (11/11 sezioni
+      `models.*` presenti). `worker_coder` → `qwen2.5-coder:3b-16k`; creati
+      `mimo-v2.6-8k:latest` e `mimo-v2.6-24k:latest` da `ModelFiles/` (fix
+      `FROM mimo-v2.6:9b` → `mimo-v2.6:latest`); rimossa `worker_qwen35`
+      (`qwen3.5-16k` non installato); `worker_mio30b` = `MIO_qwen3-coder:30b-cpu8k`.
+      Nota: resta `[hardware] keep_alive_sec = 900` esplicito (osservato nell'audit).
+- [x] **`tools/crea_agenti_op.py` — calcolo `num_ctx` reale**: sostituita la
+      stima fissa 10 KiB/token con `CORE.context_budget.evaluate_context_fit`
+      (pesi/metadati `/api/show`, architettura KV, overhead CPU ×1,2, margini
+      RAM/VRAM), cap pratico `DEFAULT_MAX_CTX=16384`, `--max-ctx` e
+      `--update-existing`. Test nuovo `tests/test_crea_agenti_op.py` + suite
+      correlate: **33 passed**.
+- [x] **Copie `AGENTE_OP_*` ricreate**: `python3 tools/crea_agenti_op.py
+      --update-existing` exit 0; 19 copie (16 aggiornate + 3 nuove) verificate
+      via `/api/show`: 17 @ 16384, 2 @ 4096 (`nemotron3`, `nemotron-3.5-lightning`).
+      `AGENTE_OP_nemotron3` (pesi 25,74 GB) resta non caricabile (max feasible 0)
+      e `nemotron-3.5-lightning` (23,68 GB) non entra a 8k: non usarli live.
+- [x] **`~/.config/opencode/opencode.json`**: aggiunte le 19 copie e allineato
+      `limit.context` a `/api/show`; backup `opencode.json.bak-20261225-2328`;
+      default `ollama/AGENTE_OP_qwen2.5:1.5b` invariato. Aggiornato
+      `RAG/DOCS/AGENTE_OP_COPIES.md`.
+
 ### 🔍 Limature individuate (analisi offline 2026-12-08)
 
 Evidenze dal run live del 2026-12-06 (`data/state/eval_live.log`, 2/11) e dal

@@ -1,24 +1,23 @@
 #!/usr/bin/env python3
-"""tools/crea_agenti_op.py — Crea una copia (AGENTE_OP_<nome>) di ogni modello LLM installato su Ollama.
+"""tools/crea_agenti_op.py — Crea/aggiorna una copia (AGENTE_OP_<nome>) di ogni modello LLM installato su Ollama.
 
 Pipeline:
   1. Rileva RAM totale e VRAM dalla macchina (CORE.hardware_detector,
      con fallback manuale: /proc/meminfo + nvidia-smi).
-  2. Elenca i modelli da /api/tags (endpoint Ollama).
+  2. Elenca i modelli da /api/tags e ne legge i metadati reali da /api/show
+     (dimensione pesi, architettura KV, contesto nativo).
   3. Per ogni modello LLM (capabilities include "completion"):
-     salta le copie già esistenti (prefix AGENTE_OP_) e calcola un
-     num_ctx sostenibile:
-       - i pesi del modello (size) che non entrano nella VRAM
-         vanno in RAM;
-       - la RAM residua (totale - pesi - overhead 2 GB) finanzia
-         la KV cache (stima 10 KiB/token, 20 per F16);
-       - il ctx arrotondato per eccesso alla potenza di 2 e limitato
-         al contesto nativo del modello (details.context_length).
-  4. Crea la copia via /api/create con "from" (modello sorgente) e
+     calcola un num_ctx sostenibile con CORE.context_budget.evaluate_context_fit:
+       - KV cache reale dall'architettura (layer, kv_heads, head_dim);
+       - pesi + overhead runtime CPU ×1,2 dentro RAM/VRAM disponibili;
+       - limite pratico DEFAULT_MAX_CTX (16384), override con --max-ctx.
+     Salta le copie già esistenti, salvo --update-existing.
+  4. Crea/aggiorna la copia via /api/create con "from" (modello sorgente) e
      il parametro num_ctx calcolato.
 
 Uso:
-    python3 tools/crea_agenti_op.py [--dry-run] [--max-ctx N] [--host URL]
+    python3 tools/crea_agenti_op.py [--dry-run] [--update-existing]
+                                    [--max-ctx N] [--host URL]
 """
 from __future__ import annotations
 
@@ -35,12 +34,13 @@ _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
+from CORE.context_budget import evaluate_context_fit, parse_show_response  # noqa: E402
+
 PREFIX = "AGENTE_OP_"
 MIN_CTX = 4096
+MIN_FIT_CTX = 512
 OVERHEAD_GB = 2.0
-
-# Stima conservativa della KV cache per token (KiB). F16 -> 20, altrimenti 10.
-KV_KIB_PER_TOKEN = 10
+DEFAULT_MAX_CTX = 16384
 
 
 # ───────────────────────────── hardware detection ─────────────────────────────
@@ -108,8 +108,8 @@ def list_models(host: str) -> list[dict]:
     return list(data.get("models", []))
 
 
-def norm_model(entry: dict) -> dict:
-    """Normalizza un modello /api/tags nel formato interno."""
+def norm_model(entry: dict, show: dict | None = None) -> dict:
+    """Normalizza un modello /api/tags (+ /api/show) nel formato interno."""
     details = entry.get("details") or {}
     caps = entry.get("capabilities") or []
     try:
@@ -120,13 +120,23 @@ def norm_model(entry: dict) -> dict:
         size_bytes = int(entry.get("size") or 0)
     except (TypeError, ValueError):
         size_bytes = 0
-    return {
+    model = {
         "name": str(entry.get("name", "")),
         "size_bytes": size_bytes,
         "quantization": str(details.get("quantization_level", "") or ""),
         "native_ctx": native_ctx,
+        "model_max_ctx": native_ctx,
         "is_llm": "completion" in caps,
     }
+    if isinstance(show, dict):
+        meta = parse_show_response(show, size_bytes=size_bytes)
+        if meta.get("arch"):
+            model["arch"] = meta["arch"]
+        if meta.get("model_max_ctx"):
+            model["model_max_ctx"] = int(meta["model_max_ctx"])
+        if meta.get("weights_gb"):
+            model["weights_gb"] = float(meta["weights_gb"])
+    return model
 
 
 # ───────────────────────────── num_ctx computation ─────────────────────────────
@@ -137,34 +147,58 @@ def sanitize_name(name: str) -> str:
 
 
 def compute_ctx(model: dict, ram_gb: float, vram_gb: float,
-                 max_ctx: int | None = None) -> int:
-    """Calcola un num_ctx sostenibile per il modello.
+                max_ctx: int | None = None,
+                profile: dict | None = None) -> int:
+    """Calcola un num_ctx sostenibile con architettura e RAM/VRAM reali.
 
-    I pesi che non entrano nella VRAM vanno in RAM; la RAM residua
-    (totale - pesi - overhead) finanzia la KV cache.
+    Usa ``evaluate_context_fit`` (KV cache da architettura, overhead CPU
+    x1,2, margini VRAM/RAM). Il valore è limitato a ``max_ctx`` (default
+    ``DEFAULT_MAX_CTX``) e arrotondato per difetto a potenza di 2.
+    Se i soli pesi non entrano in memoria, ritorna ``MIN_CTX`` come
+    limite prudenziale (nessun ctx rende il modello caricabile).
     """
-    size_gb = model["size_bytes"] / (1024 ** 3)
-    kv_kib = 20 if model["quantization"] == "F16" else KV_KIB_PER_TOKEN
-    ram_weights = max(0.0, size_gb - vram_gb)
-    ram_kv_avail = ram_gb - ram_weights - OVERHEAD_GB
-    if ram_kv_avail <= 0:
+    cap = DEFAULT_MAX_CTX if max_ctx is None else int(max_ctx)
+    if cap <= 0:
+        cap = DEFAULT_MAX_CTX
+    prof = profile
+    if prof is None:
+        prof = {
+            "ram_total_gb": float(ram_gb or 0.0),
+            "vram_total_gb": float(vram_gb or 0.0),
+            "memory_unified": False,
+            "gpu_type": "nvidia_cuda" if (vram_gb or 0) > 0 else "none",
+        }
+    meta: dict = {}
+    size_bytes = int(model.get("size_bytes") or 0)
+    if model.get("weights_gb"):
+        meta["weights_gb"] = float(model["weights_gb"])
+    elif size_bytes > 0:
+        meta["weights_gb"] = size_bytes / (1024 ** 3)
+    if model.get("arch"):
+        meta["arch"] = model["arch"]
+    try:
+        native = int(model.get("model_max_ctx")
+                     or model.get("native_ctx") or 0)
+    except (TypeError, ValueError):
+        native = 0
+    if native > 0:
+        meta["model_max_ctx"] = native
+    probe = cap if native <= 0 else min(cap, native)
+    rep = evaluate_context_fit(
+        str(model.get("name") or ""), max(1, probe),
+        profile=prof, metadata=meta)
+    max_feasible = int(rep.get("max_feasible_ctx") or 0)
+    if max_feasible <= 0:
         return MIN_CTX
-    tokens = int(ram_kv_avail * (1024 ** 3) / (kv_kib * 1024))
-    if tokens <= 0:
-        return MIN_CTX
-    # Arrotonda per eccesso alla potenza di 2 inferiore.
-    ctx = 1 << (tokens.bit_length() - 1)
-    if model["native_ctx"]:
-        ctx = min(ctx, model["native_ctx"])
-    ctx = max(MIN_CTX, ctx)
-    if max_ctx is not None:
-        ctx = min(ctx, max_ctx)
-    return int(ctx)
+    capped = min(max_feasible, cap)
+    ctx = 1 << (capped.bit_length() - 1)
+    return int(max(MIN_FIT_CTX, ctx))
 
 
 def build_plan(models: list[dict], ram_gb: float, vram_gb: float,
-               max_ctx: int | None = None) -> list[dict]:
-    """Pianifica le copie da creare (esclude già esistenti e non-LLM)."""
+               max_ctx: int | None = None,
+               update_existing: bool = False) -> list[dict]:
+    """Pianifica le copie da creare (e aggiornare se ``update_existing``)."""
     existing = {m["name"] for m in models}
     plan = []
     for m in models:
@@ -173,11 +207,13 @@ def build_plan(models: list[dict], ram_gb: float, vram_gb: float,
         if not m["is_llm"]:
             continue  # non è un LLM (es. embedding/decision)
         new_name = PREFIX + sanitize_name(m["name"])
-        if new_name in existing:
+        exists = new_name in existing
+        if exists and not update_existing:
             continue
         plan.append({
             "orig": m["name"],
             "new": new_name,
+            "action": "update" if exists else "create",
             "ctx": compute_ctx(m, ram_gb, vram_gb, max_ctx),
             "size_gb": round(m["size_bytes"] / (1024 ** 3), 2),
             "native_ctx": m["native_ctx"],
@@ -224,7 +260,9 @@ def main(argv=None) -> int:
     parser.add_argument("--dry-run", action="store_true",
                         help="mostra il piano senza creare nulla")
     parser.add_argument("--max-ctx", type=int, default=None,
-                        help="limite massimo di num_ctx (default: nessun limite oltre contesto nativo)")
+                        help=f"limite massimo di num_ctx (default: {DEFAULT_MAX_CTX})")
+    parser.add_argument("--update-existing", action="store_true",
+                        help="ricrea anche le copie AGENTE_OP_* già esistenti")
     parser.add_argument("--host", default="http://127.0.0.1:11434",
                         help="host Ollama (default: http://127.0.0.1:11434)")
     args = parser.parse_args(argv)
@@ -239,21 +277,40 @@ def main(argv=None) -> int:
     except Exception as exc:
         print(f"ERRORE: impossibile contattare Ollama: {exc}", file=sys.stderr)
         return 1
-    models = [norm_model(e) for e in entries]
+    models = []
+    for entry in entries:
+        m = norm_model(entry)
+        if m["is_llm"] and not m["name"].startswith(PREFIX):
+            try:
+                show = http_json(f"{args.host}/api/show",
+                                 {"model": m["name"]}, timeout=10.0)
+            except Exception as exc:
+                print(f"  [WARN] /api/show {m['name']}: {exc}", file=sys.stderr)
+                show = None
+            m = norm_model(entry, show=show)
+        models.append(m)
 
-    plan = build_plan(models, ram_gb, vram_gb, args.max_ctx)
+    plan = build_plan(models, ram_gb, vram_gb, args.max_ctx,
+                      update_existing=args.update_existing)
 
-    print(f"Modelli totali: {len(models)}; coppie da creare: {len(plan)}")
+    print(f"Modelli totali: {len(models)}; copie da creare/aggiornare: {len(plan)}")
+    planned_new = {item["new"] for item in plan}
     for m in models:
         if m["name"].startswith(PREFIX):
             print(f"  [SKIP] {m['name']} (già AGENTE_OP_)")
         elif not m["is_llm"]:
             print(f"  [SKIP] {m['name']} (non-LLM)")
+        else:
+            new_name = PREFIX + sanitize_name(m["name"])
+            if new_name not in planned_new:
+                print(f"  [SKIP] {new_name} (esiste; usa --update-existing)")
     print()
 
-    print(f"{'originale':<45} {'copia':<45} {'num_ctx':>8}  {'dimensione':>10}")
+    print(f"{'azione':<7} {'originale':<42} {'copia':<45} "
+          f"{'num_ctx':>8}  {'dimensione':>10}")
     for item in plan:
-        print(f"{item['orig']:<45} {item['new']:<45} {item['ctx']:>8}  {item['size_gb']:>10} GB")
+        print(f"{item['action']:<7} {item['orig']:<42} {item['new']:<45} "
+              f"{item['ctx']:>8}  {item['size_gb']:>10} GB")
     if not plan:
         print("Nessuna copia da creare.")
         return 0
@@ -262,14 +319,15 @@ def main(argv=None) -> int:
         print("\n[DRY-RUN] nessuna creazione eseguita.")
         return 0
 
+    failures = 0
     for item in plan:
         ok = create_copy(args.host, item["orig"], item["new"], item["ctx"])
         if ok:
-            print(f"[OK] creato {item['new']} (num_ctx={item['ctx']})")
+            print(f"[OK] {item['action']} {item['new']} (num_ctx={item['ctx']})")
         else:
             print(f"[FAIL] {item['new']}")
-
-    return 0
+            failures += 1
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":
