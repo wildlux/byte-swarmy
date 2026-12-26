@@ -203,6 +203,48 @@ ora. Non dichiarare supporto completo senza test e evidenza reali.
   `evals/cases.json`, scoring D2/D4, soglie termiche, marker o `MAX_STEPS`.
   Restano da allineare `settings.json`, `actors.json`, `tool_settings.json`.
 
+### 🔧 Sessione 2026-12-26 — Allineamento config runtime/attori/tool (offline)
+
+- [x] **`CONFIG/settings.json` (runtime, gitignored)** → backup in
+      `/tmp/opencode/settings.json.pre-align.bak`; `hardware_strategy` da
+      `cpu_then_gpu` a `gpu+cpu`, `detect_gpu_at_startup` da `false` a `true`,
+      `user_set_hardware_strategy` a `false`. Verifica reale:
+      `load_settings()` → `gpu+cpu`, `is_gpu_available()` → `True`,
+      `auto_detect_hardware_strategy()` → `gpu+cpu`.
+- [x] **`CONFIG/actors.json` (runtime, gitignored)** → backup in
+      `/tmp/opencode/actors.json.pre-align.bak`; attore `llm` allineato al
+      worker reale: `qwen2.5-coder:3b-16k`, `weight=medium`, `temperature=0.2`,
+      `num_ctx=8192`, `num_predict=1024`. Verifica reale:
+      `_resolved_actor_models()` = llm `qwen2.5-coder:3b-16k`, decision
+      `qwen2.5:1.5b`, timestral `qwen2.5:0.5b` (force CPU); profilo
+      `nvidia_light`, `model_size_gb=2.0`, capacità **1 su GPU + 2 su CPU**
+      (prima 2+1 con il modello fittizio 1.5b).
+- [x] **`CONFIG/tool_settings.json` (tracked)** → rimosso `qwen3-8b-32k`
+      (non installato); provider e `model.name` = `qwen2.5-coder:3b-16k`,
+      `contextWindowSize=16384` allineato al Modelfile, `max_tokens=1024`.
+      Verifica `ollama show qwen2.5-coder:3b-16k`: presente, context length
+      32768, capabilities tools, num_ctx 16384.
+- [x] **`worker_coder` `num_ctx=8192`**: verificato con
+      `evaluate_context_fit` sul profilo reale — 8192 entra in VRAM GPU
+      (`fits=True`, `placement=gpu`, `vram_required=2.28/2.55 GB`);
+      16384 va in CPU (`vram_required=2.56/2.55 GB`, `placement=cpu`).
+      Quindi 8192 resta intenzionale ed è documentato da un commento in
+      `CONFIG/config.toml`.
+- [x] **Fallback `_resolve_actor_model`**: `CORE/orchestrator.py` usa il
+      modello esplicito di `actors.json`, altrimenti il default per peso
+      (`weight_default_model`, `light` per decision/timestral, `medium` per
+      llm); il timestral resta forzato `light`; rimosso il fallback fisso
+      `qwen2.5:1.5b` per qualunque attore.
+- [x] **Test offline**: nuovo `tests/test_config_alignment.py` (3 test:
+      tool_settings ↔ config/Modelfile, modello esplicito actors, fallback
+      per peso); suite mirata `config_alignment + hardware_strategy +
+      settings_store + hardware_generalization + config_validation +
+      config_gates` → **83 passed**; `py_compile` + `pyflakes` 0 finding;
+      `git diff --check` pulito.
+- Nota: `settings.json`/`actors.json` sono gitignored (nessun diff repo);
+  backup pre-leva in `/tmp/opencode/`. Nessuna inferenza live, nessuna
+  modifica a `evals/cases.json`, scoring, soglie termiche o marker.
+
 ### 🔍 Limature individuate (analisi offline 2026-12-08)
 
 Evidenze dal run live del 2026-12-06 (`data/state/eval_live.log`, 2/11) e dal

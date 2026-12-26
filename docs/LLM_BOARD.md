@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-26 15:02 — Allineamento config runtime/attori/tool (offline)
+- Owner: orchestratore (DeepSeek)
+- Stato: DONE
+- Presa in carico: 2026-12-26 14:59
+- Chiuso: 2026-12-26 15:02
+- Compito: allineare `CONFIG/settings.json` (`cpu_then_gpu`/`detect_gpu_at_startup=false` → `gpu+cpu`/`true`), `CONFIG/actors.json` (attore llm → `qwen2.5-coder:3b-16k`, ctx 8192, predict 1024), `CONFIG/tool_settings.json` (rimosso `qwen3-8b-32k` non installato → `qwen2.5-coder:3b-16k`, ctx 16384, max_tokens 1024) e fallback `_resolve_actor_model` (default per peso con `weight_default_model`). Confermato `worker_coder num_ctx=8192` perché unico valore che resta in VRAM su 4 GB.
+- File: `CORE/orchestrator.py`, `CONFIG/tool_settings.json`, `CONFIG/config.toml`, `tests/test_config_alignment.py`, `todo.md`, `docs/LLM_BOARD.md`; runtime gitignored `CONFIG/settings.json`, `CONFIG/actors.json` (backup in `/tmp/opencode/`).
+- Dipendenze: nessuna (offline; zero LLM live, solo `/api/tags`, `ollama show` e profile detection)
+- Gate/Test: `evaluate_context_fit` reale con profilo GTX 1050: 8192 → `fits=True, placement=gpu, vram_required=2.28/2.55 GB`; 16384 → `placement=cpu, vram_required=2.56/2.55 GB`. Verifica runtime: `load_settings()` → `hardware_strategy=gpu+cpu`, `detect_gpu_at_startup=True`, `is_gpu_available()=True`, `auto_detect_hardware_strategy()=gpu+cpu`; `_resolved_actor_models` → llm `qwen2.5-coder:3b-16k`, decision `qwen2.5:1.5b`, timestral `qwen2.5:0.5b`; profilo `nvidia_light`, `model_size_gb=2.0`, capacità 1 GPU + 2 CPU; `ollama show qwen2.5-coder:3b-16k` OK. Pytest mirati 6 file → **83 passed** (incluso il nuovo `tests/test_config_alignment.py` con 3 test); `py_compile` + `.venv/bin/pyflakes` 0 finding; `git diff --check` pulito.
+- Note/Handoff: `settings.json`/`actors.json` sono gitignored; backup pre-leva in `/tmp/opencode/settings.json.pre-align.bak` e `/tmp/opencode/actors.json.pre-align.bak`. Prossima leva: misura Ollama sotto carico (RAM/VRAM/temp/tok-s) e A/B `llama-server` vs Ollama. Restano allineamenti futuri dei default `ACTOR_WEIGHT_DEFAULT_MODELS` (`qwen2.5-coder:3b`/`llama3:8b`/`qwen2.5:0.5b` non installati) se si vorrà toccare `CORE/constants.py` e i test H3. Nessuna modifica a `evals/cases.json`, scoring, soglie, marker.
+
 ### 2026-12-26 14:58 — Leva harness: verità COMPLETED/APPROVED (offline)
 - Owner: orchestratore (DeepSeek)
 - Stato: DONE

@@ -572,20 +572,38 @@ class Orchestrator:
         return "cpu"
 
     def _resolve_actor_model(self, actor: str) -> str:
-        """H5: ritorna il modello Ollama da usare per un attore, tenendo
-        conto del peso (light/medium/heavy) e della strategia hardware.
+        """H5: ritorna il modello Ollama da usare per un attore.
 
-        Per ora ritorna il modello salvato in actors.json per quell'attore
-        (configurato dal pannello ActorsPanel). In futuro può applicare
-        weight_default_model() per auto-sostituire in base al peso.
+        Il modello esplicito in actors.json vince; se manca si usa il
+        default derivato dal peso dell'attore (light/medium/heavy) tramite
+        ``weight_default_model``, invece di un unico fallback fisso.
         """
+        default_weight = "light" if actor in ("decision_model", "timestral") \
+            else "medium"
+        try:
+            from CORE.constants import weight_default_model
+        except Exception:
+            weight_default_model = None
         try:
             from GUI.actors_panel import load_actors
-            a = load_actors()
-            return a.get(actor, {}).get("model", "qwen2.5:1.5b")
-        except (ImportError, Exception):
-            # Fallback al modello di default
-            return "qwen2.5:1.5b"
+            actors = load_actors()
+            entry = actors.get(actor, {}) if isinstance(actors, dict) else {}
+            model = str(entry.get("model") or "").strip()
+            if model:
+                return model
+            weight = str(entry.get("weight") or default_weight).strip()
+            if actor == "timestral":
+                weight = "light"
+            if weight_default_model is not None and weight:
+                return weight_default_model(actor, weight)
+        except Exception:
+            pass
+        if weight_default_model is not None:
+            try:
+                return weight_default_model(actor, default_weight)
+            except Exception:
+                pass
+        return "qwen2.5:1.5b"
 
     def _thermal_gate_pass(self) -> bool:
         """Gatekeeper termico T3 (non bloccante, polling a ogni tick).
