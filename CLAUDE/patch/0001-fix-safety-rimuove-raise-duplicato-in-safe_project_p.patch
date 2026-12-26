@@ -1,0 +1,28 @@
+From 3d8382aaf5d298dfe834ab9eec3fafde2b4205be Mon Sep 17 00:00:00 2001
+From: wildlux <wildlux@example.com>
+Date: Sat, 26 Dec 2026 23:15:14 +0000
+Subject: [PATCH 1/2] fix(safety): rimuove raise duplicato in safe_project_path
+
+La riga era dead code: raise incondizionato seguito da raise
+identico. Nessun cambio comportamentale: i test sui caratteri
+di controllo (tests/test_security_hardcore.py, 'a\nb.txt' /
+'\x0bx' / ecc.) passano identici prima e dopo. pyflakes pulito.
+---
+ SAFETY/security.py | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/SAFETY/security.py b/SAFETY/security.py
+index 80a680e..4370d3f 100644
+--- a/SAFETY/security.py
++++ b/SAFETY/security.py
+@@ -325,7 +325,6 @@ def safe_project_path(path: str, project_root: str | Path,
+     # Check PRIMA di .strip() perché strip() rimuove già \t,\n,\r,\x0b,\x0c.
+     if any(ord(c) < 32 or ord(c) == 127 or c == "\\" for c in raw_text):
+         raise SecurityError("path contains control characters")
+-        raise SecurityError("path contains control characters")
+     text = raw_text.strip()
+     if not text:
+         raise SecurityError("empty path")
+-- 
+2.47.3
+
