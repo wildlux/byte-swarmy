@@ -23,7 +23,7 @@ import subprocess
 PARAM_RE = re.compile(
     r"^\s*PARAMETER\s+("
     r"temperature|top_p|top_k|repeat_penalty|repeat_last_n|"
-    r"num_ctx|num_predict|seed"
+    r"num_ctx|num_predict|seed|num_thread|num_gpu"
     r")\s+(.+?)\s*$",
     re.IGNORECASE,
 )

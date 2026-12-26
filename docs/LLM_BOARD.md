@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-26 12:53 — Generalizzazione hardware CPU/GPU (offline)
+- Owner: orchestratore (DeepSeek)
+- Stato: DONE
+- Presa in carico: 2026-12-26 12:00
+- Chiuso: 2026-12-26 12:53
+- Compito: generalizzare il rilevamento e i parametri LLM per CPU ARM/Intel/AMD e GPU Apple/NVIDIA/AMD-ATI/Intel con fallback Linux (`lscpu`, `/proc/cpuinfo`, `/sys/class/drm`), derivando `num_thread` (core fisici), `placement`, `num_gpu`, margini RAM/VRAM, `num_ctx` e keep_alive dal profilo; propagare il profilo a capacity/context_budget/ollama_client/tool Modelfile e GUI.
+- File: `CORE/hardware_detector.py`, `CORE/context_budget.py`, `CORE/ollama_client.py`, `CORE/ollama_modelfile.py`, `CORE/llm_tuner.py`, `tools/crea_agenti_op.py`, `tools/sync_modelfiles.py`, `GUI/settings_store.py`, `GUI/hardware_panel.py`, `tests/test_hardware_generalization.py`, `RAG/DOCS/HARDWARE_DETECTION.md`, `todo.md`, `docs/LLM_BOARD.md`.
+- Dipendenze: nessuna (offline; solo probe hardware read-only, nessuna inferenza live)
+- Gate/Test: `py_compile` OK; `.venv/bin/pyflakes` 0 finding sui file modificati; `git diff --check` pulito; nuovo `tests/test_hardware_generalization.py` 35 passed; 22 file di test correlati → **268 passed**. Probe reale: CPU Intel i7-7700HQ `x86_64` 4c/8t → `num_thread=4`; GPU NVIDIA GTX 1050 4GB via `nvidia-smi` + Intel iGPU secondaria via sysfs; strategia `nvidia_light`, `num_gpu=-1`, `placement=gpu`, margini 2.5/1.2/1.0/0.85.
+- Note/Handoff: `[hardware] keep_alive_sec=900`, `settings.json` (`cpu_then_gpu`), `actors.json` (`qwen2.5*`) e `tool_settings.json` non toccati in questa leva. Priorità opzioni preservata: Modelfile > config > default profilo. Nessuna modifica a `evals/cases.json`, scoring, soglie, marker.
+
 ### 2026-12-25 23:30 — Fix config + calcolo num_ctx / copie AGENTE_OP (offline)
 - Owner: orchestratore (DeepSeek)
 - Stato: DONE

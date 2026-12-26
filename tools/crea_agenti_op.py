@@ -75,17 +75,26 @@ def _vram_from_nvidia_smi() -> float:
         return 0.0
 
 
-def detect_ram_vram() -> tuple[float, float]:
-    """Rileva RAM totale (GB) e VRAM (GB) dal PC."""
+def detect_profile():
+    """Profilo hardware completo (CPU/GPU/margini), o None se non disponibile."""
     try:
         from CORE.hardware_detector import get_profile
         profile = get_profile()
-        ram = float(getattr(profile, "ram_total_gb", 0.0) or 0.0)
-        vram = float(getattr(profile, "vram_total_gb", 0.0) or 0.0)
-        if ram > 0 and vram > 0:
-            return ram, vram
+        if profile is not None:
+            return profile
     except Exception:
         pass
+    return None
+
+
+def detect_ram_vram() -> tuple[float, float]:
+    """Rileva RAM totale (GB) e VRAM (GB) dal PC."""
+    profile = detect_profile()
+    if profile is not None:
+        ram = float(getattr(profile, "ram_total_gb", 0.0) or 0.0)
+        vram = float(getattr(profile, "vram_total_gb", 0.0) or 0.0)
+        if ram > 0:
+            return ram, vram
     return _ram_from_proc(), _vram_from_nvidia_smi()
 
 
@@ -197,8 +206,13 @@ def compute_ctx(model: dict, ram_gb: float, vram_gb: float,
 
 def build_plan(models: list[dict], ram_gb: float, vram_gb: float,
                max_ctx: int | None = None,
-               update_existing: bool = False) -> list[dict]:
-    """Pianifica le copie da creare (e aggiornare se ``update_existing``)."""
+               update_existing: bool = False,
+               profile=None) -> list[dict]:
+    """Pianifica le copie da creare (e aggiornare se ``update_existing``).
+
+    ``profile`` (HardwareProfile o dict) opzionale fornisce margini
+    RAM/VRAM e architettura CPU/GPU reali a ``evaluate_context_fit``.
+    """
     existing = {m["name"] for m in models}
     plan = []
     for m in models:
@@ -214,7 +228,7 @@ def build_plan(models: list[dict], ram_gb: float, vram_gb: float,
             "orig": m["name"],
             "new": new_name,
             "action": "update" if exists else "create",
-            "ctx": compute_ctx(m, ram_gb, vram_gb, max_ctx),
+            "ctx": compute_ctx(m, ram_gb, vram_gb, max_ctx, profile=profile),
             "size_gb": round(m["size_bytes"] / (1024 ** 3), 2),
             "native_ctx": m["native_ctx"],
             "quantization": m["quantization"],
@@ -267,9 +281,19 @@ def main(argv=None) -> int:
                         help="host Ollama (default: http://127.0.0.1:11434)")
     args = parser.parse_args(argv)
 
-    ram_gb, vram_gb = detect_ram_vram()
+    profile = detect_profile()
+    if profile is not None:
+        ram_gb = float(getattr(profile, "ram_total_gb", 0.0) or 0.0)
+        vram_gb = float(getattr(profile, "vram_total_gb", 0.0) or 0.0)
+    else:
+        ram_gb, vram_gb = detect_ram_vram()
     print(f"RAM totale: {ram_gb:.2f} GB")
     print(f"VRAM rilevata: {vram_gb:.2f} GB")
+    if profile is not None:
+        print(f"CPU: {getattr(profile, 'cpu_vendor', '')} "
+              f"{getattr(profile, 'cpu_arch', '')} — "
+              f"thread={getattr(profile, 'num_thread', 0)} — "
+              f"placement={getattr(profile, 'placement', '')}")
     print()
 
     try:
@@ -291,7 +315,7 @@ def main(argv=None) -> int:
         models.append(m)
 
     plan = build_plan(models, ram_gb, vram_gb, args.max_ctx,
-                      update_existing=args.update_existing)
+                      update_existing=args.update_existing, profile=profile)
 
     print(f"Modelli totali: {len(models)}; copie da creare/aggiornare: {len(plan)}")
     planned_new = {item["new"] for item in plan}

@@ -46,6 +46,17 @@ def _profile_value(profile: Any, key: str, default=None):
     return getattr(profile, key, default)
 
 
+def _profile_margin(profile: Any, key: str, default: float) -> float:
+    """Legge un margine memoria dal profilo; fallback al default storico."""
+    value = _profile_value(profile, key, None)
+    if value is None:
+        return float(default)
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return float(default)
+
+
 def _as_number(value) -> Optional[float]:
     if isinstance(value, bool):
         return None
@@ -273,14 +284,22 @@ def evaluate_context_fit(model_name: str, num_ctx: int, *,
     ram_total = float(_profile_value(profile, "ram_total_gb", 0.0) or 0.0)
     vram_total = float(_profile_value(profile, "vram_total_gb", 0.0) or 0.0)
     unified = bool(_profile_value(profile, "memory_unified", False))
-    ram_avail = max(0.0, ram_total - OS_RAM_OVERHEAD_GB)
+    ram_margin = max(0.0, _profile_margin(
+        profile, "ram_margin_gb", OS_RAM_OVERHEAD_GB))
+    ram_runtime_factor = max(1.0, _profile_margin(
+        profile, "ram_runtime_factor", CPU_RUNTIME_FACTOR))
+    vram_margin = max(0.0, _profile_margin(
+        profile, "vram_margin_gb", VRAM_OVERHEAD_GB))
+    vram_headroom_factor = min(1.0, max(0.1, _profile_margin(
+        profile, "vram_headroom_factor", VRAM_HEADROOM_FACTOR)))
+    ram_avail = max(0.0, ram_total - ram_margin)
 
     bytes_per_token = _kv_bytes_per_token(resolved_arch)
     per_token_gb = bytes_per_token / GIB if bytes_per_token > 0 else 0.0
     kv_gb = per_token_gb * ctx
     kv_mb = round(kv_gb * 1024, 1)
 
-    ram_req = w_gb * CPU_RUNTIME_FACTOR + kv_gb
+    ram_req = w_gb * ram_runtime_factor + kv_gb
     vram_req = w_gb + kv_gb
 
     if unified:
@@ -296,12 +315,12 @@ def evaluate_context_fit(model_name: str, num_ctx: int, *,
         vram_headroom = None
     else:
         vram_avail = (
-            max(0.0, (vram_total - VRAM_OVERHEAD_GB) * VRAM_HEADROOM_FACTOR)
+            max(0.0, (vram_total - vram_margin) * vram_headroom_factor)
             if vram_total > 0 else 0.0)
         gpu_ok = vram_avail > 0 and vram_req <= vram_avail
         cpu_ok = ram_req <= ram_avail
         gpu_room = vram_avail - w_gb
-        cpu_room = ram_avail - w_gb * CPU_RUNTIME_FACTOR
+        cpu_room = ram_avail - w_gb * ram_runtime_factor
         gpu_tokens = int(gpu_room / per_token_gb) if (
             per_token_gb > 0 and gpu_room > 0) else 0
         cpu_tokens = int(cpu_room / per_token_gb) if (

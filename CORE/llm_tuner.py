@@ -10,6 +10,7 @@ to CPU). When the system is cold, allow more creativity and longer output.
 """
 from __future__ import annotations
 
+import copy
 import logging
 from dataclasses import dataclass
 from typing import Optional
@@ -110,6 +111,9 @@ class TimestralLLMTuner:
     def __init__(self, timestral_manager=None, config: dict = None):
         self.timestral = timestral_manager
         self.cfg = config or {}
+        # Copia per istanza: gli override di config non mutano PROFILES
+        # globale né contaminano altri tuner (stato condiviso).
+        self.profiles = copy.deepcopy(PROFILES)
         # Override profiles from config if present
         self._load_overrides()
         self.last_profile: Optional[LLMProfile] = None
@@ -120,8 +124,8 @@ class TimestralLLMTuner:
         tuner_cfg = self.cfg.get("llm_tuner", {})
         if not tuner_cfg:
             return
-        # Allow per-profile overrides
-        for profile_name, profile in PROFILES.items():
+        # Allow per-profile overrides (solo copia locale self.profiles)
+        for profile_name, profile in self.profiles.items():
             section = tuner_cfg.get(profile_name, {})
             if not isinstance(section, dict):
                 continue
@@ -137,6 +141,8 @@ class TimestralLLMTuner:
                 profile.num_ctx = int(section["num_ctx"])
             if "repeat_penalty" in section:
                 profile.repeat_penalty = float(section["repeat_penalty"])
+            if "repeat_last_n" in section:
+                profile.repeat_last_n = int(section["repeat_last_n"])
             if "max_steps" in section:
                 profile.max_steps = int(section["max_steps"])
 
@@ -155,7 +161,7 @@ class TimestralLLMTuner:
         action = self.get_action()
         # Map Timestral action to profile
         # "fast" → fast, "normal" → normal, "slow" → slow, "pause" → pause
-        profile = PROFILES.get(action, PROFILES["normal"])
+        profile = self.profiles.get(action, self.profiles["normal"])
         self.last_profile = profile
         self.last_action = action
         return profile

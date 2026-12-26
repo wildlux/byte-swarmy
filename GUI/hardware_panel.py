@@ -124,12 +124,16 @@ class HardwarePanel(QWidget):
             ("platform", "Platform"),
             ("gpu_type", "Tipo GPU"),
             ("gpu_name", "Nome GPU"),
+            ("gpu_vendor", "Vendor / fonte GPU"),
             ("npu", "NPU"),
             ("memory_unified", "Memoria unificata"),
             ("ram_total", "RAM totale"),
             ("vram_total", "VRAM totale"),
             ("bandwidth", "Bandwidth"),
+            ("cpu_model", "Modello CPU"),
+            ("cpu_arch", "Architettura CPU"),
             ("cpu_cores", "CPU cores"),
+            ("llm_params", "Parametri LLM"),
             ("model_size", "Modello configurato"),
             ("model_fits", "Modello in VRAM?"),
             ("tier", "Tier hardware"),
@@ -242,6 +246,9 @@ class HardwarePanel(QWidget):
             self.info_labels["platform"].setText(profile.platform)
             self.info_labels["gpu_type"].setText(profile.gpu_type)
             self.info_labels["gpu_name"].setText(profile.gpu_name or "—")
+            vendor = getattr(profile, "gpu_vendor", "none") or "none"
+            source = getattr(profile, "gpu_source", "") or "—"
+            self.info_labels["gpu_vendor"].setText(f"{vendor} ({source})")
             npu_text = "—"
             if profile.npu_type and profile.npu_type != "none":
                 npu_text = (f"{profile.npu_type} — {profile.npu_name}"
@@ -258,7 +265,23 @@ class HardwarePanel(QWidget):
                 self.info_labels["bandwidth"].setText(f"{profile.bandwidth_gbps:.0f} GB/s")
             else:
                 self.info_labels["bandwidth"].setText("—")
-            self.info_labels["cpu_cores"].setText(str(profile.cpu_cores))
+            cpu_vendor = getattr(profile, "cpu_vendor", "") or "?"
+            cpu_model = getattr(profile, "cpu_model", "") or "—"
+            self.info_labels["cpu_model"].setText(
+                f"{cpu_model} ({cpu_vendor})" if cpu_model != "—" else "—")
+            cpu_arch = getattr(profile, "cpu_arch", "") or "—"
+            self.info_labels["cpu_arch"].setText(cpu_arch)
+            physical = getattr(profile, "cpu_physical_cores", 0) or 0
+            tpc = getattr(profile, "cpu_threads_per_core", 1) or 1
+            cores_text = str(profile.cpu_cores)
+            if physical:
+                cores_text += f" logici / {physical} fisici (SMT {tpc}x)"
+            self.info_labels["cpu_cores"].setText(cores_text)
+            nthread = getattr(profile, "num_thread", 0) or 0
+            ngpu = getattr(profile, "num_gpu", 0)
+            placement = getattr(profile, "placement", "cpu") or "cpu"
+            self.info_labels["llm_params"].setText(
+                f"num_thread={nthread}, num_gpu={ngpu}, placement={placement}")
 
             # Nuovi campi: modello configurato + fits VRAM
             if profile.model_size_gb > 0:
@@ -336,6 +359,14 @@ class HardwarePanel(QWidget):
                 f"<table cellpadding='4' style='font-size:13px;'>"
                 f"<tr><td><b>Worker paralleli:</b></td><td>{profile.worker_count}</td></tr>"
                 f"<tr><td><b>Keep alive:</b></td><td>{profile.keep_alive_sec}s</td></tr>"
+                f"<tr><td><b>num_thread / num_gpu:</b></td><td>"
+                f"{getattr(profile, 'num_thread', 0)} / {getattr(profile, 'num_gpu', 0)}"
+                f" — placement {getattr(profile, 'placement', 'cpu')}</td></tr>"
+                f"<tr><td><b>Margini RAM / VRAM:</b></td><td>"
+                f"{getattr(profile, 'ram_margin_gb', 0):.1f} GB ×"
+                f"{getattr(profile, 'ram_runtime_factor', 0):.1f} / "
+                f"{getattr(profile, 'vram_margin_gb', 0):.1f} GB ×"
+                f"{getattr(profile, 'vram_headroom_factor', 0):.2f}</td></tr>"
                 f"<tr><td><b>Modelli in RAM:</b></td><td>{profile.models_in_ram}"
                 f"{(' — ' + profile.capacity_note) if profile.capacity_note else ''}</td></tr>"
                 f"<tr><td><b>Multi-modello:</b></td><td>"
@@ -359,7 +390,9 @@ class HardwarePanel(QWidget):
                 f"  Piattaforma: {profile.platform}"
             )
             self.hw_log.appendPlainText(
-                f"  GPU: {profile.gpu_type} — {profile.gpu_name or '—'}"
+                f"  GPU: {profile.gpu_type} — {profile.gpu_name or '—'} "
+                f"[{getattr(profile, 'gpu_vendor', 'none')}/"
+                f"{getattr(profile, 'gpu_source', '—')}]"
             )
             self.hw_log.appendPlainText(
                 f"  RAM: {profile.ram_total_gb:.1f} GB  "
@@ -367,9 +400,18 @@ class HardwarePanel(QWidget):
                 f"BW: {profile.bandwidth_gbps:.0f} GB/s"
             )
             self.hw_log.appendPlainText(
+                f"  CPU: {getattr(profile, 'cpu_vendor', '')} "
+                f"{getattr(profile, 'cpu_arch', '')} — "
+                f"{getattr(profile, 'cpu_model', '—')} "
+                f"({profile.cpu_cores} logici / "
+                f"{getattr(profile, 'cpu_physical_cores', 0)} fisici)"
+            )
+            self.hw_log.appendPlainText(
                 f"  Strategia: {profile.strategy}  "
                 f"worker={profile.worker_count}  "
-                f"keep_alive={profile.keep_alive_sec}s"
+                f"keep_alive={profile.keep_alive_sec}s  "
+                f"thread={getattr(profile, 'num_thread', 0)}  "
+                f"num_gpu={getattr(profile, 'num_gpu', 0)}"
             )
             self.hw_log.appendPlainText(f"  {profile.summary}")
             self.hw_log.appendPlainText("")

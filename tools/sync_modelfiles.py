@@ -136,11 +136,25 @@ def generate_modelfile(model: dict, profile=None) -> str:
     no_think = "qwen3" in name.lower() or "deepseek-r1" in name.lower()
     num_ctx, source = _recommended_ctx(model, profile)
     threads = None
+    num_gpu = None
     if profile is not None:
         try:
-            threads = max(1, int(getattr(profile, "cpu_cores", 0) or 0))
+            from CORE.hardware_detector import recommended_num_threads
+            threads = recommended_num_threads(profile)
         except Exception:
-            threads = None
+            try:
+                threads = max(1, int(getattr(profile, "cpu_cores", 0) or 0))
+            except Exception:
+                threads = None
+        try:
+            raw_gpu = getattr(profile, "num_gpu", None)
+            placement = getattr(profile, "placement", "") or ""
+            if raw_gpu is not None:
+                num_gpu = int(raw_gpu)
+            elif placement == "cpu":
+                num_gpu = 0
+        except Exception:
+            num_gpu = None
     lines = [
         f"FROM {name}",
         f"PARAMETER num_ctx {num_ctx}",
@@ -149,6 +163,8 @@ def generate_modelfile(model: dict, profile=None) -> str:
     ]
     if threads:
         lines.append(f"PARAMETER num_thread {threads}")
+    if num_gpu == 0:
+        lines.append("PARAMETER num_gpu 0")
     if no_think:
         lines.append('SYSTEM "/no_think"')
     lines.append("")
@@ -185,7 +201,12 @@ def main():
 
     profile = _detect_profile()
     if profile is not None:
-        print(f"Hardware: RAM {getattr(profile,'ram_total_gb',0):.0f}GB | VRAM {getattr(profile,'vram_total_gb',0):.0f}GB | CPU cores {getattr(profile,'cpu_cores',0)}")
+        print(f"Hardware: RAM {getattr(profile,'ram_total_gb',0):.0f}GB | "
+              f"VRAM {getattr(profile,'vram_total_gb',0):.0f}GB | "
+              f"CPU {getattr(profile,'cpu_vendor','')}/{getattr(profile,'cpu_arch','')} "
+              f"{getattr(profile,'cpu_physical_cores',0)}c/"
+              f"{getattr(profile,'cpu_cores',0)}t | "
+              f"num_thread={getattr(profile,'num_thread',0)}")
         print()
 
     for m in new_models:

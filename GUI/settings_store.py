@@ -41,21 +41,48 @@ DEFAULTS = {
 
 
 def _detect_gpu() -> bool:
-    """Rileva se c'è una GPU NVIDIA disponibile (via nvidia-smi).
+    """Rileva una GPU utilizzabile dal profilo hardware (Apple/NVIDIA/AMD).
 
-    Ritorna True se nvidia-smi esiste e risponde. Fallback: nessun errore
-    se nvidia-smi non è installato (restituisce False).
+    Usa CORE.hardware_detector (con fallback Linux sysfs DRM per NVIDIA/ATI)
+    così AMD/ROCm e Apple Metal non dipendono solo da nvidia-smi. Una iGPU
+    Intel da sola resta visibile nel profilo ma non abilita le strategie GPU
+    (comportamento conservativo). Fallback: probe nvidia-smi/rocm-smi.
     """
-    if not shutil.which("nvidia-smi"):
-        return False
     try:
-        result = subprocess.run(
-            ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
-            capture_output=True, text=True, timeout=3,
-        )
-        return result.returncode == 0 and bool(result.stdout.strip())
-    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
-        return False
+        from CORE.hardware_detector import get_profile
+        profile = get_profile()
+        if profile is not None and getattr(profile, "detection_ok", True):
+            gpu_type = getattr(profile, "gpu_type", "none")
+            if gpu_type not in ("apple_metal", "nvidia_cuda", "amd_rocm"):
+                return False
+            # Una GPU con VRAM non rilevata finisce in cpu_only: non
+            # abilitare strategie GPU finché il profilo non è utilizzabile.
+            if getattr(profile, "strategy", "") == "cpu_only":
+                return False
+            return True
+    except Exception:
+        pass
+    if shutil.which("nvidia-smi"):
+        try:
+            result = subprocess.run(
+                ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+                capture_output=True, text=True, timeout=3,
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                return True
+        except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+            pass
+    if shutil.which("rocm-smi"):
+        try:
+            result = subprocess.run(
+                ["rocm-smi", "--showproductname"],
+                capture_output=True, text=True, timeout=3,
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                return True
+        except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+            pass
+    return False
 
 
 def auto_detect_hardware_strategy() -> str:

@@ -92,6 +92,38 @@ ora. Non dichiarare supporto completo senza test e evidenza reali.
       default `ollama/AGENTE_OP_qwen2.5:1.5b` invariato. Aggiornato
       `RAG/DOCS/AGENTE_OP_COPIES.md`.
 
+### 🔧 Sessione 2026-12-26 — Generalizzazione hardware CPU/GPU (offline)
+
+- [x] **CPU ARM/Intel/AMD**: `CORE/hardware_detector.py` rileva architettura,
+      vendor, modello, core fisici e thread/core via `lscpu --json`, fallback
+      `/proc/cpuinfo` e `platform`; `num_thread` derivato dai core fisici
+      (i7-7700HQ: 4 core fisici / 8 logici → `num_thread=4`).
+- [x] **GPU NVIDIA/AMD-ATI/Intel + fallback Linux**: `nvidia-smi`/`rocm-smi`
+      restano primari; fallback `/sys/class/drm` per PCI `0x10de`, `0x1002`,
+      `0x8086`; iGPU Intel secondaria registrata in `raw_data.secondary_gpus`
+      senza sovrascrivere NVIDIA (`gpu_vendor`, `gpu_source` esposti).
+- [x] **Parametri LLM derivati dal profilo**: `placement`, `num_gpu`
+      (0 CPU-only, -1 GPU/unified), margini RAM/VRAM
+      (`ram_margin_gb`/`ram_runtime_factor`/`vram_margin_gb`/
+      `vram_headroom_factor`) usati da `compute_capacity`, `context_budget`,
+      `ollama_client` (default con priorità Modelfile > config),
+      `tools/crea_agenti_op.py`, `tools/sync_modelfiles.py`.
+- [x] **GUI e tuner**: `GUI/hardware_panel.py` mostra CPU modello/arch/core,
+      GPU vendor/fonte, `num_thread`/`num_gpu`/placement e margini;
+      `GUI/settings_store._detect_gpu` usa il profilo (non solo `nvidia-smi`);
+      `CORE/llm_tuner.py` isola gli override in copia per istanza.
+- [x] **Verifica reale (solo probe, nessuna inferenza)**: GTX 1050 via
+      `nvidia-smi` + Intel iGPU secondaria via sysfs; strategia `nvidia_light`,
+      thread 4, `num_gpu=-1`; margini 2.5/1.2/1.0/0.85; `git diff --check` OK.
+- [x] **Test**: nuovo `tests/test_hardware_generalization.py` (35 test);
+      `py_compile` + `pyflakes` 0 finding; 22 file di test correlati
+      (hardware, context, config, actors, settings, ollama, routing,
+      worker, memoria, audit) → **268 passed**.
+- Nota: restano invariati `[hardware] keep_alive_sec = 900`,
+      `settings.json` (`cpu_then_gpu`), `actors.json` e `tool_settings.json`;
+      da trattare in leve successive. Nessuna modifica a `evals/cases.json`,
+      scoring, soglie, marker.
+
 ### 🔍 Limature individuate (analisi offline 2026-12-08)
 
 Evidenze dal run live del 2026-12-06 (`data/state/eval_live.log`, 2/11) e dal

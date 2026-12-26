@@ -10,8 +10,14 @@ la memoria disponibile (unificata vs dedicata) e suggerisce automaticamente:
 Compatibile con:
   - Apple Silicon (M1/M2/M3/M4) — memoria unificata, Metal
   - NVIDIA (RTX 30/40/50, H100, A100) — VRAM dedicata, CUDA
-  - AMD (Radeon RX 7000+, Instinct MI250/MI300) — VRAM dedicata, ROCm
+  - AMD/ATI (Radeon, Instinct) — ROCm se presente, altrimenti fallback sysfs
+  - Intel iGPU/Arc — rilevamento sysfs, fallback conservativo CPU
+  - CPU ARM / Intel / AMD — architettura, vendor, core fisici e num_thread
   - Solo CPU (no GPU) — fallback
+
+I parametri LLM derivati dal profilo (num_thread, num_gpu/placement,
+num_ctx, keep_alive, margini RAM/VRAM) sono esposti su HardwareProfile e
+usati da context_budget, ollama_client e dai tool Modelfile.
 
 L'auto-rilevamento avviene al boot di byte-swarmy. L'utente può anche
 forzare una configurazione manuale via CONFIG/config.toml [hardware].
@@ -19,6 +25,7 @@ forzare una configurazione manuale via CONFIG/config.toml [hardware].
 from __future__ import annotations
 
 import json
+import os
 import platform
 import re
 import subprocess
@@ -49,13 +56,20 @@ class HardwareProfile:
     li usa per configurare ModelClient e WorkerPool.
     """
     # ── Rilevamento grezzo ────────────────────────────────────────
-    gpu_type: str = "none"           # "apple_metal" | "nvidia_cuda" | "amd_rocm" | "none"
+    gpu_type: str = "none"           # "apple_metal"|"nvidia_cuda"|"amd_rocm"|"intel_gpu"|"none"
     gpu_name: str = ""               # es. "Apple M3 Max", "NVIDIA GeForce RTX 4090"
+    gpu_vendor: str = "none"         # "apple" | "nvidia" | "amd" | "intel" | "none"
+    gpu_source: str = ""             # "system_profiler"|"nvidia-smi"|"rocm-smi"|"sysfs"
     memory_unified: bool = False     # True per Apple Silicon, False per NVIDIA/AMD dedicata
     ram_total_gb: float = 0.0        # RAM sistema (totale)
     vram_total_gb: float = 0.0       # VRAM GPU (= ram_total_gb se unified)
     bandwidth_gbps: float = 0.0      # bandwidth memoria (100-400 Apple, 10-20 PCIe)
     cpu_cores: int = 0               # core logici CPU
+    cpu_physical_cores: int = 0      # core fisici CPU (senza SMT)
+    cpu_threads_per_core: int = 1    # thread per core
+    cpu_arch: str = ""               # "x86_64" | "arm64" | "armv7l" | ...
+    cpu_vendor: str = ""             # "intel" | "amd" | "arm" | "apple" | ...
+    cpu_model: str = ""              # es. "Intel(R) Core(TM) i7-7700HQ CPU"
     platform: str = ""               # "darwin" | "linux" | "win32"
 
     # ── NPU (neural processing unit, UX pending) ─────────────────
@@ -70,6 +84,14 @@ class HardwareProfile:
     description: str = ""            # descrizione umana della strategia
     model_size_gb: float = 0.0       # dimensione stimata del modello più grande
     model_fits_vram: bool = False    # True se il modello entra in VRAM disponibile
+    num_thread: int = 0              # thread CPU consigliati per Ollama
+    num_gpu: int = 0                 # 0 = CPU only, -1 = offload automatico
+    placement: str = "cpu"           # "cpu" | "gpu" | "unified" | "gpu+cpu"
+    # Margini memoria derivati dal profilo (usati da capacity/context budget)
+    ram_margin_gb: float = 2.5
+    ram_runtime_factor: float = 1.2
+    vram_margin_gb: float = 1.0
+    vram_headroom_factor: float = 0.85
 
     # ── Tier hardware (H1/H3) ─────────────────────────────────────
     tier: str = "small"              # "small" | "medium" | "large"
@@ -123,9 +145,13 @@ class HardwareProfile:
         mem_str = (f"{self.ram_total_gb:.0f}GB unified"
                    if self.memory_unified
                    else f"{self.ram_total_gb:.0f}GB RAM + {self.vram_total_gb:.0f}GB VRAM")
+        cpu_bits = " ".join(
+            x for x in (self.cpu_vendor, self.cpu_arch) if x)
+        cpu_str = f", cpu={cpu_bits}" if cpu_bits else ""
         text = (f"{gpu_str} ({mem_str}) → strategy={self.strategy}, "
                 f"workers={self.worker_count}, keep_alive={self.keep_alive_sec}s, "
-                f"tier={self.tier}/{self.live_model_class}")
+                f"tier={self.tier}/{self.live_model_class}{cpu_str}, "
+                f"threads={self.num_thread}, num_gpu={self.num_gpu}")
         if self.npu_type and self.npu_type != "none":
             text += f", npu={self.npu_type}"
             if self.npu_name:
@@ -352,6 +378,148 @@ def _profile_value(profile, key: str, default=None):
     return getattr(profile, key, default)
 
 
+def _profile_float(profile, key: str, default: float) -> float:
+    """Legge un margine numerico dal profilo con fallback sicuro."""
+    raw = _profile_value(profile, key, None)
+    if raw is None:
+        return float(default)
+    try:
+        return float(raw)
+    except (TypeError, ValueError):
+        return float(default)
+
+
+_CPU_ARCH_ALIASES = {
+    "x86_64": "x86_64",
+    "amd64": "x86_64",
+    "x64": "x86_64",
+    "x86-64": "x86_64",
+    "i386": "x86",
+    "i686": "x86",
+    "i86pc": "x86",
+    "aarch64": "arm64",
+    "arm64": "arm64",
+    "arm64e": "arm64",
+    "armv8": "arm64",
+    "armv8l": "arm64",
+    "armv7l": "armv7l",
+    "armv7": "armv7l",
+    "armv6l": "armv6l",
+}
+
+_CPU_IMPLEMENTER_VENDORS = {
+    "0x41": "arm",
+    "0x42": "broadcom",
+    "0x43": "cavium",
+    "0x44": "dec",
+    "0x48": "hisilicon",
+    "0x4e": "nvidia",
+    "0x51": "qualcomm",
+    "0x53": "samsung",
+    "0x61": "apple",
+    "0xc0": "ampere",
+}
+
+# Placement dei modelli e offload GPU derivati dalla strategia.
+_STRATEGY_PLACEMENT = {
+    "unified_parallel": "unified",
+    "unified_light": "unified",
+    "nvidia_dual": "gpu",
+    "nvidia_cpu_split": "gpu+cpu",
+    "nvidia_light": "gpu",
+    "amd_dual": "gpu",
+    "amd_light": "gpu",
+    "cpu_only": "cpu",
+}
+
+
+def normalize_cpu_arch(raw: str) -> str:
+    """Normalizza l'architettura CPU (es. x86_64, arm64, armv7l)."""
+    value = str(raw or "").strip().lower()
+    if not value:
+        return ""
+    return _CPU_ARCH_ALIASES.get(value, value)
+
+
+def normalize_cpu_vendor(raw: str) -> str:
+    """Normalizza il vendor CPU (Intel, AMD, ARM, Apple, ...)."""
+    value = str(raw or "").strip()
+    if not value:
+        return ""
+    low = value.lower()
+    if low.startswith("0x"):
+        return _CPU_IMPLEMENTER_VENDORS.get(low, low)
+    if "genuineintel" in low or low == "intel" or "intel" in low:
+        return "intel"
+    if ("authenticamd" in low or low == "amd"
+            or "advanced micro devices" in low or "amd" in low):
+        return "amd"
+    if "apple" in low:
+        return "apple"
+    if low in ("arm", "arm ltd", "arm limited") or low.startswith("arm "):
+        return "arm"
+    return low
+
+
+def recommended_num_threads(profile) -> int:
+    """Thread CPU consigliati per Ollama: core fisici, non thread logici.
+
+    Evita di far competere SMT con l'inferenza e mantiene il carico termico
+    prevedibile. Fallback: core logici / thread-per-core, minimo 1.
+    """
+    logical = int(_profile_value(profile, "cpu_cores", 0) or 0)
+    physical = int(_profile_value(profile, "cpu_physical_cores", 0) or 0)
+    try:
+        tpc = max(1, int(_profile_value(profile, "cpu_threads_per_core", 1) or 1))
+    except (TypeError, ValueError):
+        tpc = 1
+    if physical > 0:
+        threads = physical
+    elif logical > 0:
+        threads = logical // tpc if tpc > 1 else logical
+    else:
+        threads = 1
+    return max(1, int(threads))
+
+
+def placement_for_strategy(strategy: str) -> str:
+    """Placement principale dei modelli per la strategia data."""
+    return _STRATEGY_PLACEMENT.get(str(strategy or "cpu_only"), "cpu")
+
+
+def num_gpu_for_strategy(strategy: str) -> int:
+    """Valore num_gpu consigliato: 0 su CPU-only, -1 (auto) su GPU/unified."""
+    return 0 if placement_for_strategy(strategy) == "cpu" else -1
+
+
+def derive_memory_margins(profile) -> dict:
+    """Margini memoria derivati dal profilo (piattaforma + memoria unificata).
+
+    I margini sono campi del profilo, non costanti universali: un chiamante
+    può sovrascriverli (es. server headless o GUI più pesante) e capacity /
+    context_budget li usano direttamente. I default restano conservativi e
+    coerenti con i valori storici su Linux dedicato.
+    """
+    unified = bool(_profile_value(profile, "memory_unified", False))
+    platform_name = str(_profile_value(profile, "platform", "") or "").lower()
+    if unified:
+        ram_margin = 4.0
+        vram_margin = 0.0
+        vram_headroom = 0.85
+    else:
+        ram_margin = 2.5
+        vram_margin = 1.0
+        vram_headroom = 0.85
+        if platform_name in ("win32", "windows"):
+            ram_margin = 3.5
+    return {
+        "ram_margin_gb": ram_margin,
+        "ram_runtime_factor": 1.2,
+        "vram_margin_gb": vram_margin,
+        "vram_headroom_factor": vram_headroom,
+    }
+
+
 def budget_for_profile(profile) -> dict:
     """Budget effettivo: base del tier, limitata dalla strategia reale.
 
@@ -391,6 +559,25 @@ def budget_for_profile(profile) -> dict:
     if keep_cap is None:
         keep_cap = budget["keep_alive"]
     budget["keep_alive"] = max(0, min(budget["keep_alive"], keep_cap))
+
+    # Parametri LLM derivati dal profilo hardware (non costanti globali).
+    budget["num_thread"] = int(
+        _profile_value(profile, "num_thread", 0) or 0) or recommended_num_threads(profile)
+    placement = _profile_value(profile, "placement", None)
+    if not placement:
+        placement = placement_for_strategy(_profile_value(profile, "strategy", "cpu_only"))
+    budget["placement"] = placement
+    raw_num_gpu = _profile_value(profile, "num_gpu", None)
+    budget["num_gpu"] = (
+        int(raw_num_gpu) if raw_num_gpu is not None
+        else (0 if placement == "cpu" else -1))
+    for key, default in (
+        ("ram_margin_gb", 2.5),
+        ("ram_runtime_factor", 1.2),
+        ("vram_margin_gb", 1.0),
+        ("vram_headroom_factor", 0.85),
+    ):
+        budget[key] = _profile_float(profile, key, default)
     return budget
 
 
@@ -475,10 +662,97 @@ def detect_npu() -> tuple[str, str]:
     return ("none", "")
 
 
-def _detect_nvidia() -> Optional[dict]:
-    """Rileva GPU NVIDIA e ritorna dict con chiavi: name, vram_gb.
+# Fallback Linux senza tool proprietari: /sys/class/drm/card*/device.
+_SYS_DRM = Path("/sys/class/drm")
 
-    Ritorna None se non c'è NVIDIA o se nvidia-smi non è disponibile.
+_PCI_VENDOR_IDS = {
+    "0x10de": ("nvidia", "nvidia_cuda", "NVIDIA GPU"),
+    "0x1002": ("amd", "amd_rocm", "AMD/ATI Radeon GPU"),
+    "0x8086": ("intel", "intel_gpu", "Intel GPU"),
+}
+
+
+def _read_text_file(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace").strip()
+    except Exception:
+        return ""
+
+
+def _parse_sysfs_gpu(card_dir: Path) -> Optional[dict]:
+    """Legge vendor/device/VRAM di una card DRM Linux (fail-open)."""
+    dev = card_dir / "device"
+    vendor_id = _read_text_file(dev / "vendor").lower()
+    if not vendor_id:
+        return None
+    meta = _PCI_VENDOR_IDS.get(vendor_id)
+    if meta is None:
+        return None
+    vendor, gpu_type, default_name = meta
+    device_id = _read_text_file(dev / "device").lower()
+    uevent = {}
+    for line in _read_text_file(dev / "uevent").splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            uevent[k.strip()] = v.strip()
+    driver = uevent.get("DRIVER", "")
+    name = _read_text_file(dev / "product_name") or _read_text_file(dev / "label")
+    if not name:
+        # Se il driver espone un nome prodotto leggibile usalo, altrimenti
+        # resta il nome vendor + driver (es. "AMD/ATI Radeon GPU (amdgpu)").
+        name = default_name
+        if driver:
+            name = f"{name} ({driver})"
+    vram_gb = 0.0
+    raw_vram = _read_text_file(dev / "mem_info_vram_total")
+    if raw_vram:
+        try:
+            vram_gb = int(raw_vram) / (1024 ** 3)
+        except (TypeError, ValueError):
+            vram_gb = 0.0
+    return {
+        "vendor": vendor,
+        "gpu_type": gpu_type,
+        "name": name,
+        "vram_gb": vram_gb,
+        "vendor_id": vendor_id,
+        "device_id": device_id,
+        "driver": driver,
+        "source": "sysfs",
+    }
+
+
+def _detect_sysfs_gpus(vendor: Optional[str] = None,
+                       drm_root: Optional[Path] = None) -> list[dict]:
+    """Elenca GPU riconosciute in /sys/class/drm (NVIDIA/AMD-ATI/Intel).
+
+    ``vendor`` filtra per vendor normalizzato ("nvidia"|"amd"|"intel").
+    Fail-open: directory assente o file illeggibili → lista vuota.
+    """
+    root = Path(drm_root) if drm_root is not None else _SYS_DRM
+    out: list[dict] = []
+    try:
+        cards = sorted(
+            (p for p in root.glob("card*")
+             if re.fullmatch(r"card\d+", p.name) and p.is_dir()),
+            key=lambda p: int(p.name[4:]),
+        )
+    except Exception:
+        return out
+    for card in cards:
+        info = _parse_sysfs_gpu(card)
+        if not info:
+            continue
+        if vendor and info.get("vendor") != vendor:
+            continue
+        out.append(info)
+    return out
+
+
+def _detect_nvidia() -> Optional[dict]:
+    """Rileva GPU NVIDIA (nvidia-smi, fallback sysfs DRM Linux).
+
+    Ritorna dict con name/vram_gb/vendor/source o None se assente.
     """
     try:
         result = subprocess.run(
@@ -487,59 +761,73 @@ def _detect_nvidia() -> Optional[dict]:
              "--format=csv,noheader,nounits"],
             capture_output=True, text=True, timeout=5,
         )
-        if result.returncode != 0 or not result.stdout.strip():
-            return None
-        # Prendi la prima GPU (multi-GPU non gestito in questa versione)
-        first_line = result.stdout.strip().split("\n")[0]
-        parts = [p.strip() for p in first_line.split(",")]
-        if len(parts) < 2:
-            return None
-        name = parts[0]
-        vram_mb = float(parts[1])
-        return {
-            "name": name,
-            "vram_gb": vram_mb / 1024.0,
-        }
-    except FileNotFoundError:
-        return None  # nvidia-smi non installato
+        if result.returncode == 0 and (result.stdout or "").strip():
+            # Prendi la prima GPU (multi-GPU non gestito in questa versione)
+            first_line = result.stdout.strip().split("\n")[0]
+            parts = [p.strip() for p in first_line.split(",")]
+            if len(parts) >= 2:
+                name = parts[0]
+                vram_mb = float(parts[1])
+                return {
+                    "name": name,
+                    "vram_gb": vram_mb / 1024.0,
+                    "vendor": "nvidia",
+                    "gpu_type": "nvidia_cuda",
+                    "source": "nvidia-smi",
+                }
     except Exception:
-        return None
+        pass
+    # Fallback: GPU NVIDIA visibile via DRM ma nvidia-smi assente/rotto.
+    gpus = _detect_sysfs_gpus(vendor="nvidia")
+    return gpus[0] if gpus else None
 
 
 # ═══════════════════════════════════════════════════════════════
-# Rilevamento: AMD ROCm
+# Rilevamento: AMD/ATI (ROCm o sysfs)
 # ═══════════════════════════════════════════════════════════════
 
 def _detect_amd() -> Optional[dict]:
-    """Rileva GPU AMD ROCm e ritorna dict con chiavi: name, vram_gb.
-
-    Ritorna None se non c'è AMD ROCm o se rocm-smi non è disponibile.
-    """
+    """Rileva GPU AMD/ATI (rocm-smi, fallback sysfs DRM Linux)."""
     try:
         result = subprocess.run(
             ["rocm-smi", "--showproductname", "--showmeminfo", "vram",
              "--format", "json"],
             capture_output=True, text=True, timeout=5,
         )
-        if result.returncode != 0 or not result.stdout.strip():
-            return None
-        data = json.loads(result.stdout)
-        # rocm-smi ritorna dict con chiavi "card0", "card1", ecc.
-        for card_key, card_data in data.items():
-            if not card_key.startswith("card"):
-                continue
-            name = card_data.get("Card series", card_data.get("Card model", "AMD GPU"))
-            vram_bytes = card_data.get("VRAM Total Memory (B)", 0)
-            if vram_bytes > 0:
-                return {
-                    "name": name,
-                    "vram_gb": vram_bytes / (1024 ** 3),
-                }
-        return None
-    except FileNotFoundError:
-        return None  # rocm-smi non installato
+        if result.returncode == 0 and (result.stdout or "").strip():
+            data = json.loads(result.stdout)
+            # rocm-smi ritorna dict con chiavi "card0", "card1", ecc.
+            for card_key, card_data in data.items():
+                if not str(card_key).startswith("card"):
+                    continue
+                if not isinstance(card_data, dict):
+                    continue
+                name = (card_data.get("Card series")
+                        or card_data.get("Card model") or "AMD GPU")
+                vram_bytes = card_data.get("VRAM Total Memory (B)", 0)
+                try:
+                    vram_bytes = float(vram_bytes or 0)
+                except (TypeError, ValueError):
+                    vram_bytes = 0.0
+                if vram_bytes > 0:
+                    return {
+                        "name": name,
+                        "vram_gb": vram_bytes / (1024 ** 3),
+                        "vendor": "amd",
+                        "gpu_type": "amd_rocm",
+                        "source": "rocm-smi",
+                    }
     except Exception:
-        return None
+        pass
+    # Fallback Linux: schede AMD/ATI (PCI 0x1002) senza ROCm installato.
+    gpus = _detect_sysfs_gpus(vendor="amd")
+    return gpus[0] if gpus else None
+
+
+def _detect_intel_gpu() -> Optional[dict]:
+    """Rileva GPU Intel (integrata o Arc) tramite sysfs DRM (0x8086)."""
+    gpus = _detect_sysfs_gpus(vendor="intel")
+    return gpus[0] if gpus else None
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -584,10 +872,196 @@ def _detect_ram_gb() -> float:
 def _detect_cpu_cores() -> int:
     """Numero di core logici CPU."""
     try:
-        import os as _os
-        return _os.cpu_count() or 4
+        return os.cpu_count() or 4
     except Exception:
         return 4
+
+
+# ── CPU: architettura, vendor, modello, core fisici (ARM/Intel/AMD) ──
+
+_PROC_CPUINFO = Path("/proc/cpuinfo")
+
+
+def _parse_int(value) -> int:
+    try:
+        return int(str(value).strip().replace(",", "").split()[0])
+    except (TypeError, ValueError, IndexError):
+        return 0
+
+
+def _cpu_from_lscpu() -> Optional[dict]:
+    """Legge architettura/vendor/modello/core da ``lscpu --json`` (Linux)."""
+    try:
+        env = dict(os.environ)
+        env.setdefault("LC_ALL", "C")
+        env.setdefault("LANG", "C")
+        result = subprocess.run(
+            ["lscpu", "--json"], capture_output=True, text=True,
+            timeout=3, env=env,
+        )
+        if result.returncode != 0 or not (result.stdout or "").strip():
+            return None
+        data = json.loads(result.stdout)
+        rows = data.get("lscpu") if isinstance(data, dict) else data
+        fields: dict[str, str] = {}
+        if isinstance(rows, list):
+            for row in rows:
+                if isinstance(row, dict) and row.get("field") is not None:
+                    key = str(row["field"]).rstrip(":").strip()
+                    fields[key] = str(row.get("data", "")).strip()
+        elif isinstance(rows, dict):
+            for key, val in rows.items():
+                fields[str(key).rstrip(":").strip()] = str(val).strip()
+        if not fields:
+            return None
+        arch = normalize_cpu_arch(
+            fields.get("Architecture", "")
+            or fields.get("CPU architecture", ""))
+        vendor = normalize_cpu_vendor(
+            fields.get("Vendor ID", "") or fields.get("CPU implementer", ""))
+        model = fields.get("Model name", "") or fields.get("Model", "")
+        logical = _parse_int(fields.get("CPU(s)", ""))
+        cores_per_socket = _parse_int(fields.get("Core(s) per socket", ""))
+        sockets = _parse_int(fields.get("Socket(s)", "")) or 1
+        tpc = _parse_int(fields.get("Thread(s) per core", "")) or 1
+        physical = cores_per_socket * sockets if cores_per_socket > 0 else 0
+        if not (arch or vendor or model):
+            return None
+        return {
+            "arch": arch,
+            "vendor": vendor,
+            "model": model,
+            "physical_cores": physical,
+            "logical_cores": logical,
+            "threads_per_core": max(1, tpc),
+            "source": "lscpu",
+        }
+    except Exception:
+        return None
+
+
+def _parse_cpuinfo_text(text: str) -> dict:
+    """Parser deterministico di /proc/cpuinfo (x86_64 e ARM)."""
+    records: list[dict] = []
+    current: dict[str, str] = {}
+    for line in (text or "").splitlines():
+        if not line.strip():
+            if current:
+                records.append(current)
+                current = {}
+            continue
+        if ":" in line:
+            key, val = line.split(":", 1)
+            current[key.strip().lower()] = val.strip()
+    if current:
+        records.append(current)
+    if not records:
+        return {}
+    first = records[0]
+    vendor_raw = (first.get("vendor_id") or first.get("cpu implementer")
+                  or first.get("vendor") or "")
+    vendor = normalize_cpu_vendor(vendor_raw)
+    model = (first.get("model name") or first.get("model")
+             or first.get("hardware") or first.get("cpu model") or "")
+    if not model:
+        proc = first.get("processor", "")
+        if proc and not proc.strip().isdigit():
+            model = proc
+    logical = sum(1 for r in records if "processor" in r) or len(records)
+    cores_per_socket = _parse_int(first.get("cpu cores"))
+    siblings = _parse_int(first.get("siblings"))
+    tpc = 1
+    if cores_per_socket > 0 and siblings >= cores_per_socket:
+        tpc = max(1, siblings // cores_per_socket)
+    core_pairs = {
+        (r.get("physical id", "0"), r.get("core id"))
+        for r in records if r.get("core id") is not None
+    }
+    sockets = {
+        r.get("physical id") for r in records if r.get("physical id") is not None
+    }
+    if core_pairs:
+        physical = len(core_pairs)
+    elif cores_per_socket > 0:
+        physical = cores_per_socket * max(1, len(sockets))
+    elif tpc > 1 and logical:
+        physical = max(1, logical // tpc)
+    else:
+        physical = logical
+    return {
+        "arch": normalize_cpu_arch(platform.machine() or platform.processor() or ""),
+        "vendor": vendor,
+        "model": model,
+        "physical_cores": physical,
+        "logical_cores": logical,
+        "threads_per_core": max(1, tpc),
+        "source": "proc_cpuinfo",
+    }
+
+
+def _cpu_from_proc_cpuinfo() -> Optional[dict]:
+    text = _read_text_file(_PROC_CPUINFO)
+    if not text:
+        return None
+    try:
+        info = _parse_cpuinfo_text(text)
+        return info or None
+    except Exception:
+        return None
+
+
+def _detect_cpu_info() -> dict:
+    """Rileva CPU (arch/vendor/model/core) con fallback piattaforma."""
+    fallback_logical = _detect_cpu_cores()
+    info = {
+        "arch": normalize_cpu_arch(platform.machine() or platform.processor() or ""),
+        "vendor": "",
+        "model": "",
+        "physical_cores": 0,
+        "logical_cores": fallback_logical,
+        "threads_per_core": 1,
+        "source": "platform",
+    }
+    primary: Optional[dict] = None
+    secondary: Optional[dict] = None
+    if platform.system() == "Linux":
+        primary = _cpu_from_lscpu()
+        secondary = _cpu_from_proc_cpuinfo()
+    chosen = primary or secondary or {}
+    other = secondary if primary is not None else primary
+    other = other or {}
+    for key in ("arch", "vendor", "model"):
+        value = chosen.get(key) or other.get(key)
+        if value:
+            info[key] = value
+    for key in ("physical_cores", "logical_cores", "threads_per_core"):
+        value = chosen.get(key) or other.get(key)
+        if value:
+            info[key] = int(value)
+    if chosen.get("source"):
+        info["source"] = str(chosen["source"])
+    # Fallback vendor dal modello quando il sistema non lo espone.
+    if not info["vendor"]:
+        low = f"{info.get('model', '')} {platform.processor() or ''}".lower()
+        if "intel" in low:
+            info["vendor"] = "intel"
+        elif "amd" in low:
+            info["vendor"] = "amd"
+        elif "apple" in low:
+            info["vendor"] = "apple"
+        elif ("arm" in low or "aarch" in low
+              or str(info.get("arch", "")).startswith("arm")):
+            info["vendor"] = "arm"
+    # Modello leggibile dal fallback piattaforma (non macOS, dove il chip
+    # viene ricavato da system_profiler).
+    if not info["model"] and platform.system() != "Darwin":
+        info["model"] = (platform.processor() or "").strip()
+    info["physical_cores"] = max(
+        1, int(info.get("physical_cores") or 0)
+        or (info["logical_cores"] // max(1, int(info.get("threads_per_core") or 1)))
+    )
+    info["logical_cores"] = max(1, int(info.get("logical_cores") or fallback_logical))
+    return info
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -742,9 +1216,17 @@ def compute_capacity(profile: "HardwareProfile") -> "HardwareProfile":
     # GPU-first per i NON-force-cpu, dal più grande al più piccolo
     entries.sort(key=lambda e: (e[2], -e[1]))
 
-    vram_usable = (profile.vram_total_gb - _VRAM_OVERHEAD_GB) \
-        * _VRAM_HEADROOM_FACTOR
-    ram_budget = max(0.0, profile.ram_total_gb - _RAM_OS_OVERHEAD_GB)
+    vram_overhead = max(0.0, _profile_float(
+        profile, "vram_margin_gb", _VRAM_OVERHEAD_GB))
+    vram_headroom = min(1.0, max(0.1, _profile_float(
+        profile, "vram_headroom_factor", _VRAM_HEADROOM_FACTOR)))
+    ram_margin = max(0.0, _profile_float(
+        profile, "ram_margin_gb", _RAM_OS_OVERHEAD_GB))
+    ram_factor = max(1.0, _profile_float(
+        profile, "ram_runtime_factor", _RAM_RUNTIME_FACTOR))
+
+    vram_usable = max(0.0, profile.vram_total_gb - vram_overhead) * vram_headroom
+    ram_budget = max(0.0, profile.ram_total_gb - ram_margin)
     ram_used = 0.0
 
     gpu: list = []
@@ -757,9 +1239,9 @@ def compute_capacity(profile: "HardwareProfile") -> "HardwareProfile":
         if on_gpu:
             gpu.append(size)
             ram_used += _RAM_RESERVED_PER_GPU_MODEL_GB
-        elif (ram_budget - ram_used) >= size * _RAM_RUNTIME_FACTOR:
+        elif (ram_budget - ram_used) >= size * ram_factor:
             cpu.append(size)
-            ram_used += size * _RAM_RUNTIME_FACTOR
+            ram_used += size * ram_factor
             if force_cpu:
                 force_cpu_actor = actor
         else:
@@ -788,22 +1270,26 @@ def compute_capacity(profile: "HardwareProfile") -> "HardwareProfile":
 
 
 def _select_strategy(gpu_type: str, ram_gb: float, vram_gb: float,
-                     unified: bool, model_gb: float = None) -> str:
+                     unified: bool, model_gb: float = None,
+                     vram_overhead_gb: Optional[float] = None) -> str:
     """Seleziona la strategia ottimale in base all'hardware + modello configurato.
 
     Args:
-        gpu_type: tipo GPU ("apple_metal" | "nvidia_cuda" | "amd_rocm" | "none")
+        gpu_type: tipo GPU ("apple_metal"|"nvidia_cuda"|"amd_rocm"|"intel_gpu"|"none")
         ram_gb: RAM totale sistema in GB
         vram_gb: VRAM GPU in GB (per unified, = ram_gb)
         unified: True per memoria unificata Apple Silicon
         model_gb: dimensione del modello più grande configurato in GB.
                   Se None, legge da CONFIG/actors.json (fallback 2.0GB).
+        vram_overhead_gb: margine VRAM dal profilo; None → costante storica.
     """
     if model_gb is None:
         model_gb = _largest_configured_model_gb()
 
     # VRAM utile = VRAM totale - overhead (KV cache, compute buffers)
-    vram_available = vram_gb - _VRAM_OVERHEAD_GB
+    overhead = (_VRAM_OVERHEAD_GB if vram_overhead_gb is None
+                else max(0.0, float(vram_overhead_gb)))
+    vram_available = vram_gb - overhead
 
     if gpu_type == "apple_metal":
         # Apple Silicon: memoria unificata, decide in base alla RAM totale
@@ -852,57 +1338,122 @@ def detect() -> HardwareProfile:
     profile.platform = platform.system().lower()
 
     try:
-        # Rileva RAM e CPU (sempre disponibili)
+        # Rileva RAM e CPU (sempre disponibili). Oltre ai core logici
+        # storici (cpu_cores) salviamo arch/vendor/modello e core fisici:
+        # servono per num_thread (ARM/Intel/AMD, senza SMT).
         profile.ram_total_gb = _detect_ram_gb()
-        profile.cpu_cores = _detect_cpu_cores()
+        cpu_info = _detect_cpu_info()
+        profile.cpu_cores = int(cpu_info.get("logical_cores")
+                                or _detect_cpu_cores())
+        profile.cpu_physical_cores = int(cpu_info.get("physical_cores") or 0)
+        profile.cpu_threads_per_core = int(
+            cpu_info.get("threads_per_core") or 1)
+        profile.cpu_arch = str(cpu_info.get("arch") or "")
+        profile.cpu_vendor = str(cpu_info.get("vendor") or "")
+        profile.cpu_model = str(cpu_info.get("model") or "")
         profile.raw_data["ram_gb"] = profile.ram_total_gb
         profile.raw_data["cpu_cores"] = profile.cpu_cores
+        profile.raw_data["cpu"] = cpu_info
 
         # Prova Apple Silicon primo (priorità su Mac)
         apple = _detect_apple()
+        secondary_gpus: list[dict] = []
         if apple:
             profile.gpu_type = "apple_metal"
             profile.gpu_name = apple["chip"]
+            profile.gpu_vendor = "apple"
+            profile.gpu_source = "system_profiler"
             profile.memory_unified = True
             profile.vram_total_gb = apple["ram_gb"]  # unificata
             profile.bandwidth_gbps = apple["bandwidth_gbps"]
             profile.raw_data["apple"] = apple
+            # Su macOS non c'è /proc/cpuinfo: vendor/modello CPU vengono
+            # dal chip Apple rilevato da system_profiler.
+            profile.cpu_vendor = "apple"
+            if not profile.cpu_model:
+                profile.cpu_model = str(apple.get("chip") or "Apple Silicon")
+            profile.raw_data.setdefault("cpu", {})["vendor"] = profile.cpu_vendor
+            profile.raw_data["cpu"]["model"] = profile.cpu_model
         else:
-            # Prova NVIDIA
+            # Prova NVIDIA (nvidia-smi, fallback sysfs DRM Linux)
             nvidia = _detect_nvidia()
+            amd = _detect_amd() if not nvidia else None
+            intel = _detect_intel_gpu()
             if nvidia:
                 profile.gpu_type = "nvidia_cuda"
                 profile.gpu_name = nvidia["name"]
+                profile.gpu_vendor = "nvidia"
+                profile.gpu_source = str(nvidia.get("source") or "nvidia-smi")
                 profile.memory_unified = False
-                profile.vram_total_gb = nvidia["vram_gb"]
-                profile.bandwidth_gbps = 20.0  # PCIe 4.0 ~16GB/s, stima conservativa
+                profile.vram_total_gb = float(nvidia.get("vram_gb") or 0.0)
+                profile.bandwidth_gbps = 20.0  # PCIe ~16GB/s, stima conservativa
                 profile.raw_data["nvidia"] = nvidia
+                secondary_gpus.extend(g for g in (amd, intel) if g)
+            elif amd:
+                profile.gpu_type = "amd_rocm"
+                profile.gpu_name = amd["name"]
+                profile.gpu_vendor = "amd"
+                profile.gpu_source = str(amd.get("source") or "rocm-smi")
+                profile.memory_unified = False
+                profile.vram_total_gb = float(amd.get("vram_gb") or 0.0)
+                profile.bandwidth_gbps = 20.0
+                profile.raw_data["amd"] = amd
+                secondary_gpus.extend(g for g in (intel,) if g)
+            elif intel:
+                # Intel iGPU/Arc: visibile nel profilo, ma strategia
+                # conservativa CPU (nessun offload GPU garantito).
+                profile.gpu_type = "intel_gpu"
+                profile.gpu_name = intel["name"]
+                profile.gpu_vendor = "intel"
+                profile.gpu_source = str(intel.get("source") or "sysfs")
+                profile.memory_unified = False
+                profile.vram_total_gb = float(intel.get("vram_gb") or 0.0)
+                profile.bandwidth_gbps = 0.0
+                profile.raw_data["intel_gpu"] = intel
             else:
-                # Prova AMD ROCm
-                amd = _detect_amd()
-                if amd:
-                    profile.gpu_type = "amd_rocm"
-                    profile.gpu_name = amd["name"]
-                    profile.memory_unified = False
-                    profile.vram_total_gb = amd["vram_gb"]
-                    profile.bandwidth_gbps = 20.0
-                    profile.raw_data["amd"] = amd
-                else:
-                    # Solo CPU
-                    profile.gpu_type = "none"
-                    profile.gpu_name = f"CPU ({profile.cpu_cores} cores)"
-                    profile.memory_unified = False
-                    profile.vram_total_gb = 0.0
-                    profile.bandwidth_gbps = 0.0
+                # Solo CPU
+                profile.gpu_type = "none"
+                profile.gpu_name = f"CPU ({profile.cpu_cores} cores)"
+                profile.gpu_vendor = "none"
+                profile.gpu_source = ""
+                profile.memory_unified = False
+                profile.vram_total_gb = 0.0
+                profile.bandwidth_gbps = 0.0
+            if secondary_gpus:
+                # Es. Intel iGPU secondaria su Linux con NVIDIA primaria:
+                # la registriamo senza sovrascrivere la GPU principale.
+                profile.raw_data["secondary_gpus"] = secondary_gpus
+                for gpu in secondary_gpus:
+                    vendor = str(gpu.get("vendor") or "")
+                    if vendor == "intel":
+                        profile.raw_data["intel_gpu"] = gpu
+                    elif vendor == "amd":
+                        profile.raw_data["amd"] = gpu
+                    elif vendor == "nvidia":
+                        profile.raw_data["nvidia"] = gpu
+
+        if (profile.gpu_type in ("nvidia_cuda", "amd_rocm")
+                and profile.vram_total_gb <= 0):
+            profile.detection_warnings.append(
+                "VRAM GPU non rilevata (sysfs senza memoria dedicata): "
+                "strategia conservativa CPU")
 
         # NPU (UX pending): rilevata best-effort, fail-open verso "none".
         profile.npu_type, profile.npu_name = detect_npu()
         profile.raw_data["npu"] = {"type": profile.npu_type, "name": profile.npu_name}
 
-        # Seleziona strategia
+        # Margini memoria derivati dal profilo (piattaforma/unified).
+        margins = derive_memory_margins(profile)
+        profile.ram_margin_gb = margins["ram_margin_gb"]
+        profile.ram_runtime_factor = margins["ram_runtime_factor"]
+        profile.vram_margin_gb = margins["vram_margin_gb"]
+        profile.vram_headroom_factor = margins["vram_headroom_factor"]
+
+        # Seleziona strategia (usa il margine VRAM del profilo)
         profile.strategy = _select_strategy(
             profile.gpu_type, profile.ram_total_gb,
             profile.vram_total_gb, profile.memory_unified,
+            vram_overhead_gb=profile.vram_margin_gb,
         )
         strat = STRATEGIES.get(profile.strategy, STRATEGIES["cpu_only"])
         profile.worker_count = strat["worker_count"]
@@ -910,9 +1461,14 @@ def detect() -> HardwareProfile:
         profile.models_in_ram = strat["models_in_ram"]
         profile.description = strat["description"]
 
+        # Parametri LLM derivati dal profilo hardware concreto.
+        profile.num_thread = recommended_num_threads(profile)
+        profile.placement = placement_for_strategy(profile.strategy)
+        profile.num_gpu = num_gpu_for_strategy(profile.strategy)
+
         # Popola info sul modello configurato (per GUI e debug)
         profile.model_size_gb = _largest_configured_model_gb()
-        vram_available = profile.vram_total_gb - _VRAM_OVERHEAD_GB
+        vram_available = max(0.0, profile.vram_total_gb - profile.vram_margin_gb)
         profile.model_fits_vram = (
             profile.vram_total_gb > 0 and profile.model_size_gb <= vram_available
         )
@@ -938,6 +1494,14 @@ def detect() -> HardwareProfile:
         profile.capacity_gpu_models = 0
         profile.capacity_cpu_models = 1
         profile.capacity_note = "1 su CPU (rilevamento fallito, piano conservativo)"
+        profile.num_thread = recommended_num_threads(profile)
+        profile.placement = "cpu"
+        profile.num_gpu = 0
+        margins = derive_memory_margins(profile)
+        profile.ram_margin_gb = margins["ram_margin_gb"]
+        profile.ram_runtime_factor = margins["ram_runtime_factor"]
+        profile.vram_margin_gb = margins["vram_margin_gb"]
+        profile.vram_headroom_factor = margins["vram_headroom_factor"]
         profile.apply_tier()
 
     return profile
@@ -1019,13 +1583,23 @@ if __name__ == "__main__":
         log.info(f"  RAM total:        {profile.ram_total_gb:.1f} GB")
         log.info(f"  VRAM total:       {profile.vram_total_gb:.1f} GB")
         log.info(f"  Bandwidth:        {profile.bandwidth_gbps:.0f} GB/s")
-        log.info(f"  CPU cores:        {profile.cpu_cores}")
+        log.info(f"  CPU cores:        {profile.cpu_cores} logici / "
+                 f"{profile.cpu_physical_cores} fisici "
+                 f"(SMT {profile.cpu_threads_per_core}x)")
+        log.info(f"  CPU model:        {profile.cpu_vendor} "
+                 f"{profile.cpu_arch} — {profile.cpu_model or 'n/d'}")
         log.info("")
         log.info("  ─── Strategia suggerita ───")
         log.info(f"  Strategy:         {profile.strategy}")
         log.info(f"  Worker count:     {profile.worker_count}")
         log.info(f"  Keep alive:       {profile.keep_alive_sec}s")
         log.info(f"  Models in RAM:    {profile.models_in_ram}")
+        log.info(f"  num_thread:       {profile.num_thread}")
+        log.info(f"  placement/num_gpu:{profile.placement} / {profile.num_gpu}")
+        log.info(f"  Margini:          RAM -{profile.ram_margin_gb:.1f}GB x"
+                 f"{profile.ram_runtime_factor:.1f}, VRAM -"
+                 f"{profile.vram_margin_gb:.1f}GB x"
+                 f"{profile.vram_headroom_factor:.2f}")
         log.info(f"  Model size:       {profile.model_size_gb:.1f} GB")
         log.error(f"  Model fits VRAM:  {'✓ sì' if profile.model_fits_vram else '✗ no'}")
         log.info(f"  Description:      {profile.description}")

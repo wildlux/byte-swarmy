@@ -384,6 +384,34 @@ class ModelClient:
 
 
 
+    def _hardware_llm_defaults(self) -> dict:
+        """Parametri LLM derivati dal profilo hardware (fail-open).
+
+        - ``num_thread``: core fisici (non SMT) per architettura CPU.
+        - ``num_gpu``: 0 su CPU-only, -1 (auto) su GPU/unified.
+        Sono default: Modelfile e config.toml hanno priorità.
+        """
+        try:
+            from CORE import hardware_detector as hd
+            profile = hd.get_profile()
+            out: dict = {}
+            nt = getattr(profile, "num_thread", 0) or 0
+            if not nt:
+                nt = hd.recommended_num_threads(profile)
+            if nt:
+                out["num_thread"] = int(nt)
+            placement = getattr(profile, "placement", "") or ""
+            if not placement:
+                placement = hd.placement_for_strategy(
+                    getattr(profile, "strategy", "cpu_only"))
+            raw_ng = getattr(profile, "num_gpu", None)
+            if raw_ng is None:
+                raw_ng = 0 if placement == "cpu" else -1
+            out["num_gpu"] = int(raw_ng)
+            return out
+        except Exception:
+            return {}
+
     def _get_tuned_options(self, model_key: str, model_cfg: dict,
                             max_tokens: Optional[int] = None) -> dict:
         """Build options dict, applying TimestralLLMTuner if available.
@@ -431,10 +459,16 @@ class ModelClient:
         # 🆕 Cycle 66: num_thread passthrough (controllo del calore nei
         # benchmark su hardware senza headroom: meno thread = meno calore).
         # Il tuner NON lo tocca: è un vincolo fisico, non un parametro
-        # di esplorazione.
-        nt = _pick("num_thread")
+        # di esplorazione. Fallback: core fisici dal profilo hardware.
+        hw_defaults = self._hardware_llm_defaults()
+        nt = _pick("num_thread", hw_defaults.get("num_thread"))
         if nt is not None:
             options["num_thread"] = int(nt)
+        # num_gpu: 0 forza CPU, -1 offload automatico. Priorità a
+        # Modelfile/config; altrimenti placement derivato dal profilo.
+        ng = _pick("num_gpu", hw_defaults.get("num_gpu"))
+        if ng is not None:
+            options["num_gpu"] = int(ng)
 
         # 🆕 Apply TimestralLLMTuner if available
         if hasattr(self, "llm_tuner") and self.llm_tuner:
@@ -491,6 +525,17 @@ class ModelClient:
                 clamped["num_predict"] = max(32, min(4096, int(clamped["num_predict"])))
             except (TypeError, ValueError):
                 clamped["num_predict"] = 512
+        # num_thread/num_gpu: range fisici validi per Ollama.
+        if "num_thread" in clamped:
+            try:
+                clamped["num_thread"] = max(1, min(256, int(clamped["num_thread"])))
+            except (TypeError, ValueError):
+                clamped.pop("num_thread", None)
+        if "num_gpu" in clamped:
+            try:
+                clamped["num_gpu"] = max(-1, int(clamped["num_gpu"]))
+            except (TypeError, ValueError):
+                clamped.pop("num_gpu", None)
         return clamped
 
     def embed(self, text: str) -> list:
