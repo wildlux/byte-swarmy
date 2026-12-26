@@ -667,16 +667,19 @@ class Main(QMainWindow, *_ORCH_BASE):
         save = label("💾")
         save.setToolTip("Salvataggio automatico")
         row.addWidget(save)
-        for txt, tip, fn in (("−", "Zoom −", lambda: self._apply_zoom_delta(-10)),
-                             ("+", "Zoom +", lambda: self._apply_zoom_delta(10)),
-                             ("↻", "Zoom 100%", lambda: self._set_zoom(100))):
-            b = button(txt, tip, on_click=fn)
-            b.setFixedSize(26, 26)
-            row.addWidget(b)
+        self.zoom_out_btn = button("−", "Zoom −", on_click=lambda: self._apply_zoom_delta(-10))
+        self.zoom_in_btn = button("+", "Zoom +", on_click=lambda: self._apply_zoom_delta(10))
+        self.zoom_reset_btn = button("↻", "Zoom 100%", on_click=lambda: self._set_zoom(100))
+        for b in (self.zoom_out_btn, self.zoom_in_btn, self.zoom_reset_btn):
+            b.setFixedSize(30, 30)
+            b.setStyleSheet("padding:0px; min-height:0px; border-radius:15px; font-weight:bold;")
         self.zoom_lbl = QLabel(f"{self._zoom}%")
-        self.zoom_lbl.setStyleSheet("color:#6b7280; font-size:12px; min-width:40px;")
+        self.zoom_lbl.setStyleSheet("color:#6b7280; font-size:12px; min-width:44px;")
         self.zoom_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        row.addWidget(self.zoom_out_btn)
         row.addWidget(self.zoom_lbl)
+        row.addWidget(self.zoom_in_btn)
+        row.addWidget(self.zoom_reset_btn)
         return row
 
     def pages(self):
@@ -1269,6 +1272,18 @@ class Main(QMainWindow, *_ORCH_BASE):
 
     # --- Plancia: pannelli reali ----------------------------------------------
 
+    def _install_esc_close(self, win):
+        try:
+            from PyQt6.QtGui import QShortcut, QKeySequence
+            sc = QShortcut(QKeySequence(Qt.Key.Key_Escape), win)
+            sc.activated.connect(win.close)
+            # tieni riferimento per non farlo garbage-collect
+            if not hasattr(win, '_esc_shortcuts'):
+                win._esc_shortcuts = []
+            win._esc_shortcuts.append(sc)
+        except Exception:
+            pass
+
     def open_real_panel(self, key):
         if not HAVE_SWARM:
             self._status("Prototipo: funzione disponibile solo nel progetto completo")
@@ -1288,6 +1303,7 @@ class Main(QMainWindow, *_ORCH_BASE):
                 win = cls()
             win.setWindowTitle(f"Byte SwarmY · {title}")
             win.resize(980, 640)
+            self._install_esc_close(win)
             win.show()
             self._open_windows.append(win)
             self._status(f"Aperto: {title}")
