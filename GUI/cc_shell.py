@@ -17,7 +17,7 @@ from PyQt6.QtCore import Qt, QModelIndex
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QProgressBar,
-    QPushButton, QWidget, QWidgetAction,
+    QPushButton, QWidget, QWidgetAction, QComboBox,
 )
 
 from GUI.credits_overlay import CreditsOverlay
@@ -312,6 +312,33 @@ class ShellMixin:
             _zoom_widget = QWidget()
             _zoom_widget.setLayout(_zoom_container)
             self.statusBar().addPermanentWidget(_zoom_widget)
+
+            # Motore AI (selettore UI, stile prototipo)
+            try:
+                from GUI import settings_store as _ss
+                _engines = ["🟦 Ollama", "🟪 Strata", "🟩 llama.cpp", "🟦 ik_llama.cpp", "🟥 vLLM",
+                            "🔷 LM Studio", "🟧 KoboldCpp", "🟫 ExLlamaV3"]
+                self.engine_combo = QComboBox()
+                self.engine_combo.addItems(_engines)
+                saved = _ss.get("ai_engine_ui", "🟦 Ollama")
+                idx = self.engine_combo.findText(saved)
+                if idx >= 0:
+                    self.engine_combo.setCurrentIndex(idx)
+                self.engine_combo.setToolTip("Motore AI (selezione UI)")
+                self.engine_combo.setMaximumWidth(170)
+                self.engine_combo.currentTextChanged.connect(lambda t: _ss.set("ai_engine_ui", t))
+                self.statusBar().addPermanentWidget(self.engine_combo)
+            except Exception:
+                pass
+
+            # Indicatore salvataggio automatico
+            try:
+                self._autosave_lbl = QLabel("💾")
+                self._autosave_lbl.setToolTip("Salvataggio automatico")
+                self._autosave_lbl.setStyleSheet("color:#6b7280; font-size:12px; padding:0 6px;")
+                self.statusBar().addPermanentWidget(self._autosave_lbl)
+            except Exception:
+                pass
 
             # I shortcut da tastiera sono gestiti da _ZoomEventFilter (globale)
             # e da keyPressEvent (sulla finestra principale).
