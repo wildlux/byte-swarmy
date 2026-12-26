@@ -1,0 +1,38 @@
+[
+  {
+    "id": "eval-math-01",
+    "title": "Calcolo derivata numerica",
+    "description": "Scrivi una funzione derivative(f, x, h=1e-5) che calcola la derivata numerica di una funzione f nel punto x.",
+    "axis": "Matematica (Derivate)",
+    "granularity": "small",
+    "refs": ["math-engine"],
+    "expected_marker": "def derivative"
+  },
+  {
+    "id": "eval-math-02",
+    "title": "Calcolo integrale definito (Simpson / Trapezoidale)",
+    "description": "Scrivi una funzione integrate_trapezoid(f, a, b, n=1000) che calcola l'integrale definito di f tra a e b.",
+    "axis": "Matematica (Integrali)",
+    "granularity": "medium",
+    "refs": ["math-engine"],
+    "expected_marker": "def integrate_trapezoid"
+  },
+  {
+    "id": "eval-math-03",
+    "title": "Risoluzione equazione algebrica (Newton-Raphson)",
+    "description": "Scrivi una funzione newton_raphson(f, df, x0, tol=1e-7) per trovare le radici di un'equazione non lineare.",
+    "axis": "Matematica (Algebra)",
+    "granularity": "medium",
+    "refs": ["math-engine"],
+    "expected_marker": "def newton_raphson"
+  },
+  {
+    "id": "eval-math-04",
+    "title": "Operazioni matriciali di base",
+    "description": "Scrivi una funzione matrix_multiply(A, B) che esegue il prodotto tra due matrici rappresentate come liste di liste.",
+    "axis": "Matematica (Algebra Lineare)",
+    "granularity": "medium",
+    "refs": ["math-engine"],
+    "expected_marker": "def matrix_multiply"
+  }
+]

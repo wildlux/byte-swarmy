@@ -161,7 +161,48 @@ def test_nbfc_probe_controlla_l_unita_giusta(monkeypatch):
     assert result["service_state"] == "active"
 
 
-def test_report_deterministico_e_dichiara_i_blocchi():
+def test_report_deterministico_e_dichiara_i_blocchi(monkeypatch):
+    mock_creds = {
+        "gh": {"ok": True, "path": "/usr/bin/gh", "kind": "ufficiale", "reason": None, "install_hint": None, "version": "gh version 2.0.0"},
+        "gh_auth_ok": True,
+        "auth_hint": "gh autenticato",
+        "remote_url": "https://github.com/wildlux/byte-swarmy",
+        "remote_token_free": True,
+        "cloud_api_json": {"exists": False, "mode": None, "ok_600": False},
+        "git_credentials": {"exists": False, "mode": None, "ok_600": False},
+        "rotation_confirmed": False,
+        "rotation_note": "mock note",
+    }
+    mock_hard = {
+        "user_exists": True,
+        "cgroup_slice_present": True,
+        "rules_saved": True,
+        "slice_ok": True,
+        "needs_root": False,
+        "command": "sudo scripts/setup/hardening.sh --all",
+        "evidence": "mock evidence",
+    }
+    mock_fan = {
+        "cpu_temp_c": 45.0,
+        "temp_source": "coretemp",
+        "fan_rpm": 2000,
+        "speed_pct": 50.0,
+        "fan_duty_pct": 100.0,
+        "rpm_source": "nbfc",
+        "nbfc_service_state": "active",
+        "nbfc_unit_state": "running",
+        "nbfc_detail": "ok",
+        "pwm": [],
+        "gate": {"verified": False, "reason": "mock gate", "fan_rpm_positivo": True, "temp_entro_60c": True},
+        "misure_inventate": False,
+    }
+    mock_stored = {"valid": False}
+
+    monkeypatch.setattr(bp, "credentials_probe", lambda r: mock_creds)
+    monkeypatch.setattr(bp, "hardening_probe", lambda r: mock_hard)
+    monkeypatch.setattr(bp, "fan_snapshot", lambda b: mock_fan)
+    monkeypatch.setattr(bp, "read_stored_fan", lambda p: mock_stored)
+
     first = bp.collect(base=Path("/sys/non-esiste"), repo=ROOT)
     second = bp.collect(base=Path("/sys/non-esiste"), repo=ROOT)
     first["generated_at"] = second["generated_at"] = "FISSO"

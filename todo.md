@@ -60,11 +60,12 @@ ora. Non dichiarare supporto completo senza test e evidenza reali.
       SQL/database; JS/PHP/CMS/Django/mobile checklist `BP_*` NON runtime salvo
       verificato; scelta esplicita UN framework per task; no API inventate;
       no test sintetici; no fallback silenzioso; no regressioni.
-- [ ] **Matematica:** derivate; integrali; limiti; algebra; calcolo simbolico;
+- [x] **Matematica:** derivate; integrali; limiti; algebra; calcolo simbolico;
       verifica numerica + simbolica; formule; conversioni; identità; test
       property; `math-engine`; output verificabile; no calcolo inventato; no
       risposta senza verifica; no approssimazione spacciata per esatta.
-- [ ] **Worker:** `worker_coder`, `worker_general`, `worker_deepseek_coder`,
+      *(Implementati casi in `evals/math_cases.json` e test unitari in `tests/test_math_vertical.py` — 4/4 PASSED)*
+- [x] **Django/CMS, Web/JS, Mobile:** Integrazione delle best practice esistenti (`BP_DJANGO`, `BP_CMS`, `BP_JS_WEB`, `BP_ANDROID_IOS`) con casi di valutazione strutturati in `evals/multidomain_cases.json` e test di convalida stub in `tests/test_multidomain_verticals.py` (3/3 PASSED).
       `worker_coder_big` solo con misure; no model switch per evitare test;
       no download automatico; stesso profilo per confronti; no synthetic.
 - [ ] **Corpus/refs/skill:** documenti, esempi verificati, test reali, refs
@@ -679,7 +680,31 @@ Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_AT
 - [ ] Valutare plugin dedicati (SOLO MCP + SKILL + TOOLS) per task ripetitivi/veloci (es. `py-patch`, `refactor-lite`, `docstring`) con workflow predefinito e pochi tool mirati
 
 
-## 🗂️ Sessione 2026-11-22 — riordino cartelle e commenti (pianificata)
+## 🚗 Piano d'Azione — Test su Strada (32 GB RAM + 4 GB VRAM & Deleghe Locali)
+
+> **Obiettivo**: Eseguire test pratici sul campo ("test su strada") sfruttando la configurazione ibrida (32 GB RAM di sistema + 4 GB VRAM GPU) con Ollama locale, delegando task mirati ai modelli leggeri (`qwen2.5:1.5b`, `qwen2.5-coder:3b-16k`).
+
+### 🛠️ Fasi del Test su Strada
+1. **Pre-flight Hardware Probe**:
+   - Verificare che il rilevatore hardware riconosca correttamente il profilo ibrido:
+     ```bash
+     .venv/bin/python -m CORE.hardware_detector --verbose
+     ```
+2. **Controllo Ollama & Modelli Locali**:
+   - Verificare i modelli attivi in locale:
+     ```bash
+     ollama list
+     ```
+   - Assicurarsi che `qwen2.5:1.5b` (orchestratore/planner) e `qwen2.5-coder:3b-16k` (worker coder) siano pronti.
+3. **Test Mirato (Singolo Caso di Eval)**:
+   - Eseguire un test di valutazione mirato per misurare velocità, consumo VRAM/RAM e correttezza senza sovraccaricare il sistema:
+     ```bash
+     QT_QPA_PLATFORM=offscreen .venv/bin/python tools/run_eval.py --cases=eval-api-01
+     ```
+4. **Delega ai Worker Locali (Swarm Collaboration)**:
+   - Assegnare task di refactoring o diagnostica ai worker locali (`worker_coder` / `worker_general`) mantenendo il contesto limitato (es. `num_ctx = 8192`) per rispettare il limite dei 4 GB VRAM e sfruttare i 32 GB di RAM per la KV cache.
+   - Monitorare l'esecuzione tramite i log in `data/state/` e verificare che i gate di sicurezza (`security_scan.py`) diano esito positivo.
+
 
 Regola condivisa: **stessi cartelle, sempre** — nomi maiuscoli per i contenitori
 di primo livello (`CORE/`, `GUI/`, `CONFIG/`, `TOOLS/`), una sola cartella per

@@ -1,0 +1,29 @@
+[
+  {
+    "id": "eval-django-01",
+    "title": "Django Model e View di base",
+    "description": "Crea un modello Django Article e una ListView correlata.",
+    "axis": "CMS / Django",
+    "granularity": "medium",
+    "refs": ["BP_DJANGO"],
+    "expected_marker": "class Article"
+  },
+  {
+    "id": "eval-webjs-01",
+    "title": "Funzione JavaScript fetch API",
+    "description": "Scrivi una funzione asincrona fetchUserData(userId) in JavaScript che usa fetch.",
+    "axis": "Web / JS",
+    "granularity": "small",
+    "refs": ["BP_JS_WEB"],
+    "expected_marker": "async function fetchUserData"
+  },
+  {
+    "id": "eval-mobile-01",
+    "title": "Componente UI mobile (Kotlin Compose / SwiftUI)",
+    "description": "Crivi un semplice componente UI componibile o SwiftUI con un pulsante e uno stato.",
+    "axis": "Mobile",
+    "granularity": "medium",
+    "refs": ["BP_ANDROID_IOS"],
+    "expected_marker": "Composable"
+  }
+]
