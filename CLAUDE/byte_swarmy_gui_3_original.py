@@ -576,6 +576,7 @@ class Main(QMainWindow, *_ORCH_BASE):
         for title in self.stack.findChildren(QToolButton, "title"):
             title.setMenu(menu)
         if HAVE_SWARM:
+            self._install_context_menus()
             self._refresh_files()
             self._refresh_tasks()
             self._refresh_work_page()
@@ -941,6 +942,121 @@ class Main(QMainWindow, *_ORCH_BASE):
     def _project_root(self):
         p = Path(self._current_project_path) if self._current_project_path else (BASE_DIR / "project")
         return p if p.is_dir() else (BASE_DIR / "project")
+
+    def _install_context_menus(self):
+        # Archivio progetto
+        self.files_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.files_list.customContextMenuRequested.connect(self._files_context_menu)
+        self.files_list.itemDoubleClicked.connect(self._open_selected_file)
+        # Lavori e compiti
+        self.tasks_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.tasks_list.customContextMenuRequested.connect(self._tasks_context_menu)
+        self.tasks_list.itemDoubleClicked.connect(self._show_task_details)
+
+    def _files_context_menu(self, pos):
+        item = self.files_list.itemAt(pos)
+        menu = QMenu(self)
+        menu.addAction("Apri", self._open_selected_file)
+        menu.addAction("Apri cartella progetto", self._open_project_folder)
+        menu.addSeparator()
+        menu.addAction("➕ Nuovo file", self._new_file)
+        menu.addAction("🔄 Aggiorna", self._refresh_files)
+        menu.addSeparator()
+        act_del = menu.addAction("🗑️ Elimina", self._delete_file)
+        if item is None:
+            act_del.setEnabled(False)
+        menu.exec(self.files_list.mapToGlobal(pos))
+
+    def _open_selected_file(self, item=None):
+        if item is None:
+            item = self.files_list.currentItem()
+        if item is None:
+            self._status("Seleziona un file")
+            return
+        path = Path(item.data(Qt.ItemDataRole.UserRole) or "")
+        if not path.exists():
+            self._status("File non trovato")
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+
+    def _tasks_context_menu(self, pos):
+        item = self.tasks_list.itemAt(pos)
+        menu = QMenu(self)
+        menu.addAction("Dettagli / Mostra nel Lavoro", self._show_task_details)
+        menu.addSeparator()
+        menu.addAction("🔄 Aggiorna", self._refresh_tasks)
+        menu.addAction("➕ Nuovo task", self._new_task)
+        menu.addAction("☐ Selezione multipla", self._toggle_task_selection)
+        menu.addSeparator()
+        act_reset = menu.addAction("↩️ Rimetti in coda", self._task_reset_selected)
+        act_stop = menu.addAction("⏹️ Ferma", self._task_stop_selected)
+        act_approve = menu.addAction("✅ Approva", self._task_approve_selected)
+        menu.addSeparator()
+        act_del = menu.addAction("🗑️ Elimina", self._delete_task)
+        menu.addAction("🧹 Pulisci completati", self._clear_done_tasks)
+        has = item is not None
+        for a in (act_reset, act_stop, act_approve, act_del):
+            a.setEnabled(has)
+        menu.exec(self.tasks_list.mapToGlobal(pos))
+
+    def _show_task_details(self, item=None):
+        if item is None:
+            item = self.tasks_list.currentItem()
+        if item is None:
+            return
+        tid = item.data(Qt.ItemDataRole.UserRole)
+        if not tid:
+            return
+        try:
+            tasks = load_tasks(self._current_project_path or None)
+            t = next((x for x in tasks if str(x.get("id")) == str(tid)), None)
+        except Exception:
+            t = None
+        if not t:
+            self._status("Task non trovato")
+            return
+        self._work_task_id = str(t.get("id", ""))
+        status = t.get("status", "")
+        glyph = _STATUS_GLYPH.get(status, "•")
+        self.work_title.setText(t.get("title", "")[:80])
+        desc = t.get("description") or t.get("result") or "(nessuna descrizione)"
+        self.work_desc.setPlainText(str(desc)[:4000])
+        self.work_status.setText(f"{glyph}  stato: {status}  ·  id: {self._work_task_id}")
+        self.work_accept.setEnabled(status == "awaiting_human_approval")
+        try:
+            self.stack.setCurrentIndex(0)
+        except Exception:
+            pass
+
+    def _task_reset_selected(self):
+        tid = self._selected_task_id()
+        if not tid: return
+        try:
+            reset_task(tid, self._current_project_path or None)
+            self._status("Task rimesso in coda")
+            self._refresh_tasks(); self._refresh_work_page()
+        except Exception as e:
+            self._status(f"Errore: {e}")
+
+    def _task_stop_selected(self):
+        tid = self._selected_task_id()
+        if not tid: return
+        try:
+            stop_task(tid)
+            self._status("Task fermato")
+            self._refresh_tasks(); self._refresh_work_page()
+        except Exception as e:
+            self._status(f"Errore: {e}")
+
+    def _task_approve_selected(self):
+        tid = self._selected_task_id()
+        if not tid: return
+        try:
+            approve_task(tid, self._current_project_path or None)
+            self._status("Task approvato")
+            self._refresh_tasks(); self._refresh_work_page()
+        except Exception as e:
+            self._status(f"Errore: {e}")
 
     # --- Archivio progetto (file reali) --------------------------------------
 
