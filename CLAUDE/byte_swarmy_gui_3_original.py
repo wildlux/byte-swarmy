@@ -576,6 +576,12 @@ class Main(QMainWindow, *_ORCH_BASE):
         for title in self.stack.findChildren(QToolButton, "title"):
             title.setMenu(menu)
         if HAVE_SWARM:
+            try:
+                from GUI.file_tree_drawer import FileTreeDrawer as _FTD
+                self._details_helper = _FTD(self)
+                self._details_helper.hide()
+            except Exception:
+                self._details_helper = None
             self._install_context_menus()
             self._refresh_files()
             self._refresh_tasks()
@@ -1010,6 +1016,17 @@ class Main(QMainWindow, *_ORCH_BASE):
         tid = item.data(Qt.ItemDataRole.UserRole)
         if not tid:
             return
+        # Usa il dialog dettagli completo del FileTreeDrawer reale (tempo, test, file, log, ecc.)
+        helper = getattr(self, '_details_helper', None)
+        if helper is not None:
+            try:
+                helper._current_project_path = self._current_project_path
+                helper.main_win = self
+                helper._show_task_details(str(tid))
+                return
+            except Exception as e:
+                self._status(f"Dettagli completi non disponibili: {e}")
+        # Fallback minimale
         try:
             tasks = load_tasks(self._current_project_path or None)
             t = next((x for x in tasks if str(x.get("id")) == str(tid)), None)
