@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-26 13:06 — Leva Ollama: keep_alive `auto` (offline)
+- Owner: orchestratore (DeepSeek)
+- Stato: DONE
+- Presa in carico: 2026-12-26 12:58
+- Chiuso: 2026-12-26 13:06
+- Compito: rimuovere l'override esplicito `[hardware] keep_alive_sec = 900` da `CONFIG/config.toml` portandolo a `"auto"`, così non viene più inviato `keep_alive=900` a Ollama e valgono le regole del profilo (`get_keep_alive_override` → `nvidia_light` 120s per `_unload`, default Ollama per le chat); normalizzare `"auto"` → `None` in `HardwareConfig.keep_alive_sec`.
+- File: `CONFIG/config.toml`, `CORE/config_model.py`, `tests/test_cycle47_furbate.py`, `RAG/DOCS/HARDWARE_DETECTION.md`, `todo.md`, `docs/LLM_BOARD.md`.
+- Dipendenze: nessuna (offline; solo probe read-only, nessuna inferenza live)
+- Gate/Test: `load_config` OK; `ModelClient._explicit_keep_alive()` = `None`; `get_keep_alive_override(cfg)` = `120` (profilo `nvidia_light`); `load_typed_config().hardware.keep_alive_sec` = `None`; `/api/ps` vuoto; thermal zone ~41-45°C; 8 file pytest mirati → **139 passed**; `py_compile` + `pyflakes` 0 finding; `git diff --check` pulito.
+- Note/Handoff: `settings.json` (`cpu_then_gpu`, `detect_gpu_at_startup=false`), `actors.json`, `tool_settings.json` restano da allineare in leve successive. Prossima leva concordata: gate harness contro falsi COMPLETED/APPROVED. Nessuna modifica a `evals/cases.json`, scoring, soglie, marker.
+
 ### 2026-12-26 12:53 — Generalizzazione hardware CPU/GPU (offline)
 - Owner: orchestratore (DeepSeek)
 - Stato: DONE

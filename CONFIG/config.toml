@@ -287,7 +287,7 @@ categories = []
 [hardware]
 mode = "auto"
 warmup_model = "worker_coder"
-keep_alive_sec = 900
+keep_alive_sec = "auto"
 
 [orchestrator]
 max_task_retries = 3

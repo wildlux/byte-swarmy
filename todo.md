@@ -124,6 +124,27 @@ ora. Non dichiarare supporto completo senza test e evidenza reali.
       da trattare in leve successive. Nessuna modifica a `evals/cases.json`,
       scoring, soglie, marker.
 
+### 🔧 Sessione 2026-12-26 — Leva Ollama: keep_alive `auto`
+
+- [x] **Config**: `CONFIG/config.toml` `[hardware] keep_alive_sec` da `900`
+      a `"auto"`; la retention esplicita di 15 minuti non viene più inviata
+      a Ollama e tornano valide le regole esistenti (profilo hardware per
+      `get_keep_alive_override`, default Ollama per le richieste chat).
+- [x] **Config tipizzata**: `CORE/config_model.py::load_typed_config`
+      normalizza `"auto"` → `None` in `HardwareConfig.keep_alive_sec`
+      (coerente con `Optional[int]`); un intero esplicito resta invariato.
+- [x] **Verifica offline**: `load_config` OK; `_explicit_keep_alive()` = `None`
+      (nessun `keep_alive=900` nel payload); `get_keep_alive_override(cfg)` =
+      `120` dal profilo `nvidia_light`; `/api/ps` vuoto e temperature
+      ~41-45°C (solo probe read-only, nessuna inferenza).
+- [x] **Test**: aggiunti 2 test in `tests/test_cycle47_furbate.py` (config
+      reale auto + normalizzazione typed config); 8 file mirati (cycle47,
+      config gates/validation, reuse, hardware generalization/tiers/strategy/
+      panel) → **139 passed**; `py_compile` + `pyflakes` 0 finding;
+      `git diff --check` pulito.
+- Nota: invariati `settings.json`, `actors.json`, `tool_settings.json`;
+      nessuna modifica a `evals/cases.json`, scoring, soglie, marker.
+
 ### 🔍 Limature individuate (analisi offline 2026-12-08)
 
 Evidenze dal run live del 2026-12-06 (`data/state/eval_live.log`, 2/11) e dal

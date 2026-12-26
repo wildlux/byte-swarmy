@@ -164,7 +164,10 @@ worker_count = 2
 keep_alive_sec = 300
 strategy = "unified_light"
 ```
-Utile per testing o per forzare una strategia specifica.
+Utile per testing o per forzare una strategia specifica. Con
+`keep_alive_sec = "auto"` (default) vale il valore derivato dal profilo
+hardware/strategia (`STRATEGIES`); un intero esplicito (es. `300`, oppure `0`
+per scaricare subito su CPU-only) vince sul profilo.
 
 ## API Python
 

@@ -482,10 +482,13 @@ def load_typed_config(path: str | Path = "CONFIG/config.toml") -> AppConfig:
 
     # hardware
     hw = _get("hardware")
+    hw_keep_alive = hw.get("keep_alive_sec")
+    if isinstance(hw_keep_alive, str) and hw_keep_alive.strip().lower() == "auto":
+        hw_keep_alive = None
     config.hardware = HardwareConfig(
         mode=str(hw.get("mode", "auto")),
         worker_count=hw.get("worker_count"),
-        keep_alive_sec=hw.get("keep_alive_sec"),
+        keep_alive_sec=hw_keep_alive,
         strategy=hw.get("strategy"),
     )
 

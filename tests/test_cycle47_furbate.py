@@ -55,6 +55,26 @@ class TestKeepAliveExplicit:
         c = _make_client(tmp_path, hardware={"keep_alive_sec": "venti"})
         assert c._explicit_keep_alive() is None
 
+    def test_config_reale_keep_alive_auto_usa_profilo(self):
+        from CORE.hardware_detector import get_keep_alive_override, get_profile
+        cfg = tomllib.loads((ROOT / "CONFIG" / "config.toml").read_text())
+        assert cfg["hardware"].get("keep_alive_sec", "auto") == "auto"
+        log = type("L", (), {
+            "info": staticmethod(lambda *a, **k: None),
+            "warning": staticmethod(lambda *a, **k: None),
+            "error": staticmethod(lambda *a, **k: None),
+            "debug": staticmethod(lambda *a, **k: None),
+        })()
+        from CORE.ollama_client import ModelClient
+        c = ModelClient(cfg, log)
+        assert c._explicit_keep_alive() is None
+        assert get_keep_alive_override(cfg) == get_profile().keep_alive_sec
+
+    def test_typed_config_keep_alive_auto_normalizzato(self):
+        from CORE.config_model import load_typed_config
+        c = load_typed_config(ROOT / "CONFIG" / "config.toml")
+        assert c.hardware.keep_alive_sec is None
+
 
 class TestFirstTokenWatchdogConfig:
     """F: parsing [ollama].first_token_timeout + errore tipizzato."""
