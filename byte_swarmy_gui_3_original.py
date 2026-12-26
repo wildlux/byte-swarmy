@@ -31,7 +31,14 @@ import shutil
 import sys
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+# Funziona sia da root repo sia da CLAUDE/
+_THIS = Path(__file__).resolve()
+_CANDIDATES = [_THIS.parent, _THIS.parent.parent]
+BASE_DIR = _THIS.parent
+for _c in _CANDIDATES:
+    if (_c / "CORE").is_dir() and (_c / "GUI").is_dir():
+        BASE_DIR = _c
+        break
 _IS_REPO_ROOT = (BASE_DIR / "CORE").is_dir() and (BASE_DIR / "GUI").is_dir()
 if _IS_REPO_ROOT:
     if str(BASE_DIR) not in sys.path:

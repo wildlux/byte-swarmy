@@ -1,6 +1,6 @@
 """test_claude_gui3_original.py — il prototipo CLAUDE/gui_3_original resta collegato.
 
-Smoke test offscreen: importa CLAUDE/byte_swarmy_gui_3_original.py dalla
+Smoke test offscreen: importa byte_swarmy_gui_3_original.py dalla
 root del repo e verifica i collegamenti essenziali al software reale
 (coda task, progetti, pannelli reali, impostazioni persistenti, zoom).
 Zero LLM, zero rete: add_task è stub-ato via monkeypatch, la coda reale
@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-MODULE_PATH = ROOT / "CLAUDE" / "byte_swarmy_gui_3_original.py"
+MODULE_PATH = ROOT / "byte_swarmy_gui_3_original.py"
 
 
 @pytest.fixture(scope="module")
@@ -42,7 +42,7 @@ def win(gui3, qapp):
 
 
 def test_prototipo_collegato_al_software(gui3):
-    assert gui3.HAVE_SWARM, ("CLAUDE/byte_swarmy_gui_3_original.py deve riuscire a "
+    assert gui3.HAVE_SWARM, ("byte_swarmy_gui_3_original.py deve riuscire a "
                              "importare i moduli reali (GUI/, CORE/) dalla root del repo")
 
 
