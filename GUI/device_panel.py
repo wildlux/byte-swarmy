@@ -45,27 +45,27 @@ class DevicePanel(QFrame):
         lay.addWidget(sep)
 
         self.git_btn = QPushButton("💾")
-        self.git_btn.setMinimumWidth(36)
-        self.git_btn.setFixedHeight(46)
+        self.git_btn.setMinimumWidth(38)
+        self.git_btn.setFixedHeight(38)
         self.git_btn.setObjectName("git_btn")
         self.git_btn.setToolTip("Salva su tutti i remote Git configurati")
         self.git_btn.setStyleSheet(
-            "QPushButton#git_btn { background:transparent; color:#6b7280; "
-            "font-size:16px; border:1px solid #e5e7eb; border-radius:6px; border:none; }"
-            "QPushButton#git_btn:hover { background:#f3f4f6; border-color:#9ca3af; }"
+            "QPushButton#git_btn { background:#f7f8fa; color:#1f3354; "
+            "font-size:16px; border:none; border-radius:19px; }"
+            "QPushButton#git_btn:hover { background:#f7f0dc; }"
         )
         self.git_btn.clicked.connect(self._do_git_save)
         lay.addWidget(self.git_btn)
 
         self.pause_btn = QPushButton("▶")
-        self.pause_btn.setMinimumWidth(44)
-        self.pause_btn.setFixedHeight(46)
+        self.pause_btn.setMinimumWidth(38)
+        self.pause_btn.setFixedHeight(38)
         self.pause_btn.setObjectName("primary_btn")
         self.pause_btn.setToolTip("Pausa/Riprendi Orchestratore")
         self.pause_btn.setStyleSheet(
-            "QPushButton#primary_btn { background:#16a34a; color:white; "
-            "font-weight:bold; font-size:16px; border-radius:6px; border:none; }"
-            "QPushButton#primary_btn:hover { background:#15803d; }"
+            "QPushButton#primary_btn { background:#1f3354; color:white; "
+            "font-weight:bold; font-size:16px; border-radius:19px; border:none; }"
+            "QPushButton#primary_btn:hover { background:#1e2f44; }"
         )
         self.pause_btn.clicked.connect(
             control_center._toggle_orchestrator if control_center else self._toggle_orchestrator
@@ -73,14 +73,14 @@ class DevicePanel(QFrame):
         lay.addWidget(self.pause_btn)
 
         self.stop_btn = QPushButton("⏹")
-        self.stop_btn.setMinimumWidth(44)
-        self.stop_btn.setFixedHeight(46)
+        self.stop_btn.setMinimumWidth(38)
+        self.stop_btn.setFixedHeight(38)
         self.stop_btn.setObjectName("stop_btn")
         self.stop_btn.setToolTip("Ferma Orchestratore")
         self.stop_btn.setStyleSheet(
-            "QPushButton#stop_btn { background:#dc2626; color:white; "
-            "font-weight:bold; font-size:16px; border-radius:6px; border:none; }"
-            "QPushButton#stop_btn:hover { background:#b91c1c; }"
+            "QPushButton#stop_btn { background:#fde0e0; color:#c4564c; "
+            "font-weight:bold; font-size:16px; border-radius:19px; border:none; }"
+            "QPushButton#stop_btn:hover { background:#fbcfe8; }"
         )
         self.stop_btn.clicked.connect(
             control_center._stop_orchestrator if control_center else self._stop_orchestrator

@@ -129,8 +129,9 @@ class ShellMixin:
         bar = QFrame()
         bar.setObjectName("toolbar")
         bar.setMinimumHeight(64)
+        bar.setStyleSheet("QFrame#toolbar { background: #ffffff; border-bottom: 1px solid #e2e8f0; }")
         lay = QtWidgets.QHBoxLayout(bar)
-        lay.setContentsMargins(10, 6, 10, 6)
+        lay.setContentsMargins(12, 6, 12, 6)
         lay.setSpacing(8)
 
         menu_btn = QPushButton("☰")

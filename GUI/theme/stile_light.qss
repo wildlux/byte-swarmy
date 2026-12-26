@@ -60,11 +60,10 @@ QTabWidget::pane { border:none; border-top:1px solid #e2e8f0; background:#f7f8fa
 QTabBar::tab { background:transparent; color:#6b7280; padding:10px 20px; border:none; border-bottom:2px solid transparent; margin-right:6px; min-width:80px; }
 QTabBar::tab:hover { color:#1f3354; }
 QTabBar::tab:selected { color:#1f3354; font-weight:500; border-bottom:2px solid #d9b45b; background:#ffffff; }
-QTabBar::tab:close-button { width:24px; height:24px; }/
+QTabBar::tab:close-button { width:24px; height:24px; }
 
 /* Pulseante per monitor */
-@keyframes pulse { 0% { opacity:1; } 50% { opacity:0.5; } 100% { opacity:1; } }
-QWidget[role="monitor"] > QLabel { animation:pulse 2s infinite; }
+QWidget[role="monitor"] > QLabel { opacity: 1.0; }
 
 /* Nessun corsivo in tutto il repo */
 QLabel, QPushButton, QToolButton, QLineEdit, QWidget { font-style:normal !important; }
