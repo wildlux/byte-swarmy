@@ -60,6 +60,7 @@ jobs:
             tests/test_subagent.py \
             tests/test_usability_hardcore.py \
             tests/test_context_reset.py \
+            tests/test_claude_gui3_original.py \
             tests/test_run_eval_live.py \
             -q -p no:cacheprovider --no-header
 
