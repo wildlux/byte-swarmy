@@ -203,7 +203,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         if app is not None:
             app.installEventFilter(self._zoom_filter)
         menu = QMenu(self)
-        for i, name in enumerate(["Lavoro", "Plancia", "Documenti RAG", "Circuiti", "Miglioramenti", "Impostazioni"]):
+        for i, name in enumerate(["Lavoro", "Plancia", "Documenti RAG", "Circuiti", "Miglioramenti", "Impostazioni", "Chat"]):
             menu.addAction(name, lambda i=i: self.stack.setCurrentIndex(i))
         menu.addSeparator()
         menu.addAction("Chat (prova modello)", self._open_chat_panel)
@@ -364,9 +364,9 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
                 self.engine.setCurrentIndex(i)
             self.engine.currentTextChanged.connect(self._on_engine_changed)
         row.addWidget(self.engine)
-        save = label("💾")
-        save.setToolTip("Salvataggio automatico")
-        row.addWidget(save)
+        self.save_icon = label("💾")
+        self.save_icon.setToolTip("Salvataggio automatico")
+        row.addWidget(self.save_icon)
         self.zoom_out_btn = button("−", "Zoom −", on_click=lambda: self._apply_zoom_delta(-10))
         self.zoom_in_btn = button("+", "Zoom +", on_click=lambda: self._apply_zoom_delta(10))
         self.zoom_reset_btn = button("↻", "Zoom 100%", on_click=lambda: self._set_zoom(100))
@@ -490,6 +490,10 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         style.setCurrentIndex(int(self._setting_get("prototype_button_style", 0) or 0))
         self.button_style(style.currentIndex())
         style.currentIndexChanged.connect(self._on_button_style)
+        self.simple_plancia_chk = QCheckBox("Solo icone e nomi (nascondi descrizioni)")
+        self.simple_plancia_chk.setChecked(bool(self._setting_get("plancia_simple_view", False)))
+        self.simple_plancia_chk.toggled.connect(self._on_plancia_simple_toggled)
+        self._apply_plancia_simple_view(self.simple_plancia_chk.isChecked())
         if HAVE_SWARM:
             from GUI.theme import theme as theme_mod
             self._themes = theme_mod.available_themes()
@@ -533,9 +537,15 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             gpu = QCheckBox("Attivo")
             warn = combo("60 °C")
             addr = QLineEdit("localhost:11434")
-        for rows in ([("Tema", theme), ("Lingua", lang), ("Pulsanti", style)],
+        self.vc_combo = combo("Git + GitHub", "Solo Git", "Nessuno (no versioning)")
+        _vc_saved = str(self._setting_get("version_control_mode", "github") or "github")
+        _vc_idx = {"github": 0, "git": 1, "none": 2}.get(_vc_saved, 0)
+        self.vc_combo.setCurrentIndex(_vc_idx)
+        self.vc_combo.currentIndexChanged.connect(self._on_version_control_changed)
+        self._apply_version_control_mode(_vc_saved)
+        for rows in ([("Tema", theme), ("Lingua", lang), ("Pulsanti", style), ("Vista Plancia", self.simple_plancia_chk)],
                      [("Motore AI", self.engine_setting), ("Avviso temperatura", warn),
-                      ("Salvataggio automatico", QCheckBox("Attivo"))],
+                      ("Controllo versione", self.vc_combo)],
                      [("Controlla prima di inviare", QCheckBox("Attivo")), ("Usa la scheda grafica", gpu),
                       ("Indirizzo del motore", addr)]):
             tab = QWidget()
@@ -591,6 +601,22 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         labels_box.addLayout(label_btns)
         sub.addWidget(labels_tab)
         self.stack.addWidget(w)
+
+        # Chat integrata (come pagina)
+        w, box = page("Chat", "Prova un modello direttamente (senza agente/task)")
+        self._chat_page_panel = None
+        if HAVE_SWARM:
+            try:
+                from GUI.chat_panel import ChatPanel
+                self._chat_page_panel = ChatPanel()
+                box.addWidget(self._chat_page_panel, 1)
+            except Exception as e:
+                box.addWidget(label(f"Chat non disponibile: {e}", 12))
+                self._log_ui(f"Chat non disponibile: {e}", "ERROR")
+        else:
+            box.addWidget(label("Chat disponibile solo nel progetto completo.", 12))
+        self.stack.addWidget(w)
+        self._chat_page_index = self.stack.count() - 1
 
     # --- helper messaggi di stato ------------------------------------------
 
@@ -742,6 +768,30 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         if i >= 0:
             self.engine.setCurrentIndex(i)
         self.engine.blockSignals(False)
+
+    def _on_version_control_changed(self, index):
+        mode = {0: "github", 1: "git", 2: "none"}.get(int(index), "github")
+        self._setting_set("version_control_mode", mode)
+        self._apply_version_control_mode(mode)
+
+    def _apply_version_control_mode(self, mode):
+        show_save = str(mode) != "none"
+        if hasattr(self, "save_icon"):
+            self.save_icon.setVisible(show_save)
+
+    def _on_plancia_simple_toggled(self, checked):
+        self._setting_set("plancia_simple_view", bool(checked))
+        self._apply_plancia_simple_view(bool(checked))
+
+    def _apply_plancia_simple_view(self, simple):
+        for tw, _hay in getattr(self, '_plancia_tiles', []):
+            desc = getattr(tw, '_tile_desc', None)
+            if desc is not None:
+                desc.setVisible(not bool(simple))
+            if bool(simple):
+                tw.setMinimumHeight(110)
+            else:
+                tw.setMinimumHeight(150)
 
     def _on_button_style(self, mode):
         self.button_style(mode)
@@ -1729,7 +1779,13 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         self._status(f"Percorso copiato: {Path(path).name}")
 
     def _open_chat_panel(self):
-        """Apre pannello Chat per provare il modello senza creare task/agent."""
+        """Apre Chat integrata (pagina) per provare il modello senza creare task/agent."""
+        chat_idx = getattr(self, '_chat_page_index', None)
+        if chat_idx is not None and 0 <= chat_idx < self.stack.count():
+            self.stack.setCurrentIndex(chat_idx)
+            self._status("Chat (sezione integrata)")
+            return
+        # fallback: finestra separata
         try:
             from GUI.chat_panel import ChatPanel
             w = ChatPanel()

@@ -47,7 +47,7 @@ def test_prototipo_collegato_al_software(gui3):
 
 
 def test_finestra_costruita_con_dati_reali(gui3, win):
-    assert win.stack.count() == 6  # Lavoro, Plancia, RAG, Circuiti, Miglioramenti, Impostazioni
+    assert win.stack.count() == 7  # Lavoro, Plancia, RAG, Circuiti, Miglioramenti, Impostazioni, Chat
     # sidebar collegata: liste reali e adapter per OrchestratorMixin
     assert hasattr(win, "files_list") and hasattr(win, "tasks_list")
     assert hasattr(win, "device_panel") and hasattr(win.play_btn, "setText")

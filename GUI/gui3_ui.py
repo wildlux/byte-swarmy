@@ -378,7 +378,13 @@ def tile(icon, name, text, tint, key=None):
     square.setFixedSize(58, 58)
     square.setAlignment(Qt.AlignmentFlag.AlignCenter)
     square.setStyleSheet(f"background:{tint}; border-radius:18px; font-size:27px;")
-    for w in (square, label(name, 17, True), label(text, 13)):
+    name_lbl = label(name, 17, True)
+    desc_lbl = label(text, 13)
+    desc_lbl.setObjectName("tile_desc")
+    b._tile_desc = desc_lbl
+    b._tile_name = name_lbl
+    b._tile_icon = square
+    for w in (square, name_lbl, desc_lbl):
         w.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         box.addWidget(w)
     return b
