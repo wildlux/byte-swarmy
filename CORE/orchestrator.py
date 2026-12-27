@@ -1610,6 +1610,11 @@ _OUT = sys.stdout
 
 
 def main():
+    try:
+        from CORE.crash_guard import install as _install_crash_guard
+        _install_crash_guard(BASE_DIR, component="orchestrator", extra_log=BASE_DIR / "logs" / "orchestrator.log")
+    except Exception:
+        pass
     config_path = sys.argv[1] if len(sys.argv) > 1 else "CONFIG/config.toml"
     orch = Orchestrator(config_path)
     orch.run()

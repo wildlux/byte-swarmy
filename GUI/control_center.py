@@ -317,6 +317,42 @@ if __name__ == "__main__":
 
     sys.excepthook = _crash_excepthook
 
+    _old_unraisablehook = getattr(sys, "unraisablehook", None)
+
+    def _crash_unraisablehook(_unraisable):
+        _ts = _datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        _lines = [
+            "═════════════════════════════════════════════════════════════════════════════════",
+            f"UNRAISABLE RILEVATO alle {_ts}",
+            f"Messaggio: {getattr(_unraisable, 'err_msg', 'unraisable')}",
+            f"Oggetto: {getattr(_unraisable, 'object', None)!r}",
+            "",
+            "Traceback:",
+        ]
+        try:
+            _lines.extend(_traceback.format_exception(
+                getattr(_unraisable, 'exc_type', type(getattr(_unraisable, 'exc_value', Exception))),
+                getattr(_unraisable, 'exc_value', None),
+                getattr(_unraisable, 'exc_traceback', None),
+            ))
+        except Exception:
+            pass
+        _lines.append("═════════════════════════════════════════════════════════════════════════════════")
+        _lines.append("")
+        try:
+            with open(_crash_log_path, "a", encoding="utf-8") as _f:
+                _f.write("\n".join(_lines) + "\n")
+        except Exception:
+            pass
+        try:
+            if _old_unraisablehook is not None:
+                _old_unraisablehook(_unraisable)
+        except Exception:
+            pass
+
+    if _old_unraisablehook is not None:
+        sys.unraisablehook = _crash_unraisablehook
+
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     w = ControlCenter()

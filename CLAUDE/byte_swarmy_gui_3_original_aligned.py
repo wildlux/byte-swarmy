@@ -3010,7 +3010,11 @@ def _install_gui3_crash_handlers():
 
 
 def main():
-    _install_gui3_crash_handlers()
+    try:
+        from CORE.crash_guard import install as _install_crash_guard
+        _install_crash_guard(BASE_DIR, component="gui3", extra_log=BASE_DIR / "logs" / "gui3.log")
+    except Exception:
+        _install_gui3_crash_handlers()
     app = QApplication(sys.argv)
     base_qss = QSS
     if HAVE_SWARM:
