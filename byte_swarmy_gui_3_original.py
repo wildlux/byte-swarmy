@@ -187,6 +187,8 @@ class Main(QMainWindow, *_ORCH_BASE):
             menu.addAction(name, lambda i=i: self.stack.setCurrentIndex(i))
         for title in self.stack.findChildren(QToolButton, "title"):
             title.setMenu(menu)
+        self._credits_overlay = None
+        self._energy_tick = 0
         if HAVE_SWARM:
             try:
                 from GUI.file_tree_drawer import FileTreeDrawer as _FTD
@@ -202,13 +204,16 @@ class Main(QMainWindow, *_ORCH_BASE):
             sync = QTimer(self)
             sync.timeout.connect(self._sync_play_icon)
             sync.timeout.connect(self._zoom_catchup)
+            sync.timeout.connect(self._gui3_heartbeat)
             sync.start(3000)
+            self._heartbeat = sync
             if self._zoom != 100:
                 self._apply_zoom_visual(self._zoom)
 
     def header(self):
         row = QHBoxLayout()
         logo = QToolButton()
+        self.logo_btn = logo
         pix = QPixmap()
         pix.loadFromData(BEE, "SVG")
         logo.setIcon(QIcon(pix))
@@ -216,6 +221,7 @@ class Main(QMainWindow, *_ORCH_BASE):
         logo.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         logo.setText(" Byte SwarmY")
         logo.setStyleSheet("font-size:19px; font-weight:bold;")
+        logo.clicked.connect(self._show_credits)
         row.addWidget(logo)
         if HAVE_SWARM:
             self.project_tabs = ProjectTabBar()
@@ -281,6 +287,13 @@ class Main(QMainWindow, *_ORCH_BASE):
         row = QHBoxLayout()
         self.status_lbl = label("Pronto", 12)
         row.addWidget(self.status_lbl)
+        self._completion_label = QLabel("")
+        self._completion_label.setStyleSheet("color:#6b7280; padding-left:10px;")
+        row.addWidget(self._completion_label)
+        self._approval_badge = QLabel("")
+        self._approval_badge.setStyleSheet("color:#7c2d12; background:#fde8d7; border-radius:8px; padding:2px 8px;")
+        self._approval_badge.hide()
+        row.addWidget(self._approval_badge)
         row.addStretch()
         self.engine = combo("🟦 Ollama", "🟪 Strata", "🟩 llama.cpp", "🟦 ik_llama.cpp", "🟥 vLLM",
                             "🔷 LM Studio", "🟧 KoboldCpp", "🟫 ExLlamaV3")
@@ -576,6 +589,107 @@ class Main(QMainWindow, *_ORCH_BASE):
         except Exception as e:
             self._status(f"Errore tema: {e}")
 
+
+    # --- credits / heartbeat / close -----------------------------------------
+
+    def _show_credits(self):
+        try:
+            from GUI.credits_overlay import CreditsOverlay
+        except Exception as e:
+            self._status(f"Crediti non disponibili: {e}")
+            return
+        if self._credits_overlay:
+            try:
+                self._credits_overlay.deleteLater()
+            except Exception:
+                pass
+        self._credits_overlay = CreditsOverlay(self.centralWidget())
+        self._credits_overlay.closed.connect(self._close_credits)
+        cw = self.centralWidget().size()
+        try:
+            self._credits_overlay.scale_to(cw.width() - 24, cw.height() - 24)
+        except Exception:
+            pass
+        self._credits_overlay.move(
+            max(12, (cw.width() - self._credits_overlay.width()) // 2),
+            max(12, (cw.height() - self._credits_overlay.height()) // 2),
+        )
+        self._credits_overlay.show()
+        self._credits_overlay.raise_()
+
+    def _close_credits(self):
+        if self._credits_overlay:
+            try:
+                self._credits_overlay.deleteLater()
+            except Exception:
+                pass
+            self._credits_overlay = None
+
+    def _gui3_heartbeat(self):
+        """Heartbeat leggero: monitor/badge approvazioni/completamento."""
+        self._energy_tick = getattr(self, '_energy_tick', 0) + 1
+        try:
+            mon = getattr(self, 'monitor', None)
+            if mon is not None and hasattr(mon, 'refresh'):
+                mon.refresh()
+        except Exception:
+            pass
+        if self._energy_tick % 2 == 0:
+            try:
+                self._tick_metrics()
+            except Exception:
+                pass
+        if self._energy_tick % 2 == 1:
+            self._update_approval_badge()
+            self._update_completion_bar()
+
+    def _update_approval_badge(self):
+        try:
+            from GUI.task_queue import load_tasks
+            tasks = load_tasks(None)
+            n = len([t for t in tasks if t.get('status') == 'awaiting_human_approval'])
+            if n > 0:
+                self._approval_badge.setText(f"🔒 {n}")
+                self._approval_badge.show()
+            else:
+                self._approval_badge.hide()
+        except Exception:
+            try:
+                self._approval_badge.hide()
+            except Exception:
+                pass
+
+    def _update_completion_bar(self):
+        try:
+            from GUI.task_queue import load_tasks
+            proj = self.get_current_project_path() if hasattr(self, 'get_current_project_path') else None
+            tasks = load_tasks(proj)
+            total = len(tasks)
+            done = len([t for t in tasks if t.get('status') in ('done', 'completed')])
+            active = len([t for t in tasks if t.get('status') in _ACTIVE_STATUSES])
+            if total <= 0:
+                self._completion_label.setText("")
+            else:
+                pct = int((done * 100) / max(1, total))
+                self._completion_label.setText(f"Task: {done}/{total} ({pct}%)" + (f" · attivi {active}" if active else ""))
+        except Exception:
+            pass
+
+    def closeEvent(self, event):
+        """Chiusura sicura: ferma timer locali e salva zoom."""
+        try:
+            hb = getattr(self, '_heartbeat', None)
+            if hb is not None:
+                hb.stop()
+        except Exception:
+            pass
+        try:
+            if HAVE_SWARM:
+                settings_store.set_zoom_level(getattr(self, '_zoom', 100))
+        except Exception:
+            pass
+        # chiusura pulita (mixin/Qt gestiscono il resto)
+        event.accept()
     # --- zoom ----------------------------------------------------------------
 
     def _apply_zoom_delta(self, delta):
