@@ -996,6 +996,14 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
                 hb.stop()
         except Exception:
             pass
+        try:
+            zf = getattr(self, '_zoom_filter', None)
+            app = QApplication.instance()
+            if zf is not None and app is not None:
+                app.removeEventFilter(zf)
+                self._zoom_filter = None
+        except Exception:
+            pass
 
     def _finalize_close(self, event):
         self._stop_gui3_timers()
