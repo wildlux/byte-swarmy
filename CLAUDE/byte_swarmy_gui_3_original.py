@@ -203,17 +203,26 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         if app is not None:
             app.installEventFilter(self._zoom_filter)
         menu = QMenu(self)
-        for i, name in enumerate(["Lavoro", "Plancia", "Documenti RAG", "Circuiti", "Miglioramenti", "Impostazioni", "Chat"]):
-            menu.addAction(name, lambda i=i: self.stack.setCurrentIndex(i))
+        nav_items = [
+            ("🛠️ Lavoro", 0),
+            ("🗂️ Plancia", 1),
+            ("📚 Documenti RAG", 2),
+            ("🔌 Circuiti", 3),
+            ("📈 Miglioramenti", 4),
+            ("⚙️ Impostazioni", 5),
+            ("💬 Chat", 6),
+        ]
+        for name, i in nav_items:
+            menu.addAction(name, lambda _=False, i=i: self.stack.setCurrentIndex(i))
         menu.addSeparator()
-        menu.addAction("Chat (prova modello)", self._open_chat_panel)
-        menu.addAction("Hermes Agent", self._open_hermes_panel)
-        menu.addAction("Info / Log errori", self._show_info_logs)
-        menu.addAction("Apri cartella progetto", self._open_project_folder)
-        menu.addAction("Apri cartella log", self._open_logs_folder)
-        menu.addAction("Code Explorer", self._open_code_explorer)
+        menu.addAction("💬 Chat (prova modello)", self._open_chat_panel)
+        menu.addAction("🪽 Hermes Agent", self._open_hermes_panel)
+        menu.addAction("ℹ️ Info / Log errori", self._show_info_logs)
+        menu.addAction("📁 Apri cartella progetto", self._open_project_folder)
+        menu.addAction("📜 Apri cartella log", self._open_logs_folder)
+        menu.addAction("🧭 Code Explorer", self._open_code_explorer)
         menu.addSeparator()
-        menu.addAction("Ringraziamenti", self._show_credits)
+        menu.addAction("💚 Ringraziamenti", self._show_credits)
         for title in self.stack.findChildren(QToolButton, "title"):
             title.setMenu(menu)
         self._credits_overlay = None
@@ -769,15 +778,34 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             self.engine.setCurrentIndex(i)
         self.engine.blockSignals(False)
 
+    def _vc_mode(self):
+        mode = str(self._setting_get("version_control_mode", "github") or "github")
+        return mode if mode in ("github", "git", "none") else "github"
+
+    def _version_control_enabled(self):
+        return self._vc_mode() != "none"
+
     def _on_version_control_changed(self, index):
         mode = {0: "github", 1: "git", 2: "none"}.get(int(index), "github")
         self._setting_set("version_control_mode", mode)
         self._apply_version_control_mode(mode)
+        labels = {
+            "github": "Controllo versione: Git + GitHub",
+            "git": "Controllo versione: solo Git locale",
+            "none": "Controllo versione: disattivato (nessuna copia/versioning)",
+        }
+        self._status(labels.get(mode, mode))
 
     def _apply_version_control_mode(self, mode):
         show_save = str(mode) != "none"
         if hasattr(self, "save_icon"):
             self.save_icon.setVisible(show_save)
+            tips = {
+                "github": "Controllo versione attivo: Git + GitHub",
+                "git": "Controllo versione attivo: Git locale",
+                "none": "Controllo versione disattivato",
+            }
+            self.save_icon.setToolTip(tips.get(str(mode), "Controllo versione"))
 
     def _on_plancia_simple_toggled(self, checked):
         self._setting_set("plancia_simple_view", bool(checked))
@@ -1407,9 +1435,9 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
     def _files_context_menu(self, pos):
         item = self.files_list.itemAt(pos)
         menu = QMenu(self)
-        menu.addAction("Apri", self._open_selected_file)
-        menu.addAction("Apri cartella progetto", self._open_project_folder)
-        menu.addAction("Copia percorso", self._copy_file_path)
+        menu.addAction("📄 Apri", self._open_selected_file)
+        menu.addAction("📁 Apri cartella progetto", self._open_project_folder)
+        menu.addAction("📋 Copia percorso", self._copy_file_path)
         menu.addSeparator()
         menu.addAction("➕ Nuovo file", self._new_file)
         menu.addAction("📁 Nuova cartella", self._new_folder)
@@ -1542,7 +1570,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         task_id = (str(item.data(0, Qt.ItemDataRole.UserRole) or "")
                    if item is not None else str(self._selected_task_id() or ""))
         menu = QMenu(self)
-        menu.addAction("Dettagli / Mostra nel Lavoro", self._show_task_details)
+        menu.addAction("ℹ️ Dettagli / Mostra nel Lavoro", self._show_task_details)
         menu.addSeparator()
         label_menu = menu.addMenu("🏷️ Etichetta")
         self._populate_task_label_menu(label_menu, task_id)
