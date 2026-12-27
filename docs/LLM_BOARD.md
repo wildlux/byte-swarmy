@@ -464,3 +464,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
   - r21 (2026-12-22, post-leva #6): **PASS**. `source=live`, routing off, 50.0°C→82.05°C, 68.8s. Import+call `restart_and_check('nginx')` OK (3 comandi, no riga quotata). Evidenza `/tmp/opencode/sys_fix02_run_20261222_r21.json/.log`.
   - r22 (2026-12-22, post-leva #6): **PASS**. `source=live`, routing off, 57.0°C→84.05°C, 68.1s. Import+call `restart_and_check('nginx')` OK. Evidenza `/tmp/opencode/sys_fix02_run_20261222_r22.json/.log`.
   - Conclusione aggiornata: **r21+r22 = 2/2 PASS consecutivi post-leva #6** (con import+call verificato). R1 resta storicamente fragile ma ultima conferma è verde.
+
+### 2026-12-27 — Opus (agente corrente, GUI3)
+- Owner: Opus
+- Stato: DONE
+- Presa in carico: 2026-12-27
+- Chiuso: 2026-12-27
+- Compito: GUI3 (`byte_swarmy_gui_3_original.py`) — collegamento funzioni reali, fix UX richiesti, parità pratica con ControlCenter dove sicuro.
+- File: `byte_swarmy_gui_3_original.py`, `GUI/gui3_ui.py`, `CLAUDE/byte_swarmy_gui_3_original.py`, `CLAUDE/byte_swarmy_gui_3_original_aligned.py`, `CLAUDE/TODO_gui3.md`, `tests/test_claude_gui3_original.py` (solo esecuzione), `GUI/credits_overlay.py`.
+- Dipendenze: nessuna; nessun run LLM live.
+- Gate/Test: `python -m py_compile` OK; `pyflakes byte_swarmy_gui_3_original.py` OK; `QT_QPA_PLATFORM=offscreen pytest -q tests/test_claude_gui3_original.py tests/test_config_alignment.py tests/test_bp_skills.py tests/test_mobile_scaffold.py` → **38 passed**. Commit pushati: `92a05e9`, `3a4886c`, `2fbb736`, `57ab240`, `88f7e76`, `8ae123b`, `e44cb73`, `a70a7ef`, `37620a4`, `39f1522`, `3dfa34c`, `71ab46d`, `e9749a2`, `f947699`, `d0ee284`, `b778ae9`, `8b4fafc`, `1ea4874`, `a182e16`, `e1e513b`, `ebb16e7`, `099545d`, `431f3f9`, `73f7167`, `d7cf025`, `de047dc`.
+- Note/Handoff:
+  - Implementato: menu contestuali file/task, dettagli task, refresh, selezione visibile, drag&drop task→figlio, etichette, zoom reale, chiusura con gestione orchestratore, status/completamento/approvazioni, live details in ℹ️ (non JSON grezzo in status), chat test modello (pulsante 💬 + menu), scelta editor file testo una tantum, Play/Stop con preferenza, slash command `/help /chat /info /logs /clear`, menu azioni rapide, splitter ridimensionabile + persistenza, tooltip metriche monitor.
+  - Parziale/non 1:1: debug bar/editor overlay/metriche monitor integrate best-effort via mixin/fallback; non equivalenza completa a `GUI.control_center.py`.
+  - QA manuale desktop non eseguita qui (solo test offscreen/py_compile/pyflakes). `HEAD==origin/main` al momento dei push.
