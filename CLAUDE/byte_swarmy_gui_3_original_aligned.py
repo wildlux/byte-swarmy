@@ -305,6 +305,10 @@ class Main(QMainWindow, *_ORCH_BASE):
         self._approval_badge.setStyleSheet("color:#7c2d12; background:#fde8d7; border-radius:8px; padding:2px 8px;")
         self._approval_badge.hide()
         row.addWidget(self._approval_badge)
+        self._debug_lbl = QLabel("")
+        self._debug_lbl.setStyleSheet("color:#6b7280; font-size:10px; padding-left:8px;")
+        self._debug_lbl.hide()
+        row.addWidget(self._debug_lbl)
         row.addStretch()
         self.engine = combo("🟦 Ollama", "🟪 Strata", "🟩 llama.cpp", "🟦 ik_llama.cpp", "🟥 vLLM",
                             "🔷 LM Studio", "🟧 KoboldCpp", "🟫 ExLlamaV3")
@@ -639,6 +643,10 @@ class Main(QMainWindow, *_ORCH_BASE):
     def _gui3_heartbeat(self):
         """Heartbeat leggero: monitor/live activity/badge approvazioni/completamento."""
         self._energy_tick = getattr(self, '_energy_tick', 0) + 1
+        try:
+            self._refresh_debug_info()
+        except Exception:
+            pass
         try:
             mon = getattr(self, 'monitor', None)
             if mon is not None and hasattr(mon, 'refresh'):
@@ -991,7 +999,35 @@ class Main(QMainWindow, *_ORCH_BASE):
             if event.key() == Qt.Key.Key_0:
                 self._set_zoom(100)
                 return
+            if event.key() == Qt.Key.Key_D and (event.modifiers() & Qt.KeyboardModifier.ShiftModifier):
+                self._toggle_debug_info()
+                return
         return super().keyPressEvent(event)
+
+    def _toggle_debug_info(self):
+        lbl = getattr(self, '_debug_lbl', None)
+        if lbl is None:
+            return
+        if lbl.isVisible():
+            lbl.hide()
+            self._status("Debug GUI: off")
+            return
+        lbl.show()
+        self._refresh_debug_info()
+        self._status("Debug GUI: on (Ctrl+Shift+D)")
+
+    def _refresh_debug_info(self):
+        lbl = getattr(self, '_debug_lbl', None)
+        if lbl is None or not lbl.isVisible():
+            return
+        try:
+            w = QApplication.focusWidget()
+            name = w.objectName() if w is not None else '-'
+            cls = type(w).__name__ if w is not None else '-'
+            proj = Path(self.get_current_project_path()).name
+            self._debug_lbl.setText(f"[debug] focus={cls}:{name} proj={proj} zoom={getattr(self,'_zoom',100)}%")
+        except Exception:
+            pass
 
     # --- progetti ------------------------------------------------------------
 
