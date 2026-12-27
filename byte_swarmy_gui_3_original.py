@@ -112,7 +112,7 @@ class Main(QMainWindow, *_ORCH_BASE):
                 self.setWindowIcon(QIcon(str(_icon)))
         except Exception:
             pass
-        self.resize(1360, 820)
+        self._restore_window_geometry()
         self.tool_buttons = []
         self._button_mode = 1
         self._current_project_path = ""
@@ -817,11 +817,43 @@ class Main(QMainWindow, *_ORCH_BASE):
         except Exception:
             pass
 
+    def _window_state_path(self):
+        return BASE_DIR / 'data' / 'state' / 'gui3_window.json'
+
+    def _restore_window_geometry(self):
+        try:
+            import json
+            p = self._window_state_path()
+            if p.exists():
+                data = json.loads(p.read_text(encoding='utf-8'))
+                geo = data.get('geometry')
+                if isinstance(geo, list) and len(geo) == 4:
+                    x, y, w, h = [int(v) for v in geo]
+                    self.setGeometry(x, y, max(800, w), max(500, h))
+                    return
+        except Exception:
+            pass
+        self.resize(1360, 820)
+
+    def _save_window_geometry(self):
+        try:
+            import json
+            p = self._window_state_path()
+            p.parent.mkdir(parents=True, exist_ok=True)
+            g = self.geometry()
+            p.write_text(json.dumps({'geometry': [g.x(), g.y(), g.width(), g.height()]}), encoding='utf-8')
+        except Exception:
+            pass
+
     def closeEvent(self, event):
-        """Chiusura: salva zoom e gestisce orchestratore attivo (stop/keep/chiedi)."""
+        """Chiusura: salva zoom/geometria e gestisce orchestratore attivo (stop/keep/chiedi)."""
         try:
             if HAVE_SWARM:
                 settings_store.set_zoom_level(getattr(self, '_zoom', 100))
+        except Exception:
+            pass
+        try:
+            self._save_window_geometry()
         except Exception:
             pass
 
