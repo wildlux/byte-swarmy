@@ -96,8 +96,26 @@ def test_aligned_zoom_etichette_e_impostazioni(aligned, qapp, monkeypatch,
         assert "#GUI" in win.work_status.text()
         assert "#Feature" in win.work_status.text()
 
+        assert aligned.SlantTabs.NAMES == [
+            "🎨 Aspetto", "⚙️ Sistema", "🔧 Avanzate", "🤖 Modelli",
+            "🏷️ Etichette",
+        ]
         assert aligned.SlantTabs.NAMES[-1] == "🏷️ Etichette"
         assert win.labels_settings_list.count() == len(L.list_labels())
+
+        from GUI.actors_panel import ActorsPanel
+        assert "modelli" in aligned._REAL_PANELS
+        assert any(t[4] == "modelli" for t in aligned.TILES)
+        assert win.settings_stack.count() == len(aligned.SlantTabs.NAMES)
+        assert win.settings_stack.widget(3) is win.models_settings_tab
+        assert isinstance(win.models_panel, ActorsPanel)
+        assert win.models_panel.llm_model.count() >= 1
+        assert win.models_panel.dec_model.count() >= 1
+        win.open_real_panel("modelli")
+        assert len(win._open_windows) == 1
+        assert isinstance(win._open_windows[-1], ActorsPanel)
+        assert "Modelli" in win._open_windows[-1].windowTitle()
+        win._open_windows[-1].close()
 
         monkeypatch.setattr(
             aligned.QInputDialog, "getText",

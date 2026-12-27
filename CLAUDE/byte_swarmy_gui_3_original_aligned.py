@@ -11,9 +11,10 @@ dai dati reali:
   - avvio/pausa dell'orchestratore tramite OrchestratorMixin — stessa
     fonte di verità del ControlCenter (state/pause.flag + pid file);
   - CPU/temperature reali (psutil + sensori /sys) e num_ctx da CONFIG;
-  - tessere della Plancia che aprono i pannelli reali (test, clean code,
-    CI/CD, integrità, debito tecnico, hardware, ventole, coda, audit,
-    sicurezza);
+  - tessere della Plancia che aprono i pannelli reali (modelli/attori,
+    test, clean code, CI/CD, integrità, debito tecnico, hardware, ventole,
+    coda, audit, sicurezza);
+  - sezione Modelli in Impostazioni (ActorsPanel: LLM, Decision, Timestral);
   - documenti RAG reali (CORE.rag_store: ingest/elenco/lettura);
   - circuiti e miglioramenti con i pannelli reali;
   - impostazioni persistenti (GUI.settings_store) e tema reale.
@@ -305,6 +306,7 @@ _ACTIVE_STATUSES = {"pending", "queued", "planned", "running", "retry", "needs_h
 
 # Pannelli reali aperti dalle tessere della Plancia: chiave → (modulo, classe, titolo)
 _REAL_PANELS = {
+    "modelli": ("GUI.actors_panel", "ActorsPanel", "Modelli e attori"),
     "test": ("GUI.test_suite_panel", "TestSuitePanel", "Prova il programma"),
     "clean_code": ("GUI.clean_code_panel", "CleanCodePanel", "Riordina il codice"),
     "cicd": ("GUI.cicd_pipeline_panel", "CICDPipelinePanel", "Pubblica"),
@@ -319,6 +321,7 @@ _REAL_PANELS = {
 
 # Tessere della Plancia: (icona, nome, descrizione, tinta, chiave pannello reale)
 TILES = [
+    ("🤖", "Modelli", "Imposta LLM, Decision e Timestral", "#e8eefc", "modelli"),
     ("🧪", "Prova il programma", "Vedi se funziona tutto", "#fde8d7", "test"),
     ("✨", "Riordina il codice", "Più chiaro e pulito", "#ece3fb", "clean_code"),
     ("🚀", "Pubblica", "Prepara e consegna", "#fde0e0", "cicd"),
@@ -516,7 +519,7 @@ class Spider(QWidget):
 
 class SlantTabs(QWidget):
     """Schede oblique su una riga, ultima estremità tonda."""
-    NAMES = ["🎨 Aspetto", "⚙️ Sistema", "🔧 Avanzate", "🏷️ Etichette"]
+    NAMES = ["🎨 Aspetto", "⚙️ Sistema", "🔧 Avanzate", "🤖 Modelli", "🏷️ Etichette"]
     W, H, S = 170, 44, 22
 
     def __init__(self, on_change, names=None):
@@ -964,6 +967,27 @@ class Main(QMainWindow, *_ORCH_BASE):
             g.setRowStretch(len(rows), 1)
             g.setColumnStretch(1, 1)
             sub.addWidget(tab)
+        models_tab = QWidget()
+        models_box = QVBoxLayout(models_tab)
+        models_box.setContentsMargins(0, 0, 0, 0)
+        self.models_panel = None
+        if HAVE_SWARM:
+            try:
+                from GUI.actors_panel import ActorsPanel
+                panel = ActorsPanel()
+                for back in panel.findChildren(QPushButton, "back_btn"):
+                    back.hide()
+                self.models_panel = panel
+                models_box.addWidget(panel, 1)
+            except Exception as e:
+                models_box.addWidget(label(f"Modelli non disponibili: {e}", 12))
+        else:
+            models_box.addWidget(label(
+                "La configurazione dei modelli (LLM, Decision, Timestral) è "
+                "disponibile solo nel progetto completo.", 12))
+        sub.addWidget(models_tab)
+        self.models_settings_tab = models_tab
+        self.settings_stack = sub
         labels_tab = QWidget()
         labels_box = QVBoxLayout(labels_tab)
         labels_box.addWidget(label(

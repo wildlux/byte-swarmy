@@ -11,9 +11,9 @@ dai dati reali:
   - avvio/pausa dell'orchestratore tramite OrchestratorMixin — stessa
     fonte di verità del ControlCenter (state/pause.flag + pid file);
   - CPU/temperature reali (psutil + sensori /sys) e num_ctx da CONFIG;
-  - tessere della Plancia che aprono i pannelli reali (test, clean code,
-    CI/CD, integrità, debito tecnico, hardware, ventole, coda, audit,
-    sicurezza);
+  - tessere della Plancia che aprono i pannelli reali (modelli/attori,
+    test, clean code, CI/CD, integrità, debito tecnico, hardware, ventole,
+    coda, audit, sicurezza);
   - documenti RAG reali (CORE.rag_store: ingest/elenco/lettura);
   - circuiti e miglioramenti con i pannelli reali;
   - impostazioni persistenti (GUI.settings_store) e tema reale.
@@ -315,6 +315,7 @@ _ACTIVE_STATUSES = {"pending", "queued", "planned", "running", "retry", "needs_h
 
 # Pannelli reali aperti dalle tessere della Plancia: chiave → (modulo, classe, titolo)
 _REAL_PANELS = {
+    "modelli": ("GUI.actors_panel", "ActorsPanel", "Modelli e attori"),
     "test": ("GUI.test_suite_panel", "TestSuitePanel", "Prova il programma"),
     "clean_code": ("GUI.clean_code_panel", "CleanCodePanel", "Riordina il codice"),
     "cicd": ("GUI.cicd_pipeline_panel", "CICDPipelinePanel", "Pubblica"),
@@ -329,6 +330,7 @@ _REAL_PANELS = {
 
 # Tessere della Plancia: (icona, nome, descrizione, tinta, chiave pannello reale)
 TILES = [
+    ("🤖", "Modelli", "Imposta LLM, Decision e Timestral", "#e8eefc", "modelli"),
     ("🧪", "Prova il programma", "Vedi se funziona tutto", "#fde8d7", "test"),
     ("✨", "Riordina il codice", "Più chiaro e pulito", "#ece3fb", "clean_code"),
     ("🚀", "Pubblica", "Prepara e consegna", "#fde0e0", "cicd"),
@@ -526,7 +528,7 @@ class Spider(QWidget):
 
 class SlantTabs(QWidget):
     """Schede oblique su una riga, ultima estremità tonda."""
-    NAMES = ["🎨 Aspetto", "⚙️ Sistema", "🔧 Avanzate", "🏷️ Etichette"]
+    NAMES = ["🎨 Aspetto", "⚙️ Sistema", "🔧 Avanzate", "🤖 Modelli", "🏷️ Etichette"]
     W, H, S = 170, 44, 22
 
     def __init__(self, on_change, names=None):

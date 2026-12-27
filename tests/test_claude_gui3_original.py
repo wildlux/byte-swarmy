@@ -88,6 +88,34 @@ def test_pannello_reale_apribile(gui3, win):
     assert "Raffredda" in win._open_windows[0].windowTitle()
 
 
+def test_sezione_modelli_configurabile(gui3, win):
+    """La sezione Modelli espone il pannello attori reale in Impostazioni
+    e resta apribile come pannello reale dalla Plancia."""
+    from GUI.actors_panel import ActorsPanel
+
+    assert "modelli" in gui3._REAL_PANELS
+    assert any(t[4] == "modelli" for t in gui3.TILES)
+    assert gui3.SlantTabs.NAMES == [
+        "🎨 Aspetto", "⚙️ Sistema", "🔧 Avanzate", "🤖 Modelli",
+        "🏷️ Etichette",
+    ]
+    assert win.settings_stack.count() == len(gui3.SlantTabs.NAMES)
+    assert win.settings_stack.widget(3) is win.models_settings_tab
+    assert isinstance(win.models_panel, ActorsPanel)
+    assert win.models_panel.llm_model.count() >= 1
+    assert win.models_panel.dec_model.count() >= 1
+    assert hasattr(win.models_panel, "ts_cpu_threshold")
+    backs = win.models_panel.findChildren(gui3.QPushButton, "back_btn")
+    assert backs and all(b.isHidden() for b in backs)
+
+    win.open_real_panel("modelli")
+    assert len(win._open_windows) == 1
+    finestra = win._open_windows[-1]
+    assert isinstance(finestra, ActorsPanel)
+    assert "Modelli" in finestra.windowTitle()
+    finestra.close()
+
+
 def test_zoom_persistente(gui3, win):
     from GUI import settings_store
     win._set_zoom(120)

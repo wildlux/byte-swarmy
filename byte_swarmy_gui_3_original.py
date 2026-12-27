@@ -468,6 +468,27 @@ class Main(QMainWindow, *_ORCH_BASE):
             g.setRowStretch(len(rows), 1)
             g.setColumnStretch(1, 1)
             sub.addWidget(tab)
+        models_tab = QWidget()
+        models_box = QVBoxLayout(models_tab)
+        models_box.setContentsMargins(0, 0, 0, 0)
+        self.models_panel = None
+        if HAVE_SWARM:
+            try:
+                from GUI.actors_panel import ActorsPanel
+                panel = ActorsPanel()
+                for back in panel.findChildren(QPushButton, "back_btn"):
+                    back.hide()
+                self.models_panel = panel
+                models_box.addWidget(panel, 1)
+            except Exception as e:
+                models_box.addWidget(label(f"Modelli non disponibili: {e}", 12))
+        else:
+            models_box.addWidget(label(
+                "La configurazione dei modelli (LLM, Decision, Timestral) è "
+                "disponibile solo nel progetto completo.", 12))
+        sub.addWidget(models_tab)
+        self.models_settings_tab = models_tab
+        self.settings_stack = sub
         labels_tab = QWidget()
         labels_box = QVBoxLayout(labels_tab)
         labels_box.addWidget(label(
