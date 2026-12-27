@@ -179,6 +179,7 @@ class Main(QMainWindow, *_ORCH_BASE):
         outer.addLayout(self.status())
         self.setCentralWidget(root)
         self.pages()
+        self._restore_window_page()
         self._setup_cmd_completers()
         self._settings_refresh_labels()
         self._zoom_filter = _ZoomEventFilter(self)
@@ -959,27 +960,45 @@ class Main(QMainWindow, *_ORCH_BASE):
         return BASE_DIR / 'data' / 'state' / 'gui3_window.json'
 
     def _restore_window_geometry(self):
+        self._restore_window_state = {}
         try:
             import json
             p = self._window_state_path()
             if p.exists():
-                data = json.loads(p.read_text(encoding='utf-8'))
+                data = json.loads(p.read_text(encoding='utf-8')) or {}
+                self._restore_window_state = data
                 geo = data.get('geometry')
                 if isinstance(geo, list) and len(geo) == 4:
                     x, y, w, h = [int(v) for v in geo]
                     self.setGeometry(x, y, max(800, w), max(500, h))
+                    if data.get('maximized'):
+                        self.showMaximized()
                     return
         except Exception:
             pass
         self.resize(1360, 820)
+
+    def _restore_window_page(self):
+        try:
+            data = getattr(self, '_restore_window_state', {}) or {}
+            page = data.get('page_index')
+            if isinstance(page, int) and hasattr(self, 'stack') and 0 <= page < self.stack.count():
+                self.stack.setCurrentIndex(page)
+        except Exception:
+            pass
 
     def _save_window_geometry(self):
         try:
             import json
             p = self._window_state_path()
             p.parent.mkdir(parents=True, exist_ok=True)
-            g = self.geometry()
-            p.write_text(json.dumps({'geometry': [g.x(), g.y(), g.width(), g.height()]}), encoding='utf-8')
+            g = self.normalGeometry() if self.isMaximized() else self.geometry()
+            data = {
+                'geometry': [g.x(), g.y(), g.width(), g.height()],
+                'maximized': bool(self.isMaximized()),
+                'page_index': int(self.stack.currentIndex()) if hasattr(self, 'stack') else 0,
+            }
+            p.write_text(json.dumps(data), encoding='utf-8')
         except Exception:
             pass
 
