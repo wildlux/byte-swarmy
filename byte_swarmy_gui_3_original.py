@@ -189,6 +189,12 @@ class Main(QMainWindow, *_ORCH_BASE):
             menu.addAction(name, lambda i=i: self.stack.setCurrentIndex(i))
         menu.addSeparator()
         menu.addAction("Chat (prova modello)", self._open_chat_panel)
+        menu.addAction("Info / Log errori", self._show_info_logs)
+        menu.addAction("Apri cartella progetto", self._open_project_folder)
+        menu.addAction("Apri cartella log", self._open_logs_folder)
+        menu.addAction("Code Explorer", self._open_code_explorer)
+        menu.addSeparator()
+        menu.addAction("Ringraziamenti", self._show_credits)
         for title in self.stack.findChildren(QToolButton, "title"):
             title.setMenu(menu)
         self._credits_overlay = None
@@ -2264,14 +2270,17 @@ class Main(QMainWindow, *_ORCH_BASE):
         try:
             import os
             base = str(BASE_DIR)
-            pid_file = os.path.join(base, 'state', 'orchestrator.pid')
             pause_file = os.path.join(base, 'state', 'pause.flag')
             running = False
             try:
-                if os.path.exists(pid_file):
-                    pid = int(open(pid_file).read().strip())
-                    os.kill(pid, 0)
-                    running = True
+                if hasattr(self, '_is_orchestrator_running'):
+                    running = bool(self._is_orchestrator_running())
+                else:
+                    pid_file = os.path.join(base, 'state', 'orchestrator.pid')
+                    if os.path.exists(pid_file):
+                        pid = int(open(pid_file).read().strip())
+                        os.kill(pid, 0)
+                        running = True
             except Exception:
                 running = False
             paused = os.path.exists(pause_file)
@@ -2286,10 +2295,1076 @@ class Main(QMainWindow, *_ORCH_BASE):
                     mode = None
             if mode not in ('playstop', 'avviaferma'):
                 mode = 'avviaferma'
-            # non chiedere durante sync automatico; default leggibile
             if running and not paused:
                 btn.setText("■ Stop" if mode == 'playstop' else "■ Ferma")
                 btn.setToolTip("Ferma/Pausa orchestratore")
+            elif running and paused:
+                btn.setText("▶ Play" if mode == 'playstop' else "▶ Riprendi")
+                btn.setToolTip("Riprendi orchestratore")
+            else:
+                btn.setText("▶ Play" if mode == 'playstop' else "▶ Avvia")
+                btn.setToolTip("Avvia orchestratore")
+            btn.setMinimumWidth(90)
+        except Exception:
+            pass
+
+    def _sync_toggle_icon(self):
+        try:
+            super()._sync_toggle_icon()
+        except Exception:
+            pass
+        self._refresh_play_stop_label()
+
+    def _toggle_orchestrator(self):
+        # chiedi una sola volta la preferenza etichetta
+        try:
+            self._play_label_mode()
+        except Exception:
+            pass
+        try:
+            super()._toggle_orchestrator()
+        finally:
+            self._refresh_play_stop_label()
+
+    # --- Documenti RAG ---------------------------------------------------------
+
+    def _set_rag_filter(self, flt):
+        self._rag_filter = flt
+        self._refresh_rag()
+
+    def _filter_plancia_tiles(self, text=""):
+        q = (text or "").strip().lower()
+        for w, hay in getattr(self, '_plancia_tiles', []):
+            w.setVisible((not q) or (q in hay))
+
+    def _refresh_rag(self):
+        if not HAVE_SWARM:
+            return
+        try:
+            from CORE.rag_store import list_docs
+            docs = list_docs()
+        except Exception:
+            docs = []
+        self.rag_list.clear()
+        q = (self.rag_search.text().strip().lower() if getattr(self, 'rag_search', None) else "")
+        for d in docs:
+            if self._rag_filter and _rag_class(d.ext) != self._rag_filter:
+                continue
+            if q and q not in d.name.lower():
+                continue
+            it = QListWidgetItem(f"{_rag_icon(d.ext)}  {d.name}\n"
+                                 f"      {d.ext.upper()} · {d.chars} caratteri   ✓ pronto")
+            it.setData(Qt.ItemDataRole.UserRole, d.doc_id)
+            it.setData(Qt.ItemDataRole.UserRole + 1, d.name)
+            self.rag_list.addItem(it)
+
+    def _show_rag_preview(self, item):
+        doc_id = item.data(0, Qt.ItemDataRole.UserRole)
+        self._rag_doc_name = item.data(0, Qt.ItemDataRole.UserRole + 1) or ""
+        try:
+            from CORE.rag_store import read_doc
+            text = read_doc(doc_id)
+        except Exception as e:
+            text = f"(anteprima non disponibile: {e})"
+        self.rag_preview.setPlainText(str(text)[:1200] + ("…" if len(str(text)) > 1200 else ""))
+
+    def _browse_rag_files(self):
+        files, _ = QFileDialog.getOpenFileNames(self, "Documenti da aggiungere", str(BASE_DIR))
+        self._ingest_files(files)
+
+    def _ingest_files(self, files):
+        if not files:
+            return
+        names = []
+        for f in files:
+            if HAVE_SWARM:
+                try:
+                    from CORE.rag_store import ingest
+                    names.append(ingest(f).name)
+                    continue
+                except Exception:
+                    pass
+            names.append(Path(f).name)
+        if HAVE_SWARM:
+            self._refresh_rag()
+        self._status("Documenti: " + ", ".join(names)[:120])
+
+    def _ask_about_doc(self):
+        if not self._rag_doc_name:
+            self._status("Seleziona prima un documento dall’elenco")
+            return
+        self.cmd_input.setText(f"Rispondi usando il documento «{self._rag_doc_name}»: ")
+        self.cmd_input.setFocus()
+        self.cmd_input.activateWindow()
+
+    # --- barra comandi -----------------------------------------------------------
+
+    def _setup_cmd_completers(self):
+        try:
+            from PyQt6.QtCore import QStringListModel
+            self._skill_model = QStringListModel(self)
+            self._label_model = QStringListModel(self)
+            self._refresh_cmd_completion_models()
+            self.skill_completer = QCompleter(self._skill_model, self)
+            self.skill_completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+            self.skill_completer.setFilterMode(Qt.MatchFlag.MatchContains)
+            self.skill_completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+            self.skill_completer.activated.connect(self._on_skill_mention_activated)
+            self.label_completer = QCompleter(self._label_model, self)
+            self.label_completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+            self.label_completer.setFilterMode(Qt.MatchFlag.MatchContains)
+            self.label_completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+            self.label_completer.activated.connect(self._on_label_mention_activated)
+            self.cmd_input.textEdited.connect(self._on_cmd_text_changed)
+        except Exception:
+            pass
+
+    def _refresh_cmd_completion_models(self):
+        try:
+            names = []
+            skills_dir = BASE_DIR / '.opencode' / 'skill'
+            if skills_dir.exists():
+                for d in sorted(skills_dir.iterdir()):
+                    if d.is_dir():
+                        names.append(d.name)
+            self._skill_model.setStringList(names)
+        except Exception:
+            pass
+        try:
+            from CORE.labels import list_labels
+            self._label_model.setStringList([l.get('name','') for l in list_labels() if l.get('name')])
+        except Exception:
+            try:
+                self._label_model.setStringList([])
+            except Exception:
+                pass
+
+    def _on_cmd_text_changed(self, text: str) -> None:
+        try:
+            cursor = self.cmd_input.cursorPosition()
+            before = text[:cursor]
+            trigger_idx = -1
+            trigger_char = ""
+            for i in range(len(before) - 1, -1, -1):
+                ch = before[i]
+                if ch in "@#":
+                    prev = before[i - 1] if i > 0 else " "
+                    if prev.isspace() or i == 0:
+                        trigger_idx = i
+                        trigger_char = ch
+                    break
+                if ch.isspace():
+                    break
+            if trigger_idx < 0:
+                if hasattr(self, 'skill_completer'):
+                    self.skill_completer.popup().hide()
+                if hasattr(self, 'label_completer'):
+                    self.label_completer.popup().hide()
+                return
+            after = text[trigger_idx + 1:cursor]
+            if " " in after or "\n" in after:
+                if hasattr(self, 'skill_completer'):
+                    self.skill_completer.popup().hide()
+                if hasattr(self, 'label_completer'):
+                    self.label_completer.popup().hide()
+                return
+            if trigger_char == "@" and hasattr(self, 'skill_completer'):
+                self._refresh_cmd_completion_models()
+                self.cmd_input.setCompleter(self.skill_completer)
+                self.skill_completer.setCompletionPrefix(after)
+                self.skill_completer.complete(self.cmd_input.cursorRect())
+            elif trigger_char == "#" and hasattr(self, 'label_completer'):
+                self._refresh_cmd_completion_models()
+                self.cmd_input.setCompleter(self.label_completer)
+                self.label_completer.setCompletionPrefix(after)
+                self.label_completer.complete(self.cmd_input.cursorRect())
+        except Exception:
+            pass
+
+    def _on_skill_mention_activated(self, _index=None) -> None:
+        text = self.cmd_input.text()
+        if not text.endswith(" "):
+            self.cmd_input.setText(text + " ")
+        self.cmd_input.setCursorPosition(len(self.cmd_input.text()))
+
+    def _on_label_mention_activated(self, _index=None) -> None:
+        text = self.cmd_input.text()
+        if not text.endswith(" "):
+            self.cmd_input.setText(text + " ")
+        self.cmd_input.setCursorPosition(len(self.cmd_input.text()))
+
+    def _send_command(self):
+        txt = (self.cmd_input.text() or "").strip()
+        if not txt:
+            return
+        if txt.startswith('/'):
+            cmd = txt.split()[0].lower()
+            if cmd in ('/help', '/?'):
+                QMessageBox.information(self, "Comandi", "/help\n/chat apre chat modello\n/info apre log e diagnostica\n/logs apre log utente\n/clear pulisce input\n\nMenzioni: @skill  #etichetta")
+            elif cmd == '/chat':
+                self._open_chat_panel()
+            elif cmd == '/info':
+                self._show_info_logs()
+            elif cmd == '/logs':
+                try:
+                    pth = BASE_DIR / 'logs' / 'user_actions.log'
+                    if pth.exists():
+                        QDesktopServices.openUrl(QUrl.fromLocalFile(str(pth)))
+                    else:
+                        self._show_info_logs()
+                except Exception:
+                    self._show_info_logs()
+            elif cmd == '/clear':
+                self.cmd_input.clear()
+                return
+            else:
+                self._status(f"Comando sconosciuto: {cmd} (usa /help)")
+            self.cmd_input.clear()
+            return
+
+        if not HAVE_SWARM:
+            QMessageBox.information(self, "Comando", f"Demo: {txt}")
+            return
+        extra = []
+        for tok in txt.split():
+            tok = tok.strip('"\'')
+            pth = Path(tok)
+            if pth.exists() and pth.is_file():
+                extra.append(str(pth))
+        for f in (getattr(self, '_cmd_attachments', []) + extra):
+            try:
+                from CORE.rag_store import ingest
+                meta = ingest(f)
+                self._status(f"📚 Ingest RAG: {meta.name}")
+            except Exception as e:
+                self._status(f"⚠️ Ingest {Path(f).name}: {e}")
+        self._cmd_attachments = []
+        try:
+            from CORE.task_queue import add_task
+            add_task(title=txt[:120], description=txt,
+                     project_path=self._current_project_path or None)
+            self._status("Comando inviato alla coda task")
+            self._refresh_tasks()
+            self._refresh_work_page()
+        except Exception as e:
+            QMessageBox.warning(self, "Errore", f"Invio comando fallito: {e}")
+            return
+        self.cmd_input.clear()
+
+    def _new_file(self):
+        if not HAVE_SWARM:
+            self._status("Funzione disponibile solo nel progetto completo")
+            return
+        name, ok = QInputDialog.getText(self, "Nuovo file",
+                                        "Nome del file (relativo alla cartella progetto):")
+        name = (name or "").strip().replace("\\", "/")
+        if not ok or not name:
+            return
+        root = self._project_root().resolve()
+        target = (root / name).resolve()
+        if root != target and root not in target.parents:
+            self._status("Percorso fuori dal progetto: operazione annullata")
+            return
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.exists():
+                target.touch()
+        except Exception as e:
+            self._status(f"Errore creazione file: {e}")
+            return
+        self._refresh_files()
+
+    def _new_folder(self):
+        if not HAVE_SWARM:
+            self._status("Funzione disponibile solo nel progetto completo")
+            return
+        name, ok = QInputDialog.getText(self, "Nuova cartella",
+                                        "Nome cartella (relativa al progetto):")
+        name = (name or "").strip().replace("\\", "/")
+        if not ok or not name:
+            return
+        root = self._project_root().resolve()
+        target = (root / name).resolve()
+        if root != target and root not in target.parents:
+            self._status("Percorso fuori dal progetto: operazione annullata")
+            return
+        try:
+            target.mkdir(parents=True, exist_ok=True)
+        except Exception as e:
+            self._status(f"Errore creazione cartella: {e}")
+            return
+        self._refresh_files()
+
+    def _rename_file(self):
+        if not HAVE_SWARM:
+            self._status("Funzione disponibile solo nel progetto completo")
+            return
+        item = self.files_list.currentItem()
+        if item is None:
+            self._status("Seleziona prima un file/cartella")
+            return
+        path = Path(item.data(0, Qt.ItemDataRole.UserRole))
+        root = self._project_root().resolve()
+        resolved = path.resolve()
+        if root not in resolved.parents and resolved != root:
+            self._status("Rinomina consentita solo dentro la cartella progetto")
+            return
+        new_name, ok = QInputDialog.getText(self, "Rinomina", "Nuovo nome:", text=path.name)
+        new_name = (new_name or "").strip()
+        if not ok or not new_name or new_name == path.name:
+            return
+        target = resolved.with_name(new_name)
+        if root not in target.parents:
+            self._status("Percorso fuori dal progetto")
+            return
+        try:
+            resolved.rename(target)
+        except Exception as e:
+            self._status(f"Errore rinomina: {e}")
+            return
+        self._refresh_files()
+
+    def _copy_file_path(self):
+        item = self.files_list.currentItem()
+        if item is None:
+            self._status("Seleziona un file")
+            return
+        path = str(item.data(0, Qt.ItemDataRole.UserRole) or "")
+        QApplication.clipboard().setText(path)
+        self._status(f"Percorso copiato: {Path(path).name}")
+
+    def _open_chat_panel(self):
+        """Apre pannello Chat per provare il modello senza creare task/agent."""
+        try:
+            from GUI.chat_panel import ChatPanel
+            w = ChatPanel()
+            w.setWindowTitle("ByteSwarmY — Chat")
+            w.resize(900, 700)
+            w.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
+            w.show()
+            self._open_windows.append(w)
+            self._status("Chat aperta (test modello diretto)")
+        except Exception as e:
+            self._status(f"Chat non disponibile: {e}")
+
+    def _open_project_folder(self):
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._project_root())))
+
+    def _delete_file(self):
+        if not HAVE_SWARM:
+            self._status("Funzione disponibile solo nel progetto completo")
+            return
+        item = self.files_list.currentItem()
+        if item is None:
+            self._status("Seleziona prima un file nell’archivio progetto")
+            return
+        path = Path(item.data(0, Qt.ItemDataRole.UserRole))
+        root = self._project_root().resolve()
+        resolved = path.resolve()
+        if root not in resolved.parents:
+            self._status("Eliminazione consentita solo dentro la cartella progetto")
+            return
+        reply = QMessageBox.question(self, "Elimina", f"Eliminare «{path.name}»?",
+                                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            if resolved.is_dir():
+                shutil.rmtree(resolved)
+            else:
+                resolved.unlink()
+        except Exception as e:
+            self._status(f"Errore eliminazione: {e}")
+            return
+        self._refresh_files()
+
+    # --- Lavori e compiti (coda task reale) ----------------------------------
+
+    def _refresh_tasks(self):
+        if not HAVE_SWARM:
+            return
+        try:
+            tasks = load_tasks(self._current_project_path or None)
+        except Exception as e:
+            self._status(f"Errore lettura coda: {e}")
+            return
+        self.tasks_list.clear()
+        self.tasks_list.setHeaderHidden(True)
+
+        # indicizza per id e costruisci albero (parent -> figli)
+        by_id = {str(t.get('id')): t for t in tasks}
+        children = {}
+        roots = []
+        for t in tasks:
+            tid = str(t.get('id'))
+            parent = t.get('parent')
+            parent = str(parent) if parent else None
+            if parent and parent in by_id and parent != tid:
+                children.setdefault(parent, []).append(t)
+            else:
+                roots.append(t)
+
+        def make_item(t):
+            glyph = _STATUS_GLYPH.get(t.get("status", ""), "•")
+            title = t.get("title", "")[:70]
+            labels = self._task_labels(t)
+            suffix = ("  🏷 " + ", ".join(f"#{l}" for l in labels)) if labels else ""
+            it = QTreeWidgetItem([f"{glyph}  {title}{suffix}"])
+            it.setData(0, Qt.ItemDataRole.UserRole, str(t.get("id", "")))
+            tip = str(t.get("title", ""))
+            if labels:
+                tip += "\nEtichette: " + ", ".join(f"#{l}" for l in labels)
+            it.setToolTip(0, tip)
+            return it
+
+        def add_children(parent_item, parent_id):
+            for ch in children.get(parent_id, []):
+                cit = make_item(ch)
+                parent_item.addChild(cit)
+                add_children(cit, str(ch.get('id')))
+
+        # mostra più recenti in alto tra i root
+        for t in reversed(roots[-80:]):
+            it = make_item(t)
+            self.tasks_list.addTopLevelItem(it)
+            add_children(it, str(t.get('id')))
+        self.tasks_list.expandToDepth(1)
+
+    def _selected_task_id(self):
+        item = self.tasks_list.currentItem()
+        return item.data(0, Qt.ItemDataRole.UserRole) if item else ""
+
+    def _new_task(self):
+        if not HAVE_SWARM:
+            self._status("Funzione disponibile solo nel progetto completo")
+            return
+        title, ok = QInputDialog.getText(self, "Nuovo task", "Titolo del task:")
+        title = (title or "").strip()
+        if not ok or not title:
+            return
+        try:
+            add_task(title, "", "", "code", self._current_project_path or None)
+        except Exception as e:
+            self._status(f"Errore creazione task: {e}")
+            return
+        self._refresh_tasks()
+        self._refresh_work_page()
+
+    def _delete_task(self):
+        if not HAVE_SWARM:
+            self._status("Funzione disponibile solo nel progetto completo")
+            return
+        tid = self._selected_task_id()
+        if not tid:
+            self._status("Seleziona prima un task")
+            return
+        try:
+            delete_task(tid, self._current_project_path or None)
+        except Exception as e:
+            self._status(f"Errore eliminazione task: {e}")
+            return
+        self._refresh_tasks()
+        self._refresh_work_page()
+
+    def _clear_done_tasks(self):
+        if not HAVE_SWARM:
+            self._status("Funzione disponibile solo nel progetto completo")
+            return
+        try:
+            n = cleanup_done_tasks(self._current_project_path or None)
+        except Exception as e:
+            self._status(f"Errore pulizia coda: {e}")
+            return
+        self._status(f"Pulizia coda: {n} task completati rimossi")
+        self._refresh_tasks()
+
+    def _toggle_task_selection(self):
+        # Seleziona tutti / deseleziona tutti
+        if self.tasks_list.selectedItems():
+            self.tasks_list.clearSelection()
+            self._status("Selezione task annullata")
+            selected = False
+        else:
+            self.tasks_list.selectAll()
+            self._status("Tutti i task selezionati")
+            selected = True
+        # aggiorna icona pulsante (☐ / ☑)
+        for b, icon, name in getattr(self, 'tool_buttons', []):
+            if icon in ('☐', '☑') and name.startswith('Seleziona'):
+                b._icon = '☑' if selected else '☐'
+                b.setToolTip('Deseleziona tutti' if selected else 'Seleziona tutti')
+                # preserva modalità testo/icona corrente
+                mode = getattr(self, '_button_mode', 1)
+                ic = '☑' if selected else '☐'
+                nm = 'Deseleziona tutti' if selected else 'Seleziona tutti'
+                b.setText([ic, f"{ic}\n{nm}", f"{ic} {nm}", f"{nm} {ic}", nm][mode])
+                # aggiorna tupla di riferimento
+                try:
+                    idx = self.tool_buttons.index((b, icon, name))
+                    self.tool_buttons[idx] = (b, ic, nm)
+                except Exception:
+                    pass
+                break
+
+    # --- etichette (tag) dei task --------------------------------------------
+
+    def _task_labels(self, task):
+        """Etichette di un task normalizzate (lista, JSON stringa o NULL)."""
+        labels = (task or {}).get("labels") or []
+        if isinstance(labels, str):
+            import json as _json
+            try:
+                parsed = _json.loads(labels)
+                labels = parsed if isinstance(parsed, list) else []
+            except Exception:
+                labels = []
+        return [str(name) for name in labels if str(name).strip()]
+
+    def _task_by_id(self, task_id):
+        try:
+            for task in load_tasks(self._current_project_path or None):
+                if str(task.get("id")) == str(task_id):
+                    return task
+        except Exception:
+            pass
+        return None
+
+    def _labels_changed(self, message=None):
+        self._refresh_tasks()
+        self._refresh_work_page()
+        self._settings_refresh_labels()
+        if message:
+            self._status(message)
+
+    def _populate_task_label_menu(self, label_menu, task_id):
+        if not HAVE_SWARM:
+            act = label_menu.addAction("Disponibile solo nel progetto completo")
+            act.setEnabled(False)
+            return
+        if not task_id:
+            act = label_menu.addAction("Seleziona un task")
+            act.setEnabled(False)
+            return
+        try:
+            from CORE import labels as L
+            from GUI.label_swatch import make_swatch
+            task = self._task_by_id(task_id)
+            labels = self._task_labels(task)
+            all_labels = L.list_labels()
+            for lab in all_labels:
+                mark = "✓ " if lab["name"] in labels else "   "
+                act = label_menu.addAction(
+                    make_swatch(lab["color"]),
+                    f"{mark}{lab['name']}  {lab['color']}")
+                act.triggered.connect(
+                    lambda _=False, tid=task_id, n=lab["name"]:
+                    self._toggle_task_label(tid, n))
+            if not all_labels:
+                hint = label_menu.addAction("Nessuna etichetta registrata")
+                hint.setEnabled(False)
+            label_menu.addSeparator()
+            label_menu.addAction(
+                "➕ Nuova etichetta...",
+                lambda _=False, tid=task_id: self._new_task_label(tid))
+            label_menu.addAction(
+                "✏️ Rinomina etichetta...",
+                lambda _=False: self._rename_task_label())
+            label_menu.addAction(
+                "🎨 Cambia colore etichetta...",
+                lambda _=False: self._change_task_label_color())
+            label_menu.addAction(
+                "🗑️ Elimina etichetta...",
+                lambda _=False: self._remove_task_label())
+            act_clear = label_menu.addAction(
+                "🧹 Rimuovi tutte dal task",
+                lambda _=False, tid=task_id: self._clear_task_labels(tid))
+            act_clear.setEnabled(bool(labels))
+        except Exception as e:
+            act = label_menu.addAction(f"Errore etichette: {e}")
+            act.setEnabled(False)
+
+    def _toggle_task_label(self, task_id, label_name):
+        if not HAVE_SWARM:
+            return
+        try:
+            from CORE import labels as L
+            task = self._task_by_id(task_id)
+            if not task:
+                self._status("Task non trovato")
+                return
+            labels = self._task_labels(task)
+            if label_name in labels:
+                labels = [name for name in labels if name != label_name]
+            else:
+                info = L.get_or_create_label(label_name)
+                labels.append(info["name"])
+            update_task_labels(task_id, labels, self._current_project_path or None)
+            self._labels_changed(
+                "Etichette task: "
+                + (", ".join(f"#{name}" for name in labels) if labels else "nessuna"))
+        except Exception as e:
+            self._status(f"Errore etichette task: {e}")
+
+    def _new_task_label(self, task_id=None):
+        if not HAVE_SWARM:
+            return
+        task_id = task_id or self._selected_task_id()
+        if not task_id:
+            self._status("Seleziona prima un task")
+            return
+        name, ok = QInputDialog.getText(self, "Nuova etichetta", "Nome etichetta:")
+        name = (name or "").strip().lstrip("#").strip()
+        if not ok or not name:
+            return
+        try:
+            from CORE import labels as L
+            task = self._task_by_id(task_id)
+            if not task:
+                self._status("Task non trovato")
+                return
+            info = L.get_or_create_label(name)
+            labels = self._task_labels(task)
+            if info["name"] not in labels:
+                labels.append(info["name"])
+            update_task_labels(task_id, labels, self._current_project_path or None)
+            self._labels_changed(f"Etichetta aggiunta: #{info['name']}")
+        except Exception as e:
+            self._status(f"Errore nuova etichetta: {e}")
+
+    def _clear_task_labels(self, task_id=None):
+        if not HAVE_SWARM:
+            return
+        task_id = task_id or self._selected_task_id()
+        if not task_id:
+            self._status("Seleziona prima un task")
+            return
+        try:
+            update_task_labels(task_id, [], self._current_project_path or None)
+            self._labels_changed("Etichette rimosse dal task")
+        except Exception as e:
+            self._status(f"Errore rimozione etichette: {e}")
+
+    def _rename_task_label(self, task_id=None):
+        if not HAVE_SWARM:
+            return
+        try:
+            from CORE import labels as L
+            from GUI.label_actions import rename_label_everywhere
+            names = [lab["name"] for lab in L.list_labels()]
+            if not names:
+                self._status("Nessuna etichetta registrata")
+                return
+            old, ok = QInputDialog.getItem(
+                self, "Rinomina etichetta", "Etichetta da rinominare:",
+                names, 0, False)
+            if not ok or not old:
+                return
+            new, ok2 = QInputDialog.getText(
+                self, "Rinomina etichetta", "Nuovo nome:", text=old)
+            new = (new or "").strip().lstrip("#").strip()
+            if not ok2 or not new or new == old:
+                return
+            if not rename_label_everywhere(
+                    old, new, self._current_project_path or None):
+                QMessageBox.warning(
+                    self, "Rinomina etichetta",
+                    f"Impossibile rinominare «{old}» in «{new}»: "
+                    "nome vuoto o già esistente.")
+                return
+            self._labels_changed(f"Etichetta rinominata: #{old} → #{new}")
+        except Exception as e:
+            self._status(f"Errore rinomina etichetta: {e}")
+
+    def _change_task_label_color(self, task_id=None):
+        if not HAVE_SWARM:
+            return
+        try:
+            from CORE import labels as L
+            names = [lab["name"] for lab in L.list_labels()]
+            if not names:
+                self._status("Nessuna etichetta registrata")
+                return
+            name, ok = QInputDialog.getItem(
+                self, "Cambia colore", "Etichetta:", names, 0, False)
+            if not ok or not name:
+                return
+            picked = QColorDialog.getColor(
+                QColor(L.get_color(name)), self, "Colore etichetta")
+            if not picked.isValid():
+                return
+            L.set_color(name, picked.name())
+            self._labels_changed(f"Colore etichetta #{name}: {picked.name()}")
+        except Exception as e:
+            self._status(f"Errore cambio colore: {e}")
+
+    def _remove_task_label(self, task_id=None):
+        if not HAVE_SWARM:
+            return
+        try:
+            from CORE import labels as L
+            from GUI.label_actions import delete_label_everywhere
+            names = [lab["name"] for lab in L.list_labels()]
+            if not names:
+                self._status("Nessuna etichetta registrata")
+                return
+            name, ok = QInputDialog.getItem(
+                self, "Elimina etichetta", "Etichetta da eliminare:",
+                names, 0, False)
+            if not ok or not name:
+                return
+            reply = QMessageBox.question(
+                self, "Elimina etichetta",
+                f"Eliminare l'etichetta «{name}»?\n"
+                "Verrà rimossa anche dai task che la usano.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            if reply != QMessageBox.StandardButton.Yes:
+                return
+            if not delete_label_everywhere(
+                    name, self._current_project_path or None):
+                self._status("Etichetta non trovata nel registro")
+                return
+            self._labels_changed(f"Etichetta eliminata: #{name}")
+        except Exception as e:
+            self._status(f"Errore eliminazione etichetta: {e}")
+
+    # --- gestione etichette in Impostazioni -----------------------------------
+
+    def _settings_refresh_labels(self):
+        lst = getattr(self, "labels_settings_list", None)
+        if lst is None:
+            return
+        lst.clear()
+        if not HAVE_SWARM:
+            lst.addItem("Disponibile solo nel progetto completo")
+            return
+        try:
+            from CORE import labels as L
+            from GUI.label_swatch import make_swatch
+            labels = L.list_labels()
+        except Exception as e:
+            lst.addItem(f"Errore lettura etichette: {e}")
+            return
+        for lab in labels:
+            item = QListWidgetItem(
+                make_swatch(lab["color"]),
+                f"{lab['name']}   {lab['color']}")
+            item.setData(Qt.ItemDataRole.UserRole, lab["name"])
+            item.setToolTip(f"#{lab['name']} — {lab['color']}")
+            lst.addItem(item)
+        if not labels:
+            lst.addItem("Nessuna etichetta registrata")
+
+    def _settings_selected_label(self):
+        if not HAVE_SWARM:
+            return ""
+        lst = getattr(self, "labels_settings_list", None)
+        if lst is not None:
+            item = lst.currentItem()
+            if item is not None:
+                value = item.data(Qt.ItemDataRole.UserRole)
+                if value:
+                    return str(value)
+        try:
+            from CORE import labels as L
+            names = [lab["name"] for lab in L.list_labels()]
+        except Exception:
+            names = []
+        if not names:
+            self._status("Nessuna etichetta registrata")
+            return ""
+        name, ok = QInputDialog.getItem(
+            self, "Etichetta", "Scegli etichetta:", names, 0, False)
+        return name if ok and name else ""
+
+    def _settings_new_label(self):
+        if not HAVE_SWARM:
+            return
+        name, ok = QInputDialog.getText(
+            self, "Nuova etichetta", "Nome etichetta:")
+        name = (name or "").strip().lstrip("#").strip()
+        if not ok or not name:
+            return
+        try:
+            from CORE import labels as L
+            color = L.COLOR_NAMES.get(name.lower())
+            if color is None:
+                picked = QColorDialog.getColor(
+                    QColor(L.get_color(name)), self, "Colore etichetta")
+                if not picked.isValid():
+                    return
+                color = picked.name()
+            info = L.get_or_create_label(name)
+            L.set_color(info["name"], color)
+            self._labels_changed(f"Etichetta creata: #{info['name']} ({color})")
+        except Exception as e:
+            self._status(f"Errore creazione etichetta: {e}")
+
+    def _settings_rename_label(self):
+        if not HAVE_SWARM:
+            return
+        old = self._settings_selected_label()
+        if not old:
+            return
+        new, ok = QInputDialog.getText(
+            self, "Rinomina etichetta", "Nuovo nome:", text=old)
+        new = (new or "").strip().lstrip("#").strip()
+        if not ok or not new or new == old:
+            return
+        try:
+            from GUI.label_actions import rename_label_everywhere
+            if not rename_label_everywhere(
+                    old, new, self._current_project_path or None):
+                QMessageBox.warning(
+                    self, "Rinomina etichetta",
+                    f"Impossibile rinominare «{old}» in «{new}»: "
+                    "nome vuoto o già esistente.")
+                return
+            self._labels_changed(f"Etichetta rinominata: #{old} → #{new}")
+        except Exception as e:
+            self._status(f"Errore rinomina etichetta: {e}")
+
+    def _settings_color_label(self):
+        if not HAVE_SWARM:
+            return
+        name = self._settings_selected_label()
+        if not name:
+            return
+        try:
+            from CORE import labels as L
+            picked = QColorDialog.getColor(
+                QColor(L.get_color(name)), self, "Colore etichetta")
+            if not picked.isValid():
+                return
+            L.set_color(name, picked.name())
+            self._labels_changed(f"Colore etichetta #{name}: {picked.name()}")
+        except Exception as e:
+            self._status(f"Errore cambio colore: {e}")
+
+    def _settings_delete_label(self):
+        if not HAVE_SWARM:
+            return
+        name = self._settings_selected_label()
+        if not name:
+            return
+        reply = QMessageBox.question(
+            self, "Elimina etichetta",
+            f"Eliminare l'etichetta «{name}»?\n"
+            "Verrà rimossa anche dai task che la usano.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            from GUI.label_actions import delete_label_everywhere
+            if not delete_label_everywhere(
+                    name, self._current_project_path or None):
+                self._status("Etichetta non trovata nel registro")
+                return
+            self._labels_changed(f"Etichetta eliminata: #{name}")
+        except Exception as e:
+            self._status(f"Errore eliminazione etichetta: {e}")
+
+    # --- pagina Lavoro (task attivo) -----------------------------------------
+
+    def _refresh_work_page(self):
+        if not HAVE_SWARM:
+            return
+        try:
+            tasks = load_tasks(self._current_project_path or None)
+        except Exception:
+            tasks = []
+        active = next((t for t in tasks if t.get("status") in _ACTIVE_STATUSES), None)
+        if active is None and tasks:
+            active = tasks[-1]
+        if active is None:
+            self._work_task_id = ""
+            self.work_title.setText("Nessun task in coda")
+            self.work_desc.setPlainText("Scrivi un comando nella barra in basso per creare il primo task.")
+            self.work_status.setText("")
+            self.work_accept.setEnabled(False)
+            return
+        self._work_task_id = str(active.get("id", ""))
+        status = active.get("status", "")
+        glyph = _STATUS_GLYPH.get(status, "•")
+        self.work_title.setText(active.get("title", "")[:80])
+        desc = active.get("description") or active.get("result") or "(nessuna descrizione)"
+        self.work_desc.setPlainText(str(desc)[:4000])
+        labels = self._task_labels(active)
+        label_suffix = ("  ·  🏷 " + ", ".join(f"#{l}" for l in labels)) if labels else ""
+        self.work_status.setText(
+            f"{glyph}  stato: {status}  ·  id: {self._work_task_id}{label_suffix}")
+        self.work_accept.setEnabled(status == "awaiting_human_approval")
+
+    def _work_fix(self):
+        if not HAVE_SWARM or not self._work_task_id:
+            return
+        try:
+            reset_task(self._work_task_id, self._current_project_path or None)
+            self._status("Task rimesso in coda")
+        except Exception as e:
+            self._status(f"Errore: {e}")
+        self._refresh_work_page()
+        self._refresh_tasks()
+
+    def _work_cancel(self):
+        if not HAVE_SWARM or not self._work_task_id:
+            return
+        try:
+            stop_task(self._work_task_id)
+            self._status("Task fermato")
+        except Exception as e:
+            self._status(f"Errore: {e}")
+        self._refresh_work_page()
+        self._refresh_tasks()
+
+    def _work_accept(self):
+        if not HAVE_SWARM or not self._work_task_id:
+            return
+        try:
+            approve_task(self._work_task_id)
+            self._status("Task approvato")
+        except Exception as e:
+            self._status(f"Errore: {e}")
+        self._refresh_work_page()
+        self._refresh_tasks()
+
+    # --- Plancia: pannelli reali ----------------------------------------------
+
+    def _install_esc_close(self, win):
+        try:
+            from PyQt6.QtGui import QShortcut, QKeySequence
+            sc = QShortcut(QKeySequence(Qt.Key.Key_Escape), win)
+            sc.activated.connect(win.close)
+            # tieni riferimento per non farlo garbage-collect
+            if not hasattr(win, '_esc_shortcuts'):
+                win._esc_shortcuts = []
+            win._esc_shortcuts.append(sc)
+        except Exception:
+            pass
+
+    def open_real_panel(self, key):
+        if not HAVE_SWARM:
+            self._status("Prototipo: funzione disponibile solo nel progetto completo")
+            return
+        entry = _REAL_PANELS.get(key)
+        if entry is None:
+            return
+        mod_name, cls_name, title = entry
+        try:
+            import importlib
+            cls = getattr(importlib.import_module(mod_name), cls_name)
+            if key == "audit_project":
+                win = cls()
+                # preseleziona progetto corrente se il pannello lo supporta
+                try:
+                    proj = self._current_project_path or str(BASE_DIR / "project")
+                    if hasattr(win, "set_project"):
+                        win.set_project(proj)
+                    elif hasattr(win, "project_combo"):
+                        idx = win.project_combo.findText(Path(proj).name)
+                        if idx >= 0:
+                            win.project_combo.setCurrentIndex(idx)
+                except Exception:
+                    pass
+            elif key == "coda":
+                win = cls(get_project_path=lambda: self._current_project_path or None)
+            else:
+                win = cls()
+            win.setWindowTitle(f"Byte SwarmY · {title}")
+            win.resize(980, 640)
+            self._install_esc_close(win)
+            win.show()
+            self._open_windows.append(win)
+            self._zoom_catchup()
+            self._status(f"Aperto: {title}")
+        except Exception as e:
+            self._status(f"Impossibile aprire «{title}»: {e}")
+
+    def _sync_play_icon(self):
+        try:
+            self._sync_toggle_icon()
+        except Exception:
+            pass
+
+    def _play_label_mode(self):
+        mode = getattr(self, '_play_label_mode_pref', None)
+        if mode in ('playstop', 'avviaferma'):
+            return mode
+        pref_path = BASE_DIR / 'data' / 'state' / 'gui3_prefs.json'
+        try:
+            import json as _json
+            if pref_path.exists():
+                mode = (_json.loads(pref_path.read_text(encoding='utf-8')) or {}).get('play_label_mode', 'ask')
+        except Exception:
+            mode = 'ask'
+        if mode in ('playstop', 'avviaferma'):
+            self._play_label_mode_pref = mode
+            return mode
+        box = QMessageBox(self)
+        box.setWindowTitle("Pulsante avvio")
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setText("Come vuoi mostrare il pulsante di avvio/arresto?")
+        btn_a = box.addButton("Play / Stop", QMessageBox.ButtonRole.AcceptRole)
+        btn_b = box.addButton("Avvia / Ferma (▶ ⏸)", QMessageBox.ButtonRole.ActionRole)
+        box.addButton("Annulla", QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is btn_a:
+            mode = 'playstop'
+        elif clicked is btn_b:
+            mode = 'avviaferma'
+        else:
+            return 'avviaferma'
+        self._play_label_mode_pref = mode
+        try:
+            import json as _json
+            pref_path.parent.mkdir(parents=True, exist_ok=True)
+            data = {}
+            if pref_path.exists():
+                data = _json.loads(pref_path.read_text(encoding='utf-8')) or {}
+            data['play_label_mode'] = mode
+            pref_path.write_text(_json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+        except Exception:
+            pass
+        return mode
+
+    def _refresh_play_stop_label(self):
+        btn = getattr(self, 'play_btn', None)
+        if btn is None:
+            return
+        try:
+            import os
+            base = str(BASE_DIR)
+            pause_file = os.path.join(base, 'state', 'pause.flag')
+            running = False
+            try:
+                if hasattr(self, '_is_orchestrator_running'):
+                    running = bool(self._is_orchestrator_running())
+                else:
+                    pid_file = os.path.join(base, 'state', 'orchestrator.pid')
+                    if os.path.exists(pid_file):
+                        pid = int(open(pid_file).read().strip())
+                        os.kill(pid, 0)
+                        running = True
+            except Exception:
+                running = False
+            paused = os.path.exists(pause_file)
+            mode = getattr(self, '_play_label_mode_pref', None)
+            if mode not in ('playstop', 'avviaferma'):
+                try:
+                    import json as _json
+                    pref_path = BASE_DIR / 'data' / 'state' / 'gui3_prefs.json'
+                    if pref_path.exists():
+                        mode = (_json.loads(pref_path.read_text(encoding='utf-8')) or {}).get('play_label_mode')
+                except Exception:
+                    mode = None
+            if mode not in ('playstop', 'avviaferma'):
+                mode = 'avviaferma'
+            if running and not paused:
+                btn.setText("■ Stop" if mode == 'playstop' else "■ Ferma")
+                btn.setToolTip("Ferma/Pausa orchestratore")
+            elif running and paused:
+                btn.setText("▶ Play" if mode == 'playstop' else "▶ Riprendi")
+                btn.setToolTip("Riprendi orchestratore")
             else:
                 btn.setText("▶ Play" if mode == 'playstop' else "▶ Avvia")
                 btn.setToolTip("Avvia orchestratore")
@@ -2564,6 +3639,22 @@ class Main(QMainWindow, *_ORCH_BASE):
             self._cmd_attachments.append(path)
             self._status(f"Audio allegato: {Path(path).name}")
 
+
+
+    def _open_logs_folder(self):
+        pth = BASE_DIR / 'logs'
+        pth.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(pth)))
+
+    def _open_code_explorer(self):
+        try:
+            from GUI.code_explorer import CodeExplorerWindow
+            w = CodeExplorerWindow()
+            w.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
+            w.show()
+            self._open_windows.append(w)
+        except Exception as e:
+            self._status(f"Code Explorer non disponibile: {e}")
 
 
 def main():
