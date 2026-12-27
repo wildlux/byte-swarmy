@@ -167,9 +167,10 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             side.addWidget(self.panel("Lavori e compiti", ["☐ Seleziona", "🔄 Aggiorna", "➕ Nuovo", "🗑️ Elimina", "🧹 Svuota"], [])[0])
         holder = QWidget()
         holder.setLayout(side)
-        holder.setFixedWidth(290)
-        middle.addWidget(holder)
-        right = QVBoxLayout()
+        holder.setMinimumWidth(220)
+        right_widget = QWidget()
+        right = QVBoxLayout(right_widget)
+        right.setContentsMargins(0, 0, 0, 0)
         right.addWidget(self.stack, 1)
         command = QHBoxLayout()
         self.cmd_input = QLineEdit()
@@ -182,7 +183,14 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         command.addWidget(button("📎", "Allega file", on_click=self._attach_cmd_file))
         command.addWidget(button("Invia", primary=True, on_click=self._send_command))
         right.addLayout(command)
-        middle.addLayout(right, 1)
+        from PyQt6.QtWidgets import QSplitter
+        self.main_splitter = QSplitter(Qt.Orientation.Horizontal)
+        self.main_splitter.addWidget(holder)
+        self.main_splitter.addWidget(right_widget)
+        self.main_splitter.setStretchFactor(0, 0)
+        self.main_splitter.setStretchFactor(1, 1)
+        self.main_splitter.setSizes([290, 1040])
+        middle.addWidget(self.main_splitter, 1)
         outer.addLayout(middle, 1)
         outer.addLayout(self.status())
         self.setCentralWidget(root)
@@ -992,6 +1000,9 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             page = data.get('page_index')
             if isinstance(page, int) and hasattr(self, 'stack') and 0 <= page < self.stack.count():
                 self.stack.setCurrentIndex(page)
+            sizes = data.get('splitter_sizes')
+            if isinstance(sizes, list) and len(sizes) == 2 and hasattr(self, 'main_splitter'):
+                self.main_splitter.setSizes([max(180, int(sizes[0])), max(300, int(sizes[1]))])
         except Exception:
             pass
 
