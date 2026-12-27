@@ -187,6 +187,8 @@ class Main(QMainWindow, *_ORCH_BASE):
         menu = QMenu(self)
         for i, name in enumerate(["Lavoro", "Plancia", "Documenti RAG", "Circuiti", "Miglioramenti", "Impostazioni"]):
             menu.addAction(name, lambda i=i: self.stack.setCurrentIndex(i))
+        menu.addSeparator()
+        menu.addAction("Chat (prova modello)", self._open_chat_panel)
         for title in self.stack.findChildren(QToolButton, "title"):
             title.setMenu(menu)
         self._credits_overlay = None
@@ -1360,6 +1362,20 @@ class Main(QMainWindow, *_ORCH_BASE):
         path = str(item.data(0, Qt.ItemDataRole.UserRole) or "")
         QApplication.clipboard().setText(path)
         self._status(f"Percorso copiato: {Path(path).name}")
+
+    def _open_chat_panel(self):
+        """Apre pannello Chat per provare il modello senza creare task/agent."""
+        try:
+            from GUI.chat_panel import ChatPanel
+            w = ChatPanel()
+            w.setWindowTitle("ByteSwarmY — Chat")
+            w.resize(900, 700)
+            w.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
+            w.show()
+            self._open_windows.append(w)
+            self._status("Chat aperta (test modello diretto)")
+        except Exception as e:
+            self._status(f"Chat non disponibile: {e}")
 
     def _open_project_folder(self):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._project_root())))
