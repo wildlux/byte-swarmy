@@ -6,7 +6,7 @@ trasporto su nuove interfacce grafiche.
 """
 import os
 import sys
-from PyQt6.QtWidgets import QProgressBar
+from PyQt6.QtWidgets import QProgressBar, QCompleter
 from pathlib import Path
 
 _THIS = Path(__file__).resolve()
@@ -178,6 +178,7 @@ class Main(QMainWindow, *_ORCH_BASE):
         outer.addLayout(self.status())
         self.setCentralWidget(root)
         self.pages()
+        self._setup_cmd_completers()
         self._settings_refresh_labels()
         self._zoom_filter = _ZoomEventFilter(self)
         app = QApplication.instance()
@@ -2002,6 +2003,100 @@ class Main(QMainWindow, *_ORCH_BASE):
         self.cmd_input.activateWindow()
 
     # --- barra comandi -----------------------------------------------------------
+
+    def _setup_cmd_completers(self):
+        try:
+            from PyQt6.QtCore import QStringListModel
+            self._skill_model = QStringListModel(self)
+            self._label_model = QStringListModel(self)
+            self._refresh_cmd_completion_models()
+            self.skill_completer = QCompleter(self._skill_model, self)
+            self.skill_completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+            self.skill_completer.setFilterMode(Qt.MatchFlag.MatchContains)
+            self.skill_completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+            self.skill_completer.activated.connect(self._on_skill_mention_activated)
+            self.label_completer = QCompleter(self._label_model, self)
+            self.label_completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+            self.label_completer.setFilterMode(Qt.MatchFlag.MatchContains)
+            self.label_completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+            self.label_completer.activated.connect(self._on_label_mention_activated)
+            self.cmd_input.textEdited.connect(self._on_cmd_text_changed)
+        except Exception:
+            pass
+
+    def _refresh_cmd_completion_models(self):
+        try:
+            names = []
+            skills_dir = BASE_DIR / '.opencode' / 'skill'
+            if skills_dir.exists():
+                for d in sorted(skills_dir.iterdir()):
+                    if d.is_dir():
+                        names.append(d.name)
+            self._skill_model.setStringList(names)
+        except Exception:
+            pass
+        try:
+            from CORE.labels import list_labels
+            self._label_model.setStringList([l.get('name','') for l in list_labels() if l.get('name')])
+        except Exception:
+            try:
+                self._label_model.setStringList([])
+            except Exception:
+                pass
+
+    def _on_cmd_text_changed(self, text: str) -> None:
+        try:
+            cursor = self.cmd_input.cursorPosition()
+            before = text[:cursor]
+            trigger_idx = -1
+            trigger_char = ""
+            for i in range(len(before) - 1, -1, -1):
+                ch = before[i]
+                if ch in "@#":
+                    prev = before[i - 1] if i > 0 else " "
+                    if prev.isspace() or i == 0:
+                        trigger_idx = i
+                        trigger_char = ch
+                    break
+                if ch.isspace():
+                    break
+            if trigger_idx < 0:
+                if hasattr(self, 'skill_completer'):
+                    self.skill_completer.popup().hide()
+                if hasattr(self, 'label_completer'):
+                    self.label_completer.popup().hide()
+                return
+            after = text[trigger_idx + 1:cursor]
+            if " " in after or "\n" in after:
+                if hasattr(self, 'skill_completer'):
+                    self.skill_completer.popup().hide()
+                if hasattr(self, 'label_completer'):
+                    self.label_completer.popup().hide()
+                return
+            if trigger_char == "@" and hasattr(self, 'skill_completer'):
+                self._refresh_cmd_completion_models()
+                self.cmd_input.setCompleter(self.skill_completer)
+                self.skill_completer.setCompletionPrefix(after)
+                self.skill_completer.complete(self.cmd_input.cursorRect())
+            elif trigger_char == "#" and hasattr(self, 'label_completer'):
+                self._refresh_cmd_completion_models()
+                self.cmd_input.setCompleter(self.label_completer)
+                self.label_completer.setCompletionPrefix(after)
+                self.label_completer.complete(self.cmd_input.cursorRect())
+        except Exception:
+            pass
+
+    def _on_skill_mention_activated(self, _index=None) -> None:
+        text = self.cmd_input.text()
+        if not text.endswith(" "):
+            self.cmd_input.setText(text + " ")
+        self.cmd_input.setCursorPosition(len(self.cmd_input.text()))
+
+    def _on_label_mention_activated(self, _index=None) -> None:
+        text = self.cmd_input.text()
+        if not text.endswith(" "):
+            self.cmd_input.setText(text + " ")
+        self.cmd_input.setCursorPosition(len(self.cmd_input.text()))
 
     def _send_command(self):
         txt = (self.cmd_input.text() or "").strip()
