@@ -589,9 +589,28 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
 
     # --- helper messaggi di stato ------------------------------------------
 
-    def _status(self, text):
+    def _log_ui(self, text, level="INFO"):
+        """Scrive un messaggio nel log GUI3 (mostrato in Info / Log errori)."""
+        try:
+            from datetime import datetime
+            log_path = BASE_DIR / 'logs' / 'gui3.log'
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            with log_path.open('a', encoding='utf-8') as f:
+                f.write(f"[{ts}] [{level}] {text}\n")
+        except Exception:
+            pass
+
+    def _status(self, text, level="INFO"):
+        msg = str(text)
         if hasattr(self, "status_lbl"):
-            self.status_lbl.setText(text)
+            self.status_lbl.setText(msg)
+        # errori/warning sempre nel log; gli altri come INFO
+        lvl = level
+        low = msg.lower()
+        if lvl == "INFO" and any(k in low for k in ("errore", "error", "non posso", "non disponibile", "fallit", "traceback", "exception")):
+            lvl = "ERROR"
+        self._log_ui(msg, level=lvl)
 
     def statusBar(self):
         # Compat con mixin originali: messaggi vicino a ℹ️ nella stessa riga.
@@ -621,6 +640,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         top.addWidget(QLabel("Categoria:"))
         cat = QComboBox()
         categories = [
+            ("GUI3 (questo log)", "logs/gui3.log"),
             ("GUI", "logs/gui_manual.log"),
             ("Orchestratore", "logs/orchestrator.log"),
             ("Watchdog", "logs/watchdog.log"),
