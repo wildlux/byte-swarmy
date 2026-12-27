@@ -6,6 +6,7 @@ trasporto su nuove interfacce grafiche.
 """
 import os
 import sys
+from PyQt6.QtWidgets import QProgressBar
 from pathlib import Path
 
 _THIS = Path(__file__).resolve()
@@ -290,6 +291,15 @@ class Main(QMainWindow, *_ORCH_BASE):
         self._completion_label = QLabel("")
         self._completion_label.setStyleSheet("color:#6b7280; padding-left:10px;")
         row.addWidget(self._completion_label)
+        self._completion_bar = QProgressBar()
+        self._completion_bar.setFixedWidth(160)
+        self._completion_bar.setFixedHeight(14)
+        self._completion_bar.setTextVisible(True)
+        self._completion_bar.setRange(0, 100)
+        self._completion_bar.setValue(0)
+        self._completion_bar.setFormat("Pronto")
+        self._completion_bar.hide()
+        row.addWidget(self._completion_bar)
         self._approval_badge = QLabel("")
         self._approval_badge.setStyleSheet("color:#7c2d12; background:#fde8d7; border-radius:8px; padding:2px 8px;")
         self._approval_badge.hide()
@@ -669,9 +679,22 @@ class Main(QMainWindow, *_ORCH_BASE):
             active = len([t for t in tasks if t.get('status') in _ACTIVE_STATUSES])
             if total <= 0:
                 self._completion_label.setText("")
+                if hasattr(self, '_completion_bar'):
+                    self._completion_bar.hide()
             else:
                 pct = int((done * 100) / max(1, total))
                 self._completion_label.setText(f"Task: {done}/{total} ({pct}%)" + (f" · attivi {active}" if active else ""))
+                if hasattr(self, '_completion_bar'):
+                    self._completion_bar.show()
+                    if active > 0:
+                        # mostra progresso ma segnala lavoro in corso
+                        self._completion_bar.setRange(0, 100)
+                        self._completion_bar.setValue(max(0, min(100, pct)))
+                        self._completion_bar.setFormat(f"{pct}% · {active} attivi")
+                    else:
+                        self._completion_bar.setRange(0, 100)
+                        self._completion_bar.setValue(100 if done == total else pct)
+                        self._completion_bar.setFormat("Completato" if done == total else f"{pct}%")
         except Exception:
             pass
 
