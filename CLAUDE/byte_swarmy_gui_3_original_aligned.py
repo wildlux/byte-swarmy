@@ -941,6 +941,13 @@ class Main(QMainWindow, *_ORCH_BASE):
         except Exception:
             pass
 
+    def _finalize_close(self, event):
+        self._stop_gui3_timers()
+        try:
+            super().closeEvent(event)
+        except Exception:
+            event.accept()
+
     def _window_state_path(self):
         return BASE_DIR / 'data' / 'state' / 'gui3_window.json'
 
@@ -988,8 +995,7 @@ class Main(QMainWindow, *_ORCH_BASE):
             pid, alive = (None, False)
 
         if pid is None or not alive:
-            self._stop_gui3_timers()
-            event.accept()
+            self._finalize_close(event)
             return
 
         remembered = "ask"
@@ -999,8 +1005,7 @@ class Main(QMainWindow, *_ORCH_BASE):
             remembered = "ask"
 
         if remembered == "keep":
-            self._stop_gui3_timers()
-            event.accept()
+            self._finalize_close(event)
             return
 
         if remembered != "stop":
@@ -1025,15 +1030,13 @@ class Main(QMainWindow, *_ORCH_BASE):
                 except Exception:
                     pass
             if clicked is not btn_stop:
-                self._stop_gui3_timers()
-                event.accept()
+                self._finalize_close(event)
                 return
 
         ok = self._terminate_orchestrator_blocking()
         if ok:
             self._status("⏹ Orchestratore fermato")
-            self._stop_gui3_timers()
-            event.accept()
+            self._finalize_close(event)
         else:
             box = QMessageBox(self)
             box.setWindowTitle("Orchestratore ancora attivo")
@@ -1043,8 +1046,7 @@ class Main(QMainWindow, *_ORCH_BASE):
             box.addButton("Annulla (resta aperto)", QMessageBox.ButtonRole.RejectRole)
             box.exec()
             if box.clickedButton() is btn_close:
-                self._stop_gui3_timers()
-                event.accept()
+                self._finalize_close(event)
             else:
                 event.ignore()
 
