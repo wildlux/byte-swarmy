@@ -246,7 +246,8 @@ class Main(QMainWindow, *_ORCH_BASE):
             row.addWidget(tabs)
             row.addStretch()
         row.addWidget(Monitor(live=HAVE_SWARM))
-        self.play_btn = button("▶ Play", "Avvia o metti in pausa", primary=True)
+        self.play_btn = button("▶ Avvia", "Avvia o metti in pausa", primary=True)
+        self.play_btn.setMinimumWidth(90)
         self.play_btn.setFixedSize(44, 44)
         self.play_btn.setStyleSheet("border-radius:22px; padding:0; font-size:18px;")
         if HAVE_SWARM:
@@ -2212,6 +2213,48 @@ class Main(QMainWindow, *_ORCH_BASE):
         except Exception:
             pass
 
+    def _play_label_mode(self):
+        mode = getattr(self, '_play_label_mode_pref', None)
+        if mode in ('playstop', 'avviaferma'):
+            return mode
+        pref_path = BASE_DIR / 'data' / 'state' / 'gui3_prefs.json'
+        try:
+            import json as _json
+            if pref_path.exists():
+                mode = (_json.loads(pref_path.read_text(encoding='utf-8')) or {}).get('play_label_mode', 'ask')
+        except Exception:
+            mode = 'ask'
+        if mode in ('playstop', 'avviaferma'):
+            self._play_label_mode_pref = mode
+            return mode
+        box = QMessageBox(self)
+        box.setWindowTitle("Pulsante avvio")
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setText("Come vuoi mostrare il pulsante di avvio/arresto?")
+        btn_a = box.addButton("Play / Stop", QMessageBox.ButtonRole.AcceptRole)
+        btn_b = box.addButton("Avvia / Ferma (▶ ⏸)", QMessageBox.ButtonRole.ActionRole)
+        box.addButton("Annulla", QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is btn_a:
+            mode = 'playstop'
+        elif clicked is btn_b:
+            mode = 'avviaferma'
+        else:
+            return 'avviaferma'
+        self._play_label_mode_pref = mode
+        try:
+            import json as _json
+            pref_path.parent.mkdir(parents=True, exist_ok=True)
+            data = {}
+            if pref_path.exists():
+                data = _json.loads(pref_path.read_text(encoding='utf-8')) or {}
+            data['play_label_mode'] = mode
+            pref_path.write_text(_json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+        except Exception:
+            pass
+        return mode
+
     def _refresh_play_stop_label(self):
         btn = getattr(self, 'play_btn', None)
         if btn is None:
@@ -2230,12 +2273,25 @@ class Main(QMainWindow, *_ORCH_BASE):
             except Exception:
                 running = False
             paused = os.path.exists(pause_file)
+            mode = getattr(self, '_play_label_mode_pref', None)
+            if mode not in ('playstop', 'avviaferma'):
+                try:
+                    import json as _json
+                    pref_path = BASE_DIR / 'data' / 'state' / 'gui3_prefs.json'
+                    if pref_path.exists():
+                        mode = (_json.loads(pref_path.read_text(encoding='utf-8')) or {}).get('play_label_mode')
+                except Exception:
+                    mode = None
+            if mode not in ('playstop', 'avviaferma'):
+                mode = 'avviaferma'
+            # non chiedere durante sync automatico; default leggibile
             if running and not paused:
-                btn.setText("■ Stop")
+                btn.setText("■ Stop" if mode == 'playstop' else "■ Ferma")
                 btn.setToolTip("Ferma/Pausa orchestratore")
             else:
-                btn.setText("▶ Play")
+                btn.setText("▶ Play" if mode == 'playstop' else "▶ Avvia")
                 btn.setToolTip("Avvia orchestratore")
+            btn.setMinimumWidth(90)
         except Exception:
             pass
 
@@ -2247,6 +2303,11 @@ class Main(QMainWindow, *_ORCH_BASE):
         self._refresh_play_stop_label()
 
     def _toggle_orchestrator(self):
+        # chiedi una sola volta la preferenza etichetta
+        try:
+            self._play_label_mode()
+        except Exception:
+            pass
         try:
             super()._toggle_orchestrator()
         finally:
