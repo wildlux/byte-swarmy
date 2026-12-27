@@ -747,12 +747,12 @@ class Main(QMainWindow, *_ORCH_BASE):
             self._update_completion_bar()
 
     def _update_live_activity(self):
-        """Mostra ultima riga di state/streaming.txt nella status (leggero)."""
+        """Legge ultima attività live; dettagli in Info, status resta pulita."""
         try:
-            p = BASE_DIR / 'state' / 'streaming.txt'
+            pth = BASE_DIR / 'state' / 'streaming.txt'
             txt = ''
-            if p.exists():
-                txt = p.read_text(encoding='utf-8', errors='replace')
+            if pth.exists():
+                txt = pth.read_text(encoding='utf-8', errors='replace')
             last = ''
             for line in reversed(txt.splitlines()):
                 if line.strip():
@@ -760,19 +760,27 @@ class Main(QMainWindow, *_ORCH_BASE):
                     break
             if not last:
                 return
-            if len(last) > 140:
-                last = last[:137] + '…'
             if last == getattr(self, '_last_live_activity', ''):
                 return
             self._last_live_activity = last
-            # non sovrascrivere messaggi di errore persistenti; mostra come tooltip + stato soft
+            self._last_live_raw = last
+            short = last
+            try:
+                import json as _json
+                if last.startswith('{'):
+                    obj = _json.loads(last)
+                    short = obj.get('thought') or obj.get('message') or obj.get('status') or obj.get('detail') or 'attività in corso'
+            except Exception:
+                pass
+            short = str(short).strip().replace('\n', ' ')
+            if len(short) > 90:
+                short = short[:87] + '…'
             try:
                 if hasattr(self, 'status_lbl'):
-                    self.status_lbl.setToolTip(last)
-                    # aggiorna solo se lo stato è generico
+                    self.status_lbl.setToolTip("Dettagli live nel pulsante ℹ️ (in basso a sinistra)")
                     cur = self.status_lbl.text() if hasattr(self.status_lbl, 'text') else ''
-                    if cur in ('Pronto', '', '…') or cur.startswith('Task:') or cur.startswith('[live]'):
-                        self.status_lbl.setText(f'[live] {last}')
+                    if cur in ('Pronto', '', '…') or cur.startswith('[live]'):
+                        self.status_lbl.setText(f"[live] {short}")
             except Exception:
                 pass
         except Exception:
