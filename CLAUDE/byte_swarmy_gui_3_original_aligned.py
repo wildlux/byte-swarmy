@@ -6,7 +6,7 @@ trasporto su nuove interfacce grafiche.
 """
 import os
 import sys
-from PyQt6.QtWidgets import QProgressBar, QCompleter
+from PyQt6.QtWidgets import QProgressBar, QCompleter, QDialog, QComboBox
 from pathlib import Path
 
 _THIS = Path(__file__).resolve()
@@ -289,6 +289,10 @@ class Main(QMainWindow, *_ORCH_BASE):
 
     def status(self):
         row = QHBoxLayout()
+        self.info_btn = button("ℹ️", "Info e log errori", on_click=self._show_info_logs)
+        self.info_btn.setFixedSize(28, 28)
+        self.info_btn.setStyleSheet("padding:0px; min-height:0px; border-radius:14px; font-weight:bold;")
+        row.addWidget(self.info_btn)
         self.status_lbl = label("Pronto", 12)
         row.addWidget(self.status_lbl)
         self._completion_label = QLabel("")
@@ -549,6 +553,76 @@ class Main(QMainWindow, *_ORCH_BASE):
     def _status(self, text):
         if hasattr(self, "status_lbl"):
             self.status_lbl.setText(text)
+
+    def _show_info_logs(self):
+        """Mostra log/errori gestiti per categoria."""
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Info / Log errori")
+        dlg.resize(980, 620)
+        lay = QVBoxLayout(dlg)
+        top = QHBoxLayout()
+        top.addWidget(QLabel("Categoria:"))
+        cat = QComboBox()
+        categories = [
+            ("GUI", "logs/gui_manual.log"),
+            ("Orchestratore", "logs/orchestrator.log"),
+            ("Watchdog", "logs/watchdog.log"),
+            ("Sicurezza", "logs/security.log"),
+            ("Azioni utente", "logs/user_actions.log"),
+            ("Startup", "logs/startup_test.log"),
+            ("Crash", "logs/crash.log"),
+            ("Stdout", "logs/stdout.log"),
+        ]
+        for name, _path in categories:
+            cat.addItem(name)
+        top.addWidget(cat, 1)
+        only_err = QCheckBox("Solo errori/warning")
+        only_err.setChecked(True)
+        top.addWidget(only_err)
+        reload_btn = QPushButton("Aggiorna")
+        top.addWidget(reload_btn)
+        lay.addLayout(top)
+
+        info = QLabel("Log locali (sola lettura). Filtra errori/warning/traceback.")
+        info.setStyleSheet("color:#6b7280;")
+        lay.addWidget(info)
+
+        view = QPlainTextEdit()
+        view.setReadOnly(True)
+        view.setStyleSheet("font-family:monospace; font-size:12px;")
+        lay.addWidget(view, 1)
+
+        def load():
+            idx = cat.currentIndex()
+            name, rel = categories[idx] if 0 <= idx < len(categories) else ("", "")
+            path = BASE_DIR / rel
+            lines = []
+            if path.exists():
+                try:
+                    raw = path.read_text(encoding='utf-8', errors='replace').splitlines()
+                except Exception as e:
+                    raw = [f"Errore lettura log: {e}"]
+                raw = raw[-800:]
+                if only_err.isChecked():
+                    keys = ("error", "errore", "warning", "warn", "traceback", "exception", "failed", "critical")
+                    for ln in raw:
+                        low = ln.lower()
+                        if any(k in low for k in keys):
+                            lines.append(ln)
+                    if not lines:
+                        lines = ["(nessun errore/warning trovato nelle ultime righe)"]
+                else:
+                    lines = raw
+            else:
+                lines = [f"(file non trovato: {path})"]
+            view.setPlainText(f"[{name}] {path}\n\n" + "\n".join(lines[-500:]))
+            view.verticalScrollBar().setValue(view.verticalScrollBar().maximum())
+
+        cat.currentIndexChanged.connect(load)
+        only_err.toggled.connect(load)
+        reload_btn.clicked.connect(load)
+        load()
+        dlg.exec()
 
     # --- impostazioni persistenti (CONFIG/settings.json) -------------------
 
