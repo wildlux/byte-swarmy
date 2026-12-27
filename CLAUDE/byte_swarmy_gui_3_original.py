@@ -579,6 +579,12 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             g.setRowStretch(len(rows), 1)
             g.setColumnStretch(1, 1)
             sub.addWidget(tab)
+        self._build_settings_models_tab(sub)
+        self._build_settings_labels_tab(sub)
+        self.settings_stack = sub
+        self.stack.addWidget(w)
+
+    def _build_settings_models_tab(self, sub):
         models_tab = QWidget()
         models_box = QVBoxLayout(models_tab)
         models_box.setContentsMargins(0, 0, 0, 0)
@@ -599,7 +605,8 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
                 "disponibile solo nel progetto completo.", 12))
         sub.addWidget(models_tab)
         self.models_settings_tab = models_tab
-        self.settings_stack = sub
+
+    def _build_settings_labels_tab(self, sub):
         labels_tab = QWidget()
         labels_box = QVBoxLayout(labels_tab)
         labels_box.addWidget(label(
@@ -623,7 +630,6 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         label_btns.addStretch()
         labels_box.addLayout(label_btns)
         sub.addWidget(labels_tab)
-        self.stack.addWidget(w)
 
     def _build_page_chat(self):
         # Chat integrata (come pagina)
