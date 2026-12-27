@@ -326,6 +326,7 @@ _REAL_PANELS = {
     "coda": ("GUI.task_scheduler_panel", "TaskSchedulerPanel", "Attività"),
     "audit_project": ("GUI.audit_project_panel", "AuditProjectPanel", "Analizza"),
     "security": ("GUI.software_security_panel", "SoftwareSecurityPanel", "Proteggi"),
+    "hermes": ("GUI.hermes_panel", "HermesPanel", "Hermes Agent"),
 }
 
 # Tessere della Plancia: (icona, nome, descrizione, tinta, chiave pannello reale)
@@ -341,6 +342,7 @@ TILES = [
     ("✅", "Attività", "Cosa c’è da fare", "#e0f2e4", "coda"),
     ("📊", "Analizza", "Capisci il progetto", "#e6e9f5", "audit_project"),
     ("🛡️", "Proteggi", "Controlli di sicurezza", "#e4efe0", "security"),
+    ("🪽", "Hermes Agent", "Collega Telegram/WhatsApp/Email su un PC", "#efe7fb", "hermes"),
 ]
 
 _RAG_AUDIO = {"m4a", "mp3", "wav", "ogg", "flac"}

@@ -207,6 +207,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             menu.addAction(name, lambda i=i: self.stack.setCurrentIndex(i))
         menu.addSeparator()
         menu.addAction("Chat (prova modello)", self._open_chat_panel)
+        menu.addAction("Hermes Agent", self._open_hermes_panel)
         menu.addAction("Info / Log errori", self._show_info_logs)
         menu.addAction("Apri cartella progetto", self._open_project_folder)
         menu.addAction("Apri cartella log", self._open_logs_folder)
@@ -2274,6 +2275,9 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             pass
 
     def open_real_panel(self, key):
+        if key == "hermes":
+            self._open_hermes_panel()
+            return
         if not HAVE_SWARM:
             self._status("Prototipo: funzione disponibile solo nel progetto completo")
             return
@@ -2358,6 +2362,83 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         except Exception:
             pass
         return mode
+
+    def _open_hermes_panel(self):
+        """Pannello collegamento Hermes Agent (Telegram/WhatsApp/Email su PC specifico)."""
+        dlg = QDialog(self)
+        dlg.setWindowTitle("ByteSwarmY · Hermes Agent")
+        dlg.resize(760, 520)
+        lay = QVBoxLayout(dlg)
+        lay.addWidget(label("Hermes Agent (Nous) — collega Telegram, WhatsApp o Email su un PC specifico", 14, True))
+        info = QLabel(
+            "Hermes Agent può girare su un PC (desktop/CLI) e collegarsi a canali come Telegram, WhatsApp, Email, ecc.\n"
+            "Qui puoi salvare il PC/endpoint di riferimento e aprire rapidamente portale, docs e installazione."
+        )
+        info.setWordWrap(True)
+        info.setStyleSheet("color:#4b5563;")
+        lay.addWidget(info)
+
+        form = QGridLayout()
+        host = QLineEdit()
+        note = QLineEdit()
+        cmd = QLineEdit()
+        cmd.setPlaceholderText("es. ssh utente@pc-hermes  oppure  curl -fsSL https://hermesagent.com/install.sh | bash")
+        host.setPlaceholderText("es. 192.168.1.50 oppure nome-pc")
+        note.setPlaceholderText("es. PC ufficio con Telegram/WhatsApp/Email")
+        pref_path = BASE_DIR / 'data' / 'state' / 'hermes_link.json'
+        data = {}
+        try:
+            import json as _json
+            if pref_path.exists():
+                data = _json.loads(pref_path.read_text(encoding='utf-8')) or {}
+        except Exception:
+            data = {}
+        host.setText(str(data.get('host', '')))
+        note.setText(str(data.get('note', '')))
+        cmd.setText(str(data.get('command', '')))
+        form.addWidget(QLabel("PC / host:"), 0, 0)
+        form.addWidget(host, 0, 1)
+        form.addWidget(QLabel("Nota:"), 1, 0)
+        form.addWidget(note, 1, 1)
+        form.addWidget(QLabel("Comando/SSH:"), 2, 0)
+        form.addWidget(cmd, 2, 1)
+        lay.addLayout(form)
+
+        row = QHBoxLayout()
+        def _save():
+            try:
+                import json as _json
+                pref_path.parent.mkdir(parents=True, exist_ok=True)
+                pref_path.write_text(_json.dumps({
+                    'host': host.text().strip(),
+                    'note': note.text().strip(),
+                    'command': cmd.text().strip(),
+                }, ensure_ascii=False, indent=2), encoding='utf-8')
+                self._status("Impostazioni Hermes salvate")
+            except Exception as e:
+                self._status(f"Errore salvataggio Hermes: {e}")
+        def _open(url):
+            QDesktopServices.openUrl(QUrl(url))
+        def _copy_cmd():
+            QApplication.clipboard().setText(cmd.text().strip())
+            self._status("Comando Hermes copiato")
+        for text, fn in (("Salva", _save), ("Copia comando", _copy_cmd),
+                         ("Apri Portale", lambda: _open("https://portal.nousresearch.com/app")),
+                         ("Docs", lambda: _open("https://hermesagent.com/docs")),
+                         ("Download", lambda: _open("https://hermesagent.com/#downloads"))):
+            b = QPushButton(text)
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        row.addStretch()
+        lay.addLayout(row)
+
+        hint = QLabel("Canali supportati da Hermes (lato Hermes): Telegram, WhatsApp, Email, Discord, Slack, Signal, CLI.\n"
+                      "Per collegarlo su un PC specifico: installa Hermes su quel PC, poi configura lì il canale desiderato.")
+        hint.setWordWrap(True)
+        hint.setStyleSheet("color:#6b7280; font-size:11px;")
+        lay.addWidget(hint)
+        lay.addStretch()
+        dlg.exec()
 
     def _refresh_play_stop_label(self):
         btn = getattr(self, 'play_btn', None)
