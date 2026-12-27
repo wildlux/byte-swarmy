@@ -600,6 +600,12 @@ class Main(QMainWindow, *_ORCH_BASE):
         global _MAIN_WINDOW
         _MAIN_WINDOW = self
         self.setWindowTitle("Byte SwarmY · Control Center" + ("" if HAVE_SWARM else " (prototipo)"))
+        try:
+            _icon = BASE_DIR / "IMG" / "icona.png"
+            if _icon.exists():
+                self.setWindowIcon(QIcon(str(_icon)))
+        except Exception:
+            pass
         self.resize(1360, 820)
         self.tool_buttons = []
         self._button_mode = 1
