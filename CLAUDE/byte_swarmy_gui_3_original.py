@@ -493,7 +493,12 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         if HAVE_SWARM:
             from GUI.theme import theme as theme_mod
             self._themes = theme_mod.available_themes()
-            theme = combo(*[theme_mod.theme_display_name(t) for t in self._themes])
+            theme = combo()
+            from PyQt6.QtCore import QSize
+            theme.setIconSize(QSize(44, 18))
+            for tname in self._themes:
+                icon = self._theme_preview_icon(tname)
+                theme.addItem(icon, theme_mod.theme_display_name(tname))
             try:
                 current = settings_store.get_theme()
                 if current in self._themes:
@@ -743,6 +748,43 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         self._setting_set("prototype_button_style", int(mode))
         if getattr(self, "_zoom", 100) != 100:
             self._zoom_catchup()
+
+    def _theme_preview_icon(self, theme_name):
+        # Crea un'icona anteprima (2 colori) per il tema.
+        try:
+            from PyQt6.QtGui import QPixmap, QPainter, QColor, QIcon
+            from GUI.theme import theme as theme_mod
+            qss = theme_mod.load_stylesheet(theme_name)
+            import re
+            hexes = re.findall(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b', qss)
+            bg = "#2b2b2b"
+            accent = "#4a90d9"
+            m = re.search(r'Q(?:MainWindow|Widget)[^{]*\{[^}]*background(?:-color)?\s*:\s*(#[0-9a-fA-F]{3,6})', qss, re.IGNORECASE | re.DOTALL)
+            if m:
+                bg = m.group(1)
+            m2 = re.search(r'(?::selected|selection-background-color)[^{]*\{[^}]*background(?:-color)?\s*:\s*(#[0-9a-fA-F]{3,6})', qss, re.IGNORECASE | re.DOTALL)
+            if not m2:
+                m2 = re.search(r'selection-background-color\s*:\s*(#[0-9a-fA-F]{3,6})', qss, re.IGNORECASE)
+            if not m2:
+                m2 = re.search(r'border(?:-left)?\s*:\s*\d+px\s+solid\s+(#[0-9a-fA-F]{3,6})', qss, re.IGNORECASE)
+            if m2:
+                accent = m2.group(1)
+            if accent.lower() == bg.lower():
+                for h in hexes:
+                    if h.lower() != bg.lower():
+                        accent = h
+                        break
+            pm = QPixmap(44, 18)
+            pm.fill(QColor(bg))
+            painter = QPainter(pm)
+            painter.fillRect(0, 0, 22, 18, QColor(bg))
+            painter.fillRect(22, 0, 22, 18, QColor(accent))
+            painter.setPen(QColor("#888888"))
+            painter.drawRect(0, 0, 43, 17)
+            painter.end()
+            return QIcon(pm)
+        except Exception:
+            return QIcon()
 
     def _on_theme_changed(self, index):
         if not HAVE_SWARM:

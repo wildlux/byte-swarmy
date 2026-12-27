@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtGui import QPixmap, QColor, QPalette, QDesktopServices
 from PyQt6.QtCore import (
-    Qt, pyqtSignal, QPropertyAnimation, QEasingCurve, QUrl,
+    Qt, pyqtSignal, QPropertyAnimation, QEasingCurve, QUrl, QTimer,
 )
 
 from GUI import settings_store
@@ -160,20 +160,13 @@ class CreditsOverlay(QFrame):
             "DeepSeek": "DEEPSEEK_AI_logo.webp",
         }
 
-        for icon, name, role, color in contributors:
+        def _make_contrib_card(icon, name, role, color):
             card = QFrame()
             card.setObjectName("contrib_card")
-            # Il colore d'accento passa da apply_theme (si scurisce sui
-            # temi chiari per restare leggibile sull'immagine di fondo).
-            # NB: le graffe QSS vanno raddoppiate nel template .format().
             card_template = ("QFrame {{ border-left: 3px solid {color}; "
                              "border-radius: 6px; padding: 4px 10px; }}")
             card.setStyleSheet(card_template.format(color=color))
             self._colored.append((card, card_template, color))
-            # Altezza minima garantita: senza questa, il QVBoxLayout comprimeva
-            # le card a 0px quando la finestra era troppo piccola, e i nomi
-            # dei contributori (Paolo Lo Bello, GLM 5.2, Qwen, DeepSeek)
-            # sparivano completamente.
             card.setMinimumHeight(60)
             card_lay = QHBoxLayout(card)
             card_lay.setContentsMargins(8, 4, 8, 4)
@@ -194,7 +187,6 @@ class CreditsOverlay(QFrame):
                 pix = pix.scaled(88, 56, Qt.AspectRatioMode.KeepAspectRatio,
                                  Qt.TransformationMode.SmoothTransformation)
                 icon_lbl = QLabel()
-                # Loghi più grandi (88x56): a 40x24 erano quasi illeggibili
                 icon_lbl.setPixmap(pix)
                 icon_lbl.setFixedWidth(96)
                 icon_lbl.setMinimumHeight(56)
@@ -222,9 +214,66 @@ class CreditsOverlay(QFrame):
             info_lay.addWidget(role_lbl)
 
             card_lay.addWidget(info, stretch=1)
-            left_col.addWidget(card)
+            return card
 
-        left_col.addStretch()
+        # Ideatore sempre visibile (fisso)
+        pinned_title = QLabel("Ideatore")
+        pinned_title.setStyleSheet("font-size: 10px; color: #6b7280; font-weight: bold;")
+        left_col.addWidget(pinned_title)
+        left_col.addWidget(_make_contrib_card(*contributors[0]))
+
+        # Altri contributori: scorrimento stile "film" (GIMP-like)
+        film_label = QLabel("Contributori (in scorrimento)")
+        film_label.setStyleSheet("font-size: 10px; color: #6b7280; font-weight: bold; margin-top:4px;")
+        left_col.addWidget(film_label)
+
+        self._credits_scroll = _credits_scroll = QFrame()
+        _credits_scroll.setObjectName("credits_film_viewport")
+        _credits_scroll.setStyleSheet("QFrame#credits_film_viewport { background: transparent; }")
+        _credits_scroll.setMinimumHeight(140)
+        _credits_scroll.setMaximumHeight(220)
+
+        self._credits_film = film = QWidget(_credits_scroll)
+        film.setStyleSheet("background: transparent;")
+        film_lay = QVBoxLayout(film)
+        film_lay.setContentsMargins(0, 0, 0, 0)
+        film_lay.setSpacing(6)
+        # contenuto duplicato per loop continuo (stile film)
+        rolling = contributors[1:] + [("💚", "Grazie!", "A tutti i contributori e alla community open source", "#4ade80")]
+        for item in (rolling + rolling):
+            film_lay.addWidget(_make_contrib_card(*item))
+        film_lay.addStretch()
+        film.adjustSize()
+
+        left_col.addWidget(_credits_scroll, 1)
+
+        # animazione scorrimento stile GIMP/film
+        self._credits_scroll_offset = 0
+        self._credits_scroll_timer = QTimer(self)
+        self._credits_scroll_timer.setInterval(50)
+        def _tick_credits_scroll():
+            try:
+                if not self.isVisible():
+                    return
+                vw = max(100, _credits_scroll.width())
+                h = film.sizeHint().height()
+                vh = _credits_scroll.height()
+                if film.width() != vw:
+                    film.setFixedWidth(vw)
+                    film.adjustSize()
+                    h = film.sizeHint().height()
+                if h <= vh or h <= 0:
+                    film.move(0, 0)
+                    return
+                self._credits_scroll_offset += 1
+                loop_h = max(1, h // 2)
+                if self._credits_scroll_offset >= loop_h:
+                    self._credits_scroll_offset = 0
+                film.move(0, -self._credits_scroll_offset)
+            except Exception:
+                pass
+        self._credits_scroll_timer.timeout.connect(_tick_credits_scroll)
+        self._credits_scroll_timer.start()
 
         # ─── Colonna DESTRA: Tecnologie & Progetti Open Source ─────────
         right_col = QVBoxLayout()
