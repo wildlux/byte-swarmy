@@ -227,10 +227,6 @@ class Main(QMainWindow, *_ORCH_BASE):
         logo.setStyleSheet("font-size:19px; font-weight:bold;")
         logo.clicked.connect(self._show_credits)
         row.addWidget(logo)
-        slogan = QLabel("Il tuo sciame di Api Agentiche lavorano per te mentre tu fai altre cose più importanti.")
-        slogan.setStyleSheet("color:#6b7280; font-size:11px; padding-left:8px;")
-        slogan.setWordWrap(False)
-        row.addWidget(slogan)
         if HAVE_SWARM:
             self.project_tabs = ProjectTabBar()
             self.project_tabs.current_project_changed.connect(self._on_project_changed)
@@ -250,7 +246,7 @@ class Main(QMainWindow, *_ORCH_BASE):
             row.addWidget(tabs)
             row.addStretch()
         row.addWidget(Monitor(live=HAVE_SWARM))
-        self.play_btn = button("▶", "Avvia o metti in pausa", primary=True)
+        self.play_btn = button("▶ Play", "Avvia o metti in pausa", primary=True)
         self.play_btn.setFixedSize(44, 44)
         self.play_btn.setStyleSheet("border-radius:22px; padding:0; font-size:18px;")
         if HAVE_SWARM:
@@ -280,6 +276,12 @@ class Main(QMainWindow, *_ORCH_BASE):
         lst.setColumnCount(1)
         lst.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         lst.setAnimated(True)
+        lst.setStyleSheet(
+            "QTreeWidget::item{padding:4px 6px; border-radius:6px;}"
+            "QTreeWidget::item:selected{background:#dbeafe; color:#1f3354;}"
+            "QTreeWidget::item:selected:!active{background:#e5eefc; color:#1f3354;}"
+            "QTreeWidget::item:hover{background:#eef2f7;}"
+        )
         for it in items:
             QTreeWidgetItem(lst, [it])
         box.addWidget(lst)
@@ -322,6 +324,13 @@ class Main(QMainWindow, *_ORCH_BASE):
         row.addStretch()
         self.engine = combo("🟦 Ollama", "🟪 Strata", "🟩 llama.cpp", "🟦 ik_llama.cpp", "🟥 vLLM",
                             "🔷 LM Studio", "🟧 KoboldCpp", "🟫 ExLlamaV3")
+        self.engine.setStyleSheet(
+            "QComboBox { background:#eef2f7; border:1px solid #d5dbe5; border-radius:14px; padding:4px 14px; min-height:20px; color:#1f3354; }"
+            "QComboBox:hover { background:#e7edf5; }"
+            "QComboBox::drop-down { border:0px; width:0px; margin:0px; }"
+            "QComboBox::down-arrow { image:none; width:0px; height:0px; }"
+            "QComboBox QAbstractItemView { border:1px solid #d5dbe5; border-radius:8px; background:white; selection-background-color:#dbeafe; padding:4px; }"
+        )
         if HAVE_SWARM:
             saved = self._setting_get("ai_engine_ui", "🟦 Ollama")
             i = self.engine.findText(saved)
@@ -557,6 +566,24 @@ class Main(QMainWindow, *_ORCH_BASE):
     def _status(self, text):
         if hasattr(self, "status_lbl"):
             self.status_lbl.setText(text)
+
+    def statusBar(self):
+        # Compat con mixin originali: messaggi vicino a ℹ️ nella stessa riga.
+        if not hasattr(self, '_statusbar_proxy'):
+            main = self
+            class _P:
+                def showMessage(self, msg, timeout=0):
+                    try:
+                        main._status(str(msg))
+                    except Exception:
+                        pass
+                def clearMessage(self):
+                    try:
+                        main._status('Pronto')
+                    except Exception:
+                        pass
+            self._statusbar_proxy = _P()
+        return self._statusbar_proxy
 
     def _show_info_logs(self):
         """Mostra log/errori gestiti per categoria."""
@@ -1192,6 +1219,81 @@ class Main(QMainWindow, *_ORCH_BASE):
             self.files_list.selectAll()
             self._status("Tutti i file selezionati")
 
+    def _file_open_mode(self):
+        mode = getattr(self, '_file_open_mode_pref', None)
+        if mode in ('integrated', 'system'):
+            return mode
+        pref_path = BASE_DIR / 'data' / 'state' / 'gui3_prefs.json'
+        try:
+            import json as _json
+            if pref_path.exists():
+                mode = (_json.loads(pref_path.read_text(encoding='utf-8')) or {}).get('file_open_mode', 'ask')
+        except Exception:
+            mode = 'ask'
+        if mode in ('integrated', 'system'):
+            self._file_open_mode_pref = mode
+            return mode
+        box = QMessageBox(self)
+        box.setWindowTitle("Apri file di testo")
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setText("Come vuoi aprire i file di testo?")
+        btn_int = box.addButton("Integrato", QMessageBox.ButtonRole.AcceptRole)
+        btn_sys = box.addButton("Sistema operativo (default)", QMessageBox.ButtonRole.ActionRole)
+        box.addButton("Annulla", QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is btn_int:
+            mode = 'integrated'
+        elif clicked is btn_sys:
+            mode = 'system'
+        else:
+            return 'cancel'
+        self._file_open_mode_pref = mode
+        try:
+            import json as _json
+            pref_path.parent.mkdir(parents=True, exist_ok=True)
+            data = {}
+            if pref_path.exists():
+                data = _json.loads(pref_path.read_text(encoding='utf-8')) or {}
+            data['file_open_mode'] = mode
+            pref_path.write_text(_json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+        except Exception:
+            pass
+        return mode
+
+    def _open_text_integrated(self, path: Path):
+        dlg = QDialog(self)
+        dlg.setWindowTitle(f"File — {path.name}")
+        dlg.resize(980, 700)
+        lay = QVBoxLayout(dlg)
+        info = QLabel(str(path))
+        info.setStyleSheet("color:#6b7280; font-size:11px;")
+        info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        lay.addWidget(info)
+        edit = QPlainTextEdit()
+        edit.setStyleSheet("font-family:monospace; font-size:12px;")
+        try:
+            edit.setPlainText(path.read_text(encoding='utf-8', errors='replace'))
+        except Exception as e:
+            edit.setPlainText(f"Errore lettura file: {e}")
+        lay.addWidget(edit, 1)
+        row = QHBoxLayout()
+        save_btn = QPushButton("Salva")
+        close_btn = QPushButton("Chiudi")
+        row.addStretch()
+        row.addWidget(save_btn)
+        row.addWidget(close_btn)
+        lay.addLayout(row)
+        def _save():
+            try:
+                path.write_text(edit.toPlainText(), encoding='utf-8')
+                self._status(f"Salvato: {path.name}")
+            except Exception as e:
+                self._status(f"Errore salvataggio: {e}")
+        save_btn.clicked.connect(_save)
+        close_btn.clicked.connect(dlg.close)
+        dlg.exec()
+
     def _open_selected_file(self, item=None, _col=None):
         if isinstance(item, int):
             item = None
@@ -1204,6 +1306,15 @@ class Main(QMainWindow, *_ORCH_BASE):
         if not path.exists():
             self._status("File non trovato")
             return
+        # chiedi una sola volta per file di testo
+        text_exts = {'.txt','.md','.py','.json','.toml','.yaml','.yml','.ini','.cfg','.log','.sh','.qss','.xml','.csv','.rst'}
+        if path.suffix.lower() in text_exts:
+            mode = self._file_open_mode()
+            if mode == 'cancel':
+                return
+            if mode == 'integrated':
+                self._open_text_integrated(path)
+                return
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
 
     def _tasks_context_menu(self, pos):
@@ -2100,6 +2211,46 @@ class Main(QMainWindow, *_ORCH_BASE):
             self._sync_toggle_icon()
         except Exception:
             pass
+
+    def _refresh_play_stop_label(self):
+        btn = getattr(self, 'play_btn', None)
+        if btn is None:
+            return
+        try:
+            import os
+            base = str(BASE_DIR)
+            pid_file = os.path.join(base, 'state', 'orchestrator.pid')
+            pause_file = os.path.join(base, 'state', 'pause.flag')
+            running = False
+            try:
+                if os.path.exists(pid_file):
+                    pid = int(open(pid_file).read().strip())
+                    os.kill(pid, 0)
+                    running = True
+            except Exception:
+                running = False
+            paused = os.path.exists(pause_file)
+            if running and not paused:
+                btn.setText("■ Stop")
+                btn.setToolTip("Ferma/Pausa orchestratore")
+            else:
+                btn.setText("▶ Play")
+                btn.setToolTip("Avvia orchestratore")
+        except Exception:
+            pass
+
+    def _sync_toggle_icon(self):
+        try:
+            super()._sync_toggle_icon()
+        except Exception:
+            pass
+        self._refresh_play_stop_label()
+
+    def _toggle_orchestrator(self):
+        try:
+            super()._toggle_orchestrator()
+        finally:
+            self._refresh_play_stop_label()
 
     # --- Documenti RAG ---------------------------------------------------------
 
