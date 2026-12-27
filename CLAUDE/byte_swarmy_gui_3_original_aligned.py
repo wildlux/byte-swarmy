@@ -392,6 +392,15 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         return row
 
     def pages(self):
+        self._build_page_lavoro()
+        self._build_page_plancia()
+        self._build_page_rag()
+        self._build_page_circuiti()
+        self._build_page_miglioramenti()
+        self._build_page_impostazioni()
+        self._build_page_chat()
+
+    def _build_page_lavoro(self):
         w, box = page("Lavoro")
         self.work_title = label("…" if HAVE_SWARM else "Esempio: aggiungi la ricerca in rubrica", 16, True)
         box.addWidget(self.work_title)
@@ -414,6 +423,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         box.addLayout(row)
         self.stack.addWidget(w)
 
+    def _build_page_plancia(self):
         w, box = page("Plancia", "Cosa vuoi fare?")
         self.plancia_search = w.search_edit
         self._plancia_tiles = [(tile(*t), (t[1] + " " + t[2]).lower()) for t in TILES]
@@ -423,6 +433,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         if self.plancia_search:
             self.plancia_search.textChanged.connect(self._filter_plancia_tiles)
 
+    def _build_page_rag(self):
         w, box = page("Documenti RAG", "Cerca dentro i tuoi documenti…")
         self.rag_search = w.search_edit
         if self.rag_search:
@@ -457,6 +468,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         box.addLayout(columns, 1)
         self.stack.addWidget(w)
 
+    def _build_page_circuiti(self):
         w, box = page("Circuiti")
         real_circuit = None
         if HAVE_SWARM:
@@ -473,6 +485,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             box.addWidget(card("21,2 mA", "Corrente d’esempio, con LED a 2 V"))
         self.stack.addWidget(w)
 
+    def _build_page_miglioramenti(self):
         w, box = page("Miglioramenti")
         row = QHBoxLayout()
         row.addWidget(Spider(), 1)
@@ -491,6 +504,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         box.addLayout(row, 1)
         self.stack.addWidget(w)
 
+    def _build_page_impostazioni(self):
         w, box = page("Impostazioni", "Cerca: tema, lingua, temperatura…")
         sub = QStackedWidget()
         box.addWidget(SlantTabs(sub.setCurrentIndex))
@@ -611,6 +625,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         sub.addWidget(labels_tab)
         self.stack.addWidget(w)
 
+    def _build_page_chat(self):
         # Chat integrata (come pagina)
         w, box = page("Chat", "Prova un modello direttamente (senza agente/task)")
         self._chat_page_panel = None
