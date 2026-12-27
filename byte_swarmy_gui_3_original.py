@@ -227,7 +227,7 @@ class Main(QMainWindow, *_ORCH_BASE):
         logo.setStyleSheet("font-size:19px; font-weight:bold;")
         logo.clicked.connect(self._show_credits)
         row.addWidget(logo)
-        slogan = QLabel("Il tuo sciami di Api Agentiche lavorano per te mentre tu fai altre cose più importanti.")
+        slogan = QLabel("Il tuo sciame di Api Agentiche lavorano per te mentre tu fai altre cose più importanti.")
         slogan.setStyleSheet("color:#6b7280; font-size:11px; padding-left:8px;")
         slogan.setWordWrap(False)
         row.addWidget(slogan)

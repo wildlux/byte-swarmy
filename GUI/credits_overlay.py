@@ -108,6 +108,13 @@ class CreditsOverlay(QFrame):
         subtitle.setMinimumHeight(16)
         lay.addWidget(subtitle)
 
+        slogan = QLabel("Il tuo sciame di Api Agentiche lavorano per te mentre tu fai altre cose più importanti.")
+        slogan.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        slogan.setWordWrap(True)
+        slogan.setStyleSheet("font-size: 11px; color: #4b5563;")
+        slogan.setMinimumHeight(18)
+        lay.addWidget(slogan)
+
         # Separatore
         sep = QFrame()
         sep.setFixedHeight(1)
