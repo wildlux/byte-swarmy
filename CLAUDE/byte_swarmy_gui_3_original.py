@@ -786,6 +786,10 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         except Exception:
             pass
         try:
+            self._update_monitor_tooltip()
+        except Exception:
+            pass
+        try:
             self._update_live_activity()
         except Exception:
             pass
@@ -797,6 +801,34 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         if self._energy_tick % 2 == 1:
             self._update_approval_badge()
             self._update_completion_bar()
+
+    def _update_monitor_tooltip(self):
+        mon = getattr(self, 'monitor', None)
+        if mon is None:
+            return
+        parts = []
+        try:
+            import psutil
+            parts.append(f"CPU {int(psutil.cpu_percent(interval=None))}%")
+            parts.append(f"RAM {int(psutil.virtual_memory().percent)}%")
+        except Exception:
+            pass
+        try:
+            temps = getattr(mon, 'temps', {}) or {}
+            if temps.get('CPU'):
+                parts.append(f"T CPU {temps.get('CPU')}°C")
+            if temps.get('GPU'):
+                parts.append(f"T GPU {temps.get('GPU')}°C")
+        except Exception:
+            pass
+        try:
+            host = _real_ollama_host() if HAVE_SWARM else ''
+            if host:
+                parts.append(f"Ollama {host}")
+        except Exception:
+            pass
+        if parts:
+            mon.setToolTip(" | ".join(parts) + "  (clic per ingrandire)")
 
     def _update_live_activity(self):
         """Legge ultima attività live; dettagli in Info, status resta pulita."""
