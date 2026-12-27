@@ -202,6 +202,10 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         app = QApplication.instance()
         if app is not None:
             app.installEventFilter(self._zoom_filter)
+        self._build_nav_menu()
+        self._start_gui3_runtime()
+
+    def _build_nav_menu(self):
         menu = QMenu(self)
         nav_items = [
             ("🛠️ Lavoro", 0),
@@ -227,6 +231,8 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             title.setMenu(menu)
         self._credits_overlay = None
         self._energy_tick = 0
+
+    def _start_gui3_runtime(self):
         if HAVE_SWARM:
             try:
                 from GUI.file_tree_drawer import FileTreeDrawer as _FTD
