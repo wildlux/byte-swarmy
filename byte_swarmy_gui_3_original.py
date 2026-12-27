@@ -675,21 +675,163 @@ class Main(QMainWindow, *_ORCH_BASE):
         except Exception:
             pass
 
-    def closeEvent(self, event):
-        """Chiusura sicura: ferma timer locali e salva zoom."""
+    def _orchestrator_pid(self):
+        """PID orchestratore da state/orchestrator.pid con validazione sicura."""
+        base = str(BASE_DIR)
+        pid_file = os.path.join(base, 'state', 'orchestrator.pid')
+        try:
+            if not os.path.exists(pid_file):
+                return None, False
+            raw = open(pid_file).read().strip()
+            if not raw.isdigit():
+                return None, False
+            pid = int(raw)
+            os.kill(pid, 0)
+        except Exception:
+            return None, False
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as _fh:
+                cmdline = _fh.read().decode(errors="replace")
+            if "orchestrator" not in cmdline and "watchdog" not in cmdline:
+                return None, False
+        except Exception:
+            pass
+        return pid, True
+
+    @staticmethod
+    def _pid_alive(pid: int) -> bool:
+        try:
+            os.kill(pid, 0)
+        except Exception:
+            return False
+        try:
+            with open(f"/proc/{pid}/stat", "rb") as _fh:
+                tail = _fh.read().decode(errors="replace").rpartition(")")[2]
+            fields = tail.split()
+            return bool(fields) and fields[0] != "Z"
+        except Exception:
+            return True
+
+    def _terminate_orchestrator_blocking(self, timeout_s: float = 5.0) -> bool:
+        import time, signal
+        pid, alive = self._orchestrator_pid()
+        if pid is None or not alive:
+            return True
+        pid_file = os.path.join(str(BASE_DIR), 'state', 'orchestrator.pid')
+        try:
+            self._status(f"⏹ Chiusura orchestratore (PID {pid})...")
+            QApplication.processEvents()
+        except Exception:
+            pass
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except Exception:
+            pass
+        deadline = time.monotonic() + timeout_s
+        while time.monotonic() < deadline:
+            if not self._pid_alive(pid):
+                break
+            time.sleep(0.2)
+        else:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except Exception:
+                pass
+            t2 = time.monotonic() + 2.0
+            while time.monotonic() < t2:
+                if not self._pid_alive(pid):
+                    break
+                time.sleep(0.2)
+        try:
+            if os.path.exists(pid_file):
+                os.remove(pid_file)
+        except Exception:
+            pass
+        return not self._pid_alive(pid)
+
+    def _stop_gui3_timers(self):
         try:
             hb = getattr(self, '_heartbeat', None)
             if hb is not None:
                 hb.stop()
         except Exception:
             pass
+
+    def closeEvent(self, event):
+        """Chiusura: salva zoom e gestisce orchestratore attivo (stop/keep/chiedi)."""
         try:
             if HAVE_SWARM:
                 settings_store.set_zoom_level(getattr(self, '_zoom', 100))
         except Exception:
             pass
-        # chiusura pulita (mixin/Qt gestiscono il resto)
-        event.accept()
+
+        pid, alive = (None, False)
+        try:
+            pid, alive = self._orchestrator_pid()
+        except Exception:
+            pid, alive = (None, False)
+
+        if pid is None or not alive:
+            self._stop_gui3_timers()
+            event.accept()
+            return
+
+        remembered = "ask"
+        try:
+            remembered = settings_store.get_close_action()
+        except Exception:
+            remembered = "ask"
+
+        if remembered == "keep":
+            self._stop_gui3_timers()
+            event.accept()
+            return
+
+        if remembered != "stop":
+            box = QMessageBox(self)
+            box.setWindowTitle("Chiudi BYTE-SWARMY")
+            box.setIcon(QMessageBox.Icon.Question)
+            box.setText("L'orchestratore è ancora attivo in background.\nCosa vuoi fare?")
+            btn_stop = box.addButton("Termina e chiudi", QMessageBox.ButtonRole.AcceptRole)
+            btn_stop.setDefault(True)
+            box.addButton("Lascia attivo in background", QMessageBox.ButtonRole.NoRole)
+            btn_cancel = box.addButton("Annulla", QMessageBox.ButtonRole.RejectRole)
+            cb = QCheckBox("Ricorda questa scelta")
+            box.setCheckBox(cb)
+            box.exec()
+            clicked = box.clickedButton()
+            if clicked is btn_cancel:
+                event.ignore()
+                return
+            if cb.isChecked():
+                try:
+                    settings_store.set_close_action("stop" if clicked is btn_stop else "keep")
+                except Exception:
+                    pass
+            if clicked is not btn_stop:
+                self._stop_gui3_timers()
+                event.accept()
+                return
+
+        ok = self._terminate_orchestrator_blocking()
+        if ok:
+            self._status("⏹ Orchestratore fermato")
+            self._stop_gui3_timers()
+            event.accept()
+        else:
+            box = QMessageBox(self)
+            box.setWindowTitle("Orchestratore ancora attivo")
+            box.setIcon(QMessageBox.Icon.Warning)
+            box.setText(f"Il processo orchestratore (PID {pid}) non si è fermato.\nCosa vuoi fare?")
+            btn_close = box.addButton("Chiudi comunque", QMessageBox.ButtonRole.AcceptRole)
+            box.addButton("Annulla (resta aperto)", QMessageBox.ButtonRole.RejectRole)
+            box.exec()
+            if box.clickedButton() is btn_close:
+                self._stop_gui3_timers()
+                event.accept()
+            else:
+                event.ignore()
+
     # --- zoom ----------------------------------------------------------------
 
     def _apply_zoom_delta(self, delta):
