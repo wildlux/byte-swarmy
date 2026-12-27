@@ -18,6 +18,14 @@ for _c in (_THIS.parent, _THIS.parent.parent):
         break
 
 import GUI.gui3_ui as gui3_ui  # noqa: F401
+try:
+    from GUI.cc_debug_bar import DebugBarMixin as _DebugBarMixin
+except Exception:
+    _DebugBarMixin = object
+try:
+    from GUI.cc_editor_overlay import EditorOverlayMixin as _EditorOverlayMixin
+except Exception:
+    _EditorOverlayMixin = object
 from GUI.gui3_ui import (
     BASE_DIR,
     BEE,
@@ -96,7 +104,7 @@ from GUI.gui3_ui import (
 )
 globals().update({k: v for k, v in vars(gui3_ui).items() if k.startswith('_') and not k.startswith('__')})
 
-class Main(QMainWindow, *_ORCH_BASE):
+class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
     def __init__(self):
         super().__init__()
         global _MAIN_WINDOW
@@ -1154,9 +1162,19 @@ class Main(QMainWindow, *_ORCH_BASE):
             return
         if lbl.isVisible():
             lbl.hide()
+            try:
+                if hasattr(self, '_remove_debug_bar'):
+                    self._remove_debug_bar()
+            except Exception:
+                pass
             self._status("Debug GUI: off")
             return
         lbl.show()
+        try:
+            if hasattr(self, '_install_debug_bar'):
+                self._install_debug_bar()
+        except Exception:
+            pass
         self._refresh_debug_info()
         self._status("Debug GUI: on (Ctrl+Shift+D)")
 
@@ -1291,6 +1309,13 @@ class Main(QMainWindow, *_ORCH_BASE):
         return mode
 
     def _open_text_integrated(self, path: Path):
+        # Preferisci overlay editor originale se disponibile
+        if hasattr(self, '_show_file_editor'):
+            try:
+                self._show_file_editor(str(path))
+                return
+            except Exception:
+                pass
         dlg = QDialog(self)
         dlg.setWindowTitle(f"File — {path.name}")
         dlg.resize(980, 700)
