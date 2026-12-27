@@ -1237,11 +1237,11 @@ class Main(QMainWindow, *_ORCH_BASE):
             self._file_open_mode_pref = mode
             return mode
         box = QMessageBox(self)
-        box.setWindowTitle("Apri file di testo")
+        box.setWindowTitle("Apri file")
         box.setIcon(QMessageBox.Icon.Question)
-        box.setText("Come vuoi aprire i file di testo?")
-        btn_int = box.addButton("Integrato", QMessageBox.ButtonRole.AcceptRole)
-        btn_sys = box.addButton("Sistema operativo (default)", QMessageBox.ButtonRole.ActionRole)
+        box.setText("Vuoi usare l'editor integrato nel software o quello del sistema operativo?")
+        btn_int = box.addButton("Integrato nel software", QMessageBox.ButtonRole.AcceptRole)
+        btn_sys = box.addButton("Editor sistema operativo", QMessageBox.ButtonRole.ActionRole)
         box.addButton("Annulla", QMessageBox.ButtonRole.RejectRole)
         box.exec()
         clicked = box.clickedButton()
