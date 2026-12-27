@@ -2954,7 +2954,63 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             self._status(f"Code Explorer non disponibile: {e}")
 
 
+def _install_gui3_crash_handlers():
+    # Logga eccezioni non gestite GUI3 in logs/gui3.log e logs/crash.log.
+    log_dir = BASE_DIR / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    gui3_log = log_dir / "gui3.log"
+    crash_log = log_dir / "crash.log"
+    old_hook = sys.excepthook
+    old_unraisable = getattr(sys, "unraisablehook", None)
+
+    def _write(prefix, text):
+        try:
+            from datetime import datetime
+            ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            line = f"[{ts}] [ERROR] {prefix}\n{text}\n"
+            for pth in (gui3_log, crash_log):
+                with pth.open("a", encoding="utf-8") as f:
+                    f.write(line)
+        except Exception:
+            pass
+
+    def _hook(exc_type, exc_value, exc_tb):
+        try:
+            import traceback
+            tb = "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
+            _write("UNHANDLED_EXCEPTION", tb)
+        except Exception:
+            pass
+        try:
+            old_hook(exc_type, exc_value, exc_tb)
+        except Exception:
+            pass
+
+    def _unraisable_hook(unraisable):
+        try:
+            import traceback
+            tb = "".join(traceback.format_exception(
+                getattr(unraisable, "exc_type", type(unraisable.exc_value)),
+                getattr(unraisable, "exc_value", None),
+                getattr(unraisable, "exc_traceback", None),
+            ))
+            msg = f"{getattr(unraisable, 'err_msg', 'unraisable')}: {getattr(unraisable, 'object', None)!r}\n{tb}"
+            _write("UNRAISABLE_EXCEPTION", msg)
+        except Exception:
+            pass
+        try:
+            if old_unraisable is not None:
+                old_unraisable(unraisable)
+        except Exception:
+            pass
+
+    sys.excepthook = _hook
+    if old_unraisable is not None:
+        sys.unraisablehook = _unraisable_hook
+
+
 def main():
+    _install_gui3_crash_handlers()
     app = QApplication(sys.argv)
     base_qss = QSS
     if HAVE_SWARM:
