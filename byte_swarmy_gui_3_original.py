@@ -636,12 +636,16 @@ class Main(QMainWindow, *_ORCH_BASE):
             self._credits_overlay = None
 
     def _gui3_heartbeat(self):
-        """Heartbeat leggero: monitor/badge approvazioni/completamento."""
+        """Heartbeat leggero: monitor/live activity/badge approvazioni/completamento."""
         self._energy_tick = getattr(self, '_energy_tick', 0) + 1
         try:
             mon = getattr(self, 'monitor', None)
             if mon is not None and hasattr(mon, 'refresh'):
                 mon.refresh()
+        except Exception:
+            pass
+        try:
+            self._update_live_activity()
         except Exception:
             pass
         if self._energy_tick % 2 == 0:
@@ -652,6 +656,38 @@ class Main(QMainWindow, *_ORCH_BASE):
         if self._energy_tick % 2 == 1:
             self._update_approval_badge()
             self._update_completion_bar()
+
+    def _update_live_activity(self):
+        """Mostra ultima riga di state/streaming.txt nella status (leggero)."""
+        try:
+            p = BASE_DIR / 'state' / 'streaming.txt'
+            txt = ''
+            if p.exists():
+                txt = p.read_text(encoding='utf-8', errors='replace')
+            last = ''
+            for line in reversed(txt.splitlines()):
+                if line.strip():
+                    last = line.strip()
+                    break
+            if not last:
+                return
+            if len(last) > 140:
+                last = last[:137] + '…'
+            if last == getattr(self, '_last_live_activity', ''):
+                return
+            self._last_live_activity = last
+            # non sovrascrivere messaggi di errore persistenti; mostra come tooltip + stato soft
+            try:
+                if hasattr(self, 'status_lbl'):
+                    self.status_lbl.setToolTip(last)
+                    # aggiorna solo se lo stato è generico
+                    cur = self.status_lbl.text() if hasattr(self.status_lbl, 'text') else ''
+                    if cur in ('Pronto', '', '…') or cur.startswith('Task:') or cur.startswith('[live]'):
+                        self.status_lbl.setText(f'[live] {last}')
+            except Exception:
+                pass
+        except Exception:
+            pass
 
     def _update_approval_badge(self):
         try:
