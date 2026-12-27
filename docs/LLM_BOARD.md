@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-27 02:08 — GUI gui_3: mappatura ControlCenter → gui_3 e port funzioni prioritarie
+- Owner: esecutore OpenCode (DeepSeek)
+- Stato: DOING
+- Presa in carico: 2026-12-27 02:08
+- Chiuso: -
+- Compito: mappare le funzioni di `GUI/control_center.py` + mixin (`cc_shell`, `cc_orchestrator`, `cc_zoom`, `cc_editor_overlay`, `cc_debug_bar`, `cc_shutdown`) verso `byte_swarmy_gui_3_original.py`; portare solo i gap prioritari mantenendo allineata `CLAUDE/byte_swarmy_gui_3_original_aligned.py` e il layout nuovo.
+- File: `byte_swarmy_gui_3_original.py`, `CLAUDE/byte_swarmy_gui_3_original_aligned.py`, nuovo test dedicato in `tests/`, `docs/LLM_BOARD.md` (sola lettura: `GUI/control_center.py`, `GUI/cc_*.py`).
+- Dipendenze: nessun run live/LLM; preservare i file dirty di altre sessioni (`GUI/actors_panel.py`, `GUI/center_area.py`, `tools/refactor_map.py`, `.opencode/skill/refactor-map/`, qss, `GUI/utils/`, `RAG/DOCS/grafici/miglioramenti.svg`, `CLAUDE/byte_swarmy_gui_3_original.py`).
+- Gate/Test: `py_compile`, `.venv/bin/pyflakes`, `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q` su test mirati (inclusi `tests/test_claude_gui3_original.py`, `tests/test_config_alignment.py`, `tests/test_bp_skills.py`, `tests/test_mobile_scaffold.py`), `git diff --check`.
+- Note/Handoff: in corso; evidenza e commit saranno aggiunti alla chiusura.
+
 ### 2026-12-27 01:55 — GUI gui_3: zoom reale + etichette task (allineata e root)
 - Owner: orchestratore (DeepSeek)
 - Stato: DONE
