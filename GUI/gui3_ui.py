@@ -27,6 +27,7 @@ Avvio standalone (senza il software: dati dimostrativi):
 import math
 import os
 import random
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -45,15 +46,16 @@ if _IS_REPO_ROOT:
         sys.path.insert(0, str(BASE_DIR))
     os.chdir(str(BASE_DIR))
 
-from PyQt6.QtCore import QPointF, Qt, QTimer, QUrl
+from PyQt6.QtCore import QEvent, QObject, QPointF, Qt, QTimer, QUrl
 from PyQt6.QtGui import (QColor, QDesktopServices, QIcon, QPainter, QPainterPath,
                          QPen, QPixmap, QPolygonF)
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QFrame,
-                             QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
-                             QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox,
+                             QFileDialog, QFrame, QGridLayout, QHBoxLayout,
+                             QInputDialog, QLabel, QLineEdit, QListWidget,
+                             QListWidgetItem, QMainWindow, QMenu, QMessageBox,
                              QPlainTextEdit, QPushButton, QStackedWidget, QTabBar,
-                             QToolButton, QVBoxLayout, QWidget, QTreeWidget, QTreeWidgetItem,
-                             QAbstractItemView)
+                             QToolButton, QVBoxLayout, QWidget, QTreeWidget,
+                             QTreeWidgetItem, QAbstractItemView)
 
 # --- Collegamento al software reale (attivo solo se si è dentro al repo) ---
 try:
@@ -61,7 +63,8 @@ try:
     from GUI.cc_orchestrator import OrchestratorMixin
     from GUI.project_tab_bar import ProjectTabBar
     from GUI.task_queue import (add_task, approve_task, cleanup_done_tasks,
-                                delete_task, load_tasks, reset_task, stop_task)
+                                delete_task, load_tasks, reset_task, stop_task,
+                                update_task_labels)
     HAVE_SWARM = True
 except Exception:
     HAVE_SWARM = False
@@ -97,6 +100,85 @@ QLineEdit {{ border:1px solid {NAVY}; border-radius:18px; padding:8px 16px; }}
 QComboBox {{ background:{SOFT}; border:1px solid #c9ced8; border-radius:10px; padding:6px 12px; }}
 """
 
+# --- Zoom: riscala i font-size di QSS/app e degli stylesheet inline --------
+# I font-size espliciti (px nei widget, pt nel tema) vincono su
+# QApplication.setFont(): per uno zoom visibile vanno riscalati dalla base
+# a 100%. Base/applicato sono proprietà dinamiche del widget C++ (nessun
+# registry Python: niente callback in distruzione Sip).
+_ZOOM_FS_RE = re.compile(r"(font-size\s*:\s*)(\d+(?:\.\d+)?)\s*(px|pt)")
+_ZOOM_BASE_PROP = "_bsw_zoom_base_style"
+_ZOOM_APPLIED_PROP = "_bsw_zoom_applied_style"
+
+
+def _zoom_scale_css(css: str, factor: float) -> str:
+    """Riscala i font-size (px e pt) di un CSS con il fattore indicato."""
+    if abs(factor - 1.0) < 1e-9:
+        return css
+
+    def _scale(m):
+        try:
+            n = float(m.group(2)) * factor
+        except Exception:
+            n = float(m.group(2))
+        n = max(6.0, n)
+        return f"{m.group(1)}{n:.2f}{m.group(3)}"
+
+    return _ZOOM_FS_RE.sub(_scale, css)
+
+
+def _zoom_apply_inline_styles(app, factor: float) -> None:
+    """Riscala gli stylesheet inline di tutti i widget dalla base a 100%.
+
+    Se lo stylesheet è cambiato fuori dallo zoom (es. cambio stile pulsanti),
+    il nuovo valore diventa la base: nessun doppio riscalamento. Cattura
+    anche i widget creati dopo l'ultimo zoom.
+    """
+    for widget in app.allWidgets():
+        try:
+            ss = widget.styleSheet()
+            base = widget.property(_ZOOM_BASE_PROP)
+            applied = widget.property(_ZOOM_APPLIED_PROP)
+            if base is None or ss != applied:
+                base = ss
+            if "font-size" in base:
+                new_ss = _zoom_scale_css(base, factor)
+            else:
+                new_ss = ss
+            widget.setProperty(_ZOOM_BASE_PROP, base)
+            widget.setProperty(_ZOOM_APPLIED_PROP, new_ss)
+            if new_ss != ss:
+                widget.setStyleSheet(new_ss)
+        except Exception:
+            pass
+
+
+class _ZoomEventFilter(QObject):
+    """Cattura Ctrl++ / Ctrl+- / Ctrl+0 anche con focus su un widget figlio."""
+
+    def __init__(self, window):
+        super().__init__(window)
+        self.window = window
+
+    def eventFilter(self, obj, event):
+        try:
+            if (event.type() == QEvent.Type.KeyPress
+                    and self.window.isActiveWindow()):
+                mods = event.modifiers()
+                if mods & Qt.KeyboardModifier.ControlModifier:
+                    key = event.key()
+                    if key in (Qt.Key.Key_Plus, Qt.Key.Key_Equal):
+                        self.window._apply_zoom_delta(10)
+                        return True
+                    if key == Qt.Key.Key_Minus:
+                        self.window._apply_zoom_delta(-10)
+                        return True
+                    if key == Qt.Key.Key_0:
+                        self.window._set_zoom(100)
+                        return True
+        except Exception:
+            pass
+        return super().eventFilter(obj, event)
+
 
 def label(text, size=14, bold=False):
     w = QLabel(text)
@@ -124,12 +206,12 @@ def combo(*items):
 
 # Re-export espliciti: usati da byte_swarmy_gui_3_original.py (entrypoint) via globals()
 _EXPORTS = (
-    shutil, QUrl, QDesktopServices, QIcon, QPixmap,
+    shutil, QUrl, QDesktopServices, QIcon, QPixmap, QColor, QColorDialog,
     QApplication, QCheckBox, QFileDialog, QInputDialog, QListWidget, QListWidgetItem,
     QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QStackedWidget, QTabBar,
     QTreeWidget, QTreeWidgetItem, QAbstractItemView,
     settings_store, ProjectTabBar, add_task, approve_task, cleanup_done_tasks,
-    delete_task, load_tasks, reset_task, stop_task,
+    delete_task, load_tasks, reset_task, stop_task, update_task_labels,
 )
 # --- Letture dal software reale (tutte difensive: mai crashare la GUI) ------
 
@@ -444,27 +526,28 @@ class Spider(QWidget):
 
 class SlantTabs(QWidget):
     """Schede oblique su una riga, ultima estremità tonda."""
-    NAMES = ["🎨 Aspetto", "⚙️ Sistema", "🔧 Avanzate"]
+    NAMES = ["🎨 Aspetto", "⚙️ Sistema", "🔧 Avanzate", "🏷️ Etichette"]
     W, H, S = 170, 44, 22
 
-    def __init__(self, on_change):
+    def __init__(self, on_change, names=None):
         super().__init__()
+        self.names = list(names or self.NAMES)
         self.current, self.on_change = 0, on_change
-        self.setFixedSize(self.W * 3 + 10, self.H + 2)
+        self.setFixedSize(self.W * len(self.names) + 10, self.H + 2)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def mousePressEvent(self, e):
-        self.current = min(2, int(e.position().x() // self.W))
+        self.current = min(len(self.names) - 1, int(e.position().x() // self.W))
         self.on_change(self.current)
         self.update()
 
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        for i, name in enumerate(self.NAMES):
+        for i, name in enumerate(self.names):
             x = i * self.W
             path = QPainterPath(QPointF(x + (self.S if i else 0), 1))
-            if i < 2:
+            if i < len(self.names) - 1:
                 path.lineTo(x + self.W + self.S - 4, 1)
                 path.lineTo(x + self.W - 4, self.H)
             else:

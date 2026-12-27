@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-27 01:55 — GUI gui_3: zoom reale + etichette task (allineata e root)
+- Owner: orchestratore (DeepSeek)
+- Stato: DONE
+- Presa in carico: 2026-12-27 01:28
+- Chiuso: 2026-12-27 01:55
+- Compito: completare la migrazione GUI PyQt6: zoom reale di QSS app-level, font e stylesheet inline (catch-up widget creati dopo), etichette task visibili in righe Lavoro/tooltip, menu contestuale `🏷️ Etichetta` e tab `🏷️ Etichette` in Impostazioni (nuova/rinomina/colore/elimina) su `byte_swarmy_gui_3_original.py` e `CLAUDE/byte_swarmy_gui_3_original_aligned.py`; aggiornare launcher desktop.
+- File: `byte_swarmy_gui_3_original.py`, `CLAUDE/byte_swarmy_gui_3_original_aligned.py`, `GUI/gui3_ui.py`, `tests/test_claude_gui3_original.py`, `tests/test_gui3_original_aligned.py`, `Byteswarmy.desktop`, `~/.local/share/applications/Byteswarmy.desktop` (fuori repo), `docs/LLM_BOARD.md`.
+- Dipendenze: `GUI/gui3_ui.py` helper zoom/drop; `CORE/labels.py`, `GUI/label_swatch.py`, `GUI/label_actions.py`, `GUI.task_queue.update_task_labels` già presenti; completa il commit parziale `3a4886c`.
+- Gate/Test: `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py` → **8 passed**; `tests/test_gui3_original_aligned.py` → **1 passed**; `py_compile` OK; `.venv/bin/pyflakes` 0 finding; `git diff --check` pulito sui file coinvolti. Launcher verificato: `Exec` punta a `byte_swarmy_gui_3_original.py` (non più `GUI.control_center`).
+- Note/Handoff: nessuna modifica a `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker o test/workspace eval; nessuna esecuzione live/LLM. Preservati i file dirty/untracked di altre sessioni non correlati (`CLAUDE/byte_swarmy_gui_3_original.py`, `GUI/actors_panel.py`, `GUI/center_area.py`, `tools/refactor_map.py`, `.opencode/skill/refactor-map/`, qss e `GUI/utils/`).
+
 ### 2026-12-26 15:04 — Probe Ollama sotto carico: load, VRAM, tok/s (live breve)
 - Owner: orchestratore (DeepSeek)
 - Stato: DONE

@@ -1,103 +1,604 @@
 #!/usr/bin/env python3
-"""Prototipo GUI Byte SwarmY — entrypoint.
+"""Prototipo della nuova GUI di Byte SwarmY — collegato al software reale.
 
-La UI (widget/helper/costanti) è in GUI/gui3_ui.py per facilitare il
-trasporto su nuove interfacce grafiche.
+Design identico a byte_swarmy_gui_3_original.py; quando il file viene
+eseguito dalla root del progetto byte-swarmy i dati demo sono sostituiti
+dai dati reali:
+
+  - progetti, file e coda task reali (GUI.project_tab_bar, GUI.task_queue);
+  - invio comandi alla coda reale, con allegati (RAG ingest) e registrazione
+    vocale opzionale (QtMultimedia);
+  - avvio/pausa dell'orchestratore tramite OrchestratorMixin — stessa
+    fonte di verità del ControlCenter (state/pause.flag + pid file);
+  - CPU/temperature reali (psutil + sensori /sys) e num_ctx da CONFIG;
+  - tessere della Plancia che aprono i pannelli reali (test, clean code,
+    CI/CD, integrità, debito tecnico, hardware, ventole, coda, audit,
+    sicurezza);
+  - documenti RAG reali (CORE.rag_store: ingest/elenco/lettura);
+  - circuiti e miglioramenti con i pannelli reali;
+  - impostazioni persistenti (GUI.settings_store) e tema reale.
+
+Avvio (dalla root del progetto, consigliato):
+    .venv/bin/python CLAUDE/byte_swarmy_gui_3_original.py
+
+Avvio standalone (senza il software: dati dimostrativi):
+    pip install PyQt6  &&  python3 byte_swarmy_gui_3_original.py
 """
+import math
 import os
+import random
+import re
+import shutil
 import sys
 from pathlib import Path
 
+# Funziona sia da root repo sia da CLAUDE/
 _THIS = Path(__file__).resolve()
-for _c in (_THIS.parent, _THIS.parent.parent):
+_CANDIDATES = [_THIS.parent, _THIS.parent.parent]
+BASE_DIR = _THIS.parent
+for _c in _CANDIDATES:
     if (_c / "CORE").is_dir() and (_c / "GUI").is_dir():
-        if str(_c) not in sys.path:
-            sys.path.insert(0, str(_c))
-        os.chdir(str(_c))
+        BASE_DIR = _c
         break
+_IS_REPO_ROOT = (BASE_DIR / "CORE").is_dir() and (BASE_DIR / "GUI").is_dir()
+if _IS_REPO_ROOT:
+    if str(BASE_DIR) not in sys.path:
+        sys.path.insert(0, str(BASE_DIR))
+    os.chdir(str(BASE_DIR))
 
-import GUI.gui3_ui as gui3_ui  # noqa: F401
-from GUI.gui3_ui import (
-    BASE_DIR,
-    BEE,
-    DropArea,
-    HAVE_SWARM,
-    Monitor,
-    Path,
-    ProjectTabBar,
-    QAbstractItemView,
-    QApplication,
-    QCheckBox,
-    QDesktopServices,
-    QFileDialog,
-    QFrame,
-    QGridLayout,
-    QHBoxLayout,
-    QIcon,
-    QInputDialog,
-    QLabel,
-    QLineEdit,
-    QListWidget,
-    QListWidgetItem,
-    QMainWindow,
-    QMenu,
-    QMessageBox,
-    QPixmap,
-    QPlainTextEdit,
-    QPushButton,
-    QSS,
-    QStackedWidget,
-    QTabBar,
-    QTimer,
-    QToolButton,
-    QTreeWidget,
-    QTreeWidgetItem,
-    QUrl,
-    QVBoxLayout,
-    QWidget,
-    Qt,
-    SOFT,
-    SlantTabs,
-    Spider,
-    TILES,
-    TINTS,
-    _ACTIVE_STATUSES,
-    _DeviceAdapter,
-    _ORCH_BASE,
-    _REAL_PANELS,
-    _real_ollama_host,
-    _real_temp_warning,
-    _STATUS_GLYPH,
-    _rag_class,
-    _rag_icon,
-    add_task,
-    approve_task,
-    button,
-    card,
-    cleanup_done_tasks,
-    combo,
-    delete_task,
-    grid,
-    label,
-    load_tasks,
-    page,
-    reset_task,
-    settings_store,
-    shutil,
-    stop_task,
-    tile,
-)
-globals().update({k: v for k, v in vars(gui3_ui).items() if k.startswith('_') and not k.startswith('__')})
+from PyQt6.QtCore import QEvent, QObject, QPointF, Qt, QTimer, QUrl
+from PyQt6.QtGui import (QColor, QDesktopServices, QIcon, QPainter, QPainterPath,
+                         QPen, QPixmap, QPolygonF)
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox,
+                             QFileDialog, QFrame, QGridLayout, QHBoxLayout,
+                             QInputDialog, QLabel, QLineEdit, QListWidget,
+                             QListWidgetItem, QMainWindow, QMenu, QMessageBox,
+                             QPlainTextEdit, QPushButton, QStackedWidget, QTabBar,
+                             QToolButton, QVBoxLayout, QWidget, QTreeWidget,
+                             QTreeWidgetItem, QAbstractItemView)
+
+# --- Collegamento al software reale (attivo solo se si è dentro al repo) ---
+try:
+    from GUI import settings_store
+    from GUI.cc_orchestrator import OrchestratorMixin
+    from GUI.project_tab_bar import ProjectTabBar
+    from GUI.task_queue import (add_task, approve_task, cleanup_done_tasks,
+                                delete_task, load_tasks, reset_task, stop_task,
+                                update_task_labels)
+    HAVE_SWARM = True
+except Exception:
+    HAVE_SWARM = False
+
+try:
+    import psutil
+    HAVE_PSUTIL = True
+except Exception:
+    HAVE_PSUTIL = False
+
+NAVY, GOLD, SOFT, RED, BLUE = "#1f3354", "#ecd49a", "#f7f8fa", "#c4564c", "#2f6fde"
+QSS = f"""
+QWidget {{ background:#fff; color:{NAVY}; font-family:Ubuntu,'Noto Sans'; font-size:14px; }}
+QFrame#panel, QListWidget, QPlainTextEdit {{ background:{SOFT}; border:none; border-radius:14px; padding:6px; }}
+QFrame#panel QLabel {{ background:{SOFT}; }}
+QPushButton, QToolButton {{ background:{SOFT}; border:none; border-radius:16px; min-height:18px; padding:7px 14px; }}
+QPushButton:hover, QToolButton:hover {{ background:#f7f0dc; }}
+QPushButton#primary {{ background:{NAVY}; color:#fff; font-weight:bold; }}
+QPushButton#tile {{ border-radius:22px; min-height:120px; border:2px solid transparent; padding:18px; text-align:left; font-size:16px; }}
+QPushButton#tile:hover {{ border:2px solid #d9b45b; }}
+QPushButton#tile:pressed {{ background:{GOLD}; }}
+QTabBar::tab {{ background:#fff; border:none; border-radius:8px; padding:6px 12px; margin-right:6px; }}
+QTabBar::tab:selected {{ background:#f7f0dc; font-weight:bold; }}
+QToolButton::menu-indicator {{ image:none; }}
+QToolButton#title {{ font-size:24px; font-weight:bold; background:#fff; }}
+QToolButton#title:hover {{ background:#f7f0dc; }}
+QMenu {{ background:#fff; border:1px solid #c9ced8; padding:6px; }}
+QMenu::item {{ padding:8px 26px; }}
+QMenu::item:selected {{ background:#ecd49a; }}
+QFrame#drop {{ background:#fbf8ef; border:2px dashed #d9b45b; border-radius:18px; }}
+QFrame#drop QLabel {{ border:none; }}
+QLineEdit {{ border:1px solid {NAVY}; border-radius:18px; padding:8px 16px; }}
+QComboBox {{ background:{SOFT}; border:1px solid #c9ced8; border-radius:10px; padding:6px 12px; }}
+"""
+
+# --- Zoom: riscala i font-size di QSS/app e degli stylesheet inline --------
+# I font-size espliciti (px nei widget, pt nel tema) vincono su
+# QApplication.setFont(): per uno zoom visibile vanno riscalati dalla base
+# a 100%. Base/applicato sono proprietà dinamiche del widget C++ (nessun
+# registry Python: niente callback in distruzione Sip).
+_ZOOM_FS_RE = re.compile(r"(font-size\s*:\s*)(\d+(?:\.\d+)?)\s*(px|pt)")
+_ZOOM_BASE_PROP = "_bsw_zoom_base_style"
+_ZOOM_APPLIED_PROP = "_bsw_zoom_applied_style"
+
+
+def _zoom_scale_css(css: str, factor: float) -> str:
+    """Riscala i font-size (px e pt) di un CSS con il fattore indicato."""
+    if abs(factor - 1.0) < 1e-9:
+        return css
+
+    def _scale(m):
+        try:
+            n = float(m.group(2)) * factor
+        except Exception:
+            n = float(m.group(2))
+        n = max(6.0, n)
+        return f"{m.group(1)}{n:.2f}{m.group(3)}"
+
+    return _ZOOM_FS_RE.sub(_scale, css)
+
+
+def _zoom_apply_inline_styles(app, factor: float) -> None:
+    """Riscala gli stylesheet inline di tutti i widget dalla base a 100%.
+
+    Se lo stylesheet è cambiato fuori dallo zoom (es. cambio stile pulsanti),
+    il nuovo valore diventa la base: nessun doppio riscalamento. Cattura
+    anche i widget creati dopo l'ultimo zoom.
+    """
+    for widget in app.allWidgets():
+        try:
+            ss = widget.styleSheet()
+            base = widget.property(_ZOOM_BASE_PROP)
+            applied = widget.property(_ZOOM_APPLIED_PROP)
+            if base is None or ss != applied:
+                base = ss
+            if "font-size" in base:
+                new_ss = _zoom_scale_css(base, factor)
+            else:
+                new_ss = ss
+            widget.setProperty(_ZOOM_BASE_PROP, base)
+            widget.setProperty(_ZOOM_APPLIED_PROP, new_ss)
+            if new_ss != ss:
+                widget.setStyleSheet(new_ss)
+        except Exception:
+            pass
+
+
+class _ZoomEventFilter(QObject):
+    """Cattura Ctrl++ / Ctrl+- / Ctrl+0 anche con focus su un widget figlio."""
+
+    def __init__(self, window):
+        super().__init__(window)
+        self.window = window
+
+    def eventFilter(self, obj, event):
+        try:
+            if (event.type() == QEvent.Type.KeyPress
+                    and self.window.isActiveWindow()):
+                mods = event.modifiers()
+                if mods & Qt.KeyboardModifier.ControlModifier:
+                    key = event.key()
+                    if key in (Qt.Key.Key_Plus, Qt.Key.Key_Equal):
+                        self.window._apply_zoom_delta(10)
+                        return True
+                    if key == Qt.Key.Key_Minus:
+                        self.window._apply_zoom_delta(-10)
+                        return True
+                    if key == Qt.Key.Key_0:
+                        self.window._set_zoom(100)
+                        return True
+        except Exception:
+            pass
+        return super().eventFilter(obj, event)
+
+
+def label(text, size=14, bold=False):
+    w = QLabel(text)
+    w.setStyleSheet(f"font-size:{size}px; font-weight:{'bold' if bold else 'normal'}; background:transparent;")
+    w.setWordWrap(True)
+    return w
+
+
+def button(text, tip="", primary=False, on_click=None):
+    b = QPushButton(text)
+    b.setToolTip(tip)
+    if primary:
+        b.setObjectName("primary")
+    if on_click:
+        b.clicked.connect(on_click)
+    return b
+
+
+def combo(*items):
+    c = QComboBox()
+    c.addItems(items)
+    return c
+
+
+# --- Letture dal software reale (tutte difensive: mai crashare la GUI) ------
+
+def _real_max_context() -> int:
+    """num_ctx più alto tra i modelli configurati (CONFIG/config.toml)."""
+    if not HAVE_SWARM:
+        return 8192
+    try:
+        from CORE.config_model import load_typed_config
+        models = load_typed_config().models
+        values = [m.num_ctx for m in vars(models).values() if hasattr(m, "num_ctx")]
+        extra = getattr(models, "extra", {}) or {}
+        values += [m.num_ctx for m in extra.values() if hasattr(m, "num_ctx")]
+        return max(values) if values else 8192
+    except Exception:
+        return 8192
+
+
+def _real_cpu_temp() -> float:
+    """Temperatura CPU reale: coretemp (VENTOLA) → thermal_zone0 → 0."""
+    try:
+        from VENTOLA.ventola import cpu_core_temp
+        t = float(cpu_core_temp() or 0)
+        if t > 0:
+            return t
+    except Exception:
+        pass
+    try:
+        from GUI.gui_backend import get_cpu_temp
+        return float(get_cpu_temp() or 0)
+    except Exception:
+        return 0.0
+
+
+def _real_gpu_temp() -> float:
+    try:
+        from GUI.gui_backend import get_gpu_temp
+        return float(get_gpu_temp() or 0)
+    except Exception:
+        return 0.0
+
+
+def _real_gpu_load() -> int:
+    """Carico GPU da nvidia-smi; -1 se non disponibile."""
+    try:
+        import subprocess as _sp
+        out = _sp.run(["nvidia-smi", "--query-gpu=utilization.gpu",
+                       "--format=csv,noheader,nounits"],
+                      capture_output=True, text=True, timeout=3).stdout.strip()
+        return max(0, min(98, int(out.splitlines()[0])))
+    except Exception:
+        return -1
+
+
+def _real_hot_threshold() -> int:
+    """Soglia temperatura 'calda' da config (thermal.temp_warm)."""
+    if not HAVE_SWARM:
+        return 60
+    try:
+        from CORE.config_model import load_typed_config
+        return int(load_typed_config().thermal.temp_warm)
+    except Exception:
+        return 60
+
+
+def _real_ollama_host() -> str:
+    if not HAVE_SWARM:
+        return "localhost:11434"
+    try:
+        from CORE.config_model import load_typed_config
+        return load_typed_config().ollama.host
+    except Exception:
+        return "localhost:11434"
+
+
+def _real_temp_warning() -> str:
+    if not HAVE_SWARM:
+        return "60 °C"
+    try:
+        from CORE.config_model import load_typed_config
+        return f"{load_typed_config().thermal.temp_warm:.0f} °C (soglia da config)"
+    except Exception:
+        return "60 °C"
+
+
+BEE = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">'
+       b'<path d="M48 4L86 26V70L48 92L10 70V26Z" fill="#1f3354" stroke="#d9b45b" stroke-width="5"/>'
+       b'<g fill="none" stroke="#d9b45b" stroke-width="3"><path d="M42 40C28 20 14 30 22 42C28 50 38 48 43 46'
+       b'M54 40C68 20 82 30 74 42C68 50 58 48 53 46M42 50L26 58V68M54 50L70 58V68M44 30L38 22M52 30L58 22"/></g>'
+       b'<g fill="#d9b45b"><circle cx="48" cy="34" r="6"/><path d="M48 40L57 47L48 54L39 47ZM39 57h18l-2 7H41Z'
+       b'M42 68h12l-2 7h-8ZM45 79h6l-3 6Z"/></g></svg>')
+TINTS = {"➕": "#e0f2e4", "📁": "#fbefc4", "🔄": "#e0ecfd", "🗑️": "#fde0e0", "☐": "#ece3fb", "☑": "#ece3fb", "🧹": "#fde8d7", "✏️": "#e8f0fe"}
+
+# Stato task → glifo (stessa semantica della coda reale in queue.db)
+_STATUS_GLYPH = {"pending": "⏳", "queued": "⏳", "planned": "🧭", "running": "▶",
+                 "retry": "🔁", "done": "✅", "failed": "❌", "failed_definitively": "⛔",
+                 "stuck": "⚠", "needs_human": "🙋", "awaiting_human_approval": "✋",
+                 "paused": "⏸", "thermal_paused": "🌡", "stopped": "🛑"}
+_ACTIVE_STATUSES = {"pending", "queued", "planned", "running", "retry", "needs_human",
+                    "awaiting_human_approval", "failed", "stuck"}
+
+# Pannelli reali aperti dalle tessere della Plancia: chiave → (modulo, classe, titolo)
+_REAL_PANELS = {
+    "test": ("GUI.test_suite_panel", "TestSuitePanel", "Prova il programma"),
+    "clean_code": ("GUI.clean_code_panel", "CleanCodePanel", "Riordina il codice"),
+    "cicd": ("GUI.cicd_pipeline_panel", "CICDPipelinePanel", "Pubblica"),
+    "integrity": ("GUI.integrity_tests_panel", "IntegrityTestsPanel", "Cerca problemi"),
+    "debt_ledger": ("GUI.debt_ledger_panel", "DebtLedgerPanel", "Da sistemare"),
+    "hardware": ("GUI.hardware_panel", "HardwarePanel", "Il tuo computer"),
+    "fan_control": ("GUI.fan_panel", "FanPanel", "Raffredda il PC"),
+    "coda": ("GUI.task_scheduler_panel", "TaskSchedulerPanel", "Attività"),
+    "audit_project": ("GUI.audit_project_panel", "AuditProjectPanel", "Analizza"),
+    "security": ("GUI.software_security_panel", "SoftwareSecurityPanel", "Proteggi"),
+}
+
+# Tessere della Plancia: (icona, nome, descrizione, tinta, chiave pannello reale)
+TILES = [
+    ("🧪", "Prova il programma", "Vedi se funziona tutto", "#fde8d7", "test"),
+    ("✨", "Riordina il codice", "Più chiaro e pulito", "#ece3fb", "clean_code"),
+    ("🚀", "Pubblica", "Prepara e consegna", "#fde0e0", "cicd"),
+    ("🔍", "Cerca problemi", "Trova punti deboli", "#e0ecfd", "integrity"),
+    ("📋", "Da sistemare", "Lavori rimandati", "#f7ecd0", "debt_ledger"),
+    ("🖥️", "Il tuo computer", "Cosa riesce a fare", "#d9f0f3", "hardware"),
+    ("🌀", "Raffredda il PC", "Gestisci le ventole", "#dceefb", "fan_control"),
+    ("✅", "Attività", "Cosa c’è da fare", "#e0f2e4", "coda"),
+    ("📊", "Analizza", "Capisci il progetto", "#e6e9f5", "audit_project"),
+    ("🛡️", "Proteggi", "Controlli di sicurezza", "#e4efe0", "security"),
+]
+
+_RAG_AUDIO = {"m4a", "mp3", "wav", "ogg", "flac"}
+_RAG_TEXT = {"txt", "md", "py", "json", "csv", "rst", "html", "xml"}
+
+
+def _rag_class(ext: str) -> str:
+    e = (ext or "").lower().lstrip(".")
+    if e in _RAG_AUDIO:
+        return "audio"
+    if e == "pdf":
+        return "pdf"
+    if e in _RAG_TEXT:
+        return "text"
+    return "other"
+
+
+def _rag_icon(ext: str) -> str:
+    cls = _rag_class(ext)
+    return {"audio": "🎧", "pdf": "📕", "text": "📝"}.get(cls, "📄")
+
+
+def tile(icon, name, text, tint, key=None):
+    b = QPushButton()
+    b.setObjectName("tile")
+    b.setMinimumHeight(150)
+    b.setCursor(Qt.CursorShape.PointingHandCursor)
+    if key:
+        b.clicked.connect(lambda _=False, k=key: _open_real_panel(k))
+    box = QVBoxLayout(b)
+    box.setContentsMargins(20, 16, 20, 14)
+    square = QLabel(icon)
+    square.setFixedSize(58, 58)
+    square.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    square.setStyleSheet(f"background:{tint}; border-radius:18px; font-size:27px;")
+    for w in (square, label(name, 17, True), label(text, 13)):
+        w.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        box.addWidget(w)
+    return b
+
+
+# La finestra principale viene registrata a runtime: le tessere hanno bisogno
+# del metodo _open_real_panel dell'istanza (status label, riferimento finestre).
+_MAIN_WINDOW = None
+
+
+def _open_real_panel(key):
+    if _MAIN_WINDOW is not None:
+        _MAIN_WINDOW.open_real_panel(key)
+
+
+class DropArea(QFrame):
+    """Area di trascinamento documenti (pagina RAG)."""
+
+    def __init__(self, on_files):
+        super().__init__()
+        self.setObjectName("drop")
+        self._on_files = on_files
+        self.setAcceptDrops(True)
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event):
+        files = [u.toLocalFile() for u in event.mimeData().urls() if u.isLocalFile()]
+        if files:
+            self._on_files(files)
+
+
+class _DeviceAdapter:
+    """Adatta il pulsante ▶ del prototipo all'interfaccia che
+    OrchestratorMixin si aspetta (device_panel.pause_btn)."""
+
+    def __init__(self, play_button):
+        self.pause_btn = play_button
+
+
+class Monitor(QWidget):
+    """Tracciato CPU/GPU stile monitor medico. Clic per ingrandire.
+
+    live=True: valori reali (psutil, sensori /sys, num_ctx da CONFIG).
+    live=False: dati dimostrativi come nel prototipo originale.
+    """
+    def __init__(self, live=False):
+        super().__init__()
+        self.live = bool(live and HAVE_SWARM)
+        self.data = {"CPU": [34] * 60, "GPU": [9] * 60}
+        self.temps = {"CPU": 58, "GPU": 53}
+        self.max_tokens = _real_max_context() if self.live else 8192
+        self._hot = _real_hot_threshold() if self.live else 60
+        self._tick_count = 0
+        self.big = False
+        self.setFixedSize(430, 48)
+        self.setToolTip("Valori reali. Clic per ingrandire o ridurre" if self.live
+                        else "Valori simulati. Clic per ingrandire o ridurre")
+        timer = QTimer(self)
+        timer.timeout.connect(self.tick)
+        timer.start(1000 if self.live else 500)
+
+    def tick(self):
+        self._tick_count += 1
+        if self.live:
+            cpu = self.data["CPU"]
+            if HAVE_PSUTIL:
+                cpu.append(max(2, min(98, int(psutil.cpu_percent(interval=None)))))
+            else:
+                cpu.append(max(2, min(98, cpu[-1] + random.randint(-9, 9))))
+            del cpu[0]
+            gpu = self.data["GPU"]
+            gpu.append(max(2, min(98, gpu[-1] + random.randint(-4, 4))))
+            del gpu[0]
+            if self._tick_count % 5 == 0:  # nvidia-smi ogni ~5s, non a ogni tick
+                load = _real_gpu_load()
+                if load >= 0:
+                    gpu[-1] = load
+            t = _real_cpu_temp()
+            if t > 0:
+                self.temps["CPU"] = int(round(t))
+            t = _real_gpu_temp()
+            if t > 0:
+                self.temps["GPU"] = int(round(t))
+        else:
+            for values in self.data.values():
+                values.append(max(2, min(98, values[-1] + random.randint(-9, 9))))
+                del values[0]
+            for name in self.temps:
+                self.temps[name] = max(45, min(75, self.temps[name] + random.randint(-1, 1)))
+        self.update()
+
+    def mousePressEvent(self, _):
+        self.big = not self.big
+        self.setFixedSize(560 if self.big else 430, 120 if self.big else 48)
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        half = self.height() / 2
+        for row, (name, color) in enumerate((("CPU", RED), ("GPU", BLUE))):
+            values = self.data[name]
+            p.setPen(QColor(color))
+            y = int(row * half + half / 2 + 5)
+            p.drawText(0, y, f"{name} {values[-1]}%")
+            heat = self.temps[name]
+            p.setPen(QColor(RED if heat > self._hot else NAVY))
+            p.drawText(70, y, f"🌡 {heat} °C")
+            step = (self.width() - 260) / (len(values) - 1)
+            p.setPen(QPen(QColor(color), 1.6))
+            p.drawPolyline(QPolygonF([QPointF(140 + i * step, (row + 1) * half - 3 - v / 100 * (half - 6))
+                                      for i, v in enumerate(values)]))
+        p.setPen(QColor(NAVY))
+        p.drawText(self.width() - 105, 0, 105, self.height(), Qt.AlignmentFlag.AlignCenter,
+                   f"Token max\n{self.max_tokens:,}".replace(",", "."))
+
+
+class Spider(QWidget):
+    VALUES = [("D2/D4", 1), ("Sysadmin", .9), ("Planner C5", .9), ("Test", 1), ("S1", .5), ("S0", 7 / 11)]
+
+    def __init__(self):
+        super().__init__()
+        self.setMinimumSize(360, 340)
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        c = QPointF(self.width() / 2, self.height() / 2)
+        radius = min(self.width(), self.height()) / 2 - 45
+
+        def point(i, v):
+            a = math.radians(i * 60 - 90)
+            return c + QPointF(math.cos(a), math.sin(a)) * (radius * v)
+
+        p.setPen(QColor("#d5dae3"))
+        for ring in (.25, .5, .75, 1):
+            p.drawPolygon(QPolygonF([point(i, ring) for i in range(6)]))
+        fill = QColor("#d9b45b")
+        fill.setAlpha(90)
+        p.setBrush(fill)
+        p.setPen(QPen(QColor(NAVY), 2))
+        p.drawPolygon(QPolygonF([point(i, v) for i, (_, v) in enumerate(self.VALUES)]))
+        for i, (name, v) in enumerate(self.VALUES):
+            q = point(i, 1.22)
+            p.drawText(int(q.x() - 40), int(q.y() - 8), 80, 18, Qt.AlignmentFlag.AlignCenter, f"{name} {v:.0%}")
+
+
+class SlantTabs(QWidget):
+    """Schede oblique su una riga, ultima estremità tonda."""
+    NAMES = ["🎨 Aspetto", "⚙️ Sistema", "🔧 Avanzate", "🏷️ Etichette"]
+    W, H, S = 170, 44, 22
+
+    def __init__(self, on_change, names=None):
+        super().__init__()
+        self.names = list(names or self.NAMES)
+        self.current, self.on_change = 0, on_change
+        self.setFixedSize(self.W * len(self.names) + 10, self.H + 2)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def mousePressEvent(self, e):
+        self.current = min(len(self.names) - 1, int(e.position().x() // self.W))
+        self.on_change(self.current)
+        self.update()
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        for i, name in enumerate(self.names):
+            x = i * self.W
+            path = QPainterPath(QPointF(x + (self.S if i else 0), 1))
+            if i < len(self.names) - 1:
+                path.lineTo(x + self.W + self.S - 4, 1)
+                path.lineTo(x + self.W - 4, self.H)
+            else:
+                path.lineTo(x + self.W - 20, 1)
+                path.arcTo(x + self.W - 42, 1, self.H - 1, self.H - 1, 90, -180)
+            path.lineTo(x, self.H)
+            path.closeSubpath()
+            on = i == self.current
+            p.setBrush(QColor(GOLD if on else "#eef0f4"))
+            p.setPen(QPen(QColor(NAVY if on else "#c9ced8"), 1.5))
+            p.drawPath(path)
+            p.setPen(QColor(NAVY))
+            p.drawText(x + self.S, 0, self.W - self.S, self.H, Qt.AlignmentFlag.AlignCenter, name)
+
+
+def page(title, search=None):
+    w = QWidget()
+    box = QVBoxLayout(w)
+    head = QHBoxLayout()
+    name = QToolButton()
+    name.setObjectName("title")
+    name.setText(f"{title}  ▾")
+    name.setCursor(Qt.CursorShape.PointingHandCursor)
+    name.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+    head.addWidget(name)
+    w.search_edit = None
+    if search:
+        edit = QLineEdit()
+        edit.setPlaceholderText(search)
+        head.addWidget(edit, 1)
+        w.search_edit = edit
+    else:
+        head.addStretch()
+    box.addLayout(head)
+    return w, box
+
+
+def grid(widgets, columns):
+    g = QGridLayout()
+    for i, w in enumerate(widgets):
+        g.addWidget(w, i // columns, i % columns)
+    return g
+
+
+def card(title, text):
+    f = QFrame()
+    f.setObjectName("panel")
+    box = QVBoxLayout(f)
+    box.addWidget(label(title, 24, True))
+    box.addWidget(label(text, 13))
+    return f
+
+
+_ORCH_BASE = (OrchestratorMixin,) if HAVE_SWARM else ()
+
 
 class Main(QMainWindow, *_ORCH_BASE):
     def __init__(self):
         super().__init__()
         global _MAIN_WINDOW
         _MAIN_WINDOW = self
-        try:
-            gui3_ui._MAIN_WINDOW = self
-        except Exception:
-            pass
         self.setWindowTitle("Byte SwarmY · Control Center" + ("" if HAVE_SWARM else " (prototipo)"))
         self.resize(1360, 820)
         self.tool_buttons = []
@@ -109,6 +610,7 @@ class Main(QMainWindow, *_ORCH_BASE):
         self._rag_filter = ""
         self._rag_doc_name = ""
         self._work_task_id = ""
+        self._app_qss_base = None
         self._zoom = 100
         if HAVE_SWARM:
             try:
@@ -164,6 +666,11 @@ class Main(QMainWindow, *_ORCH_BASE):
         outer.addLayout(self.status())
         self.setCentralWidget(root)
         self.pages()
+        self._settings_refresh_labels()
+        self._zoom_filter = _ZoomEventFilter(self)
+        app = QApplication.instance()
+        if app is not None:
+            app.installEventFilter(self._zoom_filter)
         menu = QMenu(self)
         for i, name in enumerate(["Lavoro", "Plancia", "Documenti RAG", "Circuiti", "Miglioramenti", "Impostazioni"]):
             menu.addAction(name, lambda i=i: self.stack.setCurrentIndex(i))
@@ -183,7 +690,10 @@ class Main(QMainWindow, *_ORCH_BASE):
             self._refresh_rag()
             sync = QTimer(self)
             sync.timeout.connect(self._sync_play_icon)
+            sync.timeout.connect(self._zoom_catchup)
             sync.start(3000)
+            if self._zoom != 100:
+                self._apply_zoom_visual(self._zoom)
 
     def header(self):
         row = QHBoxLayout()
@@ -195,6 +705,7 @@ class Main(QMainWindow, *_ORCH_BASE):
         logo.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         logo.setText(" Byte SwarmY")
         logo.setStyleSheet("font-size:19px; font-weight:bold;")
+        logo.clicked.connect(self.show_menu)
         row.addWidget(logo)
         if HAVE_SWARM:
             self.project_tabs = ProjectTabBar()
@@ -447,6 +958,29 @@ class Main(QMainWindow, *_ORCH_BASE):
             g.setRowStretch(len(rows), 1)
             g.setColumnStretch(1, 1)
             sub.addWidget(tab)
+        labels_tab = QWidget()
+        labels_box = QVBoxLayout(labels_tab)
+        labels_box.addWidget(label(
+            "Gestisci qui le etichette (tag) dei task: nome, colore, rinomina, "
+            "eliminazione. Dal menu tasto destro su un task puoi assegnarle o "
+            "rimuoverle; digita #nome nel comando per crearne una al volo.", 12))
+        self.labels_settings_list = QListWidget()
+        self.labels_settings_list.setSelectionMode(
+            QAbstractItemView.SelectionMode.SingleSelection)
+        self.labels_settings_list.itemDoubleClicked.connect(
+            lambda _item=None: self._settings_rename_label())
+        labels_box.addWidget(self.labels_settings_list, 1)
+        label_btns = QHBoxLayout()
+        for text, tip, handler in (
+            ("➕ Nuova", "Crea una nuova etichetta", self._settings_new_label),
+            ("✏️ Rinomina", "Rinomina l'etichetta selezionata", self._settings_rename_label),
+            ("🎨 Colore", "Cambia il colore dell'etichetta selezionata", self._settings_color_label),
+            ("🗑️ Elimina", "Elimina l'etichetta selezionata", self._settings_delete_label),
+        ):
+            label_btns.addWidget(button(text, tip, on_click=handler))
+        label_btns.addStretch()
+        labels_box.addLayout(label_btns)
+        sub.addWidget(labels_tab)
         self.stack.addWidget(w)
 
     # --- helper messaggi di stato ------------------------------------------
@@ -495,6 +1029,8 @@ class Main(QMainWindow, *_ORCH_BASE):
     def _on_button_style(self, mode):
         self.button_style(mode)
         self._setting_set("prototype_button_style", int(mode))
+        if getattr(self, "_zoom", 100) != 100:
+            self._zoom_catchup()
 
     def _on_theme_changed(self, index):
         if not HAVE_SWARM:
@@ -502,15 +1038,9 @@ class Main(QMainWindow, *_ORCH_BASE):
         name = self._themes[index]
         try:
             settings_store.set_theme(name)
-            app = QApplication.instance()
-            if app:
-                from GUI.theme import theme as theme_mod
-                new_qss = theme_mod.load_stylesheet(name) + "\n" + QSS
-                app.setStyleSheet(new_qss)
-                # reset basi zoom per evitare riscalatura su base già scalata
-                self._zoom_base_app_qss = app.styleSheet() or ''
-                self._zoom_base_win_qss = self.styleSheet() or ''
-                self._set_zoom(getattr(self, '_zoom', 100))
+            from GUI.theme import theme as theme_mod
+            self._apply_app_stylesheet(theme_mod.load_stylesheet(name) + "\n" + QSS)
+            self._apply_zoom_visual(self._zoom)
             self._status(f"Tema: {name}")
         except Exception as e:
             self._status(f"Errore tema: {e}")
@@ -520,16 +1050,47 @@ class Main(QMainWindow, *_ORCH_BASE):
     def _apply_zoom_delta(self, delta):
         self._set_zoom(max(70, min(180, self._zoom + delta)))
 
-    def _zoom_scale_css(self, css: str, factor: float) -> str:
-        import re
-        def repl(m):
-            val = float(m.group(1))
-            unit = m.group(2)
-            scaled = val * factor
-            if unit.lower() == 'px':
-                return f"{max(1, int(round(scaled)))}px"
-            return f"{max(1.0, scaled):.1f}pt"
-        return re.sub(r'(\d+(?:\.\d+)?)(px|pt)', repl, css)
+    def _apply_app_stylesheet(self, base_qss):
+        """Installa il QSS app-level (tema + base) riscalato allo zoom."""
+        self._app_qss_base = base_qss or ""
+        self._refresh_app_qss()
+
+    def _refresh_app_qss(self):
+        base = getattr(self, "_app_qss_base", None)
+        if base is None:
+            return
+        app = QApplication.instance()
+        if app is None:
+            return
+        factor = max(0.5, min(2.0, self._zoom / 100.0))
+        app.setStyleSheet(_zoom_scale_css(base, factor))
+
+    def _apply_zoom_visual(self, level):
+        """Riscala QSS app-level, font app e stylesheet inline allo zoom."""
+        app = QApplication.instance()
+        if app is None:
+            return
+        factor = max(0.5, min(2.0, int(level) / 100.0))
+        try:
+            f = app.font()
+            f.setPointSizeF(10.5 * factor)
+            app.setFont(f)
+        except Exception:
+            pass
+        _zoom_apply_inline_styles(app, factor)
+        self._refresh_app_qss()
+        if hasattr(self, "zoom_lbl"):
+            self.zoom_lbl.setText(f"{int(level)}%")
+
+    def _zoom_catchup(self):
+        """Ricattura i widget creati dopo l'ultimo zoom (pannelli, dialoghi)."""
+        if int(getattr(self, "_zoom", 100)) == 100:
+            return
+        app = QApplication.instance()
+        if app is None:
+            return
+        factor = max(0.5, min(2.0, self._zoom / 100.0))
+        _zoom_apply_inline_styles(app, factor)
 
     def _set_zoom(self, level):
         self._zoom = int(level)
@@ -538,32 +1099,7 @@ class Main(QMainWindow, *_ORCH_BASE):
                 settings_store.set_zoom_level(self._zoom)
             except Exception:
                 pass
-        if hasattr(self, "zoom_lbl"):
-            self.zoom_lbl.setText(f"{self._zoom}%")
-        app = QApplication.instance()
-        if not app:
-            return
-        factor = max(0.5, min(2.0, self._zoom / 100.0))
-        # cattura base (100%) una volta; se il tema cambia, la base va resettata
-        if not hasattr(self, '_zoom_base_app_qss'):
-            self._zoom_base_app_qss = app.styleSheet() or ''
-        if not hasattr(self, '_zoom_base_win_qss'):
-            self._zoom_base_win_qss = self.styleSheet() or ''
-        f = app.font()
-        f.setPointSizeF(max(7.0, 10.5 * factor))
-        app.setFont(f)
-        try:
-            app.setStyleSheet(self._zoom_scale_css(self._zoom_base_app_qss, factor))
-            self.setStyleSheet(self._zoom_scale_css(self._zoom_base_win_qss, factor))
-        except Exception:
-            pass
-        for w in app.allWidgets():
-            try:
-                w.style().unpolish(w)
-                w.style().polish(w)
-                w.update()
-            except Exception:
-                pass
+        self._apply_zoom_visual(self._zoom)
 
     def keyPressEvent(self, event):
         if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
@@ -669,42 +1205,19 @@ class Main(QMainWindow, *_ORCH_BASE):
 
     def _tasks_context_menu(self, pos):
         item = self.tasks_list.itemAt(pos)
-        has = item is not None
+        if item is not None and item is not self.tasks_list.currentItem():
+            self.tasks_list.setCurrentItem(item)
+        task_id = (str(item.data(0, Qt.ItemDataRole.UserRole) or "")
+                   if item is not None else str(self._selected_task_id() or ""))
         menu = QMenu(self)
         menu.addAction("Dettagli / Mostra nel Lavoro", self._show_task_details)
+        menu.addSeparator()
+        label_menu = menu.addMenu("🏷️ Etichetta")
+        self._populate_task_label_menu(label_menu, task_id)
         menu.addSeparator()
         menu.addAction("🔄 Aggiorna", self._refresh_tasks)
         menu.addAction("➕ Nuovo task", self._new_task)
         menu.addAction("☐ Seleziona tutti / Deseleziona", self._toggle_task_selection)
-        menu.addSeparator()
-        # Etichette (stile macOS: pallino colore + nome)
-        label_menu = menu.addMenu("🏷️ Etichetta")
-        try:
-            from CORE import labels as _L
-            from GUI.label_swatch import make_swatch
-            task_labels = []
-            if has:
-                tid0 = item.data(0, Qt.ItemDataRole.UserRole)
-                try:
-                    tasks = load_tasks(self._current_project_path or None)
-                    t0 = next((x for x in tasks if str(x.get('id')) == str(tid0)), None)
-                    task_labels = (t0.get('labels') or []) if t0 else []
-                    if isinstance(task_labels, str):
-                        import json as _json
-                        task_labels = _json.loads(task_labels) or []
-                except Exception:
-                    task_labels = []
-            for lab in _L.list_labels():
-                mark = "✓ " if lab['name'] in task_labels else "   "
-                act = label_menu.addAction(make_swatch(lab['color'], 12), mark + lab['name'])
-                act.triggered.connect(lambda _=False, tid=str(item.data(0, Qt.ItemDataRole.UserRole)) if has else '', n=lab['name']: self._toggle_task_label(tid, n))
-                act.setEnabled(has)
-            label_menu.addSeparator()
-            act_new = label_menu.addAction("➕ Nuova etichetta...")
-            act_new.triggered.connect(lambda _=False, tid=str(item.data(0, Qt.ItemDataRole.UserRole)) if has else '': self._new_task_label(tid))
-            act_new.setEnabled(has)
-        except Exception:
-            label_menu.addAction("(etichette non disponibili)").setEnabled(False)
         menu.addSeparator()
         act_reset = menu.addAction("↩️ Rimetti in coda", self._task_reset_selected)
         act_stop = menu.addAction("⏹️ Ferma", self._task_stop_selected)
@@ -712,7 +1225,7 @@ class Main(QMainWindow, *_ORCH_BASE):
         menu.addSeparator()
         act_del = menu.addAction("🗑️ Elimina", self._delete_task)
         menu.addAction("🧹 Pulisci completati", self._clear_done_tasks)
-        has = item is not None
+        has = bool(task_id) and item is not None
         for a in (act_reset, act_stop, act_approve, act_del):
             a.setEnabled(has)
         menu.exec(self.tasks_list.mapToGlobal(pos))
@@ -752,7 +1265,10 @@ class Main(QMainWindow, *_ORCH_BASE):
         self.work_title.setText(t.get("title", "")[:80])
         desc = t.get("description") or t.get("result") or "(nessuna descrizione)"
         self.work_desc.setPlainText(str(desc)[:4000])
-        self.work_status.setText(f"{glyph}  stato: {status}  ·  id: {self._work_task_id}")
+        labels = self._task_labels(t)
+        label_suffix = ("  ·  🏷 " + ", ".join(f"#{l}" for l in labels)) if labels else ""
+        self.work_status.setText(
+            f"{glyph}  stato: {status}  ·  id: {self._work_task_id}{label_suffix}")
         self.work_accept.setEnabled(status == "awaiting_human_approval")
         try:
             self.stack.setCurrentIndex(0)
@@ -806,56 +1322,6 @@ class Main(QMainWindow, *_ORCH_BASE):
             con.close()
         except Exception as e:
             self._status(f"Errore spostamento task: {e}")
-
-    def _toggle_task_label(self, task_id: str, label_name: str) -> None:
-        if not HAVE_SWARM or not task_id:
-            return
-        helper = getattr(self, '_details_helper', None)
-        if helper is not None:
-            try:
-                helper._current_project_path = self._current_project_path
-                helper.main_win = self
-                helper._toggle_task_label(task_id, label_name)
-                self._refresh_tasks()
-                return
-            except Exception:
-                pass
-        # fallback minimo: aggiorna direttamente la coda
-        try:
-            import json as _json, sqlite3
-            db_path = BASE_DIR / 'tasks' / 'queue.db'
-            con = sqlite3.connect(str(db_path))
-            row = con.execute("SELECT labels FROM tasks WHERE id=?", (task_id,)).fetchone()
-            labels = []
-            if row and row[0]:
-                try:
-                    labels = _json.loads(row[0]) or []
-                except Exception:
-                    labels = []
-            if label_name in labels:
-                labels = [x for x in labels if x != label_name]
-            else:
-                labels.append(label_name)
-            con.execute("UPDATE tasks SET labels=? WHERE id=?", (_json.dumps(labels, ensure_ascii=False), task_id))
-            con.commit(); con.close()
-            self._refresh_tasks()
-        except Exception as e:
-            self._status(f"Errore etichetta: {e}")
-
-    def _new_task_label(self, task_id: str) -> None:
-        if not HAVE_SWARM:
-            return
-        name, ok = QInputDialog.getText(self, "Nuova etichetta", "Nome etichetta (es. bug, UI, urgente):")
-        name = (name or "").strip()
-        if not ok or not name:
-            return
-        try:
-            from CORE.labels import get_or_create_label
-            get_or_create_label(name)
-        except Exception:
-            pass
-        if task_id:
-            self._toggle_task_label(task_id, name)
 
     # --- Archivio progetto (file reali) --------------------------------------
 
@@ -1040,32 +1506,14 @@ class Main(QMainWindow, *_ORCH_BASE):
         def make_item(t):
             glyph = _STATUS_GLYPH.get(t.get("status", ""), "•")
             title = t.get("title", "")[:70]
-            labels = t.get("labels") or []
-            if isinstance(labels, str):
-                try:
-                    import json as _json
-                    labels = _json.loads(labels) or []
-                except Exception:
-                    labels = []
-            dot = ""
-            if labels:
-                # pallini colore macOS-like
-                try:
-                    from CORE import labels as _L
-                    colors = [_L.get_color(x) for x in labels[:3]]
-                    dot = " " + "".join("●" for _ in colors)
-                except Exception:
-                    dot = " ●"
-            it = QTreeWidgetItem([f"{glyph}{dot}  {title}"])
+            labels = self._task_labels(t)
+            suffix = ("  🏷 " + ", ".join(f"#{l}" for l in labels)) if labels else ""
+            it = QTreeWidgetItem([f"{glyph}  {title}{suffix}"])
             it.setData(0, Qt.ItemDataRole.UserRole, str(t.get("id", "")))
-            # colore primo label come icona/swatch
-            try:
-                if labels:
-                    from CORE import labels as _L
-                    from GUI.label_swatch import make_swatch
-                    it.setIcon(0, make_swatch(_L.get_color(labels[0]), 10))
-            except Exception:
-                pass
+            tip = str(t.get("title", ""))
+            if labels:
+                tip += "\nEtichette: " + ", ".join(f"#{l}" for l in labels)
+            it.setToolTip(0, tip)
             return it
 
         def add_children(parent_item, parent_id):
@@ -1142,17 +1590,377 @@ class Main(QMainWindow, *_ORCH_BASE):
         # aggiorna icona pulsante (☐ / ☑)
         for b, icon, name in getattr(self, 'tool_buttons', []):
             if icon in ('☐', '☑') and name.startswith('Seleziona'):
+                b._icon = '☑' if selected else '☐'
+                b.setToolTip('Deseleziona tutti' if selected else 'Seleziona tutti')
+                # preserva modalità testo/icona corrente
+                mode = getattr(self, '_button_mode', 1)
                 ic = '☑' if selected else '☐'
                 nm = 'Deseleziona tutti' if selected else 'Seleziona tutti'
-                b.setToolTip(nm)
-                mode = getattr(self, '_button_mode', 1)
                 b.setText([ic, f"{ic}\n{nm}", f"{ic} {nm}", f"{nm} {ic}", nm][mode])
+                # aggiorna tupla di riferimento
                 try:
                     idx = self.tool_buttons.index((b, icon, name))
                     self.tool_buttons[idx] = (b, ic, nm)
                 except Exception:
                     pass
                 break
+
+    # --- etichette (tag) dei task --------------------------------------------
+
+    def _task_labels(self, task):
+        """Etichette di un task normalizzate (lista, JSON stringa o NULL)."""
+        labels = (task or {}).get("labels") or []
+        if isinstance(labels, str):
+            import json as _json
+            try:
+                parsed = _json.loads(labels)
+                labels = parsed if isinstance(parsed, list) else []
+            except Exception:
+                labels = []
+        return [str(name) for name in labels if str(name).strip()]
+
+    def _task_by_id(self, task_id):
+        try:
+            for task in load_tasks(self._current_project_path or None):
+                if str(task.get("id")) == str(task_id):
+                    return task
+        except Exception:
+            pass
+        return None
+
+    def _labels_changed(self, message=None):
+        self._refresh_tasks()
+        self._refresh_work_page()
+        self._settings_refresh_labels()
+        if message:
+            self._status(message)
+
+    def _populate_task_label_menu(self, label_menu, task_id):
+        if not HAVE_SWARM:
+            act = label_menu.addAction("Disponibile solo nel progetto completo")
+            act.setEnabled(False)
+            return
+        if not task_id:
+            act = label_menu.addAction("Seleziona un task")
+            act.setEnabled(False)
+            return
+        try:
+            from CORE import labels as L
+            from GUI.label_swatch import make_swatch
+            task = self._task_by_id(task_id)
+            labels = self._task_labels(task)
+            all_labels = L.list_labels()
+            for lab in all_labels:
+                mark = "✓ " if lab["name"] in labels else "   "
+                act = label_menu.addAction(
+                    make_swatch(lab["color"]),
+                    f"{mark}{lab['name']}  {lab['color']}")
+                act.triggered.connect(
+                    lambda _=False, tid=task_id, n=lab["name"]:
+                    self._toggle_task_label(tid, n))
+            if not all_labels:
+                hint = label_menu.addAction("Nessuna etichetta registrata")
+                hint.setEnabled(False)
+            label_menu.addSeparator()
+            label_menu.addAction(
+                "➕ Nuova etichetta...",
+                lambda _=False, tid=task_id: self._new_task_label(tid))
+            label_menu.addAction(
+                "✏️ Rinomina etichetta...",
+                lambda _=False: self._rename_task_label())
+            label_menu.addAction(
+                "🎨 Cambia colore etichetta...",
+                lambda _=False: self._change_task_label_color())
+            label_menu.addAction(
+                "🗑️ Elimina etichetta...",
+                lambda _=False: self._remove_task_label())
+            act_clear = label_menu.addAction(
+                "🧹 Rimuovi tutte dal task",
+                lambda _=False, tid=task_id: self._clear_task_labels(tid))
+            act_clear.setEnabled(bool(labels))
+        except Exception as e:
+            act = label_menu.addAction(f"Errore etichette: {e}")
+            act.setEnabled(False)
+
+    def _toggle_task_label(self, task_id, label_name):
+        if not HAVE_SWARM:
+            return
+        try:
+            from CORE import labels as L
+            task = self._task_by_id(task_id)
+            if not task:
+                self._status("Task non trovato")
+                return
+            labels = self._task_labels(task)
+            if label_name in labels:
+                labels = [name for name in labels if name != label_name]
+            else:
+                info = L.get_or_create_label(label_name)
+                labels.append(info["name"])
+            update_task_labels(task_id, labels, self._current_project_path or None)
+            self._labels_changed(
+                "Etichette task: "
+                + (", ".join(f"#{name}" for name in labels) if labels else "nessuna"))
+        except Exception as e:
+            self._status(f"Errore etichette task: {e}")
+
+    def _new_task_label(self, task_id=None):
+        if not HAVE_SWARM:
+            return
+        task_id = task_id or self._selected_task_id()
+        if not task_id:
+            self._status("Seleziona prima un task")
+            return
+        name, ok = QInputDialog.getText(self, "Nuova etichetta", "Nome etichetta:")
+        name = (name or "").strip().lstrip("#").strip()
+        if not ok or not name:
+            return
+        try:
+            from CORE import labels as L
+            task = self._task_by_id(task_id)
+            if not task:
+                self._status("Task non trovato")
+                return
+            info = L.get_or_create_label(name)
+            labels = self._task_labels(task)
+            if info["name"] not in labels:
+                labels.append(info["name"])
+            update_task_labels(task_id, labels, self._current_project_path or None)
+            self._labels_changed(f"Etichetta aggiunta: #{info['name']}")
+        except Exception as e:
+            self._status(f"Errore nuova etichetta: {e}")
+
+    def _clear_task_labels(self, task_id=None):
+        if not HAVE_SWARM:
+            return
+        task_id = task_id or self._selected_task_id()
+        if not task_id:
+            self._status("Seleziona prima un task")
+            return
+        try:
+            update_task_labels(task_id, [], self._current_project_path or None)
+            self._labels_changed("Etichette rimosse dal task")
+        except Exception as e:
+            self._status(f"Errore rimozione etichette: {e}")
+
+    def _rename_task_label(self, task_id=None):
+        if not HAVE_SWARM:
+            return
+        try:
+            from CORE import labels as L
+            from GUI.label_actions import rename_label_everywhere
+            names = [lab["name"] for lab in L.list_labels()]
+            if not names:
+                self._status("Nessuna etichetta registrata")
+                return
+            old, ok = QInputDialog.getItem(
+                self, "Rinomina etichetta", "Etichetta da rinominare:",
+                names, 0, False)
+            if not ok or not old:
+                return
+            new, ok2 = QInputDialog.getText(
+                self, "Rinomina etichetta", "Nuovo nome:", text=old)
+            new = (new or "").strip().lstrip("#").strip()
+            if not ok2 or not new or new == old:
+                return
+            if not rename_label_everywhere(
+                    old, new, self._current_project_path or None):
+                QMessageBox.warning(
+                    self, "Rinomina etichetta",
+                    f"Impossibile rinominare «{old}» in «{new}»: "
+                    "nome vuoto o già esistente.")
+                return
+            self._labels_changed(f"Etichetta rinominata: #{old} → #{new}")
+        except Exception as e:
+            self._status(f"Errore rinomina etichetta: {e}")
+
+    def _change_task_label_color(self, task_id=None):
+        if not HAVE_SWARM:
+            return
+        try:
+            from CORE import labels as L
+            names = [lab["name"] for lab in L.list_labels()]
+            if not names:
+                self._status("Nessuna etichetta registrata")
+                return
+            name, ok = QInputDialog.getItem(
+                self, "Cambia colore", "Etichetta:", names, 0, False)
+            if not ok or not name:
+                return
+            picked = QColorDialog.getColor(
+                QColor(L.get_color(name)), self, "Colore etichetta")
+            if not picked.isValid():
+                return
+            L.set_color(name, picked.name())
+            self._labels_changed(f"Colore etichetta #{name}: {picked.name()}")
+        except Exception as e:
+            self._status(f"Errore cambio colore: {e}")
+
+    def _remove_task_label(self, task_id=None):
+        if not HAVE_SWARM:
+            return
+        try:
+            from CORE import labels as L
+            from GUI.label_actions import delete_label_everywhere
+            names = [lab["name"] for lab in L.list_labels()]
+            if not names:
+                self._status("Nessuna etichetta registrata")
+                return
+            name, ok = QInputDialog.getItem(
+                self, "Elimina etichetta", "Etichetta da eliminare:",
+                names, 0, False)
+            if not ok or not name:
+                return
+            reply = QMessageBox.question(
+                self, "Elimina etichetta",
+                f"Eliminare l'etichetta «{name}»?\n"
+                "Verrà rimossa anche dai task che la usano.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            if reply != QMessageBox.StandardButton.Yes:
+                return
+            if not delete_label_everywhere(
+                    name, self._current_project_path or None):
+                self._status("Etichetta non trovata nel registro")
+                return
+            self._labels_changed(f"Etichetta eliminata: #{name}")
+        except Exception as e:
+            self._status(f"Errore eliminazione etichetta: {e}")
+
+    # --- gestione etichette in Impostazioni -----------------------------------
+
+    def _settings_refresh_labels(self):
+        lst = getattr(self, "labels_settings_list", None)
+        if lst is None:
+            return
+        lst.clear()
+        if not HAVE_SWARM:
+            lst.addItem("Disponibile solo nel progetto completo")
+            return
+        try:
+            from CORE import labels as L
+            from GUI.label_swatch import make_swatch
+            labels = L.list_labels()
+        except Exception as e:
+            lst.addItem(f"Errore lettura etichette: {e}")
+            return
+        for lab in labels:
+            item = QListWidgetItem(
+                make_swatch(lab["color"]),
+                f"{lab['name']}   {lab['color']}")
+            item.setData(Qt.ItemDataRole.UserRole, lab["name"])
+            item.setToolTip(f"#{lab['name']} — {lab['color']}")
+            lst.addItem(item)
+        if not labels:
+            lst.addItem("Nessuna etichetta registrata")
+
+    def _settings_selected_label(self):
+        if not HAVE_SWARM:
+            return ""
+        lst = getattr(self, "labels_settings_list", None)
+        if lst is not None:
+            item = lst.currentItem()
+            if item is not None:
+                value = item.data(Qt.ItemDataRole.UserRole)
+                if value:
+                    return str(value)
+        try:
+            from CORE import labels as L
+            names = [lab["name"] for lab in L.list_labels()]
+        except Exception:
+            names = []
+        if not names:
+            self._status("Nessuna etichetta registrata")
+            return ""
+        name, ok = QInputDialog.getItem(
+            self, "Etichetta", "Scegli etichetta:", names, 0, False)
+        return name if ok and name else ""
+
+    def _settings_new_label(self):
+        if not HAVE_SWARM:
+            return
+        name, ok = QInputDialog.getText(
+            self, "Nuova etichetta", "Nome etichetta:")
+        name = (name or "").strip().lstrip("#").strip()
+        if not ok or not name:
+            return
+        try:
+            from CORE import labels as L
+            color = L.COLOR_NAMES.get(name.lower())
+            if color is None:
+                picked = QColorDialog.getColor(
+                    QColor(L.get_color(name)), self, "Colore etichetta")
+                if not picked.isValid():
+                    return
+                color = picked.name()
+            info = L.get_or_create_label(name)
+            L.set_color(info["name"], color)
+            self._labels_changed(f"Etichetta creata: #{info['name']} ({color})")
+        except Exception as e:
+            self._status(f"Errore creazione etichetta: {e}")
+
+    def _settings_rename_label(self):
+        if not HAVE_SWARM:
+            return
+        old = self._settings_selected_label()
+        if not old:
+            return
+        new, ok = QInputDialog.getText(
+            self, "Rinomina etichetta", "Nuovo nome:", text=old)
+        new = (new or "").strip().lstrip("#").strip()
+        if not ok or not new or new == old:
+            return
+        try:
+            from GUI.label_actions import rename_label_everywhere
+            if not rename_label_everywhere(
+                    old, new, self._current_project_path or None):
+                QMessageBox.warning(
+                    self, "Rinomina etichetta",
+                    f"Impossibile rinominare «{old}» in «{new}»: "
+                    "nome vuoto o già esistente.")
+                return
+            self._labels_changed(f"Etichetta rinominata: #{old} → #{new}")
+        except Exception as e:
+            self._status(f"Errore rinomina etichetta: {e}")
+
+    def _settings_color_label(self):
+        if not HAVE_SWARM:
+            return
+        name = self._settings_selected_label()
+        if not name:
+            return
+        try:
+            from CORE import labels as L
+            picked = QColorDialog.getColor(
+                QColor(L.get_color(name)), self, "Colore etichetta")
+            if not picked.isValid():
+                return
+            L.set_color(name, picked.name())
+            self._labels_changed(f"Colore etichetta #{name}: {picked.name()}")
+        except Exception as e:
+            self._status(f"Errore cambio colore: {e}")
+
+    def _settings_delete_label(self):
+        if not HAVE_SWARM:
+            return
+        name = self._settings_selected_label()
+        if not name:
+            return
+        reply = QMessageBox.question(
+            self, "Elimina etichetta",
+            f"Eliminare l'etichetta «{name}»?\n"
+            "Verrà rimossa anche dai task che la usano.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            from GUI.label_actions import delete_label_everywhere
+            if not delete_label_everywhere(
+                    name, self._current_project_path or None):
+                self._status("Etichetta non trovata nel registro")
+                return
+            self._labels_changed(f"Etichetta eliminata: #{name}")
+        except Exception as e:
+            self._status(f"Errore eliminazione etichetta: {e}")
 
     # --- pagina Lavoro (task attivo) -----------------------------------------
 
@@ -1179,7 +1987,10 @@ class Main(QMainWindow, *_ORCH_BASE):
         self.work_title.setText(active.get("title", "")[:80])
         desc = active.get("description") or active.get("result") or "(nessuna descrizione)"
         self.work_desc.setPlainText(str(desc)[:4000])
-        self.work_status.setText(f"{glyph}  stato: {status}  ·  id: {self._work_task_id}")
+        labels = self._task_labels(active)
+        label_suffix = ("  ·  🏷 " + ", ".join(f"#{l}" for l in labels)) if labels else ""
+        self.work_status.setText(
+            f"{glyph}  stato: {status}  ·  id: {self._work_task_id}{label_suffix}")
         self.work_accept.setEnabled(status == "awaiting_human_approval")
 
     def _work_fix(self):
@@ -1214,6 +2025,28 @@ class Main(QMainWindow, *_ORCH_BASE):
             self._status(f"Errore: {e}")
         self._refresh_work_page()
         self._refresh_tasks()
+
+    def show_menu(self):
+        menu = QMenu(self)
+        mapping = {"Lavoro": 0, "Plancia": 1, "Documenti RAG": 2, "Circuiti": 3, "Miglioramenti": 4, "Impostazioni": 5}
+        for name, idx in mapping.items():
+            menu.addAction(name, lambda checked=False, i=idx: self.stack.setCurrentIndex(i))
+        menu.addSeparator()
+        menu.addAction("Credits / Info", self._show_credits)
+        menu.exec(self.sender().mapToGlobal(self.sender().rect().bottomLeft()))
+
+    def _show_credits(self):
+        try:
+            from GUI.credits_overlay import CreditsOverlay
+            ov = CreditsOverlay(self.centralWidget())
+            ov.closed.connect(ov.deleteLater)
+            cw = self.centralWidget().size()
+            ov.scale_to(cw.width() - 24, cw.height() - 24)
+            ov.move(max(12, (cw.width() - ov.width()) // 2), max(12, (cw.height() - ov.height()) // 2))
+            ov.show(); ov.raise_()
+            self._credits_overlay = ov
+        except Exception as e:
+            self._status(f"Credits non disponibili: {e}")
 
     # --- Plancia: pannelli reali ----------------------------------------------
 
@@ -1262,6 +2095,7 @@ class Main(QMainWindow, *_ORCH_BASE):
             self._install_esc_close(win)
             win.show()
             self._open_windows.append(win)
+            self._zoom_catchup()
             self._status(f"Aperto: {title}")
         except Exception as e:
             self._status(f"Impossibile aprire «{title}»: {e}")
@@ -1428,18 +2262,18 @@ class Main(QMainWindow, *_ORCH_BASE):
             self._status(f"Audio allegato: {Path(path).name}")
 
 
-
 def main():
     app = QApplication(sys.argv)
+    base_qss = QSS
     if HAVE_SWARM:
         try:
             from GUI.theme import theme as theme_mod
-            app.setStyleSheet(theme_mod.load_stylesheet(settings_store.get_theme()) + "\n" + QSS)
+            base_qss = (theme_mod.load_stylesheet(settings_store.get_theme())
+                        + "\n" + QSS)
         except Exception:
-            app.setStyleSheet(QSS)
-    else:
-        app.setStyleSheet(QSS)
+            base_qss = QSS
     window = Main()
+    window._apply_app_stylesheet(base_qss)
     window._set_zoom(window._zoom)
     window.show()
     sys.exit(app.exec())

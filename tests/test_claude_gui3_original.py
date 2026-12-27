@@ -94,3 +94,149 @@ def test_zoom_persistente(gui3, win):
     assert settings_store.get_zoom_level() == 120
     win._set_zoom(100)
     assert settings_store.get_zoom_level() == 100
+
+
+def test_zoom_riscala_qss_app_e_stili_inline(gui3, win, qapp):
+    """A 150% il QSS app-level e gli stili inline devono crescere davvero."""
+    prima_qss = qapp.styleSheet()
+    win._apply_app_stylesheet(gui3.QSS)
+    stile_titolo_base = win.work_title.styleSheet()
+    try:
+        win._set_zoom(150)
+        assert win._zoom == 150
+        assert win.zoom_lbl.text() == "150%"
+        assert "font-size:24.00px" in win.work_title.styleSheet()
+        assert "font-size:21.00px" in qapp.styleSheet()
+        assert abs(qapp.font().pointSizeF() - 15.75) < 0.01
+        fresco = gui3.label("nuovo", 10)
+        fresco.show()
+        win._zoom_catchup()
+        assert "font-size:15.00px" in fresco.styleSheet()
+        fresco.deleteLater()
+    finally:
+        win._set_zoom(100)
+    assert win._zoom == 100
+    assert win.zoom_lbl.text() == "100%"
+    assert win.work_title.styleSheet() == stile_titolo_base
+    assert "font-size:14px" in qapp.styleSheet()
+    assert abs(qapp.font().pointSizeF() - 10.5) < 0.01
+    qapp.setStyleSheet(prima_qss)
+
+
+def test_etichette_task_e_gestione_impostazioni(gui3, win, monkeypatch,
+                                                tmp_path):
+    """Etichette visibili nei task, menu contestuale e tab Impostazioni."""
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtGui import QColor
+    from PyQt6.QtWidgets import QMenu, QMessageBox
+
+    from CORE import labels as L
+    from GUI import task_queue as tq
+
+    monkeypatch.setattr(L, "LABELS_FILE", tmp_path / "labels.json")
+    monkeypatch.setattr(L, "DELETED_FILE", tmp_path / "labels_deleted.json")
+
+    stato = {
+        "task-1": {
+            "id": "task-1", "title": "Task con etichette", "status": "running",
+            "labels": ["GUI", "Bug"], "description": "descrizione",
+            "parent": None,
+        },
+        "task-2": {
+            "id": "task-2", "title": "Task senza", "status": "done",
+            "labels": None, "description": "descrizione", "parent": None,
+        },
+    }
+    aggiornamenti = []
+
+    def fake_load(project_path=None):
+        righe = []
+        for task in stato.values():
+            copia = dict(task)
+            if isinstance(copia.get("labels"), list):
+                copia["labels"] = list(copia["labels"])
+            righe.append(copia)
+        return righe
+
+    def fake_update(task_id, labels, project_path=None):
+        aggiornamenti.append((str(task_id), list(labels)))
+        stato[str(task_id)]["labels"] = list(labels)
+
+    monkeypatch.setattr(gui3, "load_tasks", fake_load)
+    monkeypatch.setattr(gui3, "update_task_labels", fake_update)
+    monkeypatch.setattr(tq, "load_tasks", fake_load)
+    monkeypatch.setattr(tq, "update_task_labels", fake_update)
+
+    win._current_project_path = ""
+    win._settings_refresh_labels()
+    win._refresh_tasks()
+    righe = [win.tasks_list.topLevelItem(i).text(0)
+             for i in range(win.tasks_list.topLevelItemCount())]
+    con_etichette = next(r for r in righe if "Task con etichette" in r)
+    senza_etichette = next(r for r in righe if "Task senza" in r)
+    assert "🏷" in con_etichette
+    assert "#GUI" in con_etichette and "#Bug" in con_etichette
+    assert "🏷" not in senza_etichette
+
+    # Menu contestuale: toggle etichetta dal sottomenu.
+    menu = QMenu(win)
+    sub = menu.addMenu("🏷️ Etichetta")
+    win._populate_task_label_menu(sub, "task-1")
+    azione_gui = next(a for a in sub.actions()
+                      if a.text().startswith("✓ ") and "GUI" in a.text())
+    azione_gui.trigger()
+    assert aggiornamenti[-1] == ("task-1", ["Bug"])
+
+    sub2 = QMenu(win).addMenu("🏷️ Etichetta")
+    win._populate_task_label_menu(sub2, "task-1")
+    azione_feature = next(a for a in sub2.actions()
+                          if a.text().startswith("   ") and "Feature" in a.text())
+    azione_feature.trigger()
+    assert aggiornamenti[-1] == ("task-1", ["Bug", "Feature"])
+
+    win._refresh_work_page()
+    assert "#Bug" in win.work_status.text()
+    assert "#Feature" in win.work_status.text()
+
+    def seleziona_etichetta(nome):
+        for i in range(win.labels_settings_list.count()):
+            item = win.labels_settings_list.item(i)
+            if item.data(Qt.ItemDataRole.UserRole) == nome:
+                win.labels_settings_list.setCurrentItem(item)
+                return
+        raise AssertionError(f"etichetta {nome!r} assente dalla lista")
+
+    assert win.labels_settings_list.count() == len(L.list_labels())
+
+    monkeypatch.setattr(gui3.QInputDialog, "getText",
+                        staticmethod(lambda *a, **k: ("TagProva", True)))
+    monkeypatch.setattr(gui3.QColorDialog, "getColor",
+                        staticmethod(lambda *a, **k: QColor("#123456")))
+    win._settings_new_label()
+    assert "TagProva" in [x["name"] for x in L.list_labels()]
+    assert L.get_color("TagProva") == "#123456"
+    seleziona_etichetta("TagProva")
+
+    monkeypatch.setattr(gui3.QColorDialog, "getColor",
+                        staticmethod(lambda *a, **k: QColor("#abcdef")))
+    win._settings_color_label()
+    assert L.get_color("TagProva") == "#abcdef"
+
+    win._toggle_task_label("task-1", "TagProva")
+    assert "TagProva" in stato["task-1"]["labels"]
+    seleziona_etichetta("TagProva")
+
+    monkeypatch.setattr(gui3.QInputDialog, "getText",
+                        staticmethod(lambda *a, **k: ("TagProva2", True)))
+    win._settings_rename_label()
+    assert L.get_color("TagProva2") == "#abcdef"
+    assert "TagProva2" in stato["task-1"]["labels"]
+    assert "TagProva" not in stato["task-1"]["labels"]
+    seleziona_etichetta("TagProva2")
+
+    monkeypatch.setattr(
+        gui3.QMessageBox, "question",
+        staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes))
+    win._settings_delete_label()
+    assert "TagProva2" not in [x["name"] for x in L.list_labels()]
+    assert "TagProva2" not in stato["task-1"]["labels"]
