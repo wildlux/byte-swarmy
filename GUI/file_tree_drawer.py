@@ -1748,6 +1748,36 @@ class FileTreeDrawer(QFrame):
         return sorted(set(files),
                       key=lambda f: (prio.get(Path(f).name, 10), f))
 
+    def _load_task_record(self, task_id):
+        task = None
+        db_path = BASE_DIR / 'tasks' / 'queue.db'
+        try:
+            project_path = (
+                self.main_win.get_current_project_path()
+                if hasattr(self, 'main_win') and self.main_win else None
+            )
+            for t in load_tasks(project_path):
+                if str(t.get("id")) == task_id:
+                    task = dict(t)
+                    break
+        except Exception as e:
+            print(f"lettura task da queue.json: {e}")
+
+        if task is None:
+            if not db_path.exists():
+                return None, "Task non trovato nel progetto e database coda assente."
+            con = sqlite3.connect(str(db_path))
+            cur = con.cursor()
+            cur.execute("SELECT * FROM tasks WHERE id=?", (task_id,))
+            row = cur.fetchone()
+            if row:
+                cols = [d[0] for d in cur.description]
+                task = dict(zip(cols, row))
+            con.close()
+        if not task:
+            return None, f"Task {task_id} non trovato."
+        return task, None
+
     def _show_task_details(self, task_id):
         """Mostra un dialog con i dettagli completi del task.
 
@@ -1761,38 +1791,9 @@ class FileTreeDrawer(QFrame):
                 QDialog, QFormLayout, QTextEdit, QPlainTextEdit, QWidget,
             )
 
-            task = None
-            db_path = BASE_DIR / 'tasks' / 'queue.db'
-            try:
-                project_path = (
-                    self.main_win.get_current_project_path()
-                    if hasattr(self, 'main_win') and self.main_win else None
-                )
-                for t in load_tasks(project_path):
-                    if str(t.get("id")) == task_id:
-                        task = dict(t)
-                        break
-            except Exception as e:
-                print(f"lettura task da queue.json: {e}")
-
-            if task is None:
-                if not db_path.exists():
-                    QMessageBox.warning(self, "Database",
-                                        "Task non trovato nel progetto e "
-                                        "database coda assente.")
-                    return
-                con = sqlite3.connect(str(db_path))
-                cur = con.cursor()
-                cur.execute("SELECT * FROM tasks WHERE id=?", (task_id,))
-                row = cur.fetchone()
-                if row:
-                    cols = [d[0] for d in cur.description]
-                    task = dict(zip(cols, row))
-                con.close()
-
-            if not task:
-                QMessageBox.warning(
-                    self, "Dettagli task", f"Task {task_id} non trovato.")
+            task, err = self._load_task_record(task_id)
+            if err:
+                QMessageBox.warning(self, "Dettagli task", err)
                 return
 
             dlg = QDialog(self)
