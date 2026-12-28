@@ -237,6 +237,10 @@ class ShellMixin:
         except Exception:
             pass
 
+        self._build_toolbar_status_controls()
+        return bar
+
+    def _build_toolbar_status_controls(self):
         # Barra di avanzamento completamento task (in basso a destra)
         try:
             self._completion_bar = QProgressBar()
@@ -344,8 +348,6 @@ class ShellMixin:
             # e da keyPressEvent (sulla finestra principale).
         except Exception as e:
             print(f"completion bar init fallito: {e}")
-
-        return bar
 
     def _build_command_bar(self):
         bar = QFrame()
