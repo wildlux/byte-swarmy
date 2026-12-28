@@ -185,6 +185,17 @@ class ToolReadWriteMixin:
         return "\n".join(lines)
 
 
+    def _artifact_write_error(self, path: str, content: str) -> str | None:
+        # Gate anti-corruzione (todo 9c/M1): artefatti di escape su QUALSIASI
+        # file di testo (il bug più costoso del progetto colpiva anche .py/.md).
+        if detect_artifacts(content):
+            self._audit("blocked_escape_artifact",
+                        f'path="{self._q(path)}"', "CRITICAL")
+            return ("ERROR: write_file rejected: the content contains escape "
+                "artifacts (e.g. \\\" at line start). Do NOT use patch_code "
+                "to fix it: rewrite the whole clean file with write_file.")
+        return None
+
     def _protected_ref_write_error(self, path: str) -> str | None:
         # 🆕 Cycle 80: cartelle di riferimento curate — mai sovrascrivibili.
         norm = path.replace("\\", "/").lower().lstrip("./")
@@ -256,14 +267,10 @@ class ToolReadWriteMixin:
             return ast_err
 
 
-        # Gate anti-corruzione (todo 9c/M1): artefatti di escape su QUALSIASI
-        # file di testo (il bug più costoso del progetto colpiva anche .py/.md).
-        if detect_artifacts(content):
-            self._audit("blocked_escape_artifact",
-                        f'path="{self._q(path)}"', "CRITICAL")
-            return ("ERROR: write_file rejected: the content contains escape "
-                "artifacts (e.g. \\\" at line start). Do NOT use patch_code "
-                "to fix it: rewrite the whole clean file with write_file.")
+        art_err = self._artifact_write_error(path, content)
+        if art_err:
+            return art_err
+
         if len(content) > self.max_write_bytes:
             return (f"ERROR: content too large ({len(content)} bytes, "
                     f"max {self.max_write_bytes}). Write smaller files.")
