@@ -38,14 +38,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-28 17:13 — Refactor GUI: estrai helper da _build_toolbar (cc_shell)
 - Owner: orchestratore (hy4-flash-free)
-- Stato: DOING
+- Stato: DONE
 - Presa in carico: 2026-12-28 17:13
-- Chiuso: -
+- Chiuso: 2026-12-28 17:16
 - Compito: estrazione meccanica conservativa da `GUI/cc_shell.py::_build_toolbar` (114 righe) in helper privati, senza cambiare UI/testi/ordine widget/comportamento (1 leva atomica).
-- File: `GUI/cc_shell.py`, `docs/LLM_BOARD.md`, `todo.md` (se aggiornata).
-- Dipendenze: Iceman su `GUI/task_scheduler_panel.py::_build_ui` (non toccare); non toccare CORE/*, altri GUI né file sporchi/untracked di altre sessioni.
-- Gate/Test: `python -m py_compile GUI/cc_shell.py`; `.venv/bin/pyflakes GUI/cc_shell.py` = 0 finding; `git diff --check -- GUI/cc_shell.py`; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py tests/test_task_details_dialog.py`.
-- Note/Handoff: in corso; commit atomico + push ed evidenze alla chiusura.
+- File: `GUI/cc_shell.py`, `docs/LLM_BOARD.md`.
+- Dipendenze: Iceman su `GUI/task_scheduler_panel.py::_build_ui` (non toccato); non toccati CORE/*, altri GUI né file sporchi/untracked di altre sessioni.
+- Gate/Test: `python -m py_compile GUI/cc_shell.py` OK; `.venv/bin/pyflakes GUI/cc_shell.py` = 0 finding; `git diff --check -- GUI/cc_shell.py` pulito; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py tests/test_task_details_dialog.py` → **13 passed in 40.34s**.
+- Note/Handoff: commit `e898516` `refactor(gui): estrai helper da _build_toolbar cc_shell` + push. `_build_toolbar` da 114 righe a 15 + `_add_toolbar_brand_controls`(46), `_add_toolbar_project_tabs`(24), `_add_toolbar_device_and_badge`(36); stessi widget, testi, stylesheet, segnali e ordine di aggiunta. Nessun cambio a CORE/*, eval/cases/scoring/soglie/marker. Fermo in attesa di nuovo incarico.
 
 ### 2026-12-28 17:09 — Refactor GUI: estrai helper da _show_task_details
 - Owner: orchestratore (hy4-flash-free)
