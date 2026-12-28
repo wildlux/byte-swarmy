@@ -52,3 +52,16 @@ def test_clamp_options_enforces_bounds():
     assert out["num_predict"] == 4096
     assert out["num_thread"] == 1
     assert out["num_gpu"] == -1
+class _Tuner:
+    def get_params(self, model_key):
+        return {"temperature": 0.7, "num_predict": 123, "top_p": 0.9}
+
+
+def test_get_tuned_options_applies_tuner(monkeypatch):
+    c = _mk()
+    monkeypatch.setattr("CORE.ollama_modelfile.get_modelfile_params", lambda name: {})
+    c.llm_tuner = _Tuner()
+    opts = c._get_tuned_options("worker_coder", c.models_cfg["worker_coder"], max_tokens=None)
+    assert opts["temperature"] == 0.7
+    assert opts["num_predict"] == 123
+    assert opts["top_p"] == 0.9
