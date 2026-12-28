@@ -359,19 +359,8 @@ class ShellMixin:
         except Exception as e:
             print(f"completion bar init fallito: {e}")
 
-    def _build_command_bar(self):
-        bar = QFrame()
-        bar.setObjectName("command_bar")
-        bar.setMinimumHeight(52)
-        bar.setStyleSheet("QFrame#command_bar { background: #ffffff; border-top: 1px solid #e2e8f0; }")
-        lay = QtWidgets.QHBoxLayout(bar)
-        lay.setContentsMargins(12, 6, 12, 6)
-        lay.setSpacing(8)
-
-        self.cmd_input = QLineEdit()
-        self.cmd_input.setPlaceholderText("Cosa deve fare lo sciame?")
-        lay.addWidget(self.cmd_input)
-
+    def _setup_command_completers(self):
+        """Collega i completer '@' (skill) e '#' (etichette) al campo comando."""
         # Autocompletamento skill con trigger "@": mostra tutte le skill
         # operative con stato abilitato/disabilitato.
         try:
@@ -394,6 +383,8 @@ class ShellMixin:
         except Exception as e:
             print(f"label completion init fallito: {e}")
 
+    def _add_command_bar_buttons(self, lay):
+        """Pulsanti registra/allega/invia e invio da tastiera."""
         self._cmd_attachments = []
         self.record_cmd_btn = QPushButton("🎙️")
         self.record_cmd_btn.setToolTip("Registra audio")
@@ -427,6 +418,22 @@ class ShellMixin:
         # PERMETTI DI PREMERE INVIO
         self.cmd_input.returnPressed.connect(self._send_command)
         lay.addWidget(send)
+
+    def _build_command_bar(self):
+        bar = QFrame()
+        bar.setObjectName("command_bar")
+        bar.setMinimumHeight(52)
+        bar.setStyleSheet("QFrame#command_bar { background: #ffffff; border-top: 1px solid #e2e8f0; }")
+        lay = QtWidgets.QHBoxLayout(bar)
+        lay.setContentsMargins(12, 6, 12, 6)
+        lay.setSpacing(8)
+
+        self.cmd_input = QLineEdit()
+        self.cmd_input.setPlaceholderText("Cosa deve fare lo sciame?")
+        lay.addWidget(self.cmd_input)
+
+        self._setup_command_completers()
+        self._add_command_bar_buttons(lay)
         return bar
 
     def _on_cmd_text_changed(self, text: str) -> None:
