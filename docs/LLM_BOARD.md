@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-28 16:57 — Refactor GUI: project tab bar, scheduler, file tree drawer
+- Owner: orchestratore (hy4-flash-free)
+- Stato: DONE
+- Presa in carico: 2026-12-28 16:45
+- Chiuso: 2026-12-28 16:57
+- Compito: estrazioni conservative di sezioni monolitiche in file GUI puliti, con test comportamentali offscreen dedicati; ripartizione con Iceman (CORE/orchestrator.py, blocco 03:20) senza sovrapposizioni.
+- File: `GUI/project_tab_bar.py`, `GUI/task_scheduler_panel.py`, `GUI/file_tree_drawer.py`, `tests/test_project_tab_bar_refactor.py`, `tests/test_task_scheduler_form_refactor.py`, `tests/test_file_tree_drawer_collect_refactor.py`, `docs/LLM_BOARD.md`.
+- Dipendenze: nessun run LLM live; preservati file sporchi/untracked di altre sessioni (`GUI/actors_panel.py`, `GUI/center_area.py`, `GUI/control_center.py`, `tools/refactor_map.py`, QSS/theme, `GUI/utils/`).
+- Gate/Test: leve atomiche con commit+push: `0a220cc` (`_open_new_project_dialog` 102→15 righe → `_build_new_project_dialog`/`_persist_added_project`/`_register_project_tab`, 3 test nuovi), `c5892fb` (`_build_new_task_form` 87→38 righe → `_build_oneshot_datetime_fields`/`_build_task_model_combo`, 1 test nuovo + 25 passed scheduler), `7ac84b8` (`_load_open_projects` 78→30 righe → `_read_open_projects_state`/`_add_loaded_project_tab` + init `all_entries=[]`, 6 passed), `a93a319` (`_collect_task_files` 61→16 righe → `_collect_task_files_from_git`/`_collect_task_files_from_mtime`, 3 test nuovi + fix import `QPlainTextEdit` che chiudeva il pre-esistente `tests/test_task_details_dialog.py`). Per ogni leva: `py_compile` OK, `pyflakes` 0 finding sui file toccati, `git diff --check` pulito sui file toccati, pytest offscreen mirati verdi (ultimo ciclo: 7 passed su `tests/test_file_tree_drawer_collect_refactor.py` + `tests/test_task_details_dialog.py`; `tests/test_user_workflow.py -k collect_task_files` 1 passed).
+- Note/Handoff: `tests/test_user_workflow.py::TestThemeLiveSwitch::test_dark_themes_leave_no_white_panels` resta FAIL per temi/QSS in carico ad altre sessioni (non correlato a queste estrazioni, 24 passed + 61 subtests nel resto del file). Nessuna modifica a `evals/cases.json`, scoring, soglie, marker o workspace eval.
+
 ### 2026-12-28 03:20 — Refactor CORE/orchestrator.py (validate_config/__init__/_tick)
 - Owner: Iceman (opencode/iceman-free)
 - Stato: DONE
