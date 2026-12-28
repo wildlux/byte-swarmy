@@ -131,23 +131,7 @@ class WorkerContextMixin:
         hist.append(item)
         # contesto compatto per prompt
         recent = hist[-6:]
-        hint_lines = []
-        try:
-            from tools.error_hint import suggest
-            seen = set()
-            for x in recent[-3:]:
-                for m in (suggest(x).get("matches") or []):
-                    key = (m.get("casistica"), m.get("skill"))
-                    if key in seen:
-                        continue
-                    seen.add(key)
-                    hint_lines.append(
-                        f"- {m.get('casistica')}: usa skill `{m.get('skill')}`; tool `{m.get('tool')}` ({m.get('why')})"
-                    )
-                if len(hint_lines) >= 3:
-                    break
-        except Exception:
-            hint_lines = []
+        hint_lines = self._build_error_hints(recent)
         text = "Known errors from previous attempts (do not repeat):\n" + "\n".join(f"- {x}" for x in recent)
         if hint_lines:
             text += "\nSuggested skill/tool (casistica):\n" + "\n".join(hint_lines[:3])
@@ -169,6 +153,26 @@ class WorkerContextMixin:
         except Exception:
             return "Known errors from previous attempts (do not repeat):\n" + "\n".join(f"- {x}" for x in recent[-4:])
 
+
+    def _build_error_hints(self, recent: list[str]) -> list[str]:
+        hint_lines = []
+        try:
+            from tools.error_hint import suggest
+            seen = set()
+            for x in recent[-3:]:
+                for m in (suggest(x).get("matches") or []):
+                    key = (m.get("casistica"), m.get("skill"))
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    hint_lines.append(
+                        f"- {m.get('casistica')}: usa skill `{m.get('skill')}`; tool `{m.get('tool')}` ({m.get('why')})"
+                    )
+                if len(hint_lines) >= 3:
+                    break
+        except Exception:
+            hint_lines = []
+        return hint_lines
     def _build_ctx(self, task: dict, model_key: Optional[str] = None) -> str:
         """Unica sorgente del blocco CTX: memoria di run + persistente.
 
