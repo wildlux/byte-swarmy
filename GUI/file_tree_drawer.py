@@ -1588,50 +1588,7 @@ class FileTreeDrawer(QFrame):
 
             # Sottomenu etichette
             label_menu = menu.addMenu("🏷️ Etichetta")
-            try:
-                from CORE import labels as L
-                from GUI.task_queue import load_tasks
-                pp = (self.main_win.get_current_project_path()
-                      if getattr(self, "main_win", None) else None)
-                tasks = load_tasks(pp)
-                task = next((t for t in tasks if t.get("id") == task_id), None)
-                # NB: la colonna labels può essere NULL → .get() restituisce
-                # None (non il default []), quindi va normalizzata con "or []".
-                labels = (task.get("labels") or []) if task else []
-                if isinstance(labels, str):
-                    import json as _j
-                    try:
-                        labels = _j.loads(labels) or []
-                    except Exception:
-                        labels = []
-                from GUI.label_swatch import make_swatch
-                all_labels = L.list_labels()
-                for lab in all_labels:
-                    mark = "✓ " if lab["name"] in labels else "   "
-                    act = label_menu.addAction(
-                        make_swatch(lab["color"]),
-                        f"{mark}{lab['name']}  {lab['color']}")
-                    act.triggered.connect(
-                        lambda _=False, n=lab["name"], tid=task_id:
-                        self._toggle_task_label(tid, n))
-                act_new = label_menu.addAction("➕ Nuova etichetta...")
-                act_new.triggered.connect(
-                    lambda: self._new_task_label(task_id))
-                act_rename = label_menu.addAction("✏️ Rinomina etichetta...")
-                act_rename.triggered.connect(
-                    lambda: self._rename_task_label(task_id))
-                act_color = label_menu.addAction("🎨 Cambia colore etichetta...")
-                act_color.triggered.connect(
-                    lambda: self._change_task_label_color(task_id))
-                act_remove = label_menu.addAction("🗑️ Elimina etichetta...")
-                act_remove.triggered.connect(
-                    lambda: self._remove_task_label(task_id))
-                act_clear = label_menu.addAction("🧹 Rimuovi tutte dal task")
-                act_clear.triggered.connect(
-                    lambda: self._clear_task_labels(task_id))
-            except Exception as e:
-                # Un errore qui svuoterebbe il sottomenu: rendilo visibile.
-                print(f"Errore sottomenu etichette: {e}")
+            self._populate_task_label_menu(label_menu, task_id)
 
             menu.addSeparator()
 
@@ -1649,6 +1606,47 @@ class FileTreeDrawer(QFrame):
             menu.exec(self.task_list.mapToGlobal(pos))
         except Exception as e:
             print(f"Errore context menu: {e}")
+
+    def _populate_task_label_menu(self, label_menu, task_id):
+        try:
+            from CORE import labels as L
+            from GUI.task_queue import load_tasks
+            pp = (self.main_win.get_current_project_path()
+                  if getattr(self, "main_win", None) else None)
+            tasks = load_tasks(pp)
+            task = next((t for t in tasks if t.get("id") == task_id), None)
+            # NB: la colonna labels può essere NULL → .get() restituisce
+            # None (non il default []), quindi va normalizzata con "or []".
+            labels = (task.get("labels") or []) if task else []
+            if isinstance(labels, str):
+                import json as _j
+                try:
+                    labels = _j.loads(labels) or []
+                except Exception:
+                    labels = []
+            from GUI.label_swatch import make_swatch
+            all_labels = L.list_labels()
+            for lab in all_labels:
+                mark = "✓ " if lab["name"] in labels else "   "
+                act = label_menu.addAction(
+                    make_swatch(lab["color"]),
+                    f"{mark}{lab['name']}  {lab['color']}")
+                act.triggered.connect(
+                    lambda _=False, n=lab["name"], tid=task_id:
+                    self._toggle_task_label(tid, n))
+            act_new = label_menu.addAction("➕ Nuova etichetta...")
+            act_new.triggered.connect(lambda: self._new_task_label(task_id))
+            act_rename = label_menu.addAction("✏️ Rinomina etichetta...")
+            act_rename.triggered.connect(lambda: self._rename_task_label(task_id))
+            act_color = label_menu.addAction("🎨 Cambia colore etichetta...")
+            act_color.triggered.connect(lambda: self._change_task_label_color(task_id))
+            act_remove = label_menu.addAction("🗑️ Elimina etichetta...")
+            act_remove.triggered.connect(lambda: self._remove_task_label(task_id))
+            act_clear = label_menu.addAction("🧹 Rimuovi tutte dal task")
+            act_clear.triggered.connect(lambda: self._clear_task_labels(task_id))
+        except Exception as e:
+            # Un errore qui svuoterebbe il sottomenu: rendilo visibile.
+            print(f"Errore sottomenu etichette: {e}")
 
     def _stop_task_with_refresh(self, task_id, item):
         """Ferma un singolo task e aggiorna la lista."""
