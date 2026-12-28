@@ -1957,6 +1957,100 @@ class FileTreeDrawer(QFrame):
         file_list.currentItemChanged.connect(_refresh_run_btn)
         _refresh_run_btn(file_list.currentItem())
 
+    def _build_task_details_columns(self, lay, title):
+        """Costruisce titolo e splitter a due colonne del dialog dettagli."""
+        from PyQt6.QtWidgets import QSplitter, QWidget
+
+        title.setStyleSheet("font-size:14px; padding:8px; border-radius:6px;")
+        title.setWordWrap(True)
+        lay.addWidget(title)
+
+        # Due colonne: sinistra = metadati/log, destra = risultato/codice.
+        body = QSplitter(Qt.Orientation.Horizontal)
+        left_panel = QWidget()
+        left_lay = QVBoxLayout(left_panel)
+        left_lay.setContentsMargins(0, 0, 0, 0)
+        right_panel = QWidget()
+        right_lay = QVBoxLayout(right_panel)
+        right_lay.setContentsMargins(0, 0, 0, 0)
+        body.addWidget(left_panel)
+        body.addWidget(right_panel)
+        body.setStretchFactor(0, 1)
+        body.setStretchFactor(1, 1)
+        lay.addWidget(body, stretch=1)
+        return left_lay, right_lay
+
+    def _build_task_details_metadata(self, left_lay, task):
+        """Righe metadati + descrizione/ultimo errore nella colonna sinistra."""
+        from PyQt6.QtWidgets import QFormLayout, QTextEdit
+
+        form = QFormLayout()
+        form.setSpacing(6)
+
+        st_label, st_color = self._task_status_display(task.get('status'))
+        form.addRow("ID:", QLabel(task.get('id', '—')))
+        form.addRow("Stato:", QLabel(f"<b style='color:{st_color}'>{st_label}</b>"))
+        form.addRow("Tipo:", QLabel(task.get('type', '—')))
+        form.addRow("Origine:", QLabel(task.get('source', '—')))
+        form.addRow("Tentativi:", QLabel(str(task.get('attempts', 0))))
+        form.addRow("Genitore:", QLabel(task.get('parent') or '—'))
+        form.addRow("Creato il:", QLabel(self._fmt_task_time(task.get('created_at'))))
+        form.addRow("Avviato il:", QLabel(self._fmt_task_time(task.get('started_at'))))
+        form.addRow("Completato il:", QLabel(self._fmt_task_time(task.get('completed_at'))))
+
+        if task.get('reason'):
+            form.addRow("Motivo:", QLabel(str(task.get('reason'))))
+
+        left_lay.addLayout(form)
+
+        for label, field in [("Descrizione", 'description'),
+                              ("Ultimo errore", 'last_error')]:
+            val = task.get(field, '')
+            if val:
+                color_style = ' style="color:red"' if 'error' in field.lower() else ''
+                left_lay.addWidget(QLabel(f"<b{color_style}>{label}:</b>"))
+                te = QTextEdit()
+                te.setReadOnly(True)
+                te.setPlainText(str(val)[:2000])
+                if 'error' in field.lower():
+                    te.setStyleSheet(
+                        "border:1px solid rgba(128,128,128,0.35); border-radius:4px;")
+                te.setMaximumHeight(100)
+                left_lay.addWidget(te)
+
+    @staticmethod
+    def _build_task_details_result(right_lay, task):
+        """Risultato completo del task nella colonna destra."""
+        from PyQt6.QtWidgets import QTextEdit
+
+        result_val = task.get('result', '')
+        if result_val:
+            right_lay.addWidget(QLabel("<b>Risultato:</b>"))
+            result_te = QTextEdit()
+            result_te.setReadOnly(True)
+            result_te.setPlainText(str(result_val)[:8000])
+            result_te.setStyleSheet(
+                "border:1px solid rgba(128,128,128,0.35); border-radius:4px;")
+            result_te.setMinimumHeight(120)
+            right_lay.addWidget(result_te)
+
+    def _build_task_details_log(self, left_lay, task_id):
+        """Ragionamento / Log del task (per debug e stima tempo)."""
+        from PyQt6.QtWidgets import QTextEdit
+
+        try:
+            lines_out = self._collect_task_log_lines(task_id, BASE_DIR / 'tasks' / 'queue.db')
+            left_lay.addWidget(QLabel("<b>🧠 Ragionamento / Log (debug):</b>"))
+            log_te = QTextEdit()
+            log_te.setReadOnly(True)
+            log_te.setStyleSheet(
+                "font-family:'JetBrains Mono','Consolas',monospace; font-size:10px;")
+            log_te.setPlainText("\n".join(lines_out) if lines_out else "(nessun log trovato per questo task)")
+            log_te.setMaximumHeight(160)
+            left_lay.addWidget(log_te)
+        except Exception as e:
+            print(f"log ragionamento: {e}")
+
     def _show_task_details(self, task_id):
         """Mostra un dialog con i dettagli completi del task.
 
@@ -1966,9 +2060,7 @@ class FileTreeDrawer(QFrame):
         (es. creati dall'orchestratore senza project_path).
         """
         try:
-            from PyQt6.QtWidgets import (
-                QDialog, QFormLayout, QTextEdit, QWidget,
-            )
+            from PyQt6.QtWidgets import QDialog
 
             task, err = self._load_task_record(task_id)
             if err:
@@ -1981,70 +2073,9 @@ class FileTreeDrawer(QFrame):
             lay = QVBoxLayout(dlg)
 
             title = QLabel(f"<b>{task.get('title', '(senza titolo)')[:80]}</b>")
-            title.setStyleSheet("font-size:14px; padding:8px; border-radius:6px;")
-            title.setWordWrap(True)
-            lay.addWidget(title)
-
-            # Due colonne: sinistra = metadati/log, destra = risultato/codice.
-            from PyQt6.QtWidgets import QSplitter
-            body = QSplitter(Qt.Orientation.Horizontal)
-            left_panel = QWidget()
-            left_lay = QVBoxLayout(left_panel)
-            left_lay.setContentsMargins(0, 0, 0, 0)
-            right_panel = QWidget()
-            right_lay = QVBoxLayout(right_panel)
-            right_lay.setContentsMargins(0, 0, 0, 0)
-            body.addWidget(left_panel)
-            body.addWidget(right_panel)
-            body.setStretchFactor(0, 1)
-            body.setStretchFactor(1, 1)
-            lay.addWidget(body, stretch=1)
-
-            form = QFormLayout()
-            form.setSpacing(6)
-
-            st_label, st_color = self._task_status_display(task.get('status'))
-            form.addRow("ID:", QLabel(task.get('id', '—')))
-            form.addRow("Stato:", QLabel(f"<b style='color:{st_color}'>{st_label}</b>"))
-            form.addRow("Tipo:", QLabel(task.get('type', '—')))
-            form.addRow("Origine:", QLabel(task.get('source', '—')))
-            form.addRow("Tentativi:", QLabel(str(task.get('attempts', 0))))
-            form.addRow("Genitore:", QLabel(task.get('parent') or '—'))
-            form.addRow("Creato il:", QLabel(self._fmt_task_time(task.get('created_at'))))
-            form.addRow("Avviato il:", QLabel(self._fmt_task_time(task.get('started_at'))))
-            form.addRow("Completato il:", QLabel(self._fmt_task_time(task.get('completed_at'))))
-
-            if task.get('reason'):
-                form.addRow("Motivo:", QLabel(str(task.get('reason'))))
-
-            left_lay.addLayout(form)
-
-            for label, field in [("Descrizione", 'description'),
-                                  ("Ultimo errore", 'last_error')]:
-                val = task.get(field, '')
-                if val:
-                    color_style = ' style="color:red"' if 'error' in field.lower() else ''
-                    left_lay.addWidget(QLabel(f"<b{color_style}>{label}:</b>"))
-                    te = QTextEdit()
-                    te.setReadOnly(True)
-                    te.setPlainText(str(val)[:2000])
-                    if 'error' in field.lower():
-                        te.setStyleSheet(
-                            "border:1px solid rgba(128,128,128,0.35); border-radius:4px;")
-                    te.setMaximumHeight(100)
-                    left_lay.addWidget(te)
-
-            # Risultato: colonna DESTRA (testo completo del task).
-            result_val = task.get('result', '')
-            if result_val:
-                right_lay.addWidget(QLabel("<b>Risultato:</b>"))
-                result_te = QTextEdit()
-                result_te.setReadOnly(True)
-                result_te.setPlainText(str(result_val)[:8000])
-                result_te.setStyleSheet(
-                    "border:1px solid rgba(128,128,128,0.35); border-radius:4px;")
-                result_te.setMinimumHeight(120)
-                right_lay.addWidget(result_te)
+            left_lay, right_lay = self._build_task_details_columns(lay, title)
+            self._build_task_details_metadata(left_lay, task)
+            self._build_task_details_result(right_lay, task)
 
             # Codice prodotto dal task (navigabile se multi-file)
             try:
@@ -2054,19 +2085,7 @@ class FileTreeDrawer(QFrame):
                 task_files = []
             self._build_task_code_section(dlg, right_lay, task, task_files)
 
-            # Ragionamento / Log del task (per debug e stima tempo)
-            try:
-                lines_out = self._collect_task_log_lines(task_id, BASE_DIR / 'tasks' / 'queue.db')
-                left_lay.addWidget(QLabel("<b>🧠 Ragionamento / Log (debug):</b>"))
-                log_te = QTextEdit()
-                log_te.setReadOnly(True)
-                log_te.setStyleSheet(
-                    "font-family:'JetBrains Mono','Consolas',monospace; font-size:10px;")
-                log_te.setPlainText("\n".join(lines_out) if lines_out else "(nessun log trovato per questo task)")
-                log_te.setMaximumHeight(160)
-                left_lay.addWidget(log_te)
-            except Exception as e:
-                print(f"log ragionamento: {e}")
+            self._build_task_details_log(left_lay, task_id)
 
             btn_row = QHBoxLayout()
             btn_row.addStretch()
