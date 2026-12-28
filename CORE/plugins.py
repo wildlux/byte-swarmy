@@ -256,26 +256,28 @@ def validate_manifest(data, known_tools=None,
     return errors
 
 
+
+def _read_manifest_data(path: Path):
+    if path.suffix.lower() == ".toml":
+        if tomllib is None:
+            raise PluginError("tomllib non disponibile: serve Python 3.11+")
+        try:
+            return tomllib.loads(path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            raise PluginError(f"TOML non valido in {path}: {exc}") from exc
+    if path.suffix.lower() == ".json":
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            raise PluginError(f"JSON non valido in {path}: {exc}") from exc
+    raise PluginError(f"estensione manifest non supportata: {path.suffix}")
 def load_plugin(path, known_tools=None, known_skills=None) -> dict:
     """Legge e valida un manifest ``plugin.toml`` o ``plugin.json``."""
     path = Path(path)
     if not path.is_file():
         raise PluginError(f"manifest non trovato: {path}")
 
-    if path.suffix.lower() == ".toml":
-        if tomllib is None:
-            raise PluginError("tomllib non disponibile: serve Python 3.11+")
-        try:
-            data = tomllib.loads(path.read_text(encoding="utf-8"))
-        except Exception as exc:
-            raise PluginError(f"TOML non valido in {path}: {exc}") from exc
-    elif path.suffix.lower() == ".json":
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except Exception as exc:
-            raise PluginError(f"JSON non valido in {path}: {exc}") from exc
-    else:
-        raise PluginError(f"estensione manifest non supportata: {path.suffix}")
+    data = _read_manifest_data(path)
 
     errors = validate_manifest(
         data, known_tools=known_tools, known_skills=known_skills)
