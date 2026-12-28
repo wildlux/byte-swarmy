@@ -250,13 +250,7 @@ def _profile_field(profile, key: str, default=None):
     return getattr(profile, key, default)
 
 
-def recommend_models(profile) -> dict:
-    """Raccomanda modelli live/teacher/embedding per un profilo hardware.
-
-    Accetta un ``HardwareProfile`` o un dict (es. profilo serializzato).
-    Non scarica nulla: ritorna solo metadati del catalogo. I modelli non
-    open-weight sono esclusi anche se presenti in ``MODEL_TIERS``.
-    """
+def _resolve_profile_tier(profile):
     ram_gb = float(_profile_field(profile, "ram_total_gb", 0.0) or 0.0)
     vram_gb = float(_profile_field(profile, "vram_total_gb", 0.0) or 0.0)
     tier = _profile_field(profile, "tier")
@@ -277,6 +271,17 @@ def recommend_models(profile) -> dict:
             live_class = info["live_model_class"]
         if can_teacher is None:
             can_teacher = info["can_run_teacher_offline"]
+    return tier, live_class, can_teacher
+
+
+def recommend_models(profile) -> dict:
+    """Raccomanda modelli live/teacher/embedding per un profilo hardware.
+
+    Accetta un ``HardwareProfile`` o un dict (es. profilo serializzato).
+    Non scarica nulla: ritorna solo metadati del catalogo. I modelli non
+    open-weight sono esclusi anche se presenti in ``MODEL_TIERS``.
+    """
+    tier, live_class, can_teacher = _resolve_profile_tier(profile)
 
     can_teacher = bool(can_teacher)
     pools = {
