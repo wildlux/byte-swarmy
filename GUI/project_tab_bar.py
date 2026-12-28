@@ -344,14 +344,9 @@ class ProjectTabBar(QTabBar):
             return
         result["folder"] = target
         dlg.accept()
-    def _open_new_project_dialog(self):
-        """Dialog semplice per aggiungere un progetto (clone URL o cartella locale)."""
-        import os
+    def _build_new_project_dialog(self, start_dir):
+        """Costruisce il dialog "Aggiungi progetto" e collega i pulsanti."""
         from PyQt6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton
-
-        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        projects_dir = os.path.join(base, "project")
-        start_dir = projects_dir if os.path.isdir(projects_dir) else os.path.expanduser("~")
 
         dlg = QDialog(None)
         dlg.setWindowTitle("Aggiungi progetto")
@@ -400,33 +395,13 @@ class ProjectTabBar(QTabBar):
         btn_local.clicked.connect(choose_local)
         btn_clone.clicked.connect(do_clone)
         btn_cancel.clicked.connect(dlg.reject)
+        return dlg, result
 
-        if dlg.exec() != QDialog.DialogCode.Accepted or not result["folder"]:
-            # torna al tab precedente sensato (non forzare indice 0)
-            plus = getattr(self, "_plus_index", None)
-            if plus is not None and plus > 0:
-                self.setCurrentIndex(plus - 1)
-            return
-
-        folder = result["folder"]
-        name = os.path.basename(folder.rstrip("/")) or folder
-
-        existing = self._find_tab(name)
-        if existing >= 0:
-            self.setCurrentIndex(existing)
-            return
-
-        new_idx = self._plus_index
-        self.insertTab(new_idx, "📁 " + name)
-        self._plus_index = self.count() - 1
-        self._install_custom_close_button(new_idx)
-        if not hasattr(self, "_tab_paths"):
-            self._tab_paths = {}
-        self._tab_paths[new_idx] = folder
+    def _persist_added_project(self, name):
+        """Aggiunge il nome del progetto a state/open_projects.json se assente."""
         try:
             base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
             state_file = os.path.join(base, "state", "open_projects.json")
-            name = os.path.basename(folder.rstrip("/"))
             os.makedirs(os.path.dirname(state_file), exist_ok=True)
             data = []
             if os.path.exists(state_file):
@@ -442,10 +417,46 @@ class ProjectTabBar(QTabBar):
                 json.dump(data, f)
         except Exception:
             pass
+
+    def _register_project_tab(self, folder):
+        """Inserisce il tab del nuovo progetto, lo persiste e lo seleziona."""
+        name = os.path.basename(folder.rstrip("/")) or folder
+
+        existing = self._find_tab(name)
+        if existing >= 0:
+            self.setCurrentIndex(existing)
+            return
+
+        new_idx = self._plus_index
+        self.insertTab(new_idx, "📁 " + name)
+        self._plus_index = self.count() - 1
+        self._install_custom_close_button(new_idx)
+        if not hasattr(self, "_tab_paths"):
+            self._tab_paths = {}
+        self._tab_paths[new_idx] = folder
+        self._persist_added_project(os.path.basename(folder.rstrip("/")))
         self.setCurrentIndex(new_idx)
 
         if hasattr(self, "project_added"):
             self.project_added.emit(folder)
+
+    def _open_new_project_dialog(self):
+        """Dialog semplice per aggiungere un progetto (clone URL o cartella locale)."""
+        from PyQt6.QtWidgets import QDialog
+
+        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        projects_dir = os.path.join(base, "project")
+        start_dir = projects_dir if os.path.isdir(projects_dir) else os.path.expanduser("~")
+
+        dlg, result = self._build_new_project_dialog(start_dir)
+        if dlg.exec() != QDialog.DialogCode.Accepted or not result["folder"]:
+            # torna al tab precedente sensato (non forzare indice 0)
+            plus = getattr(self, "_plus_index", None)
+            if plus is not None and plus > 0:
+                self.setCurrentIndex(plus - 1)
+            return
+
+        self._register_project_tab(result["folder"])
 
     def _find_tab(self, name: str) -> int:
         for i in range(self.count()):
