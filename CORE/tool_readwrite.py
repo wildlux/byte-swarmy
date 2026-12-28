@@ -184,6 +184,18 @@ class ToolReadWriteMixin:
             lines.append(f"  status: VERIFIED via inspect on {module}")
         return "\n".join(lines)
 
+    def _ast_write_error(self, path: str, content: str) -> str | None:
+        # DETERMINISTIC SECURITY CHECK (AST)
+        # Prima di scrivere, analizziamo se il contenuto è codice Python
+        # e se contiene chiamate vietate.
+        if path.endswith(".py"):
+            safe, reason = ast_scanner.scan(content)
+            if not safe:
+                self._audit("blocked_ast", f'path="{self._q(path)}" reason="{self._q(reason)}"',
+                            "CRITICAL")
+                return f"ERROR: Security Violation. The code contains forbidden elements: {reason}."
+        return None
+
     def _placeholder_write_error(self, path: str, content: str) -> str | None:
         # Placeholder noti ("delete", "docstring_added", "code..."): rifiuta
         # prima dell'AST, perché "code..." non è nemmeno sintassi Python.
@@ -228,15 +240,10 @@ class ToolReadWriteMixin:
             return ph_err
 
 
-        # DETERMINISTIC SECURITY CHECK (AST)
-        # Prima di scrivere, analizziamo se il contenuto è codice Python
-        # e se contiene chiamate vietate.
-        if path.endswith(".py"):
-            safe, reason = ast_scanner.scan(content)
-            if not safe:
-                self._audit("blocked_ast", f'path="{self._q(path)}" reason="{self._q(reason)}"',
-                            "CRITICAL")
-                return f"ERROR: Security Violation. The code contains forbidden elements: {reason}."
+        ast_err = self._ast_write_error(path, content)
+        if ast_err:
+            return ast_err
+
 
         # Gate anti-corruzione (todo 9c/M1): artefatti di escape su QUALSIASI
         # file di testo (il bug più costoso del progetto colpiva anche .py/.md).
