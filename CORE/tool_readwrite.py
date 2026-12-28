@@ -71,17 +71,9 @@ class ToolReadWriteMixin:
                      ".cfg", ".html", ".xml"}
         try:
             if suffix == ".pdf":
-                import shutil, subprocess
-                if not shutil.which("pdftotext"):
-                    return ("ERROR: pdftotext not installed. "
-                            "Install poppler-utils (apt install poppler-utils).")
-                proc = subprocess.run(
-                    ["pdftotext", "-layout", str(full), "-"],
-                    capture_output=True, text=True, timeout=60,
-                )
-                if proc.returncode != 0:
-                    return "ERROR pdftotext: %s" % proc.stderr[:300]
-                text = proc.stdout
+                text, err = self._read_pdf_text(full)
+                if err:
+                    return err
             elif suffix in text_exts:
                 text = full.read_text(encoding="utf-8", errors="replace")
             else:
@@ -95,6 +87,19 @@ class ToolReadWriteMixin:
             text = text[:self.cfg["routing"]["max_file_size_readable"]]
             text += "\n\n[... truncated to %d bytes]" % self.cfg["routing"]["max_file_size_readable"]
         return text
+
+    def _read_pdf_text(self, full: Path) -> tuple[str, str | None]:
+        import shutil, subprocess
+        if not shutil.which("pdftotext"):
+            return "", ("ERROR: pdftotext not installed. "
+                        "Install poppler-utils (apt install poppler-utils).")
+        proc = subprocess.run(
+            ["pdftotext", "-layout", str(full), "-"],
+            capture_output=True, text=True, timeout=60,
+        )
+        if proc.returncode != 0:
+            return "", "ERROR pdftotext: %s" % proc.stderr[:300]
+        return proc.stdout, None
 
     # ----- 1c. list_refs — elenco dei cheat sheet in GUI/refs/ -----
     def list_refs(self) -> str:
