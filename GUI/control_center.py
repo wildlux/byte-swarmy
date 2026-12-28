@@ -178,12 +178,7 @@ class ControlCenter(
         self._editor_overlay = None
         self._editor_docked = None
         self._credits_overlay = None
-        # Debug GUI: barra info-widget sotto il mouse (attivabile da Impostazioni)
-        self._gui_debug = settings_store.get_gui_debug()
-        self._debug_label = None
-        if self._gui_debug:
-            self._install_debug_bar()
-
+        self._setup_debug_bar()
         # Ri-applica lo zoom ORA che tutta l'UI e' costruita (toolbar, status
         # bar, barre pulsanti): il primo _apply_zoom avveniva prima e quindi
         # quei widget restavano al font-base anche con zoom salvato != 100.
@@ -220,6 +215,13 @@ class ControlCenter(
         from GUI.wheel_guard import install_wheel_guard
         self.wheel_guard = install_wheel_guard(QApplication.instance())
 
+
+    def _setup_debug_bar(self):
+        # Debug GUI: barra info-widget sotto il mouse (attivabile da Impostazioni)
+        self._gui_debug = settings_store.get_gui_debug()
+        self._debug_label = None
+        if self._gui_debug:
+            self._install_debug_bar()
     def _restore_splitter_state(self):
         base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         state_file = os.path.join(base, "state", "splitter_state.json")
