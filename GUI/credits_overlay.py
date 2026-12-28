@@ -45,29 +45,7 @@ class CreditsOverlay(QFrame):
         # Accenti colorati da riadattare al kind del tema (chiaro/scuro):
         # lista di (widget, template con {color}) popolata durante l'init.
         self._colored = []
-        # Sfondo: immagine di ringraziamenti (documentazione.jpeg) a pieno
-        # schermo, con contenuto sovrapposto (testo/bottoni trasparenti).
-        try:
-            _img = os.path.join(
-                os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                "IMG", "documentazione.jpeg",
-            )
-            if os.path.exists(_img):
-                _pix = QPixmap(_img).scaled(
-                    1180, 600, Qt.AspectRatioMode.IgnoreAspectRatio,
-                    Qt.TransformationMode.SmoothTransformation,
-                )
-                self._bg_pixmap_original = _pix   # per scale_to()
-                self._bg_label = QLabel(self)
-                self._bg_label.setPixmap(_pix)
-                self._bg_label.setGeometry(0, 0, 1180, 600)
-                self._bg_label.lower()
-                self._bg_label.setAttribute(
-                    Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
-                )
-        except Exception as e:
-            print(f"Errore sfondo credits: {e}")
-            self._bg_label = None
+        self._setup_background()
         # Leggi tema corrente (default scuro per backward compat)
         try:
             self._theme = settings_store.get_theme()
@@ -448,6 +426,33 @@ class CreditsOverlay(QFrame):
     # ──────────────────────────────────────────────────────────────────
     # Tema dinamico (chiaro/scuro)
     # ──────────────────────────────────────────────────────────────────
+
+    def _setup_background(self):
+        try:
+            _img = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                "IMG", "documentazione.jpeg",
+            )
+            if os.path.exists(_img):
+                _pix = QPixmap(_img).scaled(
+                    1180, 600, Qt.AspectRatioMode.IgnoreAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+                self._bg_pixmap_original = _pix   # per scale_to()
+                self._bg_label = QLabel(self)
+                self._bg_label.setPixmap(_pix)
+                self._bg_label.setGeometry(0, 0, 1180, 600)
+                self._bg_label.lower()
+                self._bg_label.setAttribute(
+                    Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
+                )
+            else:
+                self._bg_label = None
+                self._bg_pixmap_original = None
+        except Exception as e:
+            print(f"Errore sfondo credits: {e}")
+            self._bg_label = None
+            self._bg_pixmap_original = None
     def apply_theme(self, theme: str):
         """Applica il tema (nome completo, es. "nord") al CreditsOverlay.
 
