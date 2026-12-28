@@ -250,6 +250,82 @@ def _round_ctx(tokens: int) -> int:
 
 
 
+
+def _plan_context_capacity(*, profile, resolved_arch, ctx, w_gb, native_max):
+    ram_total = float(_profile_value(profile, "ram_total_gb", 0.0) or 0.0)
+    vram_total = float(_profile_value(profile, "vram_total_gb", 0.0) or 0.0)
+    unified = bool(_profile_value(profile, "memory_unified", False))
+    ram_margin = max(0.0, _profile_margin(profile, "ram_margin_gb", OS_RAM_OVERHEAD_GB))
+    ram_runtime_factor = max(1.0, _profile_margin(profile, "ram_runtime_factor", CPU_RUNTIME_FACTOR))
+    vram_margin = max(0.0, _profile_margin(profile, "vram_margin_gb", VRAM_OVERHEAD_GB))
+    vram_headroom_factor = min(1.0, max(0.1, _profile_margin(profile, "vram_headroom_factor", VRAM_HEADROOM_FACTOR)))
+    ram_avail = max(0.0, ram_total - ram_margin)
+
+    bytes_per_token = _kv_bytes_per_token(resolved_arch)
+    per_token_gb = bytes_per_token / GIB if bytes_per_token > 0 else 0.0
+    kv_gb = per_token_gb * ctx
+    kv_mb = round(kv_gb * 1024, 1)
+
+    ram_req = w_gb * ram_runtime_factor + kv_gb
+    vram_req = w_gb + kv_gb
+
+    if unified:
+        vram_avail = 0.0
+        unified_req = w_gb + kv_gb
+        fits_mem = unified_req <= ram_avail
+        placement = "unified" if fits_mem else "none"
+        headroom = ram_avail - unified_req
+        ram_room = ram_avail - w_gb
+        max_tokens_mem = int(ram_room / per_token_gb) if (per_token_gb > 0 and ram_room > 0) else 0
+        vram_headroom = None
+    else:
+        vram_avail = (
+            max(0.0, (vram_total - vram_margin) * vram_headroom_factor)
+            if vram_total > 0 else 0.0)
+        gpu_ok = vram_avail > 0 and vram_req <= vram_avail
+        cpu_ok = ram_req <= ram_avail
+        gpu_room = vram_avail - w_gb
+        cpu_room = ram_avail - w_gb * ram_runtime_factor
+        gpu_tokens = int(gpu_room / per_token_gb) if (per_token_gb > 0 and gpu_room > 0) else 0
+        cpu_tokens = int(cpu_room / per_token_gb) if (per_token_gb > 0 and cpu_room > 0) else 0
+        max_tokens_mem = max(gpu_tokens, cpu_tokens)
+        if gpu_ok:
+            placement = "gpu"
+            fits_mem = True
+            headroom = vram_avail - vram_req
+        elif cpu_ok:
+            placement = "cpu"
+            fits_mem = True
+            headroom = ram_avail - ram_req
+        else:
+            placement = "none"
+            fits_mem = False
+            headroom = max(vram_avail - vram_req, ram_avail - ram_req)
+        vram_headroom = vram_avail - vram_req
+
+    if native_max and native_max > 0:
+        max_tokens_mem = min(max_tokens_mem, native_max)
+    max_feasible = _round_ctx(max_tokens_mem)
+    native_ok = not (native_max and native_max > 0 and ctx > native_max)
+    fits = bool(fits_mem and native_ok)
+    return {
+        "ram_avail": ram_avail,
+        "vram_avail": vram_avail,
+        "kv_gb": kv_gb,
+        "kv_mb": kv_mb,
+        "ram_req": ram_req,
+        "vram_req": vram_req,
+        "placement": placement,
+        "fits_mem": fits_mem,
+        "headroom": headroom,
+        "vram_headroom": vram_headroom,
+        "max_feasible": max_feasible,
+        "native_ok": native_ok,
+        "fits": fits,
+        "unified": unified,
+        "max_tokens_mem": max_tokens_mem,
+        "per_token_gb": per_token_gb,
+    }
 def _recommend_context(*, fits, placement, ctx, vram_req, vram_avail, ram_req, ram_avail,
                        w_gb, kv_gb, unified, fits_mem, native_ok, native_max, max_tokens_mem):
     if fits:
@@ -315,70 +391,29 @@ def evaluate_context_fit(model_name: str, num_ctx: int, *,
     except (TypeError, ValueError):
         native_max = None
 
-    ram_total = float(_profile_value(profile, "ram_total_gb", 0.0) or 0.0)
-    vram_total = float(_profile_value(profile, "vram_total_gb", 0.0) or 0.0)
-    unified = bool(_profile_value(profile, "memory_unified", False))
-    ram_margin = max(0.0, _profile_margin(
-        profile, "ram_margin_gb", OS_RAM_OVERHEAD_GB))
-    ram_runtime_factor = max(1.0, _profile_margin(
-        profile, "ram_runtime_factor", CPU_RUNTIME_FACTOR))
-    vram_margin = max(0.0, _profile_margin(
-        profile, "vram_margin_gb", VRAM_OVERHEAD_GB))
-    vram_headroom_factor = min(1.0, max(0.1, _profile_margin(
-        profile, "vram_headroom_factor", VRAM_HEADROOM_FACTOR)))
-    ram_avail = max(0.0, ram_total - ram_margin)
-
-    bytes_per_token = _kv_bytes_per_token(resolved_arch)
-    per_token_gb = bytes_per_token / GIB if bytes_per_token > 0 else 0.0
-    kv_gb = per_token_gb * ctx
-    kv_mb = round(kv_gb * 1024, 1)
-
-    ram_req = w_gb * ram_runtime_factor + kv_gb
-    vram_req = w_gb + kv_gb
-
-    if unified:
-        vram_avail = 0.0
-        unified_avail = ram_avail
-        unified_req = w_gb + kv_gb
-        fits_mem = unified_req <= unified_avail
-        placement = "unified" if fits_mem else "none"
-        headroom = unified_avail - unified_req
-        ram_room = ram_avail - w_gb
-        max_tokens_mem = int(ram_room / per_token_gb) if (
-            per_token_gb > 0 and ram_room > 0) else 0
-        vram_headroom = None
-    else:
-        vram_avail = (
-            max(0.0, (vram_total - vram_margin) * vram_headroom_factor)
-            if vram_total > 0 else 0.0)
-        gpu_ok = vram_avail > 0 and vram_req <= vram_avail
-        cpu_ok = ram_req <= ram_avail
-        gpu_room = vram_avail - w_gb
-        cpu_room = ram_avail - w_gb * ram_runtime_factor
-        gpu_tokens = int(gpu_room / per_token_gb) if (
-            per_token_gb > 0 and gpu_room > 0) else 0
-        cpu_tokens = int(cpu_room / per_token_gb) if (
-            per_token_gb > 0 and cpu_room > 0) else 0
-        max_tokens_mem = max(gpu_tokens, cpu_tokens)
-        if gpu_ok:
-            placement = "gpu"
-            fits_mem = True
-            headroom = vram_avail - vram_req
-        elif cpu_ok:
-            placement = "cpu"
-            fits_mem = True
-            headroom = ram_avail - ram_req
-        else:
-            placement = "none"
-            fits_mem = False
-            headroom = max(vram_avail - vram_req, ram_avail - ram_req)
-        vram_headroom = vram_avail - vram_req
-
-    if native_max and native_max > 0:
-        max_tokens_mem = min(max_tokens_mem, native_max)
-    max_feasible = _round_ctx(max_tokens_mem)
-    native_ok = not (native_max and native_max > 0 and ctx > native_max)
-    fits = bool(fits_mem and native_ok)
+    plan = _plan_context_capacity(
+        profile=profile,
+        resolved_arch=resolved_arch,
+        ctx=ctx,
+        w_gb=w_gb,
+        native_max=native_max,
+    )
+    ram_avail = plan["ram_avail"]
+    vram_avail = plan["vram_avail"]
+    kv_gb = plan["kv_gb"]
+    kv_mb = plan["kv_mb"]
+    ram_req = plan["ram_req"]
+    vram_req = plan["vram_req"]
+    placement = plan["placement"]
+    fits_mem = plan["fits_mem"]
+    headroom = plan["headroom"]
+    vram_headroom = plan["vram_headroom"]
+    max_feasible = plan["max_feasible"]
+    native_ok = plan["native_ok"]
+    fits = plan["fits"]
+    unified = plan["unified"]
+    max_tokens_mem = plan["max_tokens_mem"]
+    per_token_gb = plan["per_token_gb"]
 
     recommended, reason = _recommend_context(
         fits=fits,
