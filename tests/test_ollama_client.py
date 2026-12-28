@@ -36,3 +36,19 @@ def test_get_tuned_options_uses_model_cfg(monkeypatch):
     assert opts["num_ctx"] == 4096
     assert opts["num_predict"] == 256
     assert opts["temperature"] == 0.2
+def test_clamp_options_enforces_bounds():
+    c = _mk()
+    out = c._clamp_options({
+        "repeat_penalty": 1.0,
+        "temperature": 0,
+        "repeat_last_n": 9999,
+        "num_predict": 999999,
+        "num_thread": 0,
+        "num_gpu": -5,
+    })
+    assert out["repeat_penalty"] >= 1.05
+    assert out["temperature"] >= 0.05
+    assert out["repeat_last_n"] == 256
+    assert out["num_predict"] == 4096
+    assert out["num_thread"] == 1
+    assert out["num_gpu"] == -1
