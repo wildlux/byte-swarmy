@@ -419,14 +419,9 @@ class TaskQueue:
 
     def list_tasks(self) -> list:
         """Ritorna tutti i task (compatibilità vecchia API .tasks)."""
-        conn = self._get_conn()
-        try:
+        with self._get_conn() as conn:
             conn.row_factory = sqlite3.Row
-            cur = conn.execute('SELECT * FROM tasks')
-            cols = [d[0] for d in cur.description]
-            return [dict(zip(cols, row)) for row in cur.fetchall()]
-        finally:
-            conn.close()
+            return [dict(row) for row in conn.execute("SELECT * FROM tasks").fetchall()]
 
     def stats(self) -> dict:
         with self._get_conn() as conn:
