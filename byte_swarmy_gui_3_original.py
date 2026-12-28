@@ -545,13 +545,13 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             except Exception:
                 pass
             theme.currentIndexChanged.connect(self._on_theme_changed)
-            lang = combo("Italiano", "English")
+            lang = combo("🇮🇹 Italiano", "🇬🇧 English")
             try:
                 lang.setCurrentIndex(1 if settings_store.get_language() == "en" else 0)
             except Exception:
                 pass
             lang.currentTextChanged.connect(
-                lambda t: settings_store.set_language("en" if t == "English" else "it"))
+                lambda t: settings_store.set_language("en" if "English" in t else "it"))
             self.engine_setting = combo("🟦 Ollama", "🟪 Strata", "🟩 llama.cpp", "🟦 ik_llama.cpp", "🟥 vLLM",
                                         "🔷 LM Studio", "🟧 KoboldCpp", "🟫 ExLlamaV3")
             i = self.engine_setting.findText(self.engine.currentText())
@@ -567,7 +567,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             addr = QLineEdit(_real_ollama_host())
         else:
             theme = combo("Chiaro miele  ⚪🟡🔵", "Chiaro ghiaccio  ⚪🔵", "Chiaro menta  ⚪🟢")
-            lang = combo("Italiano")
+            lang = combo("🇮🇹 Italiano")
             self.engine_setting = combo("Ollama", "Strata", "llama.cpp", "vLLM")
             gpu = QCheckBox("Attivo")
             warn = combo("60 °C")
