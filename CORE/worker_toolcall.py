@@ -152,21 +152,27 @@ class WorkerToolCallMixin:
             return self.tools.read_file_slice(args[0], args[1], args[2])
         return None
 
+    def _guard_pyqt_write(self, args: list):
+        # Guardia GUI: evita stub/placeholder per task PyQt.
+        try:
+            _plugin = str(((self._active_plugin or {}).get("id")) or "")
+        except Exception:
+            _plugin = ""
+        if _plugin == "py-gui" and len(args) > 1:
+            _p = str(args[0]).replace("\\", "/").split("/")[-1].lower()
+            _c = str(args[1] or "")
+            if _p.endswith(".py") and ("class " not in _c or "QApplication" not in _c):
+                return ("ERROR: incomplete PyQt GUI: the file must contain at least "
+                        "one class and QApplication. "
+                        "Copy the SKILL TEMPLATE above (in full) and replace only {{...}}; "
+                        "then write_file('main.py', '<complete content>').")
+        return None
+
     def _dispatch_write_tools(self, name: str, args: list):
         if name == "write_file":
-            # Guardia GUI: evita stub/placeholder per task PyQt.
-            try:
-                _plugin = str(((self._active_plugin or {}).get("id")) or "")
-            except Exception:
-                _plugin = ""
-            if _plugin == "py-gui" and len(args) > 1:
-                _p = str(args[0]).replace("\\", "/").split("/")[-1].lower()
-                _c = str(args[1] or "")
-                if _p.endswith(".py") and ("class " not in _c or "QApplication" not in _c):
-                    return ("ERROR: incomplete PyQt GUI: the file must contain at least "
-                            "one class and QApplication. "
-                            "Copy the SKILL TEMPLATE above (in full) and replace only {{...}}; "
-                            "then write_file('main.py', '<complete content>').")
+            guard_err = self._guard_pyqt_write(args)
+            if guard_err:
+                return guard_err
             return self.tools.write_file(args[0], args[1])
         elif name == "patch_code":
             return self.tools.patch_code(args[0], args[1], args[2])
