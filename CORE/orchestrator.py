@@ -297,31 +297,7 @@ class Orchestrator:
         self.models = ModelClient(self.config, self.log)
         self.tools = ToolSet(self.config, self.log)
         self.queue = TaskQueue(Path(self.config["paths"]["tasks_dir"]), self.log)
-        # Retry dei task configurabili: [orchestrator] max_task_retries e
-        # retry_cooldown_sec in CONFIG/config.toml (quante volte ritentare
-        # e quanto aspettare tra i tentativi prima del blocco definitivo).
-        self.retry_cooldown_sec = 30
-        try:
-            o_cfg = self.config.get("orchestrator", {})
-            self.queue.RETRY_LIMIT = max(1, int(o_cfg.get("max_task_retries", 3)))
-            self.retry_cooldown_sec = max(0, int(o_cfg.get("retry_cooldown_sec", 30)))
-            self.log.info(
-                f"[orchestrator] max_task_retries={self.queue.RETRY_LIMIT} "
-                f"retry_cooldown_sec={self.retry_cooldown_sec}")
-        except Exception as e:
-            self.log.warning(f"config retry non valida, uso i default: {e}")
-        # 🆕 Fix: resetta task "running" a "pending" all'avvio (erano crashati)
-        try:
-            with self.queue._get_conn() as conn:
-                cur = conn.execute(
-                    "UPDATE tasks SET status = 'pending', started_at = NULL "
-                    "WHERE status = 'running'"
-                )
-                if cur.rowcount > 0:
-                    self.log.info(f"reset {cur.rowcount} zombie running task(s) to pending")
-                conn.commit()
-        except Exception as e:
-            self.log.warning(f"reset running tasks failed: {e}")
+        self._configure_queue_runtime()
         self.planner = Planner(self.models, self.log)
         self.generic_planner = GenericTaskPlanner(self.config, self.models, self.log)
         self.auditor = AuditWorker(self.models, self.log,
@@ -683,6 +659,33 @@ class Orchestrator:
                         pass
         return True
 
+
+    def _configure_queue_runtime(self) -> None:
+        # Retry dei task configurabili: [orchestrator] max_task_retries e
+        # retry_cooldown_sec in CONFIG/config.toml (quante volte ritentare
+        # e quanto aspettare tra i tentativi prima del blocco definitivo).
+        self.retry_cooldown_sec = 30
+        try:
+            o_cfg = self.config.get("orchestrator", {})
+            self.queue.RETRY_LIMIT = max(1, int(o_cfg.get("max_task_retries", 3)))
+            self.retry_cooldown_sec = max(0, int(o_cfg.get("retry_cooldown_sec", 30)))
+            self.log.info(
+                f"[orchestrator] max_task_retries={self.queue.RETRY_LIMIT} "
+                f"retry_cooldown_sec={self.retry_cooldown_sec}")
+        except Exception as e:
+            self.log.warning(f"config retry non valida, uso i default: {e}")
+        # 🆕 Fix: resetta task "running" a "pending" all'avvio (erano crashati)
+        try:
+            with self.queue._get_conn() as conn:
+                cur = conn.execute(
+                    "UPDATE tasks SET status = 'pending', started_at = NULL "
+                    "WHERE status = 'running'"
+                )
+                if cur.rowcount > 0:
+                    self.log.info(f"reset {cur.rowcount} zombie running task(s) to pending")
+                conn.commit()
+        except Exception as e:
+            self.log.warning(f"reset running tasks failed: {e}")
 
     def _tick_maintenance(self) -> None:
         # 2. Health check (ogni 5 min)
