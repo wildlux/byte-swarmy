@@ -682,6 +682,28 @@ class Orchestrator:
                         pass
         return True
 
+
+    def _tick_maintenance(self) -> None:
+        # 2. Health check (ogni 5 min)
+        if time.time() - self.last_health_check > self.config["timing"]["health_check"]:
+            self._health_check()
+            self.last_health_check = time.time()
+
+        # 3. Git snapshot (ogni 15 min)
+        if time.time() - self.last_git_snapshot > self.config["timing"]["git_snapshot"]:
+            self.tools.git_commit(f"auto-snapshot {int(time.time())}")
+            self.last_git_snapshot = time.time()
+
+        # 4. Memory compaction (ogni 1 ora)
+        if time.time() - self.last_memory_compaction > self.config["timing"]["memory_compaction"]:
+            for mem in self.memories.values():
+                mem.compact()
+            self.last_memory_compaction = time.time()
+
+        # 5. Backup (ogni 24h)
+        if time.time() - self.last_backup > self.config["timing"]["backup_complete"]:
+            self._backup()
+            self.last_backup = time.time()
     def _tick_prechecks(self) -> bool:
         # Check pause.flag (GUI pausa) - se presente, salta TUTTI i tick
         import os
@@ -720,26 +742,7 @@ class Orchestrator:
         if not self._tick_prechecks():
             return
 
-        # 2. Health check (ogni 5 min)
-        if time.time() - self.last_health_check > self.config["timing"]["health_check"]:
-            self._health_check()
-            self.last_health_check = time.time()
-
-        # 3. Git snapshot (ogni 15 min)
-        if time.time() - self.last_git_snapshot > self.config["timing"]["git_snapshot"]:
-            self.tools.git_commit(f"auto-snapshot {int(time.time())}")
-            self.last_git_snapshot = time.time()
-
-        # 4. Memory compaction (ogni 1 ora)
-        if time.time() - self.last_memory_compaction > self.config["timing"]["memory_compaction"]:
-            for mem in self.memories.values():
-                mem.compact()
-            self.last_memory_compaction = time.time()
-
-        # 5. Backup (ogni 24h)
-        if time.time() - self.last_backup > self.config["timing"]["backup_complete"]:
-            self._backup()
-            self.last_backup = time.time()
+        self._tick_maintenance()
 
         # 6. Dispatch task — 🆕 B: pick sticky (affinity al modello già
         # caricato) con fallback FIFO classico
