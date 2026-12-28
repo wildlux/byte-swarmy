@@ -182,6 +182,19 @@ def _dedup(items: list[str]) -> list[str]:
     return out
 
 
+def _validate_tool_permissions(raw_tools, tools, permissions, errors):
+    # Ogni tool dichiarato deve avere il permesso del suo scope.
+    if not isinstance(raw_tools, list):
+        return
+    for tool in _as_list(raw_tools):
+        if tool not in tools:
+            continue
+        scope = TOOL_SCOPES.get(tool, "read")
+        if scope not in permissions:
+            errors.append(
+                f"tool '{tool}' richiede permesso '{scope}' non dichiarato")
+
+
 def validate_manifest(data, known_tools=None,
                       known_skills=None) -> list[str]:
     """Ritorna la lista degli errori del manifest (vuota = valido)."""
@@ -243,16 +256,7 @@ def validate_manifest(data, known_tools=None,
     if "tests" in data and not isinstance(data.get("tests"), list):
         errors.append("tests deve essere una lista")
 
-    # Ogni tool dichiarato deve avere il permesso del suo scope.
-    if isinstance(raw_tools, list):
-        for tool in _as_list(raw_tools):
-            if tool not in tools:
-                continue
-            scope = TOOL_SCOPES.get(tool, "read")
-            if scope not in permissions:
-                errors.append(
-                    f"tool '{tool}' richiede permesso '{scope}' non dichiarato")
-
+    _validate_tool_permissions(raw_tools, tools, permissions, errors)
     return errors
 
 
