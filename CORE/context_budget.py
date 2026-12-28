@@ -249,6 +249,40 @@ def _round_ctx(tokens: int) -> int:
     return (tokens // CTX_ROUND) * CTX_ROUND
 
 
+
+def _recommend_context(*, fits, placement, ctx, vram_req, vram_avail, ram_req, ram_avail,
+                       w_gb, kv_gb, unified, fits_mem, native_ok, native_max, max_tokens_mem):
+    if fits:
+        recommended = ctx
+        if placement == "gpu":
+            reason = f"entra in VRAM ({vram_req:.2f}/{vram_avail:.2f} GB)"
+        elif placement == "cpu":
+            reason = f"GPU insufficiente; entra in RAM ({ram_req:.2f}/{ram_avail:.2f} GB)"
+        else:
+            reason = f"entra in memoria unificata ({w_gb + kv_gb:.2f}/{ram_avail:.2f} GB)"
+        return recommended, reason
+
+    reasons = []
+    if not fits_mem:
+        reasons.append(
+            f"memoria insufficiente: pesi {w_gb:.2f} GB + KV "
+            f"{kv_gb:.2f} GB = RAM {ram_req:.2f}/{ram_avail:.2f} GB"
+            + (f", VRAM {vram_req:.2f}/{vram_avail:.2f} GB" if not unified else ""))
+    if not native_ok:
+        reasons.append(f"num_ctx {ctx} supera il contesto nativo ({native_max})")
+    reason = "; ".join(reasons)
+    cap = max_tokens_mem
+    if native_max and native_max > 0:
+        cap = min(cap, native_max)
+    if cap >= MIN_ADAPT_CTX:
+        recommended = min(ctx, _round_ctx(cap))
+        if recommended < MIN_ADAPT_CTX:
+            recommended = MIN_ADAPT_CTX
+    else:
+        # Nemmeno il contesto minimo entra (pesi troppo grandi):
+        # ridurre num_ctx non risolve, si lascia il valore configurato.
+        recommended = ctx
+    return recommended, reason
 def evaluate_context_fit(model_name: str, num_ctx: int, *,
                          profile: Any = None,
                          metadata: Optional[dict] = None,
@@ -346,43 +380,22 @@ def evaluate_context_fit(model_name: str, num_ctx: int, *,
     native_ok = not (native_max and native_max > 0 and ctx > native_max)
     fits = bool(fits_mem and native_ok)
 
-    if fits:
-        recommended = ctx
-        if placement == "gpu":
-            reason = (
-                f"entra in VRAM ({vram_req:.2f}/{vram_avail:.2f} GB)")
-        elif placement == "cpu":
-            reason = (
-                f"GPU insufficiente; entra in RAM "
-                f"({ram_req:.2f}/{ram_avail:.2f} GB)")
-        else:
-            reason = (
-                f"entra in memoria unificata "
-                f"({w_gb + kv_gb:.2f}/{ram_avail:.2f} GB)")
-    else:
-        reasons = []
-        if not fits_mem:
-            reasons.append(
-                f"memoria insufficiente: pesi {w_gb:.2f} GB + KV "
-                f"{kv_gb:.2f} GB = RAM {ram_req:.2f}/{ram_avail:.2f} GB"
-                + (f", VRAM {vram_req:.2f}/{vram_avail:.2f} GB"
-                   if not unified else ""))
-        if not native_ok:
-            reasons.append(
-                f"num_ctx {ctx} supera il contesto nativo "
-                f"({native_max})")
-        reason = "; ".join(reasons)
-        cap = max_tokens_mem
-        if native_max and native_max > 0:
-            cap = min(cap, native_max)
-        if cap >= MIN_ADAPT_CTX:
-            recommended = min(ctx, _round_ctx(cap))
-            if recommended < MIN_ADAPT_CTX:
-                recommended = MIN_ADAPT_CTX
-        else:
-            # Nemmeno il contesto minimo entra (pesi troppo grandi):
-            # ridurre num_ctx non risolve, si lascia il valore configurato.
-            recommended = ctx
+    recommended, reason = _recommend_context(
+        fits=fits,
+        placement=placement,
+        ctx=ctx,
+        vram_req=vram_req,
+        vram_avail=vram_avail,
+        ram_req=ram_req,
+        ram_avail=ram_avail,
+        w_gb=w_gb,
+        kv_gb=kv_gb,
+        unified=unified,
+        fits_mem=fits_mem,
+        native_ok=native_ok,
+        native_max=native_max,
+        max_tokens_mem=max_tokens_mem,
+    )
 
     trusted = not (w_src in ("default",) or w_src.startswith("name:")) or arch_src in (
         "override", "metadata", "ollama:model_info", "table")
