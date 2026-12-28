@@ -56,6 +56,7 @@ Obiettivo: ridurre monoliti in modo sicuro (1 leva per volta, py_compile + test 
 - [x] `GUI/file_tree_drawer.py`: estratta `_build_task_section` (`11983ff`) + `_build_archive_header/_build_file_tree` (`0fe9f24`).
 - [x] `GUI/credits_overlay.py`: estratti `_setup_background`/`_build_footer` (`3f5cb69`,`bd0a6cf`).
 - [x] `GUI/task_scheduler_panel.py`: estratti `_build_task_context`/`_update_existing_task` (`498b89d`) + `_build_task_list_section/_build_approval_section` (`0f4f63e`).
+- [x] `GUI/task_scheduler_panel.py`: estratti `_build_oneshot_datetime_fields`/`_build_task_model_combo` da `_build_new_task_form` (`c5892fb`).
 - [x] `GUI/settings_panel.py`: estratte righe weightspace (`2dd5c85`).
 - [x] `GUI/test_suite_panel.py`: estratta `_build_results_sections` (`8546c9a`).
 - [x] `GUI/cc_orchestrator.py`: estratti `_render_completion_bar`/`_select_completion_target`/`_collect_completion_counts` (`3a98ee0`,`acf9370`,`b383522`).
@@ -64,9 +65,9 @@ Obiettivo: ridurre monoliti in modo sicuro (1 leva per volta, py_compile + test 
 
 ### Da fare (ordine)
 - [ ] `GUI/task_scheduler_panel.py` `_build_ui` residuo (struttura tab/layout annidata, non meccanico puro).
-- [ ] `GUI/project_tab_bar.py` `_open_new_project_dialog` (closure annidate + git clone; medio rischio).
+- [x] `GUI/project_tab_bar.py` `_open_new_project_dialog` + `_load_open_projects` estratti (`0a220cc`, `7ac84b8`).
 - [ ] `GUI/control_center.py` (monolite grande; estrazioni per sezioni).
-- [ ] `GUI/file_tree_drawer.py` residui metodi grandi (non `__init__`).
+- [~] `GUI/file_tree_drawer.py`: `_collect_task_files` (`a93a319`) e `_build_task_code_section` (`ccc76e7`) estratti; residui `_show_task_details`(129), `_add_text_file`(70), `_add_folder`(70), `_on_task_context_menu`(68).
 - [ ] `GUI/center_area.py` — **sporco in worktree** (contiene estrazione locale non committata); committare con cautela.
 - [ ] `GUI/actors_panel.py` — **sporco in worktree**.
 - [~] `CORE/orchestrator.py` `__init__` (234) / `validate_config` (83) / dispatch residuo in `_tick` — micro-fasi (validate_config + queue runtime estratti, 2026-12-28; residuo __init__/dispatch).

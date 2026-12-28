@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-28 17:04 — Refactor GUI: estrai helper da _build_task_code_section
+- Owner: orchestratore (hy4-flash-free)
+- Stato: DONE
+- Presa in carico: 2026-12-28 17:04
+- Chiuso: 2026-12-28 17:06
+- Compito: estrazione conservativa da `GUI/file_tree_drawer.py::_build_task_code_section` (~98 righe) in helper privati, senza cambiare UI/testi/ordine widget/comportamento (1 leva atomica).
+- File: `GUI/file_tree_drawer.py`, `docs/LLM_BOARD.md`, `todo.md`.
+- Dipendenze: Iceman su `CORE/context_budget.py` (non toccare CORE/*); non toccati altri GUI né file sporchi/untracked di altre sessioni.
+- Gate/Test: `python -m py_compile GUI/file_tree_drawer.py` OK; `.venv/bin/pyflakes GUI/file_tree_drawer.py` = 0 finding; `git diff --check -- GUI/file_tree_drawer.py` pulito; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_task_details_dialog.py tests/test_claude_gui3_original.py` → **13 passed in 38.17s**.
+- Note/Handoff: commit `ccc76e7` `refactor(gui): estrai helper da _build_task_code_section` + push. `_build_task_code_section` da 98 righe a 10 + `_build_task_code_viewer`(18), `_wire_task_file_viewer`(19), `_build_task_run_controls`(58); stessi widget, testi, ordine di creazione/collegamento e closure (load file, refresh/run/rearm QProcess). Nessun cambio a CORE/*, eval/cases/scoring/soglie/marker. Fermo in attesa di nuovo incarico.
+
 ### 2026-12-28 16:57 — Refactor GUI: project tab bar, scheduler, file tree drawer
 - Owner: orchestratore (hy4-flash-free)
 - Stato: DONE
