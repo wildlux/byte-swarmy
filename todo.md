@@ -53,20 +53,22 @@ Obiettivo: ridurre monoliti in modo sicuro (1 leva per volta, py_compile + test 
 - [x] `GUI/test_suite_panel.py`: estratti controlli/nav (`2540099`).
 - [x] `GUI/settings_panel.py`: estratti tab builder (`25c7834`).
 - [x] `GUI/cc_orchestrator.py`: estratto `_render_completion_bar` (`3a98ee0`) + `_select_completion_target` (`acf9370`).
-- [x] `GUI/file_tree_drawer.py`: estratta `_build_task_section` (`11983ff`).
+- [x] `GUI/file_tree_drawer.py`: estratta `_build_task_section` (`11983ff`) + `_build_archive_header/_build_file_tree` (`0fe9f24`).
 - [x] `GUI/credits_overlay.py`: estratti `_setup_background`/`_build_footer` (`3f5cb69`,`bd0a6cf`).
-- [x] `GUI/task_scheduler_panel.py`: estratti `_build_task_context`/`_update_existing_task` (`498b89d`).
+- [x] `GUI/task_scheduler_panel.py`: estratti `_build_task_context`/`_update_existing_task` (`498b89d`) + `_build_task_list_section/_build_approval_section` (`0f4f63e`).
+- [x] `GUI/settings_panel.py`: estratte righe weightspace (`2dd5c85`).
+- [x] `GUI/test_suite_panel.py`: estratta `_build_results_sections` (`8546c9a`).
+- [x] `GUI/cc_orchestrator.py`: estratti `_render_completion_bar`/`_select_completion_target`/`_collect_completion_counts` (`3a98ee0`,`acf9370`,`b383522`).
 - [x] `CORE/orchestrator.py`: estratti `_tick_prechecks`/`_tick_maintenance` (`ee6a756`,`4200db3`) — tick ridotto.
 - [x] Inventario repo: `docs/REPO_INVENTORY.md` (`b37bf98`).
 
 ### Da fare (ordine)
-- [ ] `GUI/center_area.py` `__init__` (288) — **sporco in worktree** (contiene estrazione locale non committata); committare con cautela.
-- [ ] `GUI/file_tree_drawer.py` `__init__` residuo (192) — estrarre header/file-tree wiring.
-- [ ] `GUI/settings_panel.py` resto (`_build_weightspace_section` 111, `_build_ui` residuo).
-- [ ] `GUI/task_scheduler_panel.py` `_build_ui` residuo (146).
-- [ ] `GUI/test_suite_panel.py` `_build_ui` residuo.
-- [ ] `GUI/actors_panel.py` (`_build_timestral_section` 107, `_build_llm_section` 92, `_build_decision_section` 81) — **file sporco in worktree: cautela**.
-- [ ] `GUI/project_tab_bar.py` `_open_new_project_dialog` (grande, UI+git clone) — rischio medio.
+- [ ] `GUI/task_scheduler_panel.py` `_build_ui` residuo (struttura tab/layout annidata, non meccanico puro).
+- [ ] `GUI/project_tab_bar.py` `_open_new_project_dialog` (closure annidate + git clone; medio rischio).
+- [ ] `GUI/control_center.py` (monolite grande; estrazioni per sezioni).
+- [ ] `GUI/file_tree_drawer.py` residui metodi grandi (non `__init__`).
+- [ ] `GUI/center_area.py` — **sporco in worktree** (contiene estrazione locale non committata); committare con cautela.
+- [ ] `GUI/actors_panel.py` — **sporco in worktree**.
 - [ ] `CORE/orchestrator.py` `__init__` (234) / `validate_config` (83) / dispatch residuo in `_tick` — micro-fasi.
 - [ ] `CORE/worker.py` `execute` (1191) — **alto rischio**, richiede micro-fasi + test mirati/funzionali.
 - [ ] CORE medi: `worker_prompt`, `context_budget`, `skill_executor`, `ollama_client`, `tool_readwrite`, `config_model`, `plugins`, `security`, `model_selector`, `re_tools`, `code_map`, `skill_proposer`, `thermal_manager`, `tool_contract`, `task_queue`, `external_benchmark`.
