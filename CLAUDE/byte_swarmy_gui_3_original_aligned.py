@@ -336,6 +336,12 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
 
     def status(self):
         row = QHBoxLayout()
+        self._build_status_left(row)
+        row.addStretch()
+        self._build_status_right(row)
+        return row
+
+    def _build_status_left(self, row):
         self.info_btn = button("ℹ️", "Info e log errori", on_click=self._show_info_logs)
         self.info_btn.setFixedSize(28, 28)
         self.info_btn.setStyleSheet("padding:0px; min-height:0px; border-radius:14px; font-weight:bold;")
@@ -362,7 +368,8 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         self._debug_lbl.setStyleSheet("color:#6b7280; font-size:10px; padding-left:8px;")
         self._debug_lbl.hide()
         row.addWidget(self._debug_lbl)
-        row.addStretch()
+
+    def _build_status_right(self, row):
         self.engine = combo("🟦 Ollama", "🟪 Strata", "🟩 llama.cpp", "🟦 ik_llama.cpp", "🟥 vLLM",
                             "🔷 LM Studio", "🟧 KoboldCpp", "🟫 ExLlamaV3")
         self.engine.setStyleSheet(
@@ -395,7 +402,6 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         row.addWidget(self.zoom_lbl)
         row.addWidget(self.zoom_in_btn)
         row.addWidget(self.zoom_reset_btn)
-        return row
 
     def pages(self):
         self._build_page_lavoro()
