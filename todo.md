@@ -40,6 +40,42 @@ medi, infine sottofondi e igiene.
    - **Nessuna allucinazione di API**: Usa solo tool e librerie verificate presenti nel codebase.
    - **Tracciamento**: Registra ogni progresso o completamento in `RAG/DOCS/IMPLEMENTED.md` e spunta il todo corrispondente.
 
+## 🧱 Refactoring monoliti + analisi senior (piano d'attacco 2026-12-28)
+
+Obiettivo: ridurre monoliti in modo sicuro (1 leva per volta, py_compile + test mirati + commit/push atomico), centralizzare error handling, poi pulizia repo/inventario.
+
+### Fatto
+- [x] Crash guard centralizzato `CORE/crash_guard.py` + cablaggio `gui3/control_center/orchestrator` e `tools/` (`5c95035`, `9e5a1d2`).
+- [x] GUI3: scomposto `pages()` in builder; estratti `show_info_logs_dialog`/`open_hermes_panel`; estratti menu/runtime da `__init__`; scomposto `status()`; tab impostazioni (`b5594b9`,`2a32e7f`,`58bc786`,`c7eacf0`,`83e709f`,`5215796`).
+- [x] `GUI/file_tree_drawer.py`: estratti `_load_task_record`, log task, sezione codice/run, sottomenu etichette (`d462ec6`,`4bff41c`,`9967d8b`,`4acf80a`).
+- [x] `GUI/cc_shell.py`: estratti controlli statusbar (`940f450`).
+- [x] `GUI/task_scheduler_panel.py`: estratto form nuovo task + fix metodo mancante (`db037f8`,`18cd572`).
+- [x] `GUI/test_suite_panel.py`: estratti controlli/nav (`2540099`).
+- [x] `GUI/settings_panel.py`: estratti tab builder (`25c7834`).
+- [x] `GUI/cc_orchestrator.py`: estratto `_render_completion_bar` (`3a98ee0`).
+- [x] Inventario repo: `docs/REPO_INVENTORY.md` (`b37bf98`).
+
+### Da fare (ordine)
+- [ ] `GUI/center_area.py` `__init__` (288) — spezzare in builder sezioni.
+- [ ] `GUI/credits_overlay.py` `__init__` (420) — estrarre setup bg/colonne/footer.
+- [ ] `GUI/file_tree_drawer.py` `__init__` (192) + residui `_show_task_details`.
+- [ ] `GUI/settings_panel.py` resto (`_build_weightspace_section` 111, `_build_ui` residuo).
+- [ ] `GUI/task_scheduler_panel.py` `_build_ui` residuo (146) + `_on_add_task`.
+- [ ] `GUI/test_suite_panel.py` `_build_ui` residuo.
+- [ ] `GUI/actors_panel.py` (`_build_timestral_section` 107, `_build_llm_section` 92, `_build_decision_section` 81) — **file sporco in worktree: cautela**.
+- [ ] `CORE/orchestrator.py` `_tick` (253) / `__init__` (234) / `validate_config` (83) — micro-fasi.
+- [ ] `CORE/worker.py` `execute` (1191) — micro-fasi con test, rischio alto.
+- [ ] CORE medi: `worker_prompt`, `context_budget`, `skill_executor`, `ollama_client`, `tool_readwrite`, `config_model`, `plugins`, `security`, `model_selector`, `re_tools`, `code_map`, `skill_proposer`, `thermal_manager`, `tool_contract`, `task_queue`, `external_benchmark`.
+- [ ] Tools/test grandi: solo se necessario.
+
+### Analisi senior (da non dimenticare)
+- [ ] QA desktop manuale end-to-end (GUI3/ControlCenter, orchestratore, drag/drop, finestre).
+- [ ] Uniformare logging/error handling (meno `try/except/pass` e `print`, più logger/crash guard).
+- [ ] Chiarire sorgente verità GUI (GUI3 prototipo vs ControlCenter vs copie CLAUDE).
+- [ ] Bridge 3D è launch/file-based, non IPC/plugin bidirezionale (documentare/estendere se serve).
+- [ ] CI/release checklist/packaging/doc architettura "stabile/sperimentale/deprecato".
+- [ ] Sicurezza subprocess/file-open: policy e audit coerenti.
+
 ## 🎯 Verticalizzazione agente — obiettivo
 
 **Settore specifico scelto (2026-12-10): programmazione informatica e
