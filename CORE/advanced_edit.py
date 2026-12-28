@@ -103,6 +103,50 @@ def _pick(item: dict, keys: tuple) -> tuple:
     return None, False
 
 
+
+def _normalize_range_edit(idx: int, item: dict, path: str, new_value, has_new: bool) -> dict:
+    if any(k in item for k in OLD_KEYS):
+        raise EditSpecError(f"edit #{idx} ({path}): use either old/new or start/end, not both")
+    if "range" in item:
+        rng = item.get("range")
+        if (isinstance(rng, (list, tuple)) and len(rng) == 2):
+            start_raw, end_raw = rng
+        elif isinstance(rng, str) and ":" in rng and "-" not in rng:
+            start_raw, end_raw = rng.split(":", 1)
+        elif isinstance(rng, str) and "-" in rng:
+            start_raw, end_raw = rng.split("-", 1)
+        else:
+            raise EditSpecError(f"edit #{idx} ({path}): 'range' must be [start, end]")
+    else:
+        start_raw, end_raw = item.get("start"), item.get("end")
+    start, end = _to_int(start_raw), _to_int(end_raw)
+    if start is None or end is None:
+        raise EditSpecError(
+            f"edit #{idx} ({path}): range requires integer 'start' and 'end' "
+            "(1-based, inclusive)")
+    if not has_new:
+        raise EditSpecError(
+            f"edit #{idx} ({path}): range edit requires 'new' text (use '' to delete lines)")
+    new_text = "" if new_value is None else str(new_value)
+    return {"index": idx, "path": path, "kind": "range",
+            "start": start, "end": end, "new": new_text}
+
+
+def _normalize_text_edit(idx: int, item: dict, path: str, new_value, has_new: bool) -> dict:
+    old_value, has_old = _pick(item, OLD_KEYS)
+    if not has_old:
+        raise EditSpecError(f"edit #{idx} ({path}): missing 'old' text (or start/end range)")
+    if not isinstance(old_value, str) or old_value == "":
+        raise EditSpecError(f"edit #{idx} ({path}): 'old' must be a non-empty string")
+    if not has_new:
+        raise EditSpecError(f"edit #{idx} ({path}): missing 'new' text")
+    if not isinstance(new_value, str):
+        raise EditSpecError(f"edit #{idx} ({path}): 'new' must be a string")
+    if old_value == new_value:
+        raise EditSpecError(f"edit #{idx} ({path}): old and new text must differ")
+    replace_all = _as_bool(item.get("replace_all", item.get("all", False)))
+    return {"index": idx, "path": path, "kind": "text",
+            "old": old_value, "new": new_value, "replace_all": replace_all}
 def _normalize_one(idx: int, item: dict) -> dict:
     raw_path = item.get("path")
     if not isinstance(raw_path, str) or not raw_path.strip():
@@ -115,52 +159,8 @@ def _normalize_one(idx: int, item: dict) -> dict:
     range_type = str(item.get("type") or "").strip().lower() in RANGE_TYPES
     has_range = any(k in item for k in ("start", "end", "range")) or range_type
     if has_range:
-        if any(k in item for k in OLD_KEYS):
-            raise EditSpecError(
-                f"edit #{idx} ({path}): use either old/new or start/end, not both")
-        if "range" in item:
-            rng = item.get("range")
-            if (isinstance(rng, (list, tuple)) and len(rng) == 2):
-                start_raw, end_raw = rng
-            elif isinstance(rng, str) and ":" in rng and "-" not in rng:
-                start_raw, end_raw = rng.split(":", 1)
-            elif isinstance(rng, str) and "-" in rng:
-                start_raw, end_raw = rng.split("-", 1)
-            else:
-                raise EditSpecError(
-                    f"edit #{idx} ({path}): 'range' must be [start, end]")
-        else:
-            start_raw, end_raw = item.get("start"), item.get("end")
-        start, end = _to_int(start_raw), _to_int(end_raw)
-        if start is None or end is None:
-            raise EditSpecError(
-                f"edit #{idx} ({path}): range requires integer 'start' and 'end' "
-                "(1-based, inclusive)")
-        if not has_new:
-            raise EditSpecError(
-                f"edit #{idx} ({path}): range edit requires 'new' text "
-                "(use '' to delete lines)")
-        new_text = "" if new_value is None else str(new_value)
-        return {"index": idx, "path": path, "kind": "range",
-                "start": start, "end": end, "new": new_text}
-
-    old_value, has_old = _pick(item, OLD_KEYS)
-    if not has_old:
-        raise EditSpecError(
-            f"edit #{idx} ({path}): missing 'old' text (or start/end range)")
-    if not isinstance(old_value, str) or old_value == "":
-        raise EditSpecError(
-            f"edit #{idx} ({path}): 'old' must be a non-empty string")
-    if not has_new:
-        raise EditSpecError(f"edit #{idx} ({path}): missing 'new' text")
-    if not isinstance(new_value, str):
-        raise EditSpecError(f"edit #{idx} ({path}): 'new' must be a string")
-    if old_value == new_value:
-        raise EditSpecError(
-            f"edit #{idx} ({path}): old and new text must differ")
-    replace_all = _as_bool(item.get("replace_all", item.get("all", False)))
-    return {"index": idx, "path": path, "kind": "text",
-            "old": old_value, "new": new_value, "replace_all": replace_all}
+        return _normalize_range_edit(idx, item, path, new_value, has_new)
+    return _normalize_text_edit(idx, item, path, new_value, has_new)
 
 
 def normalize_edits(edits) -> list[dict]:
