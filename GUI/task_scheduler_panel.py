@@ -268,7 +268,32 @@ class TaskSchedulerPanel(QWidget):
         self.task_type.currentIndexChanged.connect(self._on_type_changed)
         form.addRow("Tipo:", self.task_type)
 
-        # Per oneshot: data/ora divisa in campi separati (user-friendly)
+        self._build_oneshot_datetime_fields(form)
+
+        # Per interval: ogni quanti secondi
+        self.task_interval = QSpinBox()
+        self.task_interval.setRange(60, 86400)
+        self.task_interval.setSuffix(" s")
+        self.task_interval.setValue(3600)
+        form.addRow("Intervallo (ricorrente):", self.task_interval)
+
+        # Per daily: a che ora
+        self.task_time = QLineEdit("09:00")
+        self.task_time.setInputMask("00:00")
+        form.addRow("Orario (giornaliero):", self.task_time)
+
+        self._build_task_model_combo(form)
+
+        # Pulsante aggiungi (primario dal tema)
+        self.add_btn = QPushButton("➕ Aggiungi task")
+        _theme_prop(self.add_btn, "role", "start")
+        self.add_btn.clicked.connect(self._on_add_task)
+        form.addRow("", self.add_btn)
+        self._editing_task_id = None   # None = nuova voce; str = ID del task in modifica
+        self._editing_project_path = None  # project_path salvato al momento della modifica
+
+    def _build_oneshot_datetime_fields(self, form):
+        """Campi data/ora separati per i task uno-shot."""
         oneshot_box = QFrame()
         oneshot_lay = QHBoxLayout(oneshot_box)
         oneshot_lay.setContentsMargins(0, 0, 0, 0)
@@ -308,19 +333,8 @@ class TaskSchedulerPanel(QWidget):
         form.addRow("Data/Ora (uno-shot):", oneshot_box)
         self.task_datetime_box = oneshot_box
 
-        # Per interval: ogni quanti secondi
-        self.task_interval = QSpinBox()
-        self.task_interval.setRange(60, 86400)
-        self.task_interval.setSuffix(" s")
-        self.task_interval.setValue(3600)
-        form.addRow("Intervallo (ricorrente):", self.task_interval)
-
-        # Per daily: a che ora
-        self.task_time = QLineEdit("09:00")
-        self.task_time.setInputMask("00:00")
-        form.addRow("Orario (giornaliero):", self.task_time)
-
-        # Modello da usare (opzionale)
+    def _build_task_model_combo(self, form):
+        """Combo modello LLM opzionale con fallback sul default."""
         self.task_model = QComboBox()
         try:
             from GUI.actors_panel import (OLLAMA_MODELS as _fallback,
@@ -331,14 +345,6 @@ class TaskSchedulerPanel(QWidget):
         except Exception:
             self.task_model.addItem("(default)", "(default)")
         form.addRow("Modello LLM:", self.task_model)
-
-        # Pulsante aggiungi (primario dal tema)
-        self.add_btn = QPushButton("➕ Aggiungi task")
-        _theme_prop(self.add_btn, "role", "start")
-        self.add_btn.clicked.connect(self._on_add_task)
-        form.addRow("", self.add_btn)
-        self._editing_task_id = None   # None = nuova voce; str = ID del task in modifica
-        self._editing_project_path = None  # project_path salvato al momento della modifica
     def _on_type_changed(self, _idx: int):
         t = self.task_type.currentData()
         # Mostra solo i campi rilevanti
