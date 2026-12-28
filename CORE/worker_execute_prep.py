@@ -17,6 +17,25 @@ from CORE.worker_support import (
 )
 
 
+
+def _is_stub_fn(fn):
+    import ast
+    stmts = [s for s in fn.body if not (isinstance(s, ast.Expr) and isinstance(getattr(s, "value", None), ast.Constant) and isinstance(s.value.value, str))]
+    if not stmts:
+        return True
+    for s in stmts:
+        if isinstance(s, ast.Pass):
+            continue
+        if isinstance(s, ast.Expr) and isinstance(getattr(s, "value", None), ast.Constant) and s.value.value is ...:
+            continue
+        if isinstance(s, ast.Raise):
+            exc = s.exc
+            if isinstance(exc, ast.Call) and getattr(exc.func, "id", "") == "NotImplementedError":
+                continue
+            if isinstance(exc, ast.Name) and exc.id == "NotImplementedError":
+                continue
+        return False
+    return True
 class WorkerExecutePrepMixin:
     def _suggest_auto_tools(self, task: dict) -> dict:
         """Auto-tool: rileva tool pertinenti al task (keyword) e li
@@ -145,23 +164,6 @@ class WorkerExecutePrepMixin:
             body = [n for n in tree.body if not isinstance(n, (ast.Import, ast.ImportFrom, ast.Assign, ast.AnnAssign))]
             return len(body) == 0
         # stub se tutte le funzioni hanno corpo solo pass/ellipsis/raise NotImplementedError/docstring
-        def _is_stub_fn(fn):
-            stmts = [s for s in fn.body if not (isinstance(s, ast.Expr) and isinstance(getattr(s, "value", None), ast.Constant) and isinstance(s.value.value, str))]
-            if not stmts:
-                return True
-            for s in stmts:
-                if isinstance(s, ast.Pass):
-                    continue
-                if isinstance(s, ast.Expr) and isinstance(getattr(s, "value", None), ast.Constant) and s.value.value is ...:
-                    continue
-                if isinstance(s, ast.Raise):
-                    exc = s.exc
-                    if isinstance(exc, ast.Call) and getattr(exc.func, "id", "") == "NotImplementedError":
-                        continue
-                    if isinstance(exc, ast.Name) and exc.id == "NotImplementedError":
-                        continue
-                return False
-            return True
         return all(_is_stub_fn(fn) for fn in funcs)
 
     def _task_contract_feedback(self, task: dict | None = None) -> str:
