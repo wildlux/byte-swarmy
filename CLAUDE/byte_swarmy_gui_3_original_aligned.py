@@ -6,6 +6,8 @@ trasporto su nuove interfacce grafiche.
 """
 import os
 import sys
+import shutil
+import subprocess
 from PyQt6.QtWidgets import QProgressBar, QCompleter, QDialog, QComboBox
 from pathlib import Path
 
@@ -211,7 +213,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             ("🛠️ Lavoro", 0),
             ("🗂️ Plancia", 1),
             ("📚 Documenti RAG", 2),
-            ("🔌 Circuiti", 3),
+            ("🧊 3D Design", 3),
             ("📈 Miglioramenti", 4),
             ("⚙️ Impostazioni", 5),
             ("💬 Chat", 6),
@@ -407,7 +409,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         self._build_page_lavoro()
         self._build_page_plancia()
         self._build_page_rag()
-        self._build_page_circuiti()
+        self._build_page_3d_design()
         self._build_page_miglioramenti()
         self._build_page_impostazioni()
         self._build_page_chat()
@@ -480,8 +482,61 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         box.addLayout(columns, 1)
         self.stack.addWidget(w)
 
-    def _build_page_circuiti(self):
-        w, box = page("Circuiti")
+    def _build_page_3d_design(self):
+        w, box = page("3D Design", "Robotica, PCB e modelli 3D (Blender / FreeCAD / KiCad)")
+        intro = QLabel("Punto di attracco per modellazione 3D, PCB e robotica. Apri gli strumenti e scambia file (STEP/STL/OBJ/glTF) tra loro.")
+        intro.setWordWrap(True)
+        intro.setStyleSheet("color:#4b5563;")
+        box.addWidget(intro)
+
+        tools_row = QHBoxLayout()
+        self._design_tool_status = {}
+        for name, cmd, tip in [
+            ("Blender", "blender", "Modellazione 3D, render, mesh, export glTF/OBJ/STL"),
+            ("FreeCAD", "freecad", "CAD parametrico, parti meccaniche, STEP/STL"),
+            ("KiCad", "kicad", "PCB/schemi elettronici (EDA)"),
+        ]:
+            cardf = QFrame(); cardf.setObjectName("panel")
+            v = QVBoxLayout(cardf)
+            found = shutil.which(cmd) is not None
+            status = "✅ installato" if found else "⚠️ non trovato nel PATH"
+            v.addWidget(label(f"{name}", 14, True))
+            v.addWidget(label(tip, 11))
+            st = QLabel(status)
+            st.setStyleSheet("color:#15803d;" if found else "color:#b45309;")
+            v.addWidget(st)
+            b = QPushButton(f"Apri {name}")
+            b.clicked.connect(lambda _=False, c=cmd, n=name: self._open_design_tool(c, n))
+            v.addWidget(b)
+            tools_row.addWidget(cardf)
+            self._design_tool_status[name] = found
+        box.addLayout(tools_row)
+
+        bridge = QFrame(); bridge.setObjectName("panel")
+        bl = QVBoxLayout(bridge)
+        bl.addWidget(label("Ponte file (dialogo tra software)", 13, True))
+        bl.addWidget(label("Seleziona un file e aprilo nello strumento: utile per passare STEP/STL/OBJ/glTF tra FreeCAD/Blender e file KiCad PCB.", 11))
+        pick = QHBoxLayout()
+        self.design_file_edit = QLineEdit()
+        self.design_file_edit.setPlaceholderText("Percorso file (.step .stl .obj .gltf .glb .kicad_pcb .kicad_sch ...)")
+        pick.addWidget(self.design_file_edit, 1)
+        browse = QPushButton("Sfoglia…")
+        browse.clicked.connect(self._pick_design_file)
+        pick.addWidget(browse)
+        bl.addLayout(pick)
+        open_row = QHBoxLayout()
+        for name, cmd in [("Apri in Blender","blender"), ("Apri in FreeCAD","freecad"), ("Apri in KiCad","kicad")]:
+            b = QPushButton(name)
+            b.clicked.connect(lambda _=False, c=cmd, n=name.replace('Apri in ',''): self._open_design_tool(c, n, self.design_file_edit.text().strip() or None))
+            open_row.addWidget(b)
+        open_row.addStretch()
+        bl.addLayout(open_row)
+        box.addWidget(bridge)
+
+        # Sezione circuiti (ex Circuit Lab) integrata
+        circuit_box = QFrame(); circuit_box.setObjectName("panel")
+        cl = QVBoxLayout(circuit_box)
+        cl.addWidget(label("Circuiti (Circuit Lab)", 13, True))
         real_circuit = None
         if HAVE_SWARM:
             try:
@@ -490,11 +545,12 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             except Exception:
                 real_circuit = None
         if real_circuit is not None:
-            box.addWidget(real_circuit, 1)
+            cl.addWidget(real_circuit, 1)
         else:
             spec = QPlainTextEdit('{"battery": "9V", "switch": "closed", "resistor": "330Ω", "led": true}')
-            box.addWidget(spec, 1)
-            box.addWidget(card("21,2 mA", "Corrente d’esempio, con LED a 2 V"))
+            cl.addWidget(spec, 1)
+            cl.addWidget(card("21,2 mA", "Corrente d’esempio, con LED a 2 V"))
+        box.addWidget(circuit_box, 1)
         self.stack.addWidget(w)
 
     def _build_page_miglioramenti(self):
@@ -2480,6 +2536,33 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         """Pannello collegamento Hermes Agent (Telegram/WhatsApp/Email su PC specifico)."""
         from GUI.gui3_ui import open_hermes_panel
         open_hermes_panel(self, BASE_DIR, status_cb=self._status)
+
+    def _pick_design_file(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Seleziona file 3D/PCB", str(BASE_DIR), "3D/PCB (*.step *.stp *.stl *.obj *.gltf *.glb *.fbx *.kicad_pcb *.kicad_sch *.FCStd *.blend);;Tutti (*)")
+        if path:
+            self.design_file_edit.setText(path)
+
+    def _open_design_tool(self, cmd, name, file_path=None):
+        exe = shutil.which(cmd)
+        if not exe:
+            self._status(f"{name} non trovato nel PATH")
+            QMessageBox.warning(self, name, f"{name} non trovato nel PATH.\nInstalla {name} o aggiungilo al PATH.")
+            return
+        args = [exe]
+        if file_path:
+            p = Path(file_path)
+            if p.exists():
+                args.append(str(p))
+            else:
+                self._status(f"File non trovato: {file_path}")
+                return
+        try:
+            subprocess.Popen(args, cwd=str(BASE_DIR))
+            self._status(f"{name} avviato" + (f" con {Path(file_path).name}" if file_path else ""))
+            self._log_ui(f"3D Design: avviato {name} {' '.join(args[1:])}".strip(), "INFO")
+        except Exception as e:
+            self._status(f"Errore avvio {name}: {e}")
+            self._log_ui(f"Errore avvio {name}: {e}", "ERROR")
 
     def _refresh_play_stop_label(self):
         btn = getattr(self, 'play_btn', None)
