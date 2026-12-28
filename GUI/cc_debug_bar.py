@@ -20,28 +20,33 @@ class DebugBarMixin:
         else:
             self._remove_debug_bar()
 
-    def _install_debug_bar(self):
-        """Aggiunge la barra copiabile in basso alla statusBar."""
-        if self._debug_label is not None:
-            return
-        self._debug_label = QLabel(
+    def _create_debug_label(self):
+        """Costruisce la QLabel copiabile della barra di debug."""
+        label = QLabel(
             "Debug GUI attivo — passa il mouse su un elemento per vedere classe e gerarchia"
         )
-        self._debug_label.setObjectName("debug_status_label")
-        self._debug_label.setTextInteractionFlags(
+        label.setObjectName("debug_status_label")
+        label.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
-        self._debug_label.setToolTip(
+        label.setToolTip(
             "Testo selezionabile e copiabile. Incollalo quando segnali un bug allo sviluppatore."
         )
-        self._debug_label.setStyleSheet(
+        label.setStyleSheet(
             "QLabel#debug_status_label { "
             "border:1px solid; border-radius:4px; padding:4px 8px; "
             "font-family:'JetBrains Mono','Consolas',monospace; font-size:11px; "
             "}"
         )
-        self._debug_label.setWordWrap(True)
-        self._debug_label.setMaximumWidth(700)
+        label.setWordWrap(True)
+        label.setMaximumWidth(700)
+        return label
+
+    def _install_debug_bar(self):
+        """Aggiunge la barra copiabile in basso alla statusBar."""
+        if self._debug_label is not None:
+            return
+        self._debug_label = self._create_debug_label()
         self.statusBar().addPermanentWidget(self._debug_label)
         # Timer che controlla periodicamente il widget sotto il mouse
         self._debug_timer = QTimer(self)
@@ -71,9 +76,9 @@ class DebugBarMixin:
         else:
             self._debug_label.setText("")
 
-    def _widget_info_text(self, widget) -> str:
-        """Costruisce il testo informativo su un widget (classe, gerarchia, stack)."""
-        import inspect, os as _os
+    @staticmethod
+    def _widget_info_header_lines(widget) -> list:
+        """Righe informative su classe, geometria e gerarchia del widget."""
         lines = []
         cls = widget.__class__
         lines.append("Widget sotto il mouse:")
@@ -94,6 +99,12 @@ class DebugBarMixin:
             parts.append(f"{w.__class__.__name__}#{name}")
             w = w.parentWidget()
         lines.append(f"  Gerarchia: {' > '.join(reversed(parts))}")
+        return lines
+
+    def _widget_info_text(self, widget) -> str:
+        """Costruisce il testo informativo su un widget (classe, gerarchia, stack)."""
+        import inspect, os as _os
+        lines = self._widget_info_header_lines(widget)
         # Stack trace (frame utili, salta i primi 3 di questo metodo/eventFilter)
         try:
             stack = inspect.stack()
