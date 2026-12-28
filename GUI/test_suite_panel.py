@@ -206,49 +206,7 @@ class TestSuitePanel(QWidget):
 
         self._build_nav_row(outer)
 
-        # ─── Selezione categorie ──────────────────────────────────────
-        cat_box = QGroupBox("📂 Categorie di test")
-        cat_lay = QVBoxLayout(cat_box)
-        cat_lay.setContentsMargins(14, 10, 14, 10)
-        cat_lay.setSpacing(6)
-
-        # Riga pulsanti Tutti / Nessuno
-        cat_btn_row = QHBoxLayout()
-        cat_btn_row.setSpacing(6)
-        btn_tutti = QPushButton("Tutti")
-        btn_tutti.setFixedWidth(60)
-        btn_tutti.setToolTip("Seleziona tutte le categorie")
-        btn_tutti.clicked.connect(self._seleziona_tutte_categorie)
-        cat_btn_row.addWidget(btn_tutti)
-        btn_nessuno = QPushButton("Nessuno")
-        btn_nessuno.setFixedWidth(60)
-        btn_nessuno.setToolTip("Deseleziona tutte le categorie")
-        btn_nessuno.clicked.connect(self._deseleziona_tutte_categorie)
-        cat_btn_row.addWidget(btn_nessuno)
-        cat_btn_row.addStretch()
-        cat_lay.addLayout(cat_btn_row)
-
-        # Checkbox per categoria (2 per riga)
-        self.cat_checkboxes: dict[str, QCheckBox] = {}
-        cat_grid = QGridLayout()
-        cat_grid.setSpacing(6)
-        cat_lay.addLayout(cat_grid)
-
-        categorie = list_categorie()
-        for i, cat in enumerate(categorie):
-            cb = QCheckBox(cat)
-            cb.setToolTip(
-                f"{len(TEST_CATEGORIES.get(cat, []))} file di test")
-            self.cat_checkboxes[cat] = cb
-            r, c = divmod(i, 2)
-            cat_grid.addWidget(cb, r, c)
-        # Se dispari, riempi la cella vuota
-        if len(categorie) % 2 == 1:
-            cat_grid.addWidget(QLabel(""), len(categorie) // 2, 1)
-
-        cat_lay.addStretch()
-        outer.addWidget(cat_box)
-        self._sections.append(("Categorie", cat_box))
+        self._build_category_section(outer)
 
         # Progresso
         self.progress = QProgressBar()
@@ -371,6 +329,46 @@ class TestSuitePanel(QWidget):
         g_lay.addWidget(self.log)
         outer.addWidget(log_box)
         self._sections.append(("Log", log_box))
+
+    def _build_category_section(self, outer):
+        cat_box = QGroupBox("📂 Categorie di test")
+        cat_lay = QVBoxLayout(cat_box)
+        cat_lay.setContentsMargins(14, 10, 14, 10)
+        cat_lay.setSpacing(6)
+
+        cat_btn_row = QHBoxLayout()
+        cat_btn_row.setSpacing(6)
+        btn_tutti = QPushButton("Tutti")
+        btn_tutti.setFixedWidth(60)
+        btn_tutti.setToolTip("Seleziona tutte le categorie")
+        btn_tutti.clicked.connect(self._seleziona_tutte_categorie)
+        cat_btn_row.addWidget(btn_tutti)
+        btn_nessuno = QPushButton("Nessuno")
+        btn_nessuno.setFixedWidth(60)
+        btn_nessuno.setToolTip("Deseleziona tutte le categorie")
+        btn_nessuno.clicked.connect(self._deseleziona_tutte_categorie)
+        cat_btn_row.addWidget(btn_nessuno)
+        cat_btn_row.addStretch()
+        cat_lay.addLayout(cat_btn_row)
+
+        self.cat_checkboxes: dict[str, QCheckBox] = {}
+        cat_grid = QGridLayout()
+        cat_grid.setSpacing(6)
+        cat_lay.addLayout(cat_grid)
+
+        categorie = list_categorie()
+        for i, cat in enumerate(categorie):
+            cb = QCheckBox(cat)
+            cb.setToolTip(f"{len(TEST_CATEGORIES.get(cat, []))} file di test")
+            self.cat_checkboxes[cat] = cb
+            r, c = divmod(i, 2)
+            cat_grid.addWidget(cb, r, c)
+        if len(categorie) % 2 == 1:
+            cat_grid.addWidget(QLabel(""), len(categorie) // 2, 1)
+
+        cat_lay.addStretch()
+        outer.addWidget(cat_box)
+        self._sections.append(("Categorie", cat_box))
     def _build_nav_row(self, outer):
         nav_row = QHBoxLayout()
         nav_row.setSpacing(8)
