@@ -48,3 +48,37 @@ def test_edit_file_replaces_once(tmp_path: Path):
     out = ts.edit_file("a.py", "x = 1", "x = 2")
     assert "OK" in out
     assert ts.read_file("a.py") == "x = 2\n"
+from pathlib import Path
+from CORE.tools import ToolSet
+
+class _Log:
+    def info(self, *a, **k): pass
+    def warning(self, *a, **k): pass
+    def error(self, *a, **k): pass
+    def debug(self, *a, **k): pass
+
+def _mk(tmp_path: Path) -> ToolSet:
+    project = tmp_path / "project"
+    project.mkdir()
+    cfg = {
+        "paths": {"project_root": str(project)},
+        "routing": {"max_file_size_readable": 50000},
+        "security": {},
+    }
+    return ToolSet(cfg, _Log())
+
+
+def test_patch_code(tmp_path: Path):
+    ts = _mk(tmp_path)
+    ts.write_file("a.py", "x = 1\n")
+    out = ts.patch_code("a.py", "x = 1", "x = 2")
+    assert "OK" in out
+    assert ts.read_file("a.py") == "x = 2\n"
+
+
+def test_edit_multi(tmp_path: Path):
+    ts = _mk(tmp_path)
+    ts.write_file("a.py", "a=1\nb=2\n")
+    out = ts.edit_multi([{"path": "a.py", "old": "a=1", "new": "a=9"}])
+    assert "OK" in out
+    assert "a=9" in ts.read_file("a.py")
