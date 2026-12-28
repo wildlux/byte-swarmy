@@ -110,35 +110,10 @@ class TaskSchedulerPanel(QWidget):
         outer.addLayout(
             panel_header("⏰ Code Task Scheduler", self._back_to_main))
 
-        # Scroll area
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setStyleSheet("QScrollArea { background:transparent; border:none; }")
-
+        scroll, content, lay = self._build_scroll_content()
         self._scroll = scroll
         self._sections = []
-
-        content = QWidget()
-        content.setObjectName("panelScrollContent")
-        # NB: stylesheet con SELETTORE (non declaration-only), altrimenti
-        # il "background: transparent" trasuda su tutti i figli e azzera
-        # i bottoni role="start"/"danger" del tema app-level.
-        content.setStyleSheet("QWidget#panelScrollContent { background: transparent; }")
-        lay = QVBoxLayout(content)
-        lay.setSpacing(12)
-        lay.setContentsMargins(0, 0, 0, 0)
-
-        # Spiegazione
-        expl = QLabel(
-            "Schedula qui i compiti (Code Task) a orari previsti. "
-            "Un task può essere <b>uno-shot</b> (una volta sola a una certa "
-            "data/ora) oppure <b>ricorrente</b> (ogni N secondi, oppure "
-            "ogni giorno alle HH:MM)."
-        )
-        expl.setWordWrap(True)
-        _theme_banner(expl, "warn")
-        lay.addWidget(expl)
+        self._add_scheduler_intro(lay)
 
         from PyQt6.QtWidgets import QTabWidget
         tabs = QTabWidget()
@@ -252,6 +227,33 @@ class TaskSchedulerPanel(QWidget):
         list_lay.addLayout(del_row)
 
         lay.addWidget(list_box)
+
+    def _build_scroll_content(self):
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setStyleSheet("QScrollArea { background:transparent; border:none; }")
+        content = QWidget()
+        content.setObjectName("panelScrollContent")
+        # NB: stylesheet con SELETTORE (non declaration-only), altrimenti
+        # il "background: transparent" trasuda su tutti i figli e azzera
+        # i bottoni role="start"/"danger" del tema app-level.
+        content.setStyleSheet("QWidget#panelScrollContent { background: transparent; }")
+        lay = QVBoxLayout(content)
+        lay.setSpacing(12)
+        lay.setContentsMargins(0, 0, 0, 0)
+        return scroll, content, lay
+
+    def _add_scheduler_intro(self, lay):
+        expl = QLabel(
+            "Schedula qui i compiti (Code Task) a orari previsti. "
+            "Un task può essere <b>uno-shot</b> (una volta sola a una certa "
+            "data/ora) oppure <b>ricorrente</b> (ogni N secondi, oppure "
+            "ogni giorno alle HH:MM)."
+        )
+        expl.setWordWrap(True)
+        _theme_banner(expl, "warn")
+        lay.addWidget(expl)
     def _build_new_task_form(self, form):
         self.task_title = QLineEdit()
         self.task_title.setPlaceholderText("Es. Analisi sicurezza settimanale")
