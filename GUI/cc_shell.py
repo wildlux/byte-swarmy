@@ -510,10 +510,8 @@ class ShellMixin:
             self._credits_overlay.deleteLater()
             self._credits_overlay = None
 
-    def _show_context_menu(self):
-        menu = QMenu(self)
-
-        # ── Pannelli (menu hamburger come unico punto di ingresso) ─────
+    def _add_panels_menu(self, menu):
+        """Sottomenu Pannelli (unico punto di ingresso alle sezioni)."""
         panels_menu = menu.addMenu("📋 Pannelli")
         _panel_labels = {
             "coda": "📋 Coda task",
@@ -539,6 +537,35 @@ class ShellMixin:
         act_back.triggered.connect(self.center.back_to_main)
         panels_menu.addAction(act_back)
 
+    def _add_usb_tools_action(self, menu):
+        """Voce checkable per abilitare/disabilitare gli strumenti USB."""
+        from GUI import settings_store as _ss
+        usb_act = QAction("🔌 Strumenti USB (reverse engineering)", self)
+        usb_act.setCheckable(True)
+        usb_act.setChecked(_ss.get_usb_tools_enabled())
+        def _toggle_usb(checked):
+            _ss.set_usb_tools_enabled(checked)
+            self.statusBar().showMessage(
+                f"Strumenti USB {'abilitati' if checked else 'disabilitati'} "
+                f"(riavvia il task per applicare)", 4000)
+        usb_act.toggled.connect(_toggle_usb)
+        menu.addAction(usb_act)
+
+    def _add_quit_action(self, menu):
+        """Voce 'Esci' con widget rosso di pericolo."""
+        quit_action = QWidgetAction(self)
+        quit_label = QLabel("✕ Esci")
+        quit_label.setStyleSheet("color:#dc2626; font-weight:bold; padding:6px 20px;")  # nolint: Azione Esci = rosso di pericolo
+        quit_label.mousePressEvent = lambda e: self.close()
+        quit_action.setDefaultWidget(quit_label)
+        menu.addAction(quit_action)
+
+    def _show_context_menu(self):
+        menu = QMenu(self)
+
+        # ── Pannelli (menu hamburger come unico punto di ingresso) ─────
+        self._add_panels_menu(menu)
+
         menu.addSeparator()
 
         act_pause = QAction("⏸/▶ Pausa / Riprendi orchestratore", self)
@@ -560,26 +587,11 @@ class ShellMixin:
         menu.addSeparator()
 
         # ── Strumenti USB (abilitabili/disabilitabili) ────────────────
-        from GUI import settings_store as _ss
-        usb_act = QAction("🔌 Strumenti USB (reverse engineering)", self)
-        usb_act.setCheckable(True)
-        usb_act.setChecked(_ss.get_usb_tools_enabled())
-        def _toggle_usb(checked):
-            _ss.set_usb_tools_enabled(checked)
-            self.statusBar().showMessage(
-                f"Strumenti USB {'abilitati' if checked else 'disabilitati'} "
-                f"(riavvia il task per applicare)", 4000)
-        usb_act.toggled.connect(_toggle_usb)
-        menu.addAction(usb_act)
+        self._add_usb_tools_action(menu)
 
         menu.addSeparator()
 
-        quit_action = QWidgetAction(self)
-        quit_label = QLabel("✕ Esci")
-        quit_label.setStyleSheet("color:#dc2626; font-weight:bold; padding:6px 20px;")  # nolint: Azione Esci = rosso di pericolo
-        quit_label.mousePressEvent = lambda e: self.close()
-        quit_action.setDefaultWidget(quit_label)
-        menu.addAction(quit_action)
+        self._add_quit_action(menu)
 
         menu.exec(self.sender().mapToGlobal(self.sender().rect().bottomLeft()))
 
