@@ -498,6 +498,12 @@ class ModelClient:
             except Exception as e:
                 self.log.debug(f"llm_tuner failed (using static config): {e}")
         return options
+
+    def _clamp_int_option(self, value, lo: int, hi: int, default):
+        try:
+            return max(lo, min(hi, int(value)))
+        except (TypeError, ValueError):
+            return default
     def _clamp_options(self, options: dict, model_key: str = "") -> dict:
         """Applica clamp di sicurezza alle opzioni del modello.
 
@@ -526,22 +532,19 @@ class ModelClient:
                 clamped["temperature"] = 0.1
         # repeat_last_n sempre attivo e in range sicuro [64, 256]
         if "repeat_last_n" in clamped:
-            try:
-                clamped["repeat_last_n"] = max(64, min(256, int(clamped["repeat_last_n"])))
-            except (TypeError, ValueError):
-                clamped["repeat_last_n"] = 256
+            v = self._clamp_int_option(clamped.get("repeat_last_n"), 64, 256, 256)
+            clamped["repeat_last_n"] = 256 if v is None else v
         # num_predict sempre finito
         if "num_predict" in clamped:
-            try:
-                clamped["num_predict"] = max(32, min(4096, int(clamped["num_predict"])))
-            except (TypeError, ValueError):
-                clamped["num_predict"] = 512
+            v = self._clamp_int_option(clamped.get("num_predict"), 32, 4096, 512)
+            clamped["num_predict"] = 512 if v is None else v
         # num_thread/num_gpu: range fisici validi per Ollama.
         if "num_thread" in clamped:
-            try:
-                clamped["num_thread"] = max(1, min(256, int(clamped["num_thread"])))
-            except (TypeError, ValueError):
+            v = self._clamp_int_option(clamped.get("num_thread"), 1, 256, None)
+            if v is None:
                 clamped.pop("num_thread", None)
+            else:
+                clamped["num_thread"] = v
         if "num_gpu" in clamped:
             try:
                 clamped["num_gpu"] = max(-1, int(clamped["num_gpu"]))
