@@ -394,36 +394,7 @@ class OrchestratorMixin:
             ).fetchone()
             target_id, target_title = self._select_completion_target(conn, proj_filter, proj_params, running_any)
 
-            # Progresso complessivo del progetto attivo (tutti i task)
-            proj_total = conn.execute(
-                "SELECT COUNT(*) FROM tasks WHERE 1=1" + proj_filter, proj_params
-            ).fetchone()[0]
-            proj_done = conn.execute(
-                "SELECT COUNT(*) FROM tasks WHERE status='done'" + proj_filter, proj_params
-            ).fetchone()[0]
-
-            total = proj_total
-            done = proj_done
-
-            tot_all = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
-            done_all = conn.execute("SELECT COUNT(*) FROM tasks WHERE status='done'").fetchone()[0]
-
-            # Info sotto-task del task attivo (per tooltip)
-            sub_total = 0
-            sub_done = 0
-            if target_id:
-                children = conn.execute(
-                    "SELECT status FROM tasks WHERE parent=?", (target_id,)
-                ).fetchall()
-                if children:
-                    sub_total = len(children)
-                    sub_done = sum(1 for (s,) in children if s == "done")
-                else:
-                    st = conn.execute(
-                        "SELECT status FROM tasks WHERE id=?", (target_id,)
-                    ).fetchone()
-                    sub_total = 1
-                    sub_done = 1 if (st and st[0] == "done") else 0
+            total, done, tot_all, done_all, sub_total, sub_done = self._collect_completion_counts(conn, proj_filter, proj_params, target_id)
 
             conn.close()
 
@@ -442,6 +413,33 @@ class OrchestratorMixin:
             pass
 
 
+
+    def _collect_completion_counts(self, conn, proj_filter, proj_params, target_id):
+        total = conn.execute(
+            "SELECT COUNT(*) FROM tasks WHERE 1=1" + proj_filter, proj_params
+        ).fetchone()[0]
+        done = conn.execute(
+            "SELECT COUNT(*) FROM tasks WHERE status='done'" + proj_filter, proj_params
+        ).fetchone()[0]
+        tot_all = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+        done_all = conn.execute("SELECT COUNT(*) FROM tasks WHERE status='done'").fetchone()[0]
+
+        sub_total = 0
+        sub_done = 0
+        if target_id:
+            children = conn.execute(
+                "SELECT status FROM tasks WHERE parent=?", (target_id,)
+            ).fetchall()
+            if children:
+                sub_total = len(children)
+                sub_done = sum(1 for (s,) in children if s == "done")
+            else:
+                st = conn.execute(
+                    "SELECT status FROM tasks WHERE id=?", (target_id,)
+                ).fetchone()
+                sub_total = 1
+                sub_done = 1 if (st and st[0] == "done") else 0
+        return total, done, tot_all, done_all, sub_total, sub_done
     def _select_completion_target(self, conn, proj_filter, proj_params, running_any):
         # 1) Task attualmente in esecuzione (in assoluto, per l'animazione) già noto
         running = conn.execute(
