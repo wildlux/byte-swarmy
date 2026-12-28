@@ -437,6 +437,15 @@ class ModelClient:
         model_name = model_cfg.get("name", "")
         modelfile_params = self._load_modelfile_params(model_name)
 
+        options = self._build_base_options(model_cfg, modelfile_params, max_tokens)
+
+        options = self._apply_tuner_options(options, model_key, max_tokens)
+        return self._clamp_options(options, model_key)
+
+
+
+    def _build_base_options(self, model_cfg: dict, modelfile_params: dict,
+                            max_tokens: Optional[int] = None) -> dict:
         # 2) Base di partenza: Modelfile > config.toml > default
         def _pick(key, default=None):
             if key in modelfile_params and modelfile_params[key] is not None:
@@ -472,11 +481,7 @@ class ModelClient:
         ng = _pick("num_gpu", hw_defaults.get("num_gpu"))
         if ng is not None:
             options["num_gpu"] = int(ng)
-
-        options = self._apply_tuner_options(options, model_key, max_tokens)
-        return self._clamp_options(options, model_key)
-
-
+        return options
     def _apply_tuner_options(self, options: dict, model_key: str, max_tokens) -> dict:
         # 🆕 Apply TimestralLLMTuner if available
         if hasattr(self, "llm_tuner") and self.llm_tuner:
