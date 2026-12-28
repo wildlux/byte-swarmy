@@ -223,41 +223,7 @@ class WorkerToolCallMixin:
         if name == "plan_read":
             return self.tools.plan_read()
         elif name == "plan_update":
-            items = args[0] if args else []
-            # tolleranza forme modello/normalizzatore:
-            # - args[0] = [{"text":..,"status":..}, ...]
-            # - args = [{"text":..,"status":..}, ...]
-            # - args[0] = {"items":[...]}
-            # - args = ["text","doing"] (singolo item appiattito)
-            # - args = ["a","todo","b","doing"] (coppie appiattite)
-            if isinstance(items, dict) and "items" in items:
-                items = items.get("items", [])
-            elif (isinstance(items, str) and len(args) == 2
-                  and isinstance(args[1], str)
-                  and args[1] in {"todo", "doing", "done", "in_progress", "failed", "blocked"}):
-                items = [{"text": args[0], "status": args[1]}]
-            elif (args and all(isinstance(a, dict) for a in args)
-                  and any(("text" in a or "status" in a) for a in args)):
-                items = list(args)
-            elif isinstance(items, str):
-                try:
-                    items = json.loads(items)
-                except Exception:
-                    items = [{"text": items, "status": "todo"}]
-            elif (isinstance(items, list) and items
-                  and all(isinstance(a, str) for a in items)
-                  and len(items) % 2 == 0
-                  and all(items[i+1] in {"todo", "doing", "done", "in_progress", "failed", "blocked"}
-                          for i in range(0, len(items), 2))):
-                items = [{"text": items[i], "status": items[i+1]} for i in range(0, len(items), 2)]
-            elif (not isinstance(items, list)
-                  and args and all(isinstance(a, str) for a in args)
-                  and len(args) % 2 == 0
-                  and all(args[i+1] in {"todo", "doing", "done", "in_progress", "failed", "blocked"}
-                          for i in range(0, len(args), 2))):
-                items = [{"text": args[i], "status": args[i+1]} for i in range(0, len(args), 2)]
-            if not isinstance(items, list):
-                items = [items]
+            items = self._normalize_plan_update_items(args)
             return self.tools.plan_update(items)
         elif name == "plan_clear":
             return self.tools.plan_clear()
@@ -280,6 +246,44 @@ class WorkerToolCallMixin:
             return self.tools.web_rag_search(args[0], limit=limit)
         return None
 
+
+    def _normalize_plan_update_items(self, args: list):
+        items = args[0] if args else []
+        # tolleranza forme modello/normalizzatore:
+        # - args[0] = [{"text":..,"status":..}, ...]
+        # - args = [{"text":..,"status":..}, ...]
+        # - args[0] = {"items":[...]}
+        # - args = ["text","doing"] (singolo item appiattito)
+        # - args = ["a","todo","b","doing"] (coppie appiattite)
+        if isinstance(items, dict) and "items" in items:
+            items = items.get("items", [])
+        elif (isinstance(items, str) and len(args) == 2
+              and isinstance(args[1], str)
+              and args[1] in {"todo", "doing", "done", "in_progress", "failed", "blocked"}):
+            items = [{"text": args[0], "status": args[1]}]
+        elif (args and all(isinstance(a, dict) for a in args)
+              and any(("text" in a or "status" in a) for a in args)):
+            items = list(args)
+        elif isinstance(items, str):
+            try:
+                items = json.loads(items)
+            except Exception:
+                items = [{"text": items, "status": "todo"}]
+        elif (isinstance(items, list) and items
+              and all(isinstance(a, str) for a in items)
+              and len(items) % 2 == 0
+              and all(items[i+1] in {"todo", "doing", "done", "in_progress", "failed", "blocked"}
+                      for i in range(0, len(items), 2))):
+            items = [{"text": items[i], "status": items[i+1]} for i in range(0, len(items), 2)]
+        elif (not isinstance(items, list)
+              and args and all(isinstance(a, str) for a in args)
+              and len(args) % 2 == 0
+              and all(args[i+1] in {"todo", "doing", "done", "in_progress", "failed", "blocked"}
+                      for i in range(0, len(args), 2))):
+            items = [{"text": args[i], "status": args[i+1]} for i in range(0, len(args), 2)]
+        if not isinstance(items, list):
+            items = [items]
+        return items
     def _dispatch_bash_tools(self, name: str, args: list):
         if name == "run_bash":
             cwd = str(args[1]) if len(args) > 1 else "."
