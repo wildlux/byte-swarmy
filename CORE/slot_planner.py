@@ -205,6 +205,29 @@ def _pick(task: str) -> tuple[str | None, str]:
     return name, ""
 
 
+
+def _build_slot_specs(task: str, name: str, spec: dict, names: list[str],
+                      markers: list[str], test_source: str):
+    slots: list[SlotSpec] = []
+    for index, (anchor, kind, ref, instruction) in enumerate(spec["slots"]):
+        # Il test di un template copre tutti i suoi slot: usare un indice
+        # falso would sembrare un node-id parametrizzato inesistente.
+        test_id = spec["test"]
+        if kind not in ALLOWED_KINDS:
+            return [], f"kind non ammesso per `{anchor}`: {kind}"
+        if ref not in names:
+            return [], f"ref `{ref}` per `{anchor}` non presente nel template"
+        if spec["test"] not in test_source:
+            return [], f"test `{spec['test']}` assente in tests/test_gui_templates.py"
+        slots.append(SlotSpec(
+            anchor=anchor,
+            kind=kind,
+            marker=markers[index],
+            refs=(ref,),
+            instruction=instruction,
+            test=test_id,
+        ))
+    return slots, ""
 def plan_slots(task: str) -> SlotPlan:
     """Produce il piano per un task; rifiuta con motivo se non è sicuro."""
     task = str(task or "").strip()
@@ -234,30 +257,9 @@ def plan_slots(task: str) -> SlotPlan:
             f"il planner ne conosce {len(spec['slots'])}: aggiornare le "
             "definizioni invece di indovinare")
 
-    slots: list[SlotSpec] = []
-    for index, (anchor, kind, ref, instruction) in enumerate(spec["slots"]):
-        # Il test di un template copre tutti i suoi slot: usare un indice
-        # falso would sembrare un node-id parametrizzato inesistente.
-        test_id = spec["test"]
-        if kind not in ALLOWED_KINDS:
-            return SlotPlan(task, name, (), True,
-                            f"kind non ammesso per `{anchor}`: {kind}")
-        if ref not in names:
-            return SlotPlan(
-                task, name, (), True,
-                f"ref `{ref}` per `{anchor}` non presente nel template")
-        if spec["test"] not in test_source:
-            return SlotPlan(
-                task, name, (), True,
-                f"test `{spec['test']}` assente in tests/test_gui_templates.py")
-        slots.append(SlotSpec(
-            anchor=anchor,
-            kind=kind,
-            marker=markers[index],
-            refs=(ref,),
-            instruction=instruction,
-            test=test_id,
-        ))
+    slots, err = _build_slot_specs(task, name, spec, names, markers, test_source)
+    if err:
+        return SlotPlan(task, name, (), True, err)
     if not slots:
         return SlotPlan(task, name, (), True, "nessuno slot prodotto")
     return SlotPlan(task, name, tuple(slots), False, "")
