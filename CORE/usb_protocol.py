@@ -58,8 +58,7 @@ def decode_setup(setup8: bytes) -> dict:
     wlength = (setup8[7] << 8) | setup8[6]
     # spec USB 2.0: D7=direction, D6..5=type, D4..0=recipient
     rtype_val = (bm >> 5) & 0x03
-    rtype = {0: "standard", 1: "class", 2: "vendor"}.get(
-        rtype_val, f"reserved({rtype_val})")
+    rtype = _REQUEST_TYPES.get(rtype_val, f"reserved({rtype_val})")
     direction = "IN" if (bm & 0x80) else "OUT"
     recipient = _RECIPIENTS.get(bm & 0x1F, f"reserved({bm & 0x1F})")
     if rtype == "standard":
