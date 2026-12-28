@@ -310,6 +310,27 @@ def _parse_model_config(sub: dict) -> ModelConfig:
     )
 
 
+def _parse_thermal_section(th: dict) -> ThermalConfig:
+    thresholds = th.get("thresholds", {}) if isinstance(th, dict) else {}
+    if not isinstance(th, dict):
+        th = {}
+    if not isinstance(thresholds, dict):
+        thresholds = {}
+    return ThermalConfig(
+        enabled=bool(th.get("enabled", True)),
+        sample_interval=int(th.get("sample_interval", 30)),
+        history_max=int(th.get("history_max", 2880)),
+        temp_cold=float(thresholds.get("temp_cold", 50.0)),
+        temp_warm=float(thresholds.get("temp_warm", 65.0)),
+        temp_hot=float(thresholds.get("temp_hot", 80.0)),
+        temp_critical=float(thresholds.get("temp_critical", 90.0)),
+        gpu_temp_warm=float(thresholds.get("gpu_temp_warm", 80.0)),
+        gpu_temp_hot=float(thresholds.get("gpu_temp_hot", 85.0)),
+        gpu_temp_critical=float(thresholds.get("gpu_temp_critical", 95.0)),
+        cpu_pause_threshold=float(thresholds.get("cpu_pause_threshold", 0.95)),
+    )
+
+
 def _parse_models_section(m: dict) -> ModelsConfig:
     models_cfg = ModelsConfig()
     for key in ("orchestrator", "planner", "worker_coder", "worker_general", "embedding"):
@@ -359,21 +380,7 @@ def load_typed_config(path: str | Path = "CONFIG/config.toml") -> AppConfig:
     config.models = _parse_models_section(_get("models"))
 
     # thermal
-    th = _get("thermal")
-    thresholds = th.get("thresholds", {}) if isinstance(th, dict) else {}
-    config.thermal = ThermalConfig(
-        enabled=bool(th.get("enabled", True)) if isinstance(th, dict) else True,
-        sample_interval=int(th.get("sample_interval", 30)) if isinstance(th, dict) else 30,
-        history_max=int(th.get("history_max", 2880)) if isinstance(th, dict) else 2880,
-        temp_cold=float(thresholds.get("temp_cold", 50.0)),
-        temp_warm=float(thresholds.get("temp_warm", 65.0)),
-        temp_hot=float(thresholds.get("temp_hot", 80.0)),
-        temp_critical=float(thresholds.get("temp_critical", 90.0)),
-        gpu_temp_warm=float(thresholds.get("gpu_temp_warm", 80.0)),
-        gpu_temp_hot=float(thresholds.get("gpu_temp_hot", 85.0)),
-        gpu_temp_critical=float(thresholds.get("gpu_temp_critical", 95.0)),
-        cpu_pause_threshold=float(thresholds.get("cpu_pause_threshold", 0.95)),
-    )
+    config.thermal = _parse_thermal_section(_get("thermal"))
 
     # timing
     ti = _get("timing")
