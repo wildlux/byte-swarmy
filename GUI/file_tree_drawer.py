@@ -1748,6 +1748,56 @@ class FileTreeDrawer(QFrame):
         return sorted(set(files),
                       key=lambda f: (prio.get(Path(f).name, 10), f))
 
+    def _fmt_task_time(self, ts):
+        if not ts:
+            return "—"
+        try:
+            return time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(float(ts)))
+        except Exception:
+            return str(ts)
+
+    def _task_status_display(self, status):
+        st_map = {
+            'done': ('Completato', 'green'),
+            'running': ('In esecuzione', 'orange'),
+            'failed': ('Fallito', 'red'),
+            'pending': ('In attesa', 'gray'),
+            'planned': ('Pianificato', 'gray'),
+            'retry': ('Nuovo tentativo', 'orange'),
+            'stuck': ('Bloccato', 'red'),
+            'paused': ('In pausa', 'gray'),
+            'thermal_paused': ('Pausa termica', 'orange'),
+        }
+        return st_map.get(status, (status or '—', 'gray'))
+
+    def _collect_task_log_lines(self, task_id, db_path):
+        related_ids = [task_id]
+        try:
+            con2 = sqlite3.connect(str(db_path))
+            subs = con2.execute("SELECT id FROM tasks WHERE parent=?", (task_id,)).fetchall()
+            con2.close()
+            related_ids += [s[0] for s in subs]
+        except Exception:
+            pass
+        lines_out = []
+        log_path = BASE_DIR / "logs" / "byte-swarmy.log"
+        if log_path.exists():
+            try:
+                size = log_path.stat().st_size
+                read_size = min(size, 200_000)
+                with open(log_path, "rb") as f:
+                    if size > read_size:
+                        f.seek(size - read_size)
+                    chunk = f.read().decode("utf-8", errors="replace")
+                for ln in chunk.splitlines():
+                    if any(rid in ln for rid in related_ids):
+                        lines_out.append(ln)
+            except Exception:
+                pass
+        if len(lines_out) > 40:
+            lines_out = lines_out[-40:]
+        return lines_out
+
     def _load_task_record(self, task_id):
         task = None
         db_path = BASE_DIR / 'tasks' / 'queue.db'
@@ -1824,39 +1874,16 @@ class FileTreeDrawer(QFrame):
             form = QFormLayout()
             form.setSpacing(6)
 
-            def fmt_time(ts):
-                if not ts:
-                    return "—"
-                try:
-                    return time.strftime('%Y-%m-%d %H:%M:%S',
-                                          time.localtime(float(ts)))
-                except Exception:
-                    return str(ts)
-
-            st_map = {
-                'done': ('Completato', 'green'),
-                'running': ('In esecuzione', 'orange'),
-                'failed': ('Fallito', 'red'),
-                'pending': ('In attesa', 'gray'),
-                'planned': ('Pianificato', 'gray'),
-                'retry': ('Nuovo tentativo', 'orange'),
-                'stuck': ('Bloccato', 'red'),
-                'paused': ('In pausa', 'gray'),
-                'thermal_paused': ('Pausa termica', 'orange'),
-            }
-            st_label, st_color = st_map.get(
-                task.get('status'),
-                (task.get('status', '—'), 'gray'),
-            )
+            st_label, st_color = self._task_status_display(task.get('status'))
             form.addRow("ID:", QLabel(task.get('id', '—')))
             form.addRow("Stato:", QLabel(f"<b style='color:{st_color}'>{st_label}</b>"))
             form.addRow("Tipo:", QLabel(task.get('type', '—')))
             form.addRow("Origine:", QLabel(task.get('source', '—')))
             form.addRow("Tentativi:", QLabel(str(task.get('attempts', 0))))
             form.addRow("Genitore:", QLabel(task.get('parent') or '—'))
-            form.addRow("Creato il:", QLabel(fmt_time(task.get('created_at'))))
-            form.addRow("Avviato il:", QLabel(fmt_time(task.get('started_at'))))
-            form.addRow("Completato il:", QLabel(fmt_time(task.get('completed_at'))))
+            form.addRow("Creato il:", QLabel(self._fmt_task_time(task.get('created_at'))))
+            form.addRow("Avviato il:", QLabel(self._fmt_task_time(task.get('started_at'))))
+            form.addRow("Completato il:", QLabel(self._fmt_task_time(task.get('completed_at'))))
 
             if task.get('reason'):
                 form.addRow("Motivo:", QLabel(str(task.get('reason'))))
@@ -2014,45 +2041,13 @@ class FileTreeDrawer(QFrame):
 
             # Ragionamento / Log del task (per debug e stima tempo)
             try:
-                log_path = BASE_DIR / "logs" / "byte-swarmy.log"
-                related_ids = [task_id]
-                # Includi anche i sotto-task
-                try:
-                    con2 = sqlite3.connect(str(db_path))
-                    subs = con2.execute(
-                        "SELECT id FROM tasks WHERE parent=?", (task_id,)
-                    ).fetchall()
-                    con2.close()
-                    related_ids += [s[0] for s in subs]
-                except Exception:
-                    pass
-                lines_out = []
-                if log_path.exists():
-                    try:
-                        size = log_path.stat().st_size
-                        read_size = min(size, 200_000)
-                        with open(log_path, "rb") as f:
-                            if size > read_size:
-                                f.seek(size - read_size)
-                            chunk = f.read().decode("utf-8", errors="replace")
-                        for ln in chunk.splitlines():
-                            if any(rid in ln for rid in related_ids):
-                                lines_out.append(ln)
-                    except Exception:
-                        pass
-                if len(lines_out) > 40:
-                    lines_out = lines_out[-40:]
-                left_lay.addWidget(
-                    QLabel("<b>🧠 Ragionamento / Log (debug):</b>"))
+                lines_out = self._collect_task_log_lines(task_id, BASE_DIR / 'tasks' / 'queue.db')
+                left_lay.addWidget(QLabel("<b>🧠 Ragionamento / Log (debug):</b>"))
                 log_te = QTextEdit()
                 log_te.setReadOnly(True)
                 log_te.setStyleSheet(
-                    "font-family:'JetBrains Mono','Consolas',monospace; "
-                    "font-size:10px;")
-                log_te.setPlainText(
-                    "\n".join(lines_out) if lines_out
-                    else "(nessun log trovato per questo task)"
-                )
+                    "font-family:'JetBrains Mono','Consolas',monospace; font-size:10px;")
+                log_te.setPlainText("\n".join(lines_out) if lines_out else "(nessun log trovato per questo task)")
                 log_te.setMaximumHeight(160)
                 left_lay.addWidget(log_te)
             except Exception as e:
