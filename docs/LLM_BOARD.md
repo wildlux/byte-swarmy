@@ -38,14 +38,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-28 17:21 — Refactor GUI: estrai helper da _show_context_menu (cc_shell)
 - Owner: orchestratore (hy4-flash-free)
-- Stato: DOING
+- Stato: DONE
 - Presa in carico: 2026-12-28 17:21
-- Chiuso: -
+- Chiuso: 2026-12-28 17:23
 - Compito: leva 1 del backlog cc_*.py — estrazione meccanica conservativa da `GUI/cc_shell.py::_show_context_menu` (72 righe), senza cambiare UI/testi/ordine voci/comportamento.
 - File: `GUI/cc_shell.py`, `docs/LLM_BOARD.md`.
-- Dipendenze: non toccare CORE/*, altri GUI fuori backlog, file sporchi/untracked, evals/cases/scoring/soglie/marker.
-- Gate/Test: `python -m py_compile GUI/cc_shell.py`; `.venv/bin/pyflakes GUI/cc_shell.py` = 0 finding; `git diff --check -- GUI/cc_shell.py`; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py tests/test_task_details_dialog.py`.
-- Note/Handoff: in corso; commit atomico + push ed evidenze alla chiusura.
+- Dipendenze: non toccati CORE/*, altri GUI fuori backlog, file sporchi/untracked, evals/cases/scoring/soglie/marker.
+- Gate/Test: `python -m py_compile GUI/cc_shell.py` OK; `.venv/bin/pyflakes GUI/cc_shell.py` = 0 finding; `git diff --check -- GUI/cc_shell.py` pulito; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py tests/test_task_details_dialog.py` → **13 passed in 40.30s**.
+- Note/Handoff: commit `47eefe1` `refactor(gui): estrai helper da _show_context_menu cc_shell` + push. `_show_context_menu` da 72 righe a 30 + `_add_panels_menu`(25), `_add_usb_tools_action`(13), `_add_quit_action`(8); stessi menu/separation/azioni/closure e `menu.exec(...)` finale. `_build_command_bar` già estratto in `7236cb5`. Prossima leva: `GUI/cc_shutdown.py`.
 
 ### 2026-12-28 17:17 — Refactor GUI: estrai helper da _build_command_bar (cc_shell)
 - Owner: orchestratore (hy4-flash-free)
