@@ -603,8 +603,7 @@ def apply_recommendations(recs: dict, config_path: str = "CONFIG/config.toml") -
         return False
 
 
-def format_recommendations(recs: dict) -> str:
-    """Formatta le raccomandazioni per display testuale."""
+def _format_recommendations_header(recs: dict) -> list[str]:
     lines = ["🎯 Auto-selezione modelli:", "=" * 60]
 
     hw = recs.get("_hardware", {})
@@ -622,6 +621,12 @@ def format_recommendations(recs: dict) -> str:
                      "`python scripts/suite_compare.py worker_coder` per "
                      "generarla e ottenere boost evidence-based)")
     lines.append("")
+    return lines
+
+
+def format_recommendations(recs: dict) -> str:
+    """Formatta le raccomandazioni per display testuale."""
+    lines = _format_recommendations_header(recs)
 
     for role in ROLE_DEFINITIONS:
         rec = recs.get(role, {})
