@@ -385,6 +385,12 @@ def _route_decide(title: str, description: str = "",
     rt = cfg.get("complexity_routing") or {}
     if not rt.get("enabled", True):
         return base_key, level, "; ".join(reason_bits + ["routing off"])
+    return _resolve_heavy_route(base_key, level, reason_bits, cfg, rt, installed)
+
+
+def _resolve_heavy_route(base_key: str, level: str, reason_bits: list[str],
+                         cfg: dict, rt: dict,
+                         installed: Optional[set[str]]) -> tuple[str, str, str]:
     heavy_key = str(rt.get("heavy_model", "") or "")
     if not heavy_key:
         return base_key, level, "; ".join(reason_bits)
