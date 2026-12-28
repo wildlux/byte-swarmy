@@ -389,44 +389,10 @@ class OrchestratorMixin:
                 proj_filter = " AND project_path IS NULL"
                 proj_params = ()
 
-            # 1) Task attualmente in esecuzione (in assoluto, per l'animazione)
             running_any = conn.execute(
                 "SELECT id, title FROM tasks WHERE status='running' ORDER BY started_at DESC LIMIT 1"
             ).fetchone()
-            # Task in esecuzione per il progetto attivo (per il tooltip/dettaglio)
-            running = conn.execute(
-                "SELECT id, title FROM tasks WHERE status='running'" + proj_filter + " ORDER BY started_at DESC LIMIT 1",
-                proj_params,
-            ).fetchone()
-            target_id = None
-            target_title = None
-            if running:
-                target_id = running[0]
-                target_title = running[1]
-            elif running_any:
-                # C'è un task running ma non del progetto attivo: usa quello per il titolo
-                target_id = running_any[0]
-                target_title = running_any[1]
-            else:
-                # 2) Ultimo task top-level con sotto-task
-                parents = conn.execute(
-                    "SELECT t.id, t.title FROM tasks t "
-                    "WHERE t.parent IS NULL AND EXISTS (SELECT 1 FROM tasks c WHERE c.parent=t.id) "
-                    + proj_filter.replace(" AND ", " AND t.") + " ORDER BY t.created_at DESC LIMIT 1",
-                    proj_params,
-                ).fetchone()
-                if parents:
-                    target_id = parents[0]
-                    target_title = parents[1]
-                else:
-                    # 3) Ultimo task top-level (anche senza sotto-task)
-                    last = conn.execute(
-                        "SELECT id, title FROM tasks WHERE parent IS NULL" + proj_filter + " ORDER BY created_at DESC LIMIT 1",
-                        proj_params,
-                    ).fetchone()
-                    if last:
-                        target_id = last[0]
-                        target_title = last[1]
+            target_id, target_title = self._select_completion_target(conn, proj_filter, proj_params, running_any)
 
             # Progresso complessivo del progetto attivo (tutti i task)
             proj_total = conn.execute(
@@ -475,6 +441,35 @@ class OrchestratorMixin:
         except Exception:
             pass
 
+
+    def _select_completion_target(self, conn, proj_filter, proj_params, running_any):
+        # 1) Task attualmente in esecuzione (in assoluto, per l'animazione) già noto
+        running = conn.execute(
+            "SELECT id, title FROM tasks WHERE status='running'" + proj_filter + " ORDER BY started_at DESC LIMIT 1",
+            proj_params,
+        ).fetchone()
+        if running:
+            return running[0], running[1]
+        if running_any:
+            # C'è un task running ma non del progetto attivo: usa quello per il titolo
+            return running_any[0], running_any[1]
+        # 2) Ultimo task top-level con sotto-task
+        parents = conn.execute(
+            "SELECT t.id, t.title FROM tasks t "
+            "WHERE t.parent IS NULL AND EXISTS (SELECT 1 FROM tasks c WHERE c.parent=t.id) "
+            + proj_filter.replace(" AND ", " AND t.") + " ORDER BY t.created_at DESC LIMIT 1",
+            proj_params,
+        ).fetchone()
+        if parents:
+            return parents[0], parents[1]
+        # 3) Ultimo task top-level (anche senza sotto-task)
+        last = conn.execute(
+            "SELECT id, title FROM tasks WHERE parent IS NULL" + proj_filter + " ORDER BY created_at DESC LIMIT 1",
+            proj_params,
+        ).fetchone()
+        if last:
+            return last[0], last[1]
+        return None, None
     def _render_completion_bar(self, *, running_any, project_path, target_title, sub_done, sub_total, done, total, done_all, tot_all):
         import os
         if not hasattr(self, "_completion_bar"):
