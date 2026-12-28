@@ -25,27 +25,27 @@ class WorkerFastLaneMixin:
 
     MAX_BEST_OF = 8
 
+    def _clamp_best_of(self, v):
+        if isinstance(v, bool) or not isinstance(v, int):
+            return None
+        return min(self.MAX_BEST_OF, max(1, v))
+
     def _best_of_n(self, task: dict, cfg=None) -> int:
         """Best-of-N per questo task (Fase D-15, B1).
 
         Precedenza: campo `best_of` del task → `orchestrator.best_of_n`
         tipizzato → TOML grezzo → 1. Valori clampati a 1..MAX_BEST_OF.
         """
-        def clamp(v):
-            if isinstance(v, bool) or not isinstance(v, int):
-                return None
-            return min(self.MAX_BEST_OF, max(1, v))
-
         try:
-            v = clamp(task.get("best_of"))
+            v = self._clamp_best_of(task.get("best_of"))
             if v is not None:
                 return v
         except Exception:
             pass
         try:
             from CORE.config_model import load_typed_config
-            v = clamp(getattr(load_typed_config().orchestrator,
-                              "best_of_n", None))
+            v = self._clamp_best_of(getattr(load_typed_config().orchestrator,
+                                            "best_of_n", None))
             if v is not None:
                 return v
         except Exception:
@@ -54,7 +54,7 @@ class WorkerFastLaneMixin:
             import tomllib
             with open("CONFIG/config.toml", "rb") as f:
                 raw = tomllib.load(f)
-            v = clamp(raw.get("orchestrator", {}).get("best_of_n"))
+            v = self._clamp_best_of(raw.get("orchestrator", {}).get("best_of_n"))
             if v is not None:
                 return v
         except Exception:
