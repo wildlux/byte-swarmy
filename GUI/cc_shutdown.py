@@ -15,6 +15,60 @@ from PyQt6.QtWidgets import QApplication, QCheckBox, QMessageBox
 from GUI import settings_store
 
 
+def _wait_for_process_death(pid: int, limit: float, is_alive) -> bool:
+    """Attesa attiva (poll 0.2 s) finché il PID non è più vivo."""
+    import time
+    deadline = time.monotonic() + limit
+    while time.monotonic() < deadline:
+        if not is_alive(pid):
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def _remove_orchestrator_pid_file():
+    """Rimuove state/orchestrator.pid se presente (fail-open)."""
+    base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    pid_file = os.path.join(base, 'state', 'orchestrator.pid')
+    try:
+        if os.path.exists(pid_file):
+            os.remove(pid_file)
+    except Exception:
+        pass
+
+
+def _prompt_close_action(win) -> str:
+    """Chiede all'utente stop/keep/annulla e salva la scelta ricordata."""
+    box = QMessageBox(win)
+    box.setWindowTitle("Chiudi BYTE-SWARMY")
+    box.setIcon(QMessageBox.Icon.Question)
+    box.setText(
+        "L'orchestratore è ancora attivo in background.\n"
+        "Cosa vuoi fare?")
+    btn_stop = box.addButton(
+        "Termina e chiudi",
+        QMessageBox.ButtonRole.AcceptRole)
+    btn_stop.setDefault(True)
+    box.addButton(
+        "Lascia attivo in background",
+        QMessageBox.ButtonRole.NoRole)
+    btn_cancel = box.addButton(
+        "Annulla", QMessageBox.ButtonRole.RejectRole)
+    cb = QCheckBox("Ricorda questa scelta")
+    box.setCheckBox(cb)
+    box.exec()
+    clicked = box.clickedButton()
+    if clicked is btn_cancel:
+        return "cancel"
+    if cb.isChecked():
+        try:
+            settings_store.set_close_action(
+                "stop" if clicked is btn_stop else "keep")
+        except Exception:
+            pass
+    return "stop" if clicked is btn_stop else "keep"
+
+
 class ShutdownMixin:
     def _orchestrator_pid(self) -> tuple:
         """PID dell'orchestratore da state/orchestrator.pid, con validazione
@@ -57,12 +111,9 @@ class ShutdownMixin:
         riserva → attesa → rimozione pid file. Ritorna True se il
         processo non è più in esecuzione (o non stava girando).
         """
-        import time
         pid, alive = self._orchestrator_pid()
         if pid is None or not alive:
             return True
-        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        pid_file = os.path.join(base, 'state', 'orchestrator.pid')
         try:
             self.statusBar().showMessage(
                 f"⏹ Chiusura orchestratore (PID {pid})...")
@@ -74,26 +125,14 @@ class ShutdownMixin:
         except Exception:
             pass
 
-        def _wait_dead(limit: float) -> bool:
-            deadline = time.monotonic() + limit
-            while time.monotonic() < deadline:
-                if not self._pid_alive(pid):
-                    return True
-                time.sleep(0.2)
-            return False
-
-        dead = _wait_dead(timeout_s)
+        dead = _wait_for_process_death(pid, timeout_s, self._pid_alive)
         if not dead:
             try:
                 os.kill(pid, signal.SIGKILL)
             except Exception:
                 pass
-            dead = _wait_dead(2.0)
-        try:
-            if os.path.exists(pid_file):
-                os.remove(pid_file)
-        except Exception:
-            pass
+            dead = _wait_for_process_death(pid, 2.0, self._pid_alive)
+        _remove_orchestrator_pid_file()
         return dead
 
     @staticmethod
@@ -181,35 +220,11 @@ class ShutdownMixin:
                 return
 
             if remembered != "stop":
-                box = QMessageBox(self)
-                box.setWindowTitle("Chiudi BYTE-SWARMY")
-                box.setIcon(QMessageBox.Icon.Question)
-                box.setText(
-                    "L'orchestratore è ancora attivo in background.\n"
-                    "Cosa vuoi fare?")
-                btn_stop = box.addButton(
-                    "Termina e chiudi",
-                    QMessageBox.ButtonRole.AcceptRole)
-                btn_stop.setDefault(True)
-                box.addButton(
-                    "Lascia attivo in background",
-                    QMessageBox.ButtonRole.NoRole)
-                btn_cancel = box.addButton(
-                    "Annulla", QMessageBox.ButtonRole.RejectRole)
-                cb = QCheckBox("Ricorda questa scelta")
-                box.setCheckBox(cb)
-                box.exec()
-                clicked = box.clickedButton()
-                if clicked is btn_cancel:
+                choice = _prompt_close_action(self)
+                if choice == "cancel":
                     event.ignore()
                     return
-                if cb.isChecked():
-                    try:
-                        settings_store.set_close_action(
-                            "stop" if clicked is btn_stop else "keep")
-                    except Exception:
-                        pass
-                if clicked is not btn_stop:
+                if choice != "stop":
                     self._accept_close(event)
                     return
 
