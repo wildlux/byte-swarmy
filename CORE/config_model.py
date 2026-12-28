@@ -404,6 +404,30 @@ def _parse_paths_section(pa: dict) -> PathsConfig:
 
 
 
+
+def _parse_generic_task_planner_section(gp: dict) -> GenericTaskPlannerConfig:
+    if not isinstance(gp, dict):
+        gp = {}
+    return GenericTaskPlannerConfig(
+        enabled=bool(gp.get("enabled", True)),
+        max_subtasks=int(gp.get("max_subtasks", 8)),
+        max_tokens=int(gp.get("max_tokens", 1500)),
+        system_prompt=str(gp.get("system_prompt", "")),
+    )
+
+
+def _parse_hardware_section(hw: dict) -> HardwareConfig:
+    if not isinstance(hw, dict):
+        hw = {}
+    hw_keep_alive = hw.get("keep_alive_sec")
+    if isinstance(hw_keep_alive, str) and hw_keep_alive.strip().lower() == "auto":
+        hw_keep_alive = None
+    return HardwareConfig(
+        mode=str(hw.get("mode", "auto")),
+        worker_count=hw.get("worker_count"),
+        keep_alive_sec=hw_keep_alive,
+        strategy=hw.get("strategy"),
+    )
 def _parse_decision_models_section(dm: dict) -> DecisionModelsConfig:
     if not isinstance(dm, dict):
         dm = {}
@@ -519,25 +543,9 @@ def load_typed_config(path: str | Path = "CONFIG/config.toml") -> AppConfig:
     config.decision_models = _parse_decision_models_section(_get("decision_models"))
 
     # generic_task_planner
-    gp = _get("generic_task_planner")
-    config.generic_task_planner = GenericTaskPlannerConfig(
-        enabled=bool(gp.get("enabled", True)),
-        max_subtasks=int(gp.get("max_subtasks", 8)),
-        max_tokens=int(gp.get("max_tokens", 1500)),
-        system_prompt=str(gp.get("system_prompt", "")),
-    )
-
+    config.generic_task_planner = _parse_generic_task_planner_section(_get("generic_task_planner"))
     # hardware
-    hw = _get("hardware")
-    hw_keep_alive = hw.get("keep_alive_sec")
-    if isinstance(hw_keep_alive, str) and hw_keep_alive.strip().lower() == "auto":
-        hw_keep_alive = None
-    config.hardware = HardwareConfig(
-        mode=str(hw.get("mode", "auto")),
-        worker_count=hw.get("worker_count"),
-        keep_alive_sec=hw_keep_alive,
-        strategy=hw.get("strategy"),
-    )
+    config.hardware = _parse_hardware_section(_get("hardware"))
 
     # audit_gates
     ag = _get("audit.gates") if isinstance(_get("audit.gates"), dict) else {}
