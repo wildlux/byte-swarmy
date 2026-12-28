@@ -67,14 +67,7 @@ class WorkerRoutingMixin:
             from CORE import model_knowledge as mk
             cfg = getattr(self.models, "config", None) or getattr(
                 self.models, "models_cfg", {})
-            # Se models_cfg è il dict di [models.*] serve il config intero
-            # (route_model_key legge complexity_routing). Proviamo a
-            # caricarlo via orchestrator.load_config se disponibile.
-            try:
-                from CORE.orchestrator import load_config
-                cfg = load_config()
-            except Exception:
-                pass
+            cfg = self._load_routing_config(cfg)
             installed = mk.installed_names()
             # exclude_files: il file target del task (rumore per il
             # code_map). Default "main.py" come in run_direct.
@@ -87,6 +80,16 @@ class WorkerRoutingMixin:
                 f"[{self.agent_id}] routing fail-open: {e}")
             return (self.model_key, "", "")
 
+
+    def _load_routing_config(self, cfg):
+        # Se models_cfg è il dict di [models.*] serve il config intero
+        # (route_model_key legge complexity_routing). Proviamo a
+        # caricarlo via orchestrator.load_config se disponibile.
+        try:
+            from CORE.orchestrator import load_config
+            return load_config()
+        except Exception:
+            return cfg
     def _make_clarify_ask_fn(self):
         """Costruisce un ask_fn per il clarifier (fail-open).
 
