@@ -137,114 +137,8 @@ class FileTreeDrawer(QFrame):
         lay.setContentsMargins(0, 8, 0, 8)
         lay.setSpacing(0)
 
-        # === Riga sopra: titolo "Archivio progetto" ===
-        header_title_row = QHBoxLayout()
-        header_title_row.setContentsMargins(0, 0, 0, 0)
-        header_title_row.setSpacing(0)
-        self.header = QLabel("<b>📁 Archivio progetto</b>")
-        self.header.setObjectName("sidebar_header")
-        self.header.setStyleSheet(  # nolint: header verde accordion Archivio
-            "padding:0; color:#16a34a; font-size:11px; font-weight:bold;"
-        )
-        self.header.setWordWrap(True)
-        self.header.setMinimumHeight(30)
-        header_title_row.addWidget(self.header, stretch=0)
-        lay.addLayout(header_title_row)
-
-        # === Riga sotto: pulsanti allineati a sinistra ===
-        header_btn_row = QHBoxLayout()
-        header_btn_row.setContentsMargins(0, 0, 0, 0)
-        header_btn_row.setSpacing(4)
-
-        # ➕ Crea nuovo file di testo
-        self.add_file_btn = icon_button(
-            "➕", "Crea un nuovo file di testo nella cartella corrente",
-            self._add_text_file)
-        header_btn_row.addWidget(self.add_file_btn)
-
-        # 📁 Crea nuova cartella
-        self.add_folder_btn = icon_button(
-            "📁", "Crea una nuova cartella nella cartella corrente",
-            self._add_folder)
-        header_btn_row.addWidget(self.add_folder_btn)
-
-        # 🔄 Refresh file tree
-        self.refresh_btn = icon_button(
-            "🔄", "Aggiorna file tree (cartelle e file della cartella corrente)",
-            self._refresh_file_tree)
-        header_btn_row.addWidget(self.refresh_btn)
-
-        # 🗑️ Elimina selezionati (colonna ✓)
-        self.del_btn = icon_button(
-            "🗑️", "Elimina file/cartelle selezionate con la colonna ✓",
-            self._delete_selected_items, danger=True)
-        header_btn_row.addWidget(self.del_btn)
-
-        header_btn_row.addStretch()
-        lay.addLayout(header_btn_row)
-
-        # Pulsante ordina (mantenuto per compatibilita', nascosto)
-        self.sort_btn = icon_button(
-            "📁📄", "Ordina elementi: cartelle prima / file prima",
-            self._toggle_sort_order, icon_style="medium")
-        self.sort_btn.hide()
-
-        # path_label rimosso per semplificare l'header (nome progetto non necessario)
-
-        # === File tree ===
-        self.tree = CheckableTreeView()
-        self.tree.setAlternatingRowColors(True)
-        self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-
-        self.model = FileSystemModel()
-        self.tree.setModel(self.model)
-        self.tree.set_drawer(self)
-        # Stato iniziale icone dal tema corrente (boot): se il tema è
-        # scuro, le icone file nascono già ri-tintate.
-        from GUI.theme import theme as _theme_mod
-        self.on_theme_changed(_theme_mod.theme_kind(settings_store.get_theme()))
-        self.tree.setAnimated(True)
-        self.tree.setIndentation(14)
-        self.tree.setIconSize(QSize(16, 16))
-        self.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        self.tree.header().setStretchLastSection(False)
-        # Abilita i click sulle intestazioni: senza questo ``sectionClicked``
-        # era collegato ma non veniva mai emesso (codice morto, 2026-11-22).
-        self.tree.header().setSectionsClickable(True)
-        self._apply_header_layout()
-        self.tree.setIndentation(16)
-        # Elimina padding/margini interni delle celle: checkbox piccole (13px)
-        # e righe basse (22px) per un aspetto compatto.
-        self.tree.setStyleSheet(
-            "QTreeView { outline: 0px; font-size: 11px; }"
-            "QTreeView::item { padding: 0px; border: none; height: 22px; }"
-            "QTreeView::branch { padding: 0px; margin: 0px; }"
-            "QTreeView::indicator { width: 13px; height: 13px; }"
-            "QHeaderView::section { padding: 0px 2px; border: none; font-size: 10px; }"
-        )
-        # Ogni reset del model riporta le sezioni header a 100px di default:
-        # riapplica il layout compatto dopo ogni reset/inserimento colonne.
-        self.model.modelReset.connect(self._apply_header_layout)
-        self.model.columnsInserted.connect(self._apply_header_layout)
-
-        # Persistenza larghezze colonne
-        self.tree.header().sectionResized.connect(self._save_column_widths)
-        self._load_column_widths()
-
-        # Ordinamento automatico per colonna Name / tipologia
-        self._name_sort_clicked = False  # primo click Name = A→Z esplicito
-        self.tree.header().sectionClicked.connect(self._on_header_section_clicked)
-
-        # Aggiorna l'icona del pulsante ordina secondo lo stato attuale
-        self.sort_btn.setText("📁📄" if self.model._folders_first else "📄📁")
-
-        # Signal wiring per il file tree
-        self.tree.clicked.connect(self._on_tree_click)
-        self.tree.doubleClicked.connect(self._on_tree_double_click)
-        self.tree.customContextMenuRequested.connect(self._on_tree_context_menu)
-        self.tree.expanded.connect(self._on_folder_expanded)
-        self.model.dataChanged.connect(self._on_model_data_changed)
-
+        self._build_archive_header(lay)
+        self._build_file_tree()
         # === Splitter verticale: file tree in alto, task list in basso ===
         self.splitter_vertical = QSplitter(Qt.Orientation.Vertical)
         self.splitter_vertical.addWidget(self.tree)
@@ -913,6 +807,84 @@ class FileTreeDrawer(QFrame):
         return BASE_DIR / "state" / "file_manager_columns.json"
 
 
+
+    def _build_archive_header(self, lay):
+        header_title_row = QHBoxLayout()
+        header_title_row.setContentsMargins(0, 0, 0, 0)
+        header_title_row.setSpacing(0)
+        self.header = QLabel("<b>📁 Archivio progetto</b>")
+        self.header.setObjectName("sidebar_header")
+        self.header.setStyleSheet(
+            "padding:0; color:#16a34a; font-size:11px; font-weight:bold;"
+        )
+        self.header.setWordWrap(True)
+        self.header.setMinimumHeight(30)
+        header_title_row.addWidget(self.header, stretch=0)
+        lay.addLayout(header_title_row)
+
+        header_btn_row = QHBoxLayout()
+        header_btn_row.setContentsMargins(0, 0, 0, 0)
+        header_btn_row.setSpacing(4)
+
+        self.add_file_btn = icon_button(
+            "➕", "Crea un nuovo file di testo nella cartella corrente",
+            self._add_text_file)
+        header_btn_row.addWidget(self.add_file_btn)
+
+        self.add_folder_btn = icon_button(
+            "📁", "Crea una nuova cartella nella cartella corrente",
+            self._add_folder)
+        header_btn_row.addWidget(self.add_folder_btn)
+
+        self.refresh_btn = icon_button(
+            "🔄", "Aggiorna file tree (cartelle e file della cartella corrente)",
+            self._refresh_file_tree)
+        header_btn_row.addWidget(self.refresh_btn)
+
+        self.del_btn = icon_button(
+            "🗑️", "Elimina file/cartelle selezionate con la colonna ✓",
+            self._delete_selected_items, danger=True)
+        header_btn_row.addWidget(self.del_btn)
+
+        header_btn_row.addStretch()
+        lay.addLayout(header_btn_row)
+
+        self.sort_btn = icon_button(
+            "📁📄", "Ordina elementi: cartelle prima / file prima",
+            self._toggle_sort_order, icon_style="medium")
+        self.sort_btn.hide()
+
+    def _build_file_tree(self):
+        self.tree = CheckableTreeView()
+        self.tree.setAlternatingRowColors(True)
+        self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+
+        self.model = FileSystemModel()
+        self.tree.setModel(self.model)
+        self.tree.set_drawer(self)
+        from GUI.theme import theme as _theme_mod
+        self.on_theme_changed(_theme_mod.theme_kind(settings_store.get_theme()))
+        self.tree.setAnimated(True)
+        self.tree.setIndentation(14)
+        self.tree.setIconSize(QSize(16, 16))
+        self.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.tree.header().setStretchLastSection(False)
+        self.tree.header().setSectionsClickable(True)
+        self._apply_header_layout()
+        self.tree.setIndentation(16)
+        self.tree.setStyleSheet(
+            "QTreeView { outline: 0px; font-size: 11px; }"
+            "QTreeView::item { padding: 0px; border: none; height: 22px; }"
+            "QTreeView::indicator { width: 13px; height: 13px; margin-left: 2px; margin-right: 2px; }"
+        )
+        header = self.tree.header()
+        header.setStyleSheet("QHeaderView::section { font-size: 11px; font-weight: bold; padding: 2px 4px; }")
+
+        self.tree.clicked.connect(self._on_tree_click)
+        self.tree.doubleClicked.connect(self._on_tree_double_click)
+        self.tree.customContextMenuRequested.connect(self._on_tree_context_menu)
+        self.tree.expanded.connect(self._on_folder_expanded)
+        self.model.dataChanged.connect(self._on_model_data_changed)
     def _build_task_section(self, splitter, lay):
         # === Task list widget (delegato a TaskListWidget, nuovo design modulare) ===
         self.task_list_widget = TaskListWidget(
