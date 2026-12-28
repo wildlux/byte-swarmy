@@ -81,18 +81,20 @@ class WorkerFastLaneMixin:
                 return explicit
             return None
         text = f"{title}\n{desc}"
-
-        candidates = set(self._FAST_LANE_FILE_RE.findall(text))
-        # Path troppo lunghi/cartelle sospette fuori dal progetto
-        candidates = {
-            c for c in candidates
-            if len(c) < 200 and ".." not in c and not c.startswith("/")
-        }
+        candidates = self._fast_lane_candidates(text)
         if len(candidates) != 1:
             return None
         if len(title) + len(desc) > cfg.max_task_chars:
             return None
         return next(iter(candidates))
+
+    def _fast_lane_candidates(self, text: str) -> set[str]:
+        candidates = set(self._FAST_LANE_FILE_RE.findall(text))
+        # Path troppo lunghi/cartelle sospette fuori dal progetto
+        return {
+            c for c in candidates
+            if len(c) < 200 and ".." not in c and not c.startswith("/")
+        }
 
     def _read_target_content(self, rel_path: str) -> str:
         """Contenuto attuale del file target ('' se non esiste)."""
