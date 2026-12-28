@@ -67,7 +67,7 @@ Obiettivo: ridurre monoliti in modo sicuro (1 leva per volta, py_compile + test 
 - [ ] `GUI/task_scheduler_panel.py` `_build_ui` residuo (struttura tab/layout annidata, non meccanico puro).
 - [x] `GUI/project_tab_bar.py` `_open_new_project_dialog` + `_load_open_projects` estratti (`0a220cc`, `7ac84b8`).
 - [ ] `GUI/control_center.py` (monolite grande; estrazioni per sezioni).
-- [~] `GUI/file_tree_drawer.py`: `_collect_task_files` (`a93a319`) e `_build_task_code_section` (`ccc76e7`) estratti; residui `_show_task_details`(129), `_add_text_file`(70), `_add_folder`(70), `_on_task_context_menu`(68).
+- [~] `GUI/file_tree_drawer.py`: estratti `_collect_task_files` (`a93a319`), `_build_task_code_section` (`ccc76e7`), `_show_task_details` (`2a28ace`); residui `__init__`(86), `_add_text_file`(70), `_add_folder`(70), `_on_task_context_menu`(68).
 - [ ] `GUI/center_area.py` — **sporco in worktree** (contiene estrazione locale non committata); committare con cautela.
 - [ ] `GUI/actors_panel.py` — **sporco in worktree**.
 - [~] `CORE/orchestrator.py` `__init__` (234) / `validate_config` (83) / dispatch residuo in `_tick` — micro-fasi (validate_config + queue runtime estratti, 2026-12-28; residuo __init__/dispatch).

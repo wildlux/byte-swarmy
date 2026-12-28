@@ -38,14 +38,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-28 17:09 — Refactor GUI: estrai helper da _show_task_details
 - Owner: orchestratore (hy4-flash-free)
-- Stato: DOING
+- Stato: DONE
 - Presa in carico: 2026-12-28 17:09
-- Chiuso: -
+- Chiuso: 2026-12-28 17:11
 - Compito: estrazione conservativa da `GUI/file_tree_drawer.py::_show_task_details` (129 righe) in helper privati per colonne/metadati/risultato/log, senza cambiare UI/testi/ordine widget/comportamento (1 leva atomica). Nota: `_build_task_code_section` era già stato estratto in `ccc76e7`.
 - File: `GUI/file_tree_drawer.py`, `docs/LLM_BOARD.md`, `todo.md`.
-- Dipendenze: Iceman su `GUI/task_scheduler_panel.py::_build_ui` (non toccare); non toccare CORE/*, altri GUI né file sporchi/untracked di altre sessioni.
-- Gate/Test: `python -m py_compile GUI/file_tree_drawer.py`; `.venv/bin/pyflakes GUI/file_tree_drawer.py` = 0 finding; `git diff --check -- GUI/file_tree_drawer.py`; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_task_details_dialog.py tests/test_file_tree_drawer_collect_refactor.py`.
-- Note/Handoff: in corso; commit atomico + push ed evidenze alla chiusura.
+- Dipendenze: Iceman su `GUI/task_scheduler_panel.py::_build_ui` (non toccato); non toccati CORE/*, altri GUI né file sporchi/untracked di altre sessioni.
+- Gate/Test: `python -m py_compile GUI/file_tree_drawer.py` OK; `.venv/bin/pyflakes GUI/file_tree_drawer.py` = 0 finding; `git diff --check -- GUI/file_tree_drawer.py` pulito; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_task_details_dialog.py tests/test_file_tree_drawer_collect_refactor.py` → **7 passed in 0.34s**; `tests/test_user_workflow.py -k collect_task_files` → **1 passed in 0.23s**.
+- Note/Handoff: commit `2a28ace` `refactor(gui): estrai helper da _show_task_details` + push. `_show_task_details` da 129 righe a 54 + `_build_task_details_columns`(22), `_build_task_details_metadata`(37), `_build_task_details_result`(14), `_build_task_details_log`(16); stessi titoli, form/label, ordini di aggiunta widget e gestione errori. Nessun cambio a CORE/*, eval/cases/scoring/soglie/marker. Fermo in attesa di nuovo incarico.
 
 ### 2026-12-28 17:04 — Refactor GUI: estrai helper da _build_task_code_section
 - Owner: orchestratore (hy4-flash-free)
