@@ -682,39 +682,43 @@ class Orchestrator:
                         pass
         return True
 
-    def _tick(self) -> None:
+    def _tick_prechecks(self) -> bool:
         # Check pause.flag (GUI pausa) - se presente, salta TUTTI i tick
         import os
         _pause_file = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'state', 'pause.flag')
         if os.path.exists(_pause_file):
-            return  # Orchestratore in pausa - non processa nessun task
+            return False  # Orchestratore in pausa - non processa nessun task
 
-        # next_pending() filtra: status IN ('pending', 'retry')
-        # - 'paused' (pausa utente) NON viene mai preso
-        # - 'thermal_paused' gestito da pause_thermal/resume_thermal
-        # - 'done', 'failed', 'completed' non vengono ripresi
-        # Logica: orchestratore attivo AND task pending/retry = esecuzione
-
-        """Singolo tick del loop."""
         # 0. Gatekeeper termico (T3) PRIMA di avviare qualsiasi LLM
         if not self._thermal_gate_pass():
-            return
+            return False
 
         # 1. Safety checks (ogni tick, leggeri)
         if not self._check_resources():
             self.log.warning("resources low, skipping tick")
-            return
+            return False
 
         # 1b. Timestral advice — pausa se CPU troppo calda
         if self.timestral:
             advice = self.timestral.get_advice()
             if advice.action == "pause":
                 self.log.warning(f"[timestral] PAUSE: {advice.reason}")
-                return
+                return False
             # Logga cambio di stato
             if advice.action != "normal":
                 self.log.info(f"[timestral] {advice.action.upper()}: {advice.reason} "
                               f"(tick x{advice.tick_multiplier})")
+        return True
+
+    def _tick(self) -> None:
+        # next_pending() filtra: status IN ('pending', 'retry')
+        # - 'paused' (pausa utente) NON viene mai preso
+        # - 'thermal_paused' gestito da pause_thermal/resume_thermal
+        # - 'done', 'failed', 'completed' non vengono ripresi
+        # Logica: orchestratore attivo AND task pending/retry = esecuzione
+        """Singolo tick del loop."""
+        if not self._tick_prechecks():
+            return
 
         # 2. Health check (ogni 5 min)
         if time.time() - self.last_health_check > self.config["timing"]["health_check"]:
