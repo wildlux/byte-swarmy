@@ -34,7 +34,7 @@ from PyQt6.QtWidgets import (
     QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QSplitter, QAbstractItemView, QListWidget, QListWidgetItem,
     QHeaderView, QMessageBox, QInputDialog, QMenu,
-    QApplication,
+    QApplication, QPlainTextEdit,
 )
 from PyQt6.QtGui import (
     QAction, QDesktopServices,
@@ -1701,51 +1701,69 @@ class FileTreeDrawer(QFrame):
 
         tid = str(task.get("id") or "")
         if tid:
-            try:
-                out = subprocess.run(
-                    ["git", "-C", str(base_dir), "log", "--all",
-                     "--format=", "--name-only", "--grep", f"task {tid}"],
-                    capture_output=True, text=True, timeout=5,
-                )
-                seen = set()
-                for line in out.stdout.splitlines():
-                    rel = line.strip()
-                    if (rel and ".." not in rel
-                            and not _is_junk_project_path(rel)
-                            and (proj / rel).exists()
-                            and rel not in seen):
-                        seen.add(rel)
-                        files.append(rel)
-            except Exception:
-                pass
+            files = FileTreeDrawer._collect_task_files_from_git(base_dir, proj, tid)
 
         if not files:
-            try:
-                start = float(task.get("started_at") or 0)
-                end = float(task.get("completed_at") or 0) or time.time()
-                if start > 0:
-                    margin = 120
-                    count = 0
-                    for pth in proj.rglob("*"):
-                        if not pth.is_file():
-                            continue
-                        rel = str(pth.relative_to(proj))
-                        if _is_junk_project_path(rel):
-                            continue
-                        try:
-                            if start - margin <= pth.stat().st_mtime <= end + margin:
-                                files.append(rel)
-                        except OSError:
-                            pass
-                        count += 1
-                        if count > 2000:
-                            break
-            except Exception:
-                pass
+            files = FileTreeDrawer._collect_task_files_from_mtime(proj, task)
+
         # Ordine: prima i file "di ingresso" (main, avvio, requirements)
         prio = {"main.py": 0, "app.py": 1, "avvia.sh": 2, "requirements.txt": 3}
         return sorted(set(files),
                       key=lambda f: (prio.get(Path(f).name, 10), f))
+
+    @staticmethod
+    def _collect_task_files_from_git(base_dir, proj: Path, tid: str) -> list:
+        """Raccoglie i file toccati dai commit 'task <id>'.
+
+        Ritorna path RELATIVI a project/.
+        """
+        files: list = []
+        try:
+            out = subprocess.run(
+                ["git", "-C", str(base_dir), "log", "--all",
+                 "--format=", "--name-only", "--grep", f"task {tid}"],
+                capture_output=True, text=True, timeout=5,
+            )
+            seen = set()
+            for line in out.stdout.splitlines():
+                rel = line.strip()
+                if (rel and ".." not in rel
+                        and not _is_junk_project_path(rel)
+                        and (proj / rel).exists()
+                        and rel not in seen):
+                    seen.add(rel)
+                    files.append(rel)
+        except Exception:
+            pass
+        return files
+
+    @staticmethod
+    def _collect_task_files_from_mtime(proj: Path, task: dict) -> list:
+        """Fallback: file in project/ modificati nell'intervallo di vita del task."""
+        files: list = []
+        try:
+            start = float(task.get("started_at") or 0)
+            end = float(task.get("completed_at") or 0) or time.time()
+            if start > 0:
+                margin = 120
+                count = 0
+                for pth in proj.rglob("*"):
+                    if not pth.is_file():
+                        continue
+                    rel = str(pth.relative_to(proj))
+                    if _is_junk_project_path(rel):
+                        continue
+                    try:
+                        if start - margin <= pth.stat().st_mtime <= end + margin:
+                            files.append(rel)
+                    except OSError:
+                        pass
+                    count += 1
+                    if count > 2000:
+                        break
+        except Exception:
+            pass
+        return files
 
     def _fmt_task_time(self, ts):
         if not ts:
@@ -1936,7 +1954,7 @@ class FileTreeDrawer(QFrame):
         """
         try:
             from PyQt6.QtWidgets import (
-                QDialog, QFormLayout, QTextEdit, QPlainTextEdit, QWidget,
+                QDialog, QFormLayout, QTextEdit, QWidget,
             )
 
             task, err = self._load_task_record(task_id)
