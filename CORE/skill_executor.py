@@ -99,6 +99,17 @@ SYSTEM_DIRECT = (
 _CODE_FENCE_RE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.S | re.I)
 
 
+
+def _looks_like_python_code(stripped: str) -> bool:
+    # Niente clausole con precedenza ambigua tipo `not x is False` —
+    # il confronto resta esplicito e leggibile.
+    return bool(
+        stripped
+        and (re.search(r"\b(import|def|class|from)\b", stripped)
+             or re.search(r"\bprint\s*\(", stripped)
+             or stripped.startswith(("#", "import ", "def ", "from ",
+                                     "print ")))
+    )
 def extract_code(text: str) -> str:
     """Estrae il codice dalla risposta del modello.
 
@@ -127,16 +138,7 @@ def extract_code(text: str) -> str:
                 stripped = "\n".join(lines[i:])
             break
     # Deve sembrare Python (keyword note o print).
-    # Niente clausole con precedenza ambigua tipo `not x is False` —
-    # il confronto resta esplicito e leggibile.
-    looks_like_code = bool(
-        stripped
-        and (re.search(r"\b(import|def|class|from)\b", stripped)
-             or re.search(r"\bprint\s*\(", stripped)
-             or stripped.startswith(("#", "import ", "def ", "from ",
-                                     "print ")))
-    )
-    if looks_like_code and len(stripped) < MAX_CODE_CHARS:
+    if _looks_like_python_code(stripped) and len(stripped) < MAX_CODE_CHARS:
         return stripped
     return ""
 
