@@ -38,14 +38,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-28 17:28 — Refactor GUI: estrai helper da _install_debug_bar/_widget_info_text (cc_debug_bar)
 - Owner: orchestratore (hy4-flash-free)
-- Stato: DOING
+- Stato: DONE
 - Presa in carico: 2026-12-28 17:28
-- Chiuso: -
+- Chiuso: 2026-12-28 17:30
 - Compito: leva 3 del backlog cc_*.py — estrazione meccanica conservativa in `GUI/cc_debug_bar.py` (costruzione label di debug e righe info widget), senza cambiare UI/comportamento né profondità dello stack trace.
 - File: `GUI/cc_debug_bar.py`, `docs/LLM_BOARD.md`.
-- Dipendenze: non toccare CORE/*, altri GUI fuori backlog, file sporchi/untracked, evals/cases/scoring/soglie/marker.
-- Gate/Test: `python -m py_compile GUI/cc_debug_bar.py`; `.venv/bin/pyflakes GUI/cc_debug_bar.py` = 0 finding; `git diff --check -- GUI/cc_debug_bar.py`; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py tests/test_task_details_dialog.py`.
-- Note/Handoff: in corso; commit atomico + push ed evidenze alla chiusura.
+- Dipendenze: non toccati CORE/*, altri GUI fuori backlog, file sporchi/untracked, evals/cases/scoring/soglie/marker.
+- Gate/Test: `python -m py_compile GUI/cc_debug_bar.py` OK; `.venv/bin/pyflakes GUI/cc_debug_bar.py` = 0 finding; `git diff --check -- GUI/cc_debug_bar.py` pulito; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py tests/test_task_details_dialog.py` → **13 passed in 30.80s**.
+- Note/Handoff: commit `26b1b13` `refactor(gui): estrai helper da _install_debug_bar/_widget_info_text` + push. Nuovi helper `_create_debug_label`(18) e `_widget_info_header_lines`(21); `inspect.stack()[3:9]` lasciato in `_widget_info_text` per non alterare la profondità dello stack. Prossima leva: valutazione `GUI/cc_editor_overlay.py`, poi `GUI/cc_zoom.py`.
 
 ### 2026-12-28 17:24 — Refactor GUI: estrai helper da closeEvent/_terminate_orchestrator_blocking (cc_shutdown)
 - Owner: orchestratore (hy4-flash-free)
