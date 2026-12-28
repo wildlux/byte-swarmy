@@ -283,12 +283,71 @@ class ProjectTabBar(QTabBar):
         if self.count() == 1:
             self.setCurrentIndex(0)
 
+
+    def _perform_project_clone(self, dlg, url_edit, status, btn_clone, btn_local, start_dir, result):
+        import os, subprocess
+        from PyQt6.QtWidgets import QApplication
+        url = (url_edit.text() or "").strip()
+        if not url:
+            status.setText("Inserisci un URL repository, oppure usa \"Apri cartella locale…\".")
+            return
+        parent = QFileDialog.getExistingDirectory(
+            dlg,
+            "Scegli la cartella in cui salvare il progetto clonato",
+            start_dir,
+            QFileDialog.Option.ShowDirsOnly | QFileDialog.Option.DontResolveSymlinks,
+        )
+        if not parent:
+            return
+        name = url.rstrip("/").rsplit("/", 1)[-1]
+        if name.endswith(".git"):
+            name = name[:-4]
+        name = name or "progetto"
+        target = os.path.join(parent, name)
+        if os.path.exists(target):
+            r = QMessageBox.question(
+                dlg, "Cartella esistente",
+                f"La cartella '{target}' esiste già.\nAprirla come progetto?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            if r == QMessageBox.StandardButton.Yes:
+                result["folder"] = target
+                dlg.accept()
+            return
+        status.setText("Clone in corso…")
+        btn_clone.setEnabled(False)
+        btn_local.setEnabled(False)
+        dlg.repaint()
+        try:
+            QApplication.processEvents()
+        except Exception:
+            pass
+        try:
+            proc = subprocess.run(["git", "clone", url, target],
+                                  capture_output=True, text=True, timeout=300)
+        except FileNotFoundError:
+            QMessageBox.critical(dlg, "git non trovato",
+                                 "Comando 'git' non disponibile. Installa git o clona manualmente.")
+            btn_clone.setEnabled(True); btn_local.setEnabled(True)
+            status.setText("")
+            return
+        except subprocess.TimeoutExpired:
+            QMessageBox.critical(dlg, "Timeout", "Clone oltre 5 minuti. Riprova o clona manualmente.")
+            btn_clone.setEnabled(True); btn_local.setEnabled(True)
+            status.setText("")
+            return
+        if proc.returncode != 0:
+            QMessageBox.critical(dlg, "Clone fallito",
+                                 f"git clone errore:\n{(proc.stderr or '').strip()[:500]}")
+            btn_clone.setEnabled(True); btn_local.setEnabled(True)
+            status.setText("")
+            return
+        result["folder"] = target
+        dlg.accept()
     def _open_new_project_dialog(self):
         """Dialog semplice per aggiungere un progetto (clone URL o cartella locale)."""
         import os
-        import subprocess
-        from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel,
-                                     QLineEdit, QPushButton)
+        from PyQt6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton
 
         base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         projects_dir = os.path.join(base, "project")
@@ -336,64 +395,7 @@ class ProjectTabBar(QTabBar):
                 dlg.accept()
 
         def do_clone():
-            url = (url_edit.text() or "").strip()
-            if not url:
-                status.setText("Inserisci un URL repository, oppure usa \"Apri cartella locale…\".")
-                return
-            parent = QFileDialog.getExistingDirectory(
-                dlg,
-                "Scegli la cartella in cui salvare il progetto clonato",
-                start_dir,
-                QFileDialog.Option.ShowDirsOnly | QFileDialog.Option.DontResolveSymlinks,
-            )
-            if not parent:
-                return
-            name = url.rstrip("/").rsplit("/", 1)[-1]
-            if name.endswith(".git"):
-                name = name[:-4]
-            name = name or "progetto"
-            target = os.path.join(parent, name)
-            if os.path.exists(target):
-                r = QMessageBox.question(
-                    dlg, "Cartella esistente",
-                    f"La cartella '{target}' esiste già.\nAprirla come progetto?",
-                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                )
-                if r == QMessageBox.StandardButton.Yes:
-                    result["folder"] = target
-                    dlg.accept()
-                return
-            status.setText("Clone in corso…")
-            btn_clone.setEnabled(False)
-            btn_local.setEnabled(False)
-            dlg.repaint()
-            try:
-                from PyQt6.QtWidgets import QApplication
-                QApplication.processEvents()
-            except Exception:
-                pass
-            try:
-                proc = subprocess.run(["git", "clone", url, target],
-                                      capture_output=True, text=True, timeout=300)
-            except FileNotFoundError:
-                QMessageBox.critical(dlg, "git non trovato",
-                                     "Comando 'git' non disponibile. Installa git o clona manualmente.")
-                btn_clone.setEnabled(True); btn_local.setEnabled(True)
-                status.setText("")
-                return
-            except subprocess.TimeoutExpired:
-                QMessageBox.critical(dlg, "Timeout", "Clone oltre 5 minuti. Riprova o clona manualmente.")
-                btn_clone.setEnabled(True); btn_local.setEnabled(True)
-                status.setText("")
-                return
-            if proc.returncode != 0:
-                QMessageBox.critical(dlg, "Clone fallito",
-                                     f"git clone errore:\n{(proc.stderr or '').strip()[:500]}")
-                btn_clone.setEnabled(True); btn_local.setEnabled(True)
-                status.setText("")
-                return
-            result["folder"] = target
-            dlg.accept()
+            self._perform_project_clone(dlg, url_edit, status, btn_clone, btn_local, start_dir, result)
 
         btn_local.clicked.connect(choose_local)
         btn_clone.clicked.connect(do_clone)
