@@ -150,25 +150,7 @@ class ControlCenter(
         self.splitter.addWidget(self.drawer)
         self.splitter.addWidget(self.center)
 
-        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        state_file = os.path.join(base, "state", "splitter_state.json")
-        saved_sizes = None
-        if os.path.exists(state_file):
-            try:
-                data = json.loads(open(state_file, encoding="utf-8").read())
-                if isinstance(data, list) and len(data) == 2:
-                    saved_sizes = [int(data[0]), int(data[1])]
-            except Exception:
-                pass
-
-        if saved_sizes:
-            self.splitter.setSizes(saved_sizes)
-        else:
-            self.splitter.setSizes([350, 700])
-
-        self.splitter.splitterMoved.connect(
-            lambda *args: self._save_splitter_state()
-        )
+        self._restore_splitter_state()
         root.addWidget(self.splitter, stretch=1)
 
         root.addWidget(self._build_command_bar())
@@ -237,6 +219,25 @@ class ControlCenter(
         # scorrendo la pagina, es. il modello LLM in basso.
         from GUI.wheel_guard import install_wheel_guard
         self.wheel_guard = install_wheel_guard(QApplication.instance())
+
+    def _restore_splitter_state(self):
+        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        state_file = os.path.join(base, "state", "splitter_state.json")
+        saved_sizes = None
+        if os.path.exists(state_file):
+            try:
+                data = json.loads(open(state_file, encoding="utf-8").read())
+                if isinstance(data, list) and len(data) == 2:
+                    saved_sizes = [int(data[0]), int(data[1])]
+            except Exception:
+                pass
+
+        if saved_sizes:
+            self.splitter.setSizes(saved_sizes)
+        else:
+            self.splitter.setSizes([350, 700])
+
+        self.splitter.splitterMoved.connect(lambda *args: self._save_splitter_state())
     def _energy_heartbeat(self):
         """🆕 Cycle 63: heartbeat unico (1s) al posto di 4 timer separati.
 
