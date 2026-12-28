@@ -330,6 +330,34 @@ def record_failure(signature: str, task_title: str = "",
         return None
 
 
+
+def _proposal_template_for(signature: str) -> str:
+    # G1: Bozza con template CONCRETO (non solo la regola).
+    templates = {
+        "input_interattivo": (
+            "import sys\n\n"
+            "# MAI usare input(): hard-codifica i valori del task\n"
+            "valori = [25]  # esempio dal task\n"
+            "for v in valori:\n"
+            "    risultato = v * 9 / 5 + 32\n"
+            "    print(f\"RISULTATO={risultato}\")\n"),
+        "marker_mancante": (
+            "# Stampa TUTTI i marker richiesti dal task\n"
+            "print(f\"MARKER={valore}\")  # adatta nome e valore\n"),
+        "try_senza_except": (
+            "try:\n"
+            "    {{ FILL IT }}\n"
+            "except Exception as e:\n"
+            "    print(e)\n"),
+        "loop_infinito": (
+            "it = iter(coll)\n"
+            "while True:\n"
+            "    try:\n"
+            "        print(next(it))\n"
+            "    except StopIteration:\n"
+            "        break\n"),
+    }
+    return templates.get(signature, "# {{ IMPLEMENTATION }}\n")
 def _create_proposal(signature: str, task_title: str, error: str,
                      count: int) -> Optional[str]:
     """Genera la bozza di skill in state/skill_proposals/."""
@@ -344,34 +372,7 @@ def _create_proposal(signature: str, task_title: str, error: str,
         draft_path = PROPOSALS_DIR / f"{prop_id}.md"
         PROPOSALS_DIR.mkdir(parents=True, exist_ok=True)
 
-        # G1: Bozza con template CONCRETO (non solo la regola).
-        # Il template è basato sulla firma: include un esempio di codice
-        # corretto che il modello può copiare e adattare.
-        templates = {
-            "input_interattivo": (
-                "import sys\n\n"
-                "# MAI usare input(): hard-codifica i valori del task\n"
-                "valori = [25]  # esempio dal task\n"
-                "for v in valori:\n"
-                "    risultato = v * 9 / 5 + 32\n"
-                "    print(f\"RISULTATO={risultato}\")\n"),
-            "marker_mancante": (
-                "# Stampa TUTTI i marker richiesti dal task\n"
-                "print(f\"MARKER={valore}\")  # adatta nome e valore\n"),
-            "try_senza_except": (
-                "try:\n"
-                "    {{ FILL IT }}\n"
-                "except Exception as e:\n"
-                "    print(e)\n"),
-            "loop_infinito": (
-                "it = iter(coll)\n"
-                "while True:\n"
-                "    try:\n"
-                "        print(next(it))\n"
-                "    except StopIteration:\n"
-                "        break\n"),
-        }
-        template = templates.get(signature, "# {{ IMPLEMENTATION }}\n")
+        template = _proposal_template_for(signature)
 
         learned = (
             "\n\n---\n# LEARNED RULE (draft — to be approved)\n\n"
