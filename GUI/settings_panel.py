@@ -90,69 +90,71 @@ class SettingsPanel(QWidget):
         _theme_prop(self.search_count, "role", "muted")
         outer.addWidget(self.search_count)
 
-        # Tab widget per navigare le sezioni (schede)
+        tabs = self._build_settings_tabs()
+        outer.addWidget(tabs, stretch=1)
+        self._update_search_count(len(self._sections), len(self._sections))
+
+
+    def _build_settings_tabs(self):
         from PyQt6.QtWidgets import QTabWidget
         tabs = QTabWidget()
+        self._sections = []
+        tabs.addTab(self._build_tab_aspetto(), "🎨 Aspetto")
+        tabs.addTab(self._build_tab_sistema(), "⚙️ Sistema")
+        tabs.addTab(self._build_tab_avanzate(), "🔧 Avanzate")
+        return tabs
 
-        # Tab 1: Aspetto (compatta: due sezioni affiancate)
-        tab1 = QWidget()
-        lay1 = QVBoxLayout(tab1)
-        lay1.setSpacing(10)
-        lay1.setContentsMargins(0, 0, 0, 0)
-        top1 = QHBoxLayout()
-        top1.setSpacing(10)
+    def _build_tab_aspetto(self):
+        tab = QWidget()
+        lay = QVBoxLayout(tab)
+        lay.setSpacing(10)
+        lay.setContentsMargins(0, 0, 0, 0)
+        top = QHBoxLayout()
+        top.setSpacing(10)
         self.theme_section = ThemeSection(self._on_theme_changed)
         self.language_section = LanguageSection(self._on_lang_changed)
-        top1.addWidget(self.theme_section, 1)
-        top1.addWidget(self.language_section, 1)
-        lay1.addLayout(top1)
-        lay1.addStretch(1)
-        self._sections = [("tema", self.theme_section), ("lingua", self.language_section)]
-        tabs.addTab(tab1, "🎨 Aspetto")
+        top.addWidget(self.theme_section, 1)
+        top.addWidget(self.language_section, 1)
+        lay.addLayout(top)
+        lay.addStretch(1)
+        self._sections.extend([("tema", self.theme_section), ("lingua", self.language_section)])
+        return tab
 
-        # Tab 2: Sistema (debug+hardware affiancati, git sotto)
-        tab2 = QWidget()
-        lay2 = QVBoxLayout(tab2)
-        lay2.setSpacing(10)
-        lay2.setContentsMargins(0, 0, 0, 0)
-        top2 = QHBoxLayout()
-        top2.setSpacing(10)
+    def _build_tab_sistema(self):
+        tab = QWidget()
+        lay = QVBoxLayout(tab)
+        lay.setSpacing(10)
+        lay.setContentsMargins(0, 0, 0, 0)
+        top = QHBoxLayout()
+        top.setSpacing(10)
         self.debug_section = DebugSection(self._on_gui_debug_changed)
         self.hardware_section = HardwareSection(self._on_hw_changed)
-        top2.addWidget(self.debug_section, 1)
-        top2.addWidget(self.hardware_section, 1)
-        lay2.addLayout(top2)
+        top.addWidget(self.debug_section, 1)
+        top.addWidget(self.hardware_section, 1)
+        lay.addLayout(top)
         git_section = self._build_git_section()
-        lay2.addWidget(git_section)
-        lay2.addStretch(1)
-        self._sections += [("debug", self.debug_section), ("hardware", self.hardware_section),
-                           ("git", git_section)]
-        tabs.addTab(tab2, "⚙️ Sistema")
+        lay.addWidget(git_section)
+        lay.addStretch(1)
+        self._sections.extend([("debug", self.debug_section), ("hardware", self.hardware_section), ("git", git_section)])
+        return tab
 
-        # Tab 3: Avanzate (compatta)
-        tab3 = QWidget()
-        lay3 = QVBoxLayout(tab3)
-        lay3.setSpacing(10)
-        lay3.setContentsMargins(0, 0, 0, 0)
+    def _build_tab_avanzate(self):
+        tab = QWidget()
+        lay = QVBoxLayout(tab)
+        lay.setSpacing(10)
+        lay.setContentsMargins(0, 0, 0, 0)
         audit_section = self._build_audit_section()
         weightspace_section = self._build_weightspace_section()
         labels_section = self._build_labels_section()
-        top3 = QHBoxLayout()
-        top3.setSpacing(10)
-        top3.addWidget(audit_section, 1)
-        top3.addWidget(labels_section, 1)
-        lay3.addLayout(top3)
-        lay3.addWidget(weightspace_section)
-        lay3.addStretch(1)
-        self._sections += [("audit", audit_section), ("pesi huggingface", weightspace_section),
-                           ("etichette", labels_section)]
-        tabs.addTab(tab3, "🔧 Avanzate")
-
-        outer.addWidget(tabs, stretch=1)
-
-        # Stato iniziale: tutte le sezioni visibili
-        self._update_search_count(len(self._sections), len(self._sections))
-
+        top = QHBoxLayout()
+        top.setSpacing(10)
+        top.addWidget(audit_section, 1)
+        top.addWidget(labels_section, 1)
+        lay.addLayout(top)
+        lay.addWidget(weightspace_section)
+        lay.addStretch(1)
+        self._sections.extend([("audit", audit_section), ("pesi huggingface", weightspace_section), ("etichette", labels_section)])
+        return tab
     # ──────────────────────────────────────────────────────────────────
     # Ricerca nelle impostazioni
     # ──────────────────────────────────────────────────────────────────
