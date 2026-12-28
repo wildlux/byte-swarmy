@@ -184,17 +184,7 @@ class ToolReadWriteMixin:
             lines.append(f"  status: VERIFIED via inspect on {module}")
         return "\n".join(lines)
 
-    # ----- 2. write_file (transazionale: tmp nella stessa dir, poi rename) -----
-    def write_file(self, path: str, content: str, _allow_protected_edit: bool = False) -> str:
-        """Scrive in modo atomico dentro project/. Rifiuta path non sicuri.
-        Inoltre, l'AST Scanner blocca l'esecuzione di codice pericoloso.
-        """
-        if not isinstance(content, str):
-            content = str(content)
-        gate = self._approval_gate("write_file", [path, content])
-        if gate:
-            return gate
-
+    def _placeholder_write_error(self, path: str, content: str) -> str | None:
         # Placeholder noti ("delete", "docstring_added", "code..."): rifiuta
         # prima dell'AST, perché "code..." non è nemmeno sintassi Python.
         if (str(content).strip().lower() in _PLACEHOLDER_CONTENT):
@@ -220,6 +210,23 @@ class ToolReadWriteMixin:
                         f"placeholder phrase '{_phrase}', not real code. "
                         "Write the complete .py file (no template to "
                         "fill in) or use patch_code / add_docstring.")
+        return None
+
+    # ----- 2. write_file (transazionale: tmp nella stessa dir, poi rename) -----
+    def write_file(self, path: str, content: str, _allow_protected_edit: bool = False) -> str:
+        """Scrive in modo atomico dentro project/. Rifiuta path non sicuri.
+        Inoltre, l'AST Scanner blocca l'esecuzione di codice pericoloso.
+        """
+        if not isinstance(content, str):
+            content = str(content)
+        gate = self._approval_gate("write_file", [path, content])
+        if gate:
+            return gate
+
+        ph_err = self._placeholder_write_error(path, content)
+        if ph_err:
+            return ph_err
+
 
         # DETERMINISTIC SECURITY CHECK (AST)
         # Prima di scrivere, analizziamo se il contenuto è codice Python
