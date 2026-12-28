@@ -26,6 +26,19 @@ def check_tests_possible(enable_test_generation, project_root) -> bool:
         return False
 
 
+def _collect_workspace_files(base: Path, max_files: int = 12):
+    files = []
+    for pat in ("*.py", "*/*.py", "*/*/*.py"):
+        for p in sorted(base.glob(pat)):
+            if not p.is_file():
+                continue
+            rel = p.relative_to(base).as_posix()
+            if rel.startswith("tests/") or "__pycache__" in rel or "/refs/" in rel:
+                continue
+            files.append((rel, p))
+    return files[:max_files]
+
+
 def workspace_snapshot(project_root, max_files: int = 12, max_chars: int = 6000) -> str:
     """Snapshot compatto dei file sorgente esistenti (contesto per refactor/fix).
 
@@ -36,20 +49,12 @@ def workspace_snapshot(project_root, max_files: int = 12, max_chars: int = 6000)
         return ""
     try:
         base = Path(project_root)
-        files = []
-        for pat in ("*.py", "*/*.py", "*/*/*.py"):
-            for p in sorted(base.glob(pat)):
-                if not p.is_file():
-                    continue
-                rel = p.relative_to(base).as_posix()
-                if rel.startswith("tests/") or "__pycache__" in rel or "/refs/" in rel:
-                    continue
-                files.append((rel, p))
+        files = _collect_workspace_files(base, max_files=max_files)
         if not files:
             return ""
         parts = ["[workspace files]"]
         total = 0
-        for rel, p in files[:max_files]:
+        for rel, p in files:
             try:
                 text = p.read_text(encoding="utf-8", errors="replace")
             except Exception:
