@@ -912,6 +912,35 @@ class FileTreeDrawer(QFrame):
         """Path del file che memorizza le larghezze colonne del file manager."""
         return BASE_DIR / "state" / "file_manager_columns.json"
 
+
+    def _build_task_section(self, splitter, lay):
+        # === Task list widget (delegato a TaskListWidget, nuovo design modulare) ===
+        self.task_list_widget = TaskListWidget(
+            on_select_all_toggled=self._toggle_select_all_tasks,
+            on_refresh_requested=self._force_refresh_tasks,
+            on_add_requested=lambda: self._on_task_add_requested(),
+            on_delete_checked_requested=self._delete_checked_tasks,
+            on_clean_queue_requested=self._clean_queue,
+            on_task_activated=self._on_task_double_clicked,
+            on_context_menu=self._on_task_context_menu,
+        )
+        # Esponi ``task_list`` come attributo diretto per retro-compatibilita'
+        # con il codice originale (self.task_list.item(i), ecc.).
+        self.task_list = self.task_list_widget.task_list
+        # Delegate custom: disegna checkbox allineata al ☑ + pallino di stato
+        # colorato + titolo (niente setItemWidget: geometrie inaffidabili).
+        self.task_list.setItemDelegate(TaskItemDelegate(self.task_list))
+        self._updating_display = False
+        # Clipboard per copia/taglia file dal menu contestuale dell'albero:
+        # None oppure (path, 'copy'|'cut').
+        self._file_clipboard = None
+        # Connessioni aggiuntive non coperte dai callback di TaskListWidget:
+        # shift+click debug + sync selezione visiva con stato checkbox.
+        self.task_list.itemClicked.connect(self._on_task_item_clicked)
+        self.task_list.itemChanged.connect(self._on_task_item_changed)
+
+        splitter.addWidget(self.task_list_widget)
+        lay.addWidget(splitter)
     def _apply_header_layout(self):
         """Layout colonne del file manager.
 
