@@ -125,15 +125,8 @@ class ShellMixin:
         except Exception as e:
             print(f"Errore salvataggio splitter: {e}")
 
-    def _build_toolbar(self):
-        bar = QFrame()
-        bar.setObjectName("toolbar")
-        bar.setMinimumHeight(64)
-        bar.setStyleSheet("QFrame#toolbar { background: #ffffff; border-bottom: 1px solid #e2e8f0; }")
-        lay = QtWidgets.QHBoxLayout(bar)
-        lay.setContentsMargins(12, 6, 12, 6)
-        lay.setSpacing(8)
-
+    def _add_toolbar_brand_controls(self, lay):
+        """Menu, logo ape, nome brand e primo separatore."""
         menu_btn = QPushButton("☰")
         menu_btn.setFixedSize(32, 32)
         menu_btn.setObjectName("icon_btn")
@@ -179,6 +172,8 @@ class ShellMixin:
         sep1.setFixedWidth(1)
         lay.addWidget(sep1)
 
+    def _add_toolbar_project_tabs(self, lay):
+        """Tab dei progetti + inizializzazione cartella del drawer."""
         self.project_tabs = ProjectTabBar()
         self.project_tabs.setCurrentIndex(0)
         # Quando si cambia tab, la sidebar 'Archivio progetto' si aggiorna
@@ -202,6 +197,8 @@ class ShellMixin:
         sep2.setFixedWidth(1)
         lay.addWidget(sep2)
 
+    def _add_toolbar_device_and_badge(self, lay):
+        """Pannello dispositivi, badge approvazioni e stato iniziale."""
         self.device_panel = DevicePanel(control_center=self)
         lay.addWidget(self.device_panel)
 
@@ -236,6 +233,19 @@ class ShellMixin:
             )
         except Exception:
             pass
+
+    def _build_toolbar(self):
+        bar = QFrame()
+        bar.setObjectName("toolbar")
+        bar.setMinimumHeight(64)
+        bar.setStyleSheet("QFrame#toolbar { background: #ffffff; border-bottom: 1px solid #e2e8f0; }")
+        lay = QtWidgets.QHBoxLayout(bar)
+        lay.setContentsMargins(12, 6, 12, 6)
+        lay.setSpacing(8)
+
+        self._add_toolbar_brand_controls(lay)
+        self._add_toolbar_project_tabs(lay)
+        self._add_toolbar_device_and_badge(lay)
 
         self._build_toolbar_status_controls()
         return bar

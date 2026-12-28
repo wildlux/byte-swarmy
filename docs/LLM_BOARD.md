@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-28 17:13 — Refactor GUI: estrai helper da _build_toolbar (cc_shell)
+- Owner: orchestratore (hy4-flash-free)
+- Stato: DOING
+- Presa in carico: 2026-12-28 17:13
+- Chiuso: -
+- Compito: estrazione meccanica conservativa da `GUI/cc_shell.py::_build_toolbar` (114 righe) in helper privati, senza cambiare UI/testi/ordine widget/comportamento (1 leva atomica).
+- File: `GUI/cc_shell.py`, `docs/LLM_BOARD.md`, `todo.md` (se aggiornata).
+- Dipendenze: Iceman su `GUI/task_scheduler_panel.py::_build_ui` (non toccare); non toccare CORE/*, altri GUI né file sporchi/untracked di altre sessioni.
+- Gate/Test: `python -m py_compile GUI/cc_shell.py`; `.venv/bin/pyflakes GUI/cc_shell.py` = 0 finding; `git diff --check -- GUI/cc_shell.py`; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py tests/test_task_details_dialog.py`.
+- Note/Handoff: in corso; commit atomico + push ed evidenze alla chiusura.
+
 ### 2026-12-28 17:09 — Refactor GUI: estrai helper da _show_task_details
 - Owner: orchestratore (hy4-flash-free)
 - Stato: DONE
