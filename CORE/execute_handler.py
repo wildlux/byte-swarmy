@@ -76,6 +76,13 @@ def parse_execute_commands(description: str) -> List[dict]:
     return steps
 
 
+
+def _format_step_output(step: dict, out_text: str) -> list[str]:
+    parts = [f"[{step['kind']}] {step['label']} -> OK"]
+    body = out_text.strip()
+    if body:
+        parts.append(body[:_OUTPUT_PREVIEW])
+    return parts
 def handle_execute_task(task: dict,
                         run_cmd: Callable[[str], str],
                         log: Optional[object] = None) -> str:
@@ -113,9 +120,6 @@ def handle_execute_task(task: dict,
         out_text = str(out or "")
         if out_text.startswith("ERROR"):
             return f"ERROR: {step['label']} failed: {out_text}"
-        parts.append(f"[{step['kind']}] {step['label']} -> OK")
-        body = out_text.strip()
-        if body:
-            parts.append(body[:_OUTPUT_PREVIEW])
+        parts.extend(_format_step_output(step, out_text))
 
     return "execute OK\n" + "\n".join(parts)
