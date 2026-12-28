@@ -248,6 +248,94 @@ class TaskSchedulerPanel(QWidget):
         # Inizializza la visibilità dei campi in base al tipo
         self._on_type_changed(0)
 
+
+    def _build_new_task_form(self, form):
+        self.task_title = QLineEdit()
+        self.task_title.setPlaceholderText("Es. Analisi sicurezza settimanale")
+        form.addRow("Titolo:", self.task_title)
+
+        self.task_prompt = QLineEdit()
+        self.task_prompt.setPlaceholderText("Prompt del compito da eseguire")
+        form.addRow("Prompt:", self.task_prompt)
+
+        self.task_type = QComboBox()
+        self.task_type.addItem("🕐 Uno-shot (una volta)", "oneshot")
+        self.task_type.addItem("🔁 Ricorrente (ogni N secondi)", "interval")
+        self.task_type.addItem("📅 Giornaliero (alle HH:MM)", "daily")
+        self.task_type.currentIndexChanged.connect(self._on_type_changed)
+        form.addRow("Tipo:", self.task_type)
+
+        # Per oneshot: data/ora divisa in campi separati (user-friendly)
+        oneshot_box = QFrame()
+        oneshot_lay = QHBoxLayout(oneshot_box)
+        oneshot_lay.setContentsMargins(0, 0, 0, 0)
+        oneshot_lay.setSpacing(6)
+
+        now = QDateTime.currentDateTime().addSecs(3600)
+        self.task_year = QSpinBox()
+        self.task_year.setRange(2024, 2100)
+        self.task_year.setValue(now.date().year())
+        self.task_year.setPrefix("Anno ")
+        oneshot_lay.addWidget(self.task_year)
+
+        self.task_month = QSpinBox()
+        self.task_month.setRange(1, 12)
+        self.task_month.setValue(now.date().month())
+        self.task_month.setPrefix("mese ")
+        oneshot_lay.addWidget(self.task_month)
+
+        self.task_day = QSpinBox()
+        self.task_day.setRange(1, 31)
+        self.task_day.setValue(now.date().day())
+        self.task_day.setPrefix("giorno ")
+        oneshot_lay.addWidget(self.task_day)
+
+        self.task_hour = QSpinBox()
+        self.task_hour.setRange(0, 23)
+        self.task_hour.setValue(now.time().hour())
+        self.task_hour.setPrefix("ore ")
+        oneshot_lay.addWidget(self.task_hour)
+
+        self.task_minute = QSpinBox()
+        self.task_minute.setRange(0, 59)
+        self.task_minute.setValue(now.time().minute())
+        self.task_minute.setPrefix("min ")
+        oneshot_lay.addWidget(self.task_minute)
+
+        form.addRow("Data/Ora (uno-shot):", oneshot_box)
+        self.task_datetime_box = oneshot_box
+
+        # Per interval: ogni quanti secondi
+        self.task_interval = QSpinBox()
+        self.task_interval.setRange(60, 86400)
+        self.task_interval.setSuffix(" s")
+        self.task_interval.setValue(3600)
+        form.addRow("Intervallo (ricorrente):", self.task_interval)
+
+        # Per daily: a che ora
+        self.task_time = QLineEdit("09:00")
+        self.task_time.setInputMask("00:00")
+        form.addRow("Orario (giornaliero):", self.task_time)
+
+        # Modello da usare (opzionale)
+        self.task_model = QComboBox()
+        try:
+            from GUI.actors_panel import (OLLAMA_MODELS as _fallback,
+                                          ollama_list_models as _ollama_list)
+            fill_model_combo(self.task_model,
+                             _ollama_list() or _fallback,
+                             with_default=True)
+        except Exception:
+            self.task_model.addItem("(default)", "(default)")
+        form.addRow("Modello LLM:", self.task_model)
+
+        # Pulsante aggiungi (primario dal tema)
+        self.add_btn = QPushButton("➕ Aggiungi task")
+        _theme_prop(self.add_btn, "role", "start")
+        self.add_btn.clicked.connect(self._on_add_task)
+        form.addRow("", self.add_btn)
+        self._editing_task_id = None   # None = nuova voce; str = ID del task in modifica
+        self._editing_project_path = None  # project_path salvato al momento della modifica
     def _on_type_changed(self, _idx: int):
         t = self.task_type.currentData()
         # Mostra solo i campi rilevanti
