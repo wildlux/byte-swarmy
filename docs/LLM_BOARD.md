@@ -38,14 +38,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-28 17:24 — Refactor GUI: estrai helper da closeEvent/_terminate_orchestrator_blocking (cc_shutdown)
 - Owner: orchestratore (hy4-flash-free)
-- Stato: DOING
+- Stato: DONE
 - Presa in carico: 2026-12-28 17:24
-- Chiuso: -
+- Chiuso: 2026-12-28 17:27
 - Compito: leva 2 del backlog cc_*.py — estrazione meccanica conservativa in `GUI/cc_shutdown.py` (dialog scelta chiusura, attesa terminazione PID, rimozione pid file), senza cambiare comportamento di chiusura.
 - File: `GUI/cc_shutdown.py`, `docs/LLM_BOARD.md`.
-- Dipendenze: non toccare CORE/*, altri GUI fuori backlog, file sporchi/untracked, evals/cases/scoring/soglie/marker.
-- Gate/Test: `python -m py_compile GUI/cc_shutdown.py`; `.venv/bin/pyflakes GUI/cc_shutdown.py` = 0 finding; `git diff --check -- GUI/cc_shutdown.py`; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py tests/test_task_details_dialog.py`.
-- Note/Handoff: in corso; commit atomico + push ed evidenze alla chiusura.
+- Dipendenze: non toccati CORE/*, altri GUI fuori backlog, file sporchi/untracked, evals/cases/scoring/soglie/marker.
+- Gate/Test: `python -m py_compile GUI/cc_shutdown.py` OK; `.venv/bin/pyflakes GUI/cc_shutdown.py` = 0 finding; `git diff --check -- GUI/cc_shutdown.py` pulito; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py tests/test_task_details_dialog.py tests/test_close_orchestrator.py` → **23 passed in 31.02s**.
+- Note/Handoff: commit `5a696de` `refactor(gui): estrai helper di chiusura in cc_shutdown` + push. Helper a livello modulo `_wait_for_process_death(pid, limit, is_alive)`, `_remove_orchestrator_pid_file()`, `_prompt_close_action(win)` (scelti a livello modulo perché `tests/test_close_orchestrator.py::_LogicWin` eredita solo i metodi espliciti di `ShutdownMixin`; passare `self._pid_alive` conserva l'override per sottoclasse). Stesso ordine SIGTERM→poll 0.2s→SIGKILL→poll 2s→rimozione pid file e stessa logica dialog/ricorda scelta. Prossima leva: `GUI/cc_debug_bar.py`.
 
 ### 2026-12-28 17:21 — Refactor GUI: estrai helper da _show_context_menu (cc_shell)
 - Owner: orchestratore (hy4-flash-free)
