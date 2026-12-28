@@ -461,42 +461,54 @@ class OrchestratorMixin:
 
             conn.close()
 
-            if hasattr(self, "_completion_bar"):
-                # Se c'è un task in esecuzione (qualsiasi progetto) → animazione indeterminata
-                # (la barra "carica" per far capire che qualcosa sta succedendo)
-                if running_any:
-                    self._completion_bar.setRange(0, 0)  # modalità indeterminata
-                    self._completion_bar.setFormat("In elaborazione…")
-                    _proj_name = os.path.basename(
-                        (project_path or '').rstrip('/')) or "tutti"
-                    self._completion_bar.setToolTip(
-                        f"Progetto: {_proj_name}\n"
-                        f"Task in esecuzione: {target_title or '-'}\n"
-                        f"Sotto-task attivi: {sub_done}/{sub_total}\n"
-                        f"Totale storico: {done_all}/{tot_all}"
-                    )
-                else:
-                    # Torna a modalità percentuale normale
-                    self._completion_bar.setRange(0, 100)
-                    pct = int(done * 100 / total) if total > 0 else 0
-                    self._completion_bar.setValue(pct)
-                    proj_name = os.path.basename((project_path or '').rstrip('/')) or "tutti"
-                    # A riposo (nessun task o 0%): mostra "Pronto" e barra vuota
-                    if total == 0 or pct == 0:
-                        self._completion_bar.setFormat("Pronto")
-                        self._completion_bar.setToolTip(
-                            f"Progetto: {proj_name}\n"
-                            f"Nessun task in coda o tutti completati.\n"
-                            f"Totale storico: {done_all}/{tot_all}"
-                        )
-                    else:
-                        self._completion_bar.setFormat(f"{proj_name}: {done}/{total} (%p%)")
-                        self._completion_bar.setToolTip(
-                            f"Progetto: {proj_name}\n"
-                            f"Task completati: {done}/{total} ({pct}%)\n"
-                            f"Task attivo: {target_title or '-'}\n"
-                            f"Sotto-task attivi: {sub_done}/{sub_total}\n"
-                            f"Totale storico: {done_all}/{tot_all}"
-                        )
+            self._render_completion_bar(
+                running_any=running_any,
+                project_path=project_path,
+                target_title=target_title,
+                sub_done=sub_done,
+                sub_total=sub_total,
+                done=done,
+                total=total,
+                done_all=done_all,
+                tot_all=tot_all,
+            )
         except Exception:
             pass
+
+    def _render_completion_bar(self, *, running_any, project_path, target_title, sub_done, sub_total, done, total, done_all, tot_all):
+        import os
+        if not hasattr(self, "_completion_bar"):
+            return
+        if running_any:
+            self._completion_bar.setRange(0, 0)  # modalità indeterminata
+            self._completion_bar.setFormat("In elaborazione…")
+            _proj_name = os.path.basename((project_path or '').rstrip('/')) or "tutti"
+            self._completion_bar.setToolTip(
+                f"Progetto: {_proj_name}\n"
+                f"Task in esecuzione: {target_title or '-'}\n"
+                f"Sotto-task attivi: {sub_done}/{sub_total}\n"
+                f"Totale storico: {done_all}/{tot_all}"
+            )
+            return
+        # Torna a modalità percentuale normale
+        self._completion_bar.setRange(0, 100)
+        pct = int(done * 100 / total) if total > 0 else 0
+        self._completion_bar.setValue(pct)
+        proj_name = os.path.basename((project_path or '').rstrip('/')) or "tutti"
+        # A riposo (nessun task o 0%): mostra "Pronto" e barra vuota
+        if total == 0 or pct == 0:
+            self._completion_bar.setFormat("Pronto")
+            self._completion_bar.setToolTip(
+                f"Progetto: {proj_name}\n"
+                f"Nessun task in coda o tutti completati.\n"
+                f"Totale storico: {done_all}/{tot_all}"
+            )
+        else:
+            self._completion_bar.setFormat(f"{proj_name}: {done}/{total} (%p%)")
+            self._completion_bar.setToolTip(
+                f"Progetto: {proj_name}\n"
+                f"Task completati: {done}/{total} ({pct}%)\n"
+                f"Task attivo: {target_title or '-'}\n"
+                f"Sotto-task attivi: {sub_done}/{sub_total}\n"
+                f"Totale storico: {done_all}/{tot_all}"
+            )
