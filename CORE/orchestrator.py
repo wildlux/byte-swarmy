@@ -704,6 +704,7 @@ class Orchestrator:
         if time.time() - self.last_backup > self.config["timing"]["backup_complete"]:
             self._backup()
             self.last_backup = time.time()
+
     def _tick_prechecks(self) -> bool:
         # Check pause.flag (GUI pausa) - se presente, salta TUTTI i tick
         import os
