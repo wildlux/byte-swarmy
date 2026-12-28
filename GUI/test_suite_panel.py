@@ -261,86 +261,7 @@ class TestSuitePanel(QWidget):
         _theme_prop(self.status_lbl, "role", "muted")
         outer.addWidget(self.status_lbl)
 
-        # Riepilogo
-        self.summary_box = QGroupBox("📊 Risultato")
-        s_lay = QVBoxLayout(self.summary_box)
-        s_lay.setSpacing(8)
-        s_lay.setContentsMargins(14, 14, 14, 14)
-        self.badge_lbl = QLabel("—")
-        self.badge_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.badge_lbl.setStyleSheet(
-            "padding:8px; font-size:14px; font-weight:bold;")
-        s_lay.addWidget(self.badge_lbl)
-        grid_data = [
-            ("files_ok", "File OK"),
-            ("files_ko", "File KO"),
-            ("passed", "Test pass"),
-            ("failed", "Test fail"),
-            ("errors", "Test error"),
-            ("skipped", "Test skip"),
-            ("duration_s", "Durata"),
-        ]
-        self.summary_labels: dict[str, QLabel] = {}
-        for key, text in grid_data:
-            row = QHBoxLayout()
-            lbl = QLabel(f"<b>{text}:</b>")
-            lbl.setStyleSheet("font-size:12px;")
-            _theme_prop(lbl, "role", "muted")
-            lbl.setFixedWidth(160)
-            row.addWidget(lbl)
-            val = QLabel("—")
-            val.setStyleSheet("font-size:12px;")
-            row.addWidget(val, stretch=1)
-            self.summary_labels[key] = val
-            s_lay.addLayout(row)
-        outer.addWidget(self.summary_box)
-        self._sections.append(("Risultato", self.summary_box))
-
-        # Risultati per file
-        list_box = QGroupBox("📁 Risultati per file")
-        l_lay = QVBoxLayout(list_box)
-        l_lay.setContentsMargins(10, 10, 10, 10)
-        self.list = QListWidget()
-        self.list.itemSelectionChanged.connect(self._on_selected)
-        self.list.setStyleSheet(
-            "font-family:'JetBrains Mono','Consolas',monospace; "
-            "font-size:11px;")
-        self.list.setMinimumHeight(180)
-        l_lay.addWidget(self.list, stretch=1)
-        outer.addWidget(list_box, stretch=1)
-
-        # Output del file selezionato
-        det_box = QGroupBox("🖨️ Output del file selezionato")
-        d_lay = QVBoxLayout(det_box)
-        d_lay.setContentsMargins(10, 10, 10, 10)
-        self.detail = QPlainTextEdit()
-        self.detail.setReadOnly(True)
-        self.detail.setMaximumBlockCount(400)
-        self.detail.setStyleSheet(
-            "font-family:'JetBrains Mono','Consolas',monospace; "
-            "font-size:10.5px;")
-        self.detail.setPlaceholderText(
-            "Seleziona un file nella lista per vedere la coda del suo output…")
-        self.detail.setMaximumHeight(200)
-        d_lay.addWidget(self.detail)
-        outer.addWidget(det_box)
-        self._sections.append(("Output", det_box))
-
-        # Log esecuzione
-        log_box = QGroupBox("📜 Log esecuzione")
-        g_lay = QVBoxLayout(log_box)
-        g_lay.setContentsMargins(10, 10, 10, 10)
-        self.log = QPlainTextEdit()
-        self.log.setReadOnly(True)
-        self.log.setMaximumBlockCount(300)
-        self.log.setStyleSheet(
-            "font-family:'JetBrains Mono','Consolas',monospace; "
-            "font-size:10.5px;")
-        self.log.setPlaceholderText("Il log dell'esecuzione apparirà qui…")
-        self.log.setMaximumHeight(150)
-        g_lay.addWidget(self.log)
-        outer.addWidget(log_box)
-        self._sections.append(("Log", log_box))
+        self._build_results_sections(outer)
 
         outer.addStretch()
         # Popola combo navigazione
@@ -386,6 +307,70 @@ class TestSuitePanel(QWidget):
         controls.addWidget(self.e2e_cb)
         outer.addLayout(controls)
 
+
+    def _build_results_sections(self, outer):
+        # Riepilogo
+        self.summary_box = QGroupBox("📊 Risultato")
+        s_lay = QVBoxLayout(self.summary_box)
+        s_lay.setSpacing(8)
+        s_lay.setContentsMargins(14, 14, 14, 14)
+        self.badge_lbl = QLabel("—")
+        self.badge_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.badge_lbl.setStyleSheet(
+            "padding:8px; font-size:14px; font-weight:bold; "
+            "background:#2d2d30; color:#888; border-radius:6px;")
+        s_lay.addWidget(self.badge_lbl)
+        self.metrics_lbl = QLabel("passati: —  falliti: —  errori: —  saltati: —")
+        self.metrics_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        s_lay.addWidget(self.metrics_lbl)
+        outer.addWidget(self.summary_box)
+        self._sections.append(("Risultato", self.summary_box))
+
+        # Lista file
+        list_box = QGroupBox("📁 Risultati per file")
+        l_lay = QVBoxLayout(list_box)
+        l_lay.setContentsMargins(10, 10, 10, 10)
+        self.list = QListWidget()
+        self.list.itemSelectionChanged.connect(self._on_selected)
+        self.list.setStyleSheet(
+            "font-family:'JetBrains Mono','Consolas',monospace; "
+            "font-size:11px;")
+        self.list.setMinimumHeight(180)
+        l_lay.addWidget(self.list, stretch=1)
+        outer.addWidget(list_box, stretch=1)
+
+        # Output del file selezionato
+        det_box = QGroupBox("🖨️ Output del file selezionato")
+        d_lay = QVBoxLayout(det_box)
+        d_lay.setContentsMargins(10, 10, 10, 10)
+        self.detail = QPlainTextEdit()
+        self.detail.setReadOnly(True)
+        self.detail.setMaximumBlockCount(400)
+        self.detail.setStyleSheet(
+            "font-family:'JetBrains Mono','Consolas',monospace; "
+            "font-size:10.5px;")
+        self.detail.setPlaceholderText(
+            "Seleziona un file nella lista per vedere la coda del suo output…")
+        self.detail.setMaximumHeight(200)
+        d_lay.addWidget(self.detail)
+        outer.addWidget(det_box)
+        self._sections.append(("Output", det_box))
+
+        # Log esecuzione
+        log_box = QGroupBox("📜 Log esecuzione")
+        g_lay = QVBoxLayout(log_box)
+        g_lay.setContentsMargins(10, 10, 10, 10)
+        self.log = QPlainTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setMaximumBlockCount(300)
+        self.log.setStyleSheet(
+            "font-family:'JetBrains Mono','Consolas',monospace; "
+            "font-size:10.5px;")
+        self.log.setPlaceholderText("Il log dell'esecuzione apparirà qui…")
+        self.log.setMaximumHeight(150)
+        g_lay.addWidget(self.log)
+        outer.addWidget(log_box)
+        self._sections.append(("Log", log_box))
     def _build_nav_row(self, outer):
         nav_row = QHBoxLayout()
         nav_row.setSpacing(8)
