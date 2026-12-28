@@ -38,14 +38,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-28 17:36 — Refactor GUI: micro-fetta da ControlCenter.__init__
 - Owner: orchestratore (hy4-flash-free)
-- Stato: DOING
+- Stato: DONE
 - Presa in carico: 2026-12-28 17:36
-- Chiuso: -
+- Chiuso: 2026-12-28 17:38
 - Compito: leva 6 (aggiunta backlog) — estrazione di due blocchi piccoli/coesi da `GUI/control_center.py::__init__` (heartbeat wiring + installazione event filter tasti globali), senza cambiare ordine di inizializzazione o comportamento.
 - File: `GUI/control_center.py`, `docs/LLM_BOARD.md`.
-- Dipendenze: Iceman su `CORE/config_model.py` (non toccare CORE/*); non toccare GUI/center_area.py, GUI/actors_panel.py, file sporchi/untracked, evals/cases/scoring/soglie/marker.
-- Gate/Test: `python -m py_compile GUI/control_center.py`; `.venv/bin/pyflakes GUI/control_center.py` = 0 finding; `git diff --check -- GUI/control_center.py`; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py tests/test_task_details_dialog.py`.
-- Note/Handoff: in corso; commit atomico + push ed evidenze alla chiusura. Verifica pre-leva: `GUI/control_center.py` pulito (nessuno sporco inatteso).
+- Dipendenze: Iceman su `CORE/config_model.py` (non toccato); non toccati GUI/center_area.py, GUI/actors_panel.py, file sporchi/untracked, evals/cases/scoring/soglie/marker.
+- Gate/Test: `python -m py_compile GUI/control_center.py` OK; `.venv/bin/pyflakes GUI/control_center.py` = 0 finding; `git diff --check -- GUI/control_center.py` pulito; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py tests/test_task_details_dialog.py` → **13 passed in 30.47s**; `tests/test_close_orchestrator.py` → **10 passed in 0.82s**.
+- Note/Handoff: commit `d3ca878` `refactor(gui): estrai heartbeat e global keys da ControlCenter.__init__` + push. `__init__` da 92 righe a 72 + `_setup_energy_heartbeat`(12) e `_install_global_keys`(11), richiamati nello stesso punto e ordine. Verifica pre-leva: `GUI/control_center.py` pulito (nessuno sporco inatteso). Backlog cc_*.py + control_center completato (cc_editor_overlay saltato per soglia <30 righe logiche). In attesa di nuovo incarico.
 
 ### 2026-12-28 17:32 — Refactor GUI: estrai helper da _apply_zoom (cc_zoom)
 - Owner: orchestratore (hy4-flash-free)
