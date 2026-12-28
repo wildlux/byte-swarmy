@@ -126,29 +126,7 @@ class ControlCenter(
         self._current_project_path = None
         self.center = CenterArea(self)
 
-        # Preferenze GUI (tema, zoom, font, posizione testo icone)
-        from CORE.config_model import load_typed_config
-        self.gui_settings = load_typed_config().gui
-        # Zoom persistito in CONFIG/settings.json vince sul config.toml:
-        # all'avvio l'interfaccia parte gia' scalata come nell'ultima sessione.
-        try:
-            from GUI import settings_store as _settings_store_mod
-            self.gui_settings.zoom_level = _settings_store_mod.get_zoom_level()
-        except Exception:
-            pass
-        # Applica lo zoom iniziale
-        self._apply_zoom(self.gui_settings.zoom_level)
-
-        # Event filter globale per catturare Ctrl++ / Ctrl+-- / Ctrl+0
-        # anche quando il focus è su un widget figlio (QLineEdit, ecc.)
-        self.app_event_filter = _ZoomEventFilter(self)
-        QApplication.instance().installEventFilter(self.app_event_filter)
-
-        # Anti-scroll accidentale (KDE): la rotellina non cambia i controlli
-        # (combo, spin, slider) se non hanno focus. Evita modifiche involontarie
-        # scorrendo la pagina, es. il modello LLM in basso.
-        from GUI.wheel_guard import install_wheel_guard
-        self.wheel_guard = install_wheel_guard(QApplication.instance())
+        self._setup_gui_preferences()
 
 
         # 🆕 Cycle 63: efficientamento energetico — un solo heartbeat (1s)
@@ -234,6 +212,31 @@ class ControlCenter(
         # Prima lettura immediata del badge (come prima).
         self._update_approval_badge()
 
+
+    def _setup_gui_preferences(self):
+        # Preferenze GUI (tema, zoom, font, posizione testo icone)
+        from CORE.config_model import load_typed_config
+        self.gui_settings = load_typed_config().gui
+        # Zoom persistito in CONFIG/settings.json vince sul config.toml:
+        # all'avvio l'interfaccia parte gia' scalata come nell'ultima sessione.
+        try:
+            from GUI import settings_store as _settings_store_mod
+            self.gui_settings.zoom_level = _settings_store_mod.get_zoom_level()
+        except Exception:
+            pass
+        # Applica lo zoom iniziale
+        self._apply_zoom(self.gui_settings.zoom_level)
+
+        # Event filter globale per catturare Ctrl++ / Ctrl+-- / Ctrl+0
+        # anche quando il focus è su un widget figlio (QLineEdit, ecc.)
+        self.app_event_filter = _ZoomEventFilter(self)
+        QApplication.instance().installEventFilter(self.app_event_filter)
+
+        # Anti-scroll accidentale (KDE): la rotellina non cambia i controlli
+        # (combo, spin, slider) se non hanno focus. Evita modifiche involontarie
+        # scorrendo la pagina, es. il modello LLM in basso.
+        from GUI.wheel_guard import install_wheel_guard
+        self.wheel_guard = install_wheel_guard(QApplication.instance())
     def _energy_heartbeat(self):
         """🆕 Cycle 63: heartbeat unico (1s) al posto di 4 timer separati.
 
