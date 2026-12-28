@@ -622,6 +622,37 @@ def evaluate_config(config: dict, *, profile: Any = None,
     return reports
 
 
+
+def _apply_single_context_fit(key, rep, *, models, logger, clamp, allow_estimated_clamp):
+    requested = int(rep.get("requested_ctx") or 0)
+    recommended = int(rep.get("recommended_ctx") or 0)
+    if rep["fits"]:
+        return
+    can_reduce = (
+        recommended > 0 and recommended < requested
+        and recommended >= MIN_ADAPT_CTX)
+    trusted = bool(rep.get("clamp_safe")) or allow_estimated_clamp
+    if clamp and can_reduce and trusted and isinstance(models, dict) and isinstance(
+            models.get(key), dict):
+        models[key]["num_ctx"] = recommended
+        rep["applied_ctx"] = recommended
+        rep["clamped"] = True
+        if logger is not None:
+            logger.warning(
+                "[context_budget] %s (%s): num_ctx %d→%d — %s",
+                key, rep["model"], requested, recommended, rep["reason"])
+    elif can_reduce and not trusted:
+        rep["applied_ctx"] = requested
+        rep["clamped"] = False
+        if logger is not None:
+            logger.warning(
+                "[context_budget] %s (%s) @ num_ctx=%d sospetto NO-FIT "
+                "(stima non confermata, nessun clamp): suggerito %d — %s",
+                key, rep["model"], requested, recommended, rep["reason"])
+    elif logger is not None:
+        logger.warning(
+            "[context_budget] %s (%s) @ num_ctx=%d NON entra: %s",
+            key, rep["model"], requested, rep["reason"])
 def apply_context_fit(config: dict, *, profile: Any = None,
                       metadata: Optional[dict] = None,
                       live_metadata: bool = False,
@@ -642,35 +673,10 @@ def apply_context_fit(config: dict, *, profile: Any = None,
         live_metadata=live_metadata, host=host)
     models = config.get("models") if isinstance(config, dict) else None
     for key, rep in reports.items():
-        requested = int(rep.get("requested_ctx") or 0)
-        recommended = int(rep.get("recommended_ctx") or 0)
-        if rep["fits"]:
-            continue
-        can_reduce = (
-            recommended > 0 and recommended < requested
-            and recommended >= MIN_ADAPT_CTX)
-        trusted = bool(rep.get("clamp_safe")) or allow_estimated_clamp
-        if clamp and can_reduce and trusted and isinstance(models, dict) and isinstance(
-                models.get(key), dict):
-            models[key]["num_ctx"] = recommended
-            rep["applied_ctx"] = recommended
-            rep["clamped"] = True
-            if logger is not None:
-                logger.warning(
-                    "[context_budget] %s (%s): num_ctx %d→%d — %s",
-                    key, rep["model"], requested, recommended, rep["reason"])
-        elif can_reduce and not trusted:
-            rep["applied_ctx"] = requested
-            rep["clamped"] = False
-            if logger is not None:
-                logger.warning(
-                    "[context_budget] %s (%s) @ num_ctx=%d sospetto NO-FIT "
-                    "(stima non confermata, nessun clamp): suggerito %d — %s",
-                    key, rep["model"], requested, recommended, rep["reason"])
-        elif logger is not None:
-            logger.warning(
-                "[context_budget] %s (%s) @ num_ctx=%d NON entra: %s",
-                key, rep["model"], requested, rep["reason"])
+        _apply_single_context_fit(
+            key, rep, models=models, logger=logger,
+            clamp=clamp, allow_estimated_clamp=allow_estimated_clamp,
+        )
     return reports
 
 
