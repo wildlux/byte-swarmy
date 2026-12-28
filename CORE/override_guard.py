@@ -70,6 +70,25 @@ class ValidationResult:
         return "\n".join(lines)
 
 
+
+def _collect_valid_keywords(name: str, value: list, issues: list[Issue], normalize):
+    words: list[str] = []
+    seen: set[str] = set()
+    for raw in value:
+        if not isinstance(raw, str):
+            issues.append(Issue(name, "bad_keyword", "Keyword non testuale, scartata."))
+            continue
+        word = raw.strip()
+        norm = normalize(word)
+        if not norm or len(word) > MAX_KEYWORD_CHARS or _CONTROL.search(word):
+            issues.append(Issue(name, "bad_keyword", f"Keyword non valida: {word[:40]!r}."))
+            continue
+        if norm in seen:
+            issues.append(Issue(name, "duplicate", f"Keyword duplicata: {word!r}."))
+            continue
+        seen.add(norm)
+        words.append(word)
+    return words
 def validate_overrides(data, known_keys, source: str = "") -> ValidationResult:
     """Valida e sanizza un override già letto come oggetto Python."""
     from CORE.auto_skill import normalize
@@ -100,25 +119,7 @@ def validate_overrides(data, known_keys, source: str = "") -> ValidationResult:
                                 "Il valore deve essere una lista di stringhe."))
             continue
 
-        words: list[str] = []
-        seen: set[str] = set()
-        for raw in value:
-            if not isinstance(raw, str):
-                issues.append(Issue(name, "bad_keyword",
-                                    "Keyword non testuale, scartata."))
-                continue
-            word = raw.strip()
-            norm = normalize(word)
-            if not norm or len(word) > MAX_KEYWORD_CHARS or _CONTROL.search(word):
-                issues.append(Issue(name, "bad_keyword",
-                                    f"Keyword non valida: {word[:40]!r}."))
-                continue
-            if norm in seen:
-                issues.append(Issue(name, "duplicate",
-                                    f"Keyword duplicata: {word!r}."))
-                continue
-            seen.add(norm)
-            words.append(word)
+        words = _collect_valid_keywords(name, value, issues, normalize)
 
         if not words:
             issues.append(Issue(name, "empty_list",
