@@ -412,6 +412,15 @@ class ModelClient:
         except Exception:
             return {}
 
+
+    def _load_modelfile_params(self, model_name: str) -> dict:
+        if not model_name:
+            return {}
+        try:
+            from CORE.ollama_modelfile import get_modelfile_params
+            return get_modelfile_params(model_name) or {}
+        except Exception:
+            return {}
     def _get_tuned_options(self, model_key: str, model_cfg: dict,
                             max_tokens: Optional[int] = None) -> dict:
         """Build options dict, applying TimestralLLMTuner if available.
@@ -426,13 +435,7 @@ class ModelClient:
         """
         # 1) Leggi i PARAMETER effettivi dal Modelfile di Ollama
         model_name = model_cfg.get("name", "")
-        modelfile_params = {}
-        if model_name:
-            try:
-                from CORE.ollama_modelfile import get_modelfile_params
-                modelfile_params = get_modelfile_params(model_name)
-            except Exception:
-                modelfile_params = {}
+        modelfile_params = self._load_modelfile_params(model_name)
 
         # 2) Base di partenza: Modelfile > config.toml > default
         def _pick(key, default=None):
