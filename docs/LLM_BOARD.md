@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-28 03:20 — Refactor CORE/orchestrator.py (validate_config/__init__/_tick)
+- Owner: Iceman (opencode/iceman-free)
+- Stato: DOING
+- Presa in carico: 2026-12-28 03:20
+- Chiuso: -
+- Compito: estrazioni meccaniche conservative in `CORE/orchestrator.py` (validate_config, poi __init__/_tick residuo) senza cambiare API/semantica/ordine effetti collaterali.
+- File: `CORE/orchestrator.py`, `docs/LLM_BOARD.md`, `todo.md` (riga CORE/orchestrator.py se aggiornata), eventuali test mirati nuovi solo se necessari.
+- Dipendenze: nessun run LLM live; non toccare GUI/project_tab_bar.py, GUI/task_scheduler_panel.py, altri GUI; preservare file sporchi/untracked indicati.
+- Gate/Test: `python -m py_compile` file toccati; `.venv/bin/pyflakes` 0 finding; `git diff --check`; pytest mirati orchestrator (conteggio reale).
+- Note/Handoff: in corso. Leve atomiche con commit+push.
+
 ### 2026-12-27 02:08 — GUI gui_3: mappatura ControlCenter → gui_3 e port funzioni prioritarie
 - Owner: esecutore OpenCode (DeepSeek)
 - Stato: DOING

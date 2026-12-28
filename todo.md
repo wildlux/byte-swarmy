@@ -69,7 +69,7 @@ Obiettivo: ridurre monoliti in modo sicuro (1 leva per volta, py_compile + test 
 - [ ] `GUI/file_tree_drawer.py` residui metodi grandi (non `__init__`).
 - [ ] `GUI/center_area.py` — **sporco in worktree** (contiene estrazione locale non committata); committare con cautela.
 - [ ] `GUI/actors_panel.py` — **sporco in worktree**.
-- [ ] `CORE/orchestrator.py` `__init__` (234) / `validate_config` (83) / dispatch residuo in `_tick` — micro-fasi.
+- [~] `CORE/orchestrator.py` `__init__` (234) / `validate_config` (83) / dispatch residuo in `_tick` — micro-fasi (validate_config estratta in helper, 2026-12-28).
 - [ ] `CORE/worker.py` `execute` (1191) — **alto rischio**, richiede micro-fasi + test mirati/funzionali.
 - [ ] CORE medi: `worker_prompt`, `context_budget`, `skill_executor`, `ollama_client`, `tool_readwrite`, `config_model`, `plugins`, `security`, `model_selector`, `re_tools`, `code_map`, `skill_proposer`, `thermal_manager`, `tool_contract`, `task_queue`, `external_benchmark`.
 - [ ] Tools/test grandi: solo se necessario.

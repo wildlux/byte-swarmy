@@ -147,68 +147,55 @@ def _is_str(v):
     return isinstance(v, str)
 
 
-def validate_config(config) -> list[str]:
-    """Valida lo schema di config.toml. Ritorna lista di errori (vuota = ok).
-
-    Controlla sezioni, chiavi, tipi e range. Fail-fast: l'orchestratore
-    rifiuta di avviarsi se ci sono errori (Robustezza #3).
-    """
-    errors: list[str] = []
-    if not isinstance(config, dict):
-        return ["config non è un dict"]
-
-    # paths
+def _validate_paths_section(config: dict, errors: list[str]) -> None:
     paths = config.get("paths")
     if not isinstance(paths, dict):
         errors.append("sezione [paths] mancante o non dict")
-    else:
-        for key in ("project_root", "state_dir", "tasks_dir", "logs_dir",
-                    "backups_dir"):
-            if key not in paths:
-                errors.append(f"paths.{key} mancante")
-            elif not _is_str(paths.get(key)):
-                errors.append(f"paths.{key} deve essere stringa")
+        return
+    for key in ("project_root", "state_dir", "tasks_dir", "logs_dir", "backups_dir"):
+        if key not in paths:
+            errors.append(f"paths.{key} mancante")
+        elif not _is_str(paths.get(key)):
+            errors.append(f"paths.{key} deve essere stringa")
 
-    # orchestrator
+
+def _validate_orchestrator_section(config: dict, errors: list[str]) -> None:
     o = config.get("orchestrator", {})
     if not isinstance(o, dict):
         errors.append("sezione [orchestrator] non dict")
-    else:
-        v = o.get("max_task_retries", 3)
+        return
+    for key, default, minimum, msg in (
+        ("max_task_retries", 3, 1, "orchestrator.max_task_retries deve essere >= 1"),
+        ("retry_cooldown_sec", 30, 0, "orchestrator.retry_cooldown_sec deve essere >= 0"),
+        ("best_of_n", 1, 1, "orchestrator.best_of_n deve essere >= 1"),
+    ):
+        v = o.get(key, default)
         if not _is_int(v):
-            errors.append("orchestrator.max_task_retries deve essere int")
-        elif v < 1:
-            errors.append("orchestrator.max_task_retries deve essere >= 1")
-        v = o.get("retry_cooldown_sec", 30)
-        if not _is_int(v):
-            errors.append("orchestrator.retry_cooldown_sec deve essere int")
-        elif v < 0:
-            errors.append("orchestrator.retry_cooldown_sec deve essere >= 0")
-        v = o.get("sticky_models", True)
-        if not isinstance(v, bool):
-            errors.append("orchestrator.sticky_models deve essere bool")
-        v = o.get("best_of_n", 1)
-        if not _is_int(v):
-            errors.append("orchestrator.best_of_n deve essere int")
-        elif v < 1:
-            errors.append("orchestrator.best_of_n deve essere >= 1")
+            errors.append(f"orchestrator.{key} deve essere int")
+        elif v < minimum:
+            errors.append(msg)
+    v = o.get("sticky_models", True)
+    if not isinstance(v, bool):
+        errors.append("orchestrator.sticky_models deve essere bool")
 
-    # security
+
+def _validate_security_section(config: dict, errors: list[str]) -> None:
     sec = config.get("security", {})
     if not isinstance(sec, dict):
         errors.append("sezione [security] non dict")
-    else:
-        for key, mn in (("max_output_chars", 1), ("max_file_size_write", 1),
-                        ("max_file_size_bytes", 1), ("max_memory_mb", 1)):
-            v = sec.get(key)
-            if v is None:
-                continue
-            if not _is_int(v):
-                errors.append(f"security.{key} deve essere int")
-            elif v < mn:
-                errors.append(f"security.{key} deve essere >= {mn}")
+        return
+    for key, mn in (("max_output_chars", 1), ("max_file_size_write", 1),
+                    ("max_file_size_bytes", 1), ("max_memory_mb", 1)):
+        v = sec.get(key)
+        if v is None:
+            continue
+        if not _is_int(v):
+            errors.append(f"security.{key} deve essere int")
+        elif v < mn:
+            errors.append(f"security.{key} deve essere >= {mn}")
 
-    # routing
+
+def _validate_routing_logging_sections(config: dict, errors: list[str]) -> None:
     rt = config.get("routing", {})
     if not isinstance(rt, dict):
         errors.append("sezione [routing] non dict")
@@ -220,7 +207,6 @@ def validate_config(config) -> list[str]:
         if v is not None and (not _is_int(v) or v < 1):
             errors.append("routing.timeout_bash deve essere int >= 1")
 
-    # logging
     lg = config.get("logging", {})
     if not isinstance(lg, dict):
         errors.append("sezione [logging] non dict")
@@ -229,6 +215,21 @@ def validate_config(config) -> list[str]:
         if v is not None and not _is_str(v):
             errors.append("logging.level deve essere stringa")
 
+
+def validate_config(config) -> list[str]:
+    """Valida lo schema di config.toml. Ritorna lista di errori (vuota = ok).
+
+    Controlla sezioni, chiavi, tipi e range. Fail-fast: l'orchestratore
+    rifiuta di avviarsi se ci sono errori (Robustezza #3).
+    """
+    errors: list[str] = []
+    if not isinstance(config, dict):
+        return ["config non è un dict"]
+
+    _validate_paths_section(config, errors)
+    _validate_orchestrator_section(config, errors)
+    _validate_security_section(config, errors)
+    _validate_routing_logging_sections(config, errors)
     return errors
 
 
@@ -1615,6 +1616,7 @@ class Orchestrator:
 # ====================================================================
 
 _OUT = sys.stdout
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 def main():
