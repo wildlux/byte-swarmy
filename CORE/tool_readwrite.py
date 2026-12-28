@@ -120,6 +120,17 @@ class ToolReadWriteMixin:
             "  - GUI/refs/%s" % f for f in files)
 
     # ----- api_lookup: introspezione runtime di un pacchetto installato -----
+
+    def _resolve_api_symbol(self, mod, module: str, sym: str, blocked):
+        # Supporta "module.sub" o "Class.method"
+        obj = mod
+        for part in sym.split("."):
+            if not hasattr(obj, part):
+                return None, blocked(
+                    f"symbol '{sym}' not found in '{module}'. "
+                    f"Use api_lookup('{module}') to list symbols.")
+            obj = getattr(obj, part)
+        return obj, None
     def api_lookup(self, module: str, symbol: str = "",
                    strict: bool = False) -> str:
         """Introspezione runtime di un pacchetto installato (anti-allucinazione).
@@ -157,14 +168,9 @@ class ToolReadWriteMixin:
                     ("\n... (truncated)" if len(names) > 80 else ""))
 
         sym = str(symbol).strip()
-        # Supporta "module.sub" o "Class.method"
-        obj = mod
-        for part in sym.split("."):
-            if not hasattr(obj, part):
-                return blocked(
-                    f"symbol '{sym}' not found in '{module}'. "
-                    f"Use api_lookup('{module}') to list symbols.")
-            obj = getattr(obj, part)
+        obj, err = self._resolve_api_symbol(mod, module, sym, blocked)
+        if err:
+            return err
 
         lines = [f"{module}.{sym}"]
         try:
