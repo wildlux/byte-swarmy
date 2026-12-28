@@ -184,6 +184,17 @@ class ToolReadWriteMixin:
             lines.append(f"  status: VERIFIED via inspect on {module}")
         return "\n".join(lines)
 
+
+    def _protected_ref_write_error(self, path: str) -> str | None:
+        # 🆕 Cycle 80: cartelle di riferimento curate — mai sovrascrivibili.
+        norm = path.replace("\\", "/").lower().lstrip("./")
+        if any(norm.startswith(p) for p in PROTECTED_PATH_PREFIXES):
+            self._audit("blocked_protected_ref",
+                        f'path="{self._q(path)}"', "CRITICAL")
+            return ("ERROR: write_file blocked: '%s' is inside a curated "
+                    "reference folder (GUI/refs, SKILLS, .opencode/skill). "
+                    "Refs are read-only." % path)
+        return None
     def _ast_write_error(self, path: str, content: str) -> str | None:
         # DETERMINISTIC SECURITY CHECK (AST)
         # Prima di scrivere, analizziamo se il contenuto è codice Python
@@ -264,14 +275,9 @@ class ToolReadWriteMixin:
             return (f"ERROR: {exc}. Write only inside project/ "
                     f"(e.g. 'project/main.py').")
 
-        # 🆕 Cycle 80: cartelle di riferimento curate — mai sovrascrivibili.
-        norm = path.replace("\\", "/").lower().lstrip("./")
-        if any(norm.startswith(p) for p in PROTECTED_PATH_PREFIXES):
-            self._audit("blocked_protected_ref",
-                        f'path="{self._q(path)}"', "CRITICAL")
-            return ("ERROR: write_file blocked: '%s' is inside a curated "
-                    "reference folder (GUI/refs, SKILLS, .opencode/skill). "
-                    "Refs are read-only." % path)
+        ref_err = self._protected_ref_write_error(path)
+        if ref_err:
+            return ref_err
 
         # Anti-regressione (S6/B): blocca overwrite distruttivo di file .py.
         # Se il file esistente ha almeno una def/class con corpo reale e il nuovo
