@@ -295,6 +295,39 @@ class AppConfig:
     raw: Dict[str, Any] = field(default_factory=dict)  # TOML grezzo per usi estesi
 
 
+def _parse_model_config(sub: dict) -> ModelConfig:
+    return ModelConfig(
+        name=sub.get("name", ""),
+        temperature=float(sub.get("temperature", 0.1)),
+        top_p=float(sub.get("top_p", 0.8)),
+        top_k=int(sub.get("top_k", 40)),
+        repeat_penalty=float(sub.get("repeat_penalty", 1.1)),
+        repeat_last_n=int(sub.get("repeat_last_n", 256)),
+        num_ctx=int(sub.get("num_ctx", 2048)),
+        num_predict=int(sub.get("num_predict", 256)),
+        seed=sub.get("seed"),
+        enabled=bool(sub.get("enabled", True)),
+    )
+
+
+def _parse_models_section(m: dict) -> ModelsConfig:
+    models_cfg = ModelsConfig()
+    for key in ("orchestrator", "planner", "worker_coder", "worker_general", "embedding"):
+        sub = m.get(key, {})
+        if not isinstance(sub, dict):
+            sub = {}
+        models_cfg.__dict__[key] = _parse_model_config(sub)
+    # modelli extra non mappati
+    for key, sub in m.items():
+        if key not in ("orchestrator", "planner", "worker_coder", "worker_general", "embedding"):
+            if isinstance(sub, dict):
+                models_cfg.extra[key] = ModelConfig(
+                    name=sub.get("name", ""),
+                    enabled=bool(sub.get("enabled", True)),
+                )
+    return models_cfg
+
+
 def load_typed_config(path: str | Path = "CONFIG/config.toml") -> AppConfig:
     """Carica ``config.toml`` e popola le dataclass tipizzate.
 
@@ -323,33 +356,7 @@ def load_typed_config(path: str | Path = "CONFIG/config.toml") -> AppConfig:
     )
 
     # models
-    m = _get("models")
-    models_cfg = ModelsConfig()
-    for key in ("orchestrator", "planner", "worker_coder", "worker_general",
-                "embedding"):
-        sub = m.get(key, {})
-        models_cfg.__dict__[key] = ModelConfig(
-            name=sub.get("name", ""),
-            temperature=float(sub.get("temperature", 0.1)),
-            top_p=float(sub.get("top_p", 0.8)),
-            top_k=int(sub.get("top_k", 40)),
-            repeat_penalty=float(sub.get("repeat_penalty", 1.1)),
-            repeat_last_n=int(sub.get("repeat_last_n", 256)),
-            num_ctx=int(sub.get("num_ctx", 2048)),
-            num_predict=int(sub.get("num_predict", 256)),
-            seed=sub.get("seed"),
-            enabled=bool(sub.get("enabled", True)),
-        )
-    # modelli extra non mappati
-    for key, sub in m.items():
-        if key not in ("orchestrator", "planner", "worker_coder",
-                       "worker_general", "embedding"):
-            if isinstance(sub, dict):
-                models_cfg.extra[key] = ModelConfig(
-                    name=sub.get("name", ""),
-                    enabled=bool(sub.get("enabled", True)),
-                )
-    config.models = models_cfg
+    config.models = _parse_models_section(_get("models"))
 
     # thermal
     th = _get("thermal")
