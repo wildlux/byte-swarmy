@@ -92,36 +92,9 @@ class AgentMemory:
         Ordine: long_term (riassunto) + working recente + short_term vivo.
         """
         parts = []
-
-        # 1. Riassunto storico (long_term)
-        if self.long_term:
-            recent_summary = self.long_term[-3:]
-            parts.append("## PAST SUMMARY\n" + "\n".join(
-                f"- {e.get('summary', str(e))}" for e in recent_summary
-            ))
-
-        # 2. Eventi working recenti (ultimi 10), dedup per (type+content)
-        if self.working:
-            seen = set()
-            deduped = []
-            for e in reversed(self.working):
-                key = (e.get('type', '?'), (e.get('content', '') or '')[:120])
-                if key in seen:
-                    continue
-                seen.add(key)
-                deduped.insert(0, e)
-            recent = deduped[-10:]
-            parts.append("## RECENT SESSION EVENTS\n" + "\n".join(
-                f"- [{e.get('ts', 0):.0f}] {e.get('type', '?')}: {e.get('content', '')[:200]}"
-                for e in recent
-            ))
-
-        # 3. Short term (tutto)
-        if self.short_term:
-            parts.append("## CURRENT TASK CONTEXT\n" + "\n".join(
-                f"- {e.get('type', '?')}: {e.get('content', '')[:300]}"
-                for e in self.short_term
-            ))
+        self._append_long_term_section(parts)
+        self._append_working_section(parts)
+        self._append_short_term_section(parts)
 
         # Budget per sezione (priorita': CURRENT > RECENT > PAST).
         # Evita il troncamento cieco che tagliava le info piu' recenti.
