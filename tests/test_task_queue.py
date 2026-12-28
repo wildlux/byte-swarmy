@@ -32,3 +32,11 @@ def test_fail_with_correction_sets_pending_retry(tmp_path: Path):
     t2 = q.get_by_id(tid)
     assert t2["status"] == "pending"
     assert t2["last_error"] == "boom"
+def test_list_and_stats(tmp_path: Path):
+    q = TaskQueue(tmp_path / "tasks", _Log())
+    q.add({"title": "a"})
+    q.add({"title": "b"})
+    tasks = q.list_tasks()
+    assert len(tasks) == 2
+    stats = q.stats()
+    assert stats.get("pending") == 2
