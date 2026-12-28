@@ -337,21 +337,27 @@ class CreditsOverlay(QFrame):
 
         outer.addWidget(content, stretch=1)
 
-        # ── Footer fisso (sempre visibile, fuori dallo scroll) ──────────
-        # Contiene: link GitHub + link PayPal + pulsante Chiudi
+        outer.addLayout(self._build_footer())
+
+        # Applica il tema iniziale (chiaro/scuro) letto da settings_store
+        self.apply_theme(self._theme)
+
+    # ──────────────────────────────────────────────────────────────────
+    # Tema dinamico (chiaro/scuro)
+    # ──────────────────────────────────────────────────────────────────
+
+
+    def _build_footer(self):
+        # Footer fisso (sempre visibile, fuori dallo scroll)
         footer = QVBoxLayout()
         footer.setSpacing(8)
         footer.setContentsMargins(0, 4, 0, 0)
 
-        # ── Link: GitHub + PayPal (supporta il progetto) ───────────────
-        # Riga con due pulsanti affiancati per il repo GitHub e le donazioni
-        # PayPal. Click → apre il browser di sistema con QDesktopServices.
         links_row = QHBoxLayout()
         links_row.setSpacing(10)
         links_row.setContentsMargins(0, 0, 0, 0)
         links_row.addStretch()
 
-        # Pulsante GitHub (link al repository)
         github_btn = QPushButton("🐙 GitHub: byte-swarmy")
         github_btn.setObjectName("credits_link_github")
         github_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -366,20 +372,13 @@ class CreditsOverlay(QFrame):
             "  background: #2d333b; border-color: #58a6ff;"
             "}"
         )
-        github_btn.clicked.connect(
-            lambda: QDesktopServices.openUrl(
-                QUrl("https://github.com/wildlux/byte-swarmy")
-            )
-        )
+        github_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl("https://github.com/wildlux/byte-swarmy")))
         links_row.addWidget(github_btn)
 
-        # Pulsante PayPal (donazioni — supporta il software)
         paypal_btn = QPushButton("💛 Supporta con PayPal")
         paypal_btn.setObjectName("credits_link_paypal")
         paypal_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        paypal_btn.setToolTip(
-            "Apri la pagina PayPal per donare e supportare lo sviluppo"
-        )
+        paypal_btn.setToolTip("Apri la pagina PayPal per donare e supportare lo sviluppo")
         paypal_btn.setStyleSheet(
             "QPushButton#credits_link_paypal {"
             "  background: #ffc439; color: #003087;"
@@ -390,21 +389,16 @@ class CreditsOverlay(QFrame):
             "  background: #ffb422; border-color: #001f5f;"
             "}"
         )
-        paypal_btn.clicked.connect(
-            lambda: QDesktopServices.openUrl(
-                QUrl(
-                    "https://www.paypal.com/cgi-bin/webscr?"
-                    "cmd=_donations&business=wildlux%40gmail.com"
-                    "&item_name=Prismalux&currency_code=EUR&source=url"
-                )
-            )
-        )
+        paypal_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(
+            "https://www.paypal.com/cgi-bin/webscr?"
+            "cmd=_donations&business=wildlux%40gmail.com"
+            "&item_name=Prismalux&currency_code=EUR&source=url"
+        )))
         links_row.addWidget(paypal_btn)
 
         links_row.addStretch()
         footer.addLayout(links_row)
 
-        # Pulsante chiudi (sempre visibile in basso, fuori dallo scroll)
         close_btn = QPushButton("✕ Chiudi")
         close_btn.setObjectName("credits_close_btn")
         close_btn.setStyleSheet(
@@ -417,16 +411,7 @@ class CreditsOverlay(QFrame):
         )
         close_btn.clicked.connect(self.closed.emit)
         footer.addWidget(close_btn)
-
-        outer.addLayout(footer)
-
-        # Applica il tema iniziale (chiaro/scuro) letto da settings_store
-        self.apply_theme(self._theme)
-
-    # ──────────────────────────────────────────────────────────────────
-    # Tema dinamico (chiaro/scuro)
-    # ──────────────────────────────────────────────────────────────────
-
+        return footer
     def _setup_background(self):
         try:
             _img = os.path.join(
