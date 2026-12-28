@@ -1828,6 +1828,105 @@ class FileTreeDrawer(QFrame):
             return None, f"Task {task_id} non trovato."
         return task, None
 
+    def _build_task_code_section(self, dlg, right_lay, task, task_files):
+        if task_files:
+            right_lay.addWidget(QLabel("<b>📄 Progetti / Codice prodotto:</b>"))
+            from PyQt6.QtWidgets import QSplitter
+
+            code_split = QSplitter(Qt.Orientation.Horizontal)
+            file_list = QListWidget()
+            file_list.addItems(task_files)
+            file_list.setMaximumWidth(260)
+            viewer = QPlainTextEdit()
+            viewer.setReadOnly(True)
+            viewer.setPlaceholderText("Clicca un file a sinistra per vedere il codice.")
+            viewer.setStyleSheet("font-family:'JetBrains Mono','Consolas',monospace; font-size:11px;")
+            code_split.addWidget(file_list)
+            code_split.addWidget(viewer)
+            code_split.setStretchFactor(0, 0)
+            code_split.setStretchFactor(1, 1)
+            right_lay.addWidget(code_split, stretch=1)
+
+            def _load_file(item):
+                if item is None:
+                    return
+                rel = item.text()
+                try:
+                    candidate = Path(rel)
+                    full = (candidate if candidate.is_absolute() else Path(BASE_DIR) / "project" / rel)
+                    content = full.read_text(encoding="utf-8", errors="replace")
+                    if len(content) > 30000:
+                        content = (content[:30000] + "\n...[troncato — apri il file dall'Archivio per tutto]...")
+                    viewer.setPlainText(content)
+                except Exception as e:
+                    viewer.setPlainText(f"ERRORE lettura {rel}: {e}")
+
+            file_list.currentItemChanged.connect(_load_file)
+            file_list.setCurrentRow(0)
+            _load_file(file_list.currentItem())
+
+            run_row = QHBoxLayout()
+            run_btn = QPushButton("▶ Esegui")
+            run_hint = QLabel("")
+            run_hint.setStyleSheet("font-size:10px;")
+            run_row.addWidget(run_btn)
+            run_row.addWidget(run_hint, stretch=1)
+            right_lay.addLayout(run_row)
+
+            proc_holder = []
+
+            def _refresh_run_btn(item):
+                rel = item.text() if item else ""
+                full = Path(BASE_DIR) / "project" / rel
+                ext = full.suffix.lower()
+                if ext == ".html":
+                    run_btn.setEnabled(True)
+                    run_btn.setText("🌐 Apri nel browser")
+                    run_hint.setText("configurazione web")
+                    return
+                cmd = build_run_command(full)
+                run_btn.setEnabled(cmd is not None)
+                run_btn.setText(f"▶ Esegui {rel}" if cmd else "▶ Esegui")
+                run_hint.setText("" if cmd else "estensione non eseguibile direttamente")
+
+            def _start_run():
+                item = file_list.currentItem()
+                if not item or proc_holder:
+                    return
+                rel = item.text()
+                full = Path(BASE_DIR) / "project" / rel
+                if full.suffix.lower() == ".html":
+                    QDesktopServices.openUrl(QUrl.fromLocalFile(str(full)))
+                    return
+                cmd = build_run_command(full)
+                if not cmd:
+                    return
+                viewer.appendPlainText(f"$ {' '.join(cmd)}")
+                proc = QProcess(dlg)
+                proc.setWorkingDirectory(str(full.parent))
+                proc.readyReadStandardOutput.connect(
+                    lambda: viewer.appendPlainText(bytes(proc.readAllStandardOutput()).decode("utf-8", errors="replace").rstrip()))
+                proc.readyReadStandardError.connect(
+                    lambda: viewer.appendPlainText(bytes(proc.readAllStandardError()).decode("utf-8", errors="replace").rstrip()))
+                proc.finished.connect(lambda code, _st: (viewer.appendPlainText(f"[uscita: {code}]"), _rearm()))
+                proc.start(cmd[0], cmd[1:])
+                proc_holder.append(proc)
+                run_btn.setEnabled(False)
+
+            def _rearm(*_a):
+                if proc_holder:
+                    proc_holder.clear()
+                    _refresh_run_btn(file_list.currentItem())
+
+            run_btn.clicked.connect(_start_run)
+            file_list.currentItemChanged.connect(_refresh_run_btn)
+            _refresh_run_btn(file_list.currentItem())
+
+            if len(task_files) > 1:
+                dlg.resize(980, 680)
+        elif task.get("status") == "done":
+            right_lay.addWidget(QLabel("<span style='color:gray'>Nessun file di progetto associato.</span>"))
+
     def _show_task_details(self, task_id):
         """Mostra un dialog con i dettagli completi del task.
 
@@ -1923,121 +2022,7 @@ class FileTreeDrawer(QFrame):
             except Exception as _e:
                 print(f"raccolta file task: {_e}")
                 task_files = []
-            if task_files:
-                right_lay.addWidget(
-                    QLabel("<b>📄 Progetti / Codice prodotto:</b>"))
-                from PyQt6.QtWidgets import QSplitter
-
-                code_split = QSplitter(Qt.Orientation.Horizontal)
-                file_list = QListWidget()
-                file_list.addItems(task_files)
-                file_list.setMaximumWidth(260)
-                viewer = QPlainTextEdit()
-                viewer.setReadOnly(True)
-                viewer.setPlaceholderText(
-                    "Clicca un file a sinistra per vedere il codice.")
-                viewer.setStyleSheet(
-                    "font-family:'JetBrains Mono','Consolas',monospace; "
-                    "font-size:11px;")
-                code_split.addWidget(file_list)
-                code_split.addWidget(viewer)
-                code_split.setStretchFactor(0, 0)
-                code_split.setStretchFactor(1, 1)
-                right_lay.addWidget(code_split, stretch=1)
-
-                def _load_file(item):
-                    if item is None:
-                        return
-                    rel = item.text()
-                    try:
-                        candidate = Path(rel)
-                        full = (candidate if candidate.is_absolute()
-                                else Path(BASE_DIR) / "project" / rel)
-                        content = full.read_text(encoding="utf-8",
-                                                 errors="replace")
-                        if len(content) > 30000:
-                            content = (content[:30000]
-                                       + "\n...[troncato — apri il file "
-                                         "dall'Archivio per tutto]...")
-                        viewer.setPlainText(content)
-                    except Exception as e:
-                        viewer.setPlainText(f"ERRORE lettura {rel}: {e}")
-
-                file_list.currentItemChanged.connect(_load_file)
-                file_list.setCurrentRow(0)
-                _load_file(file_list.currentItem())
-
-                # Flusso utente 3: ESEGUIRE il codice generato
-                run_row = QHBoxLayout()
-                run_btn = QPushButton("▶ Esegui")
-                run_hint = QLabel("")
-                run_hint.setStyleSheet("font-size:10px;")
-                run_row.addWidget(run_btn)
-                run_row.addWidget(run_hint, stretch=1)
-                right_lay.addLayout(run_row)
-
-                proc_holder = []
-
-                def _refresh_run_btn(item):
-                    rel = item.text() if item else ""
-                    full = Path(BASE_DIR) / "project" / rel
-                    ext = full.suffix.lower()
-                    if ext == ".html":
-                        run_btn.setEnabled(True)
-                        run_btn.setText("🌐 Apri nel browser")
-                        run_hint.setText("configurazione web")
-                        return
-                    cmd = build_run_command(full)
-                    run_btn.setEnabled(cmd is not None)
-                    run_btn.setText(f"▶ Esegui {rel}" if cmd else "▶ Esegui")
-                    run_hint.setText("" if cmd
-                                     else "estensione non eseguibile direttamente")
-
-                def _start_run():
-                    item = file_list.currentItem()
-                    if not item or proc_holder:
-                        return
-                    rel = item.text()
-                    full = Path(BASE_DIR) / "project" / rel
-                    if full.suffix.lower() == ".html":
-                        QDesktopServices.openUrl(QUrl.fromLocalFile(str(full)))
-                        return
-                    cmd = build_run_command(full)
-                    if not cmd:
-                        return
-                    viewer.appendPlainText(f"$ {' '.join(cmd)}")
-                    proc = QProcess(dlg)
-                    proc.setWorkingDirectory(str(full.parent))
-                    proc.readyReadStandardOutput.connect(
-                        lambda: viewer.appendPlainText(bytes(
-                            proc.readAllStandardOutput()).decode(
-                            "utf-8", errors="replace").rstrip()))
-                    proc.readyReadStandardError.connect(
-                        lambda: viewer.appendPlainText(bytes(
-                            proc.readAllStandardError()).decode(
-                            "utf-8", errors="replace").rstrip()))
-                    proc.finished.connect(
-                        lambda code, _st: (viewer.appendPlainText(
-                            f"[uscita: {code}]"), _rearm()))
-                    proc.start(cmd[0], cmd[1:])
-                    proc_holder.append(proc)
-                    run_btn.setEnabled(False)
-
-                def _rearm(*_a):
-                    if proc_holder:
-                        proc_holder.clear()
-                        _refresh_run_btn(file_list.currentItem())
-
-                run_btn.clicked.connect(_start_run)
-                file_list.currentItemChanged.connect(_refresh_run_btn)
-                _refresh_run_btn(file_list.currentItem())
-
-                if len(task_files) > 1:
-                    dlg.resize(980, 680)
-            elif task.get("status") == "done":
-                right_lay.addWidget(QLabel(
-                    "<span style='color:gray'>"
-                    "Nessun file di progetto associato.</span>"))
+            self._build_task_code_section(dlg, right_lay, task, task_files)
 
             # Ragionamento / Log del task (per debug e stima tempo)
             try:
