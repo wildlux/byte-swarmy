@@ -26,6 +26,28 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Inbox (da prendere)
 
+### 2026-12-28 22:10 — GUI backlog (Hy4.1 / online)
+- Owner: Hy4.1 (opencode/hy4-flash-free, ses_d4611357effdEJeB63qkHqA7qd)
+- Stato: TODO
+- Presa in carico: -
+- Chiuso: -
+- Compito: continuare refactoring GUI a micro-fette (1 leva atomica alla volta, commit+push+board DONE per leva). Ordine: `GUI/cc_shell.py::_build_toolbar_status_controls` (se non fatto) -> `GUI/cc_shutdown.py` -> `GUI/cc_debug_bar.py` -> `GUI/cc_editor_overlay.py` (solo se >30 righe logiche) -> `GUI/cc_zoom.py` residui -> micro-fette `GUI/control_center.py` (`__init__` residuo/heartbeat wiring, mai cambiare comportamento).
+- File: un file GUI alla volta tra `GUI/cc_shell.py`, `GUI/cc_shutdown.py`, `GUI/cc_debug_bar.py`, `GUI/cc_editor_overlay.py`, `GUI/cc_zoom.py`, `GUI/control_center.py` + `docs/LLM_BOARD.md`/`todo.md`.
+- Dipendenze: non toccare CORE/*, `GUI/file_tree_drawer.py` se in corso altrui, `GUI/task_scheduler_panel.py` (già toccato da Iceman), `GUI/center_area.py`, `GUI/actors_panel.py`, file sporchi/untracked (`tools/refactor_map.py`, `.opencode/skill/refactor-map/`, QSS/theme, `GUI/utils/`, `RAG/DOCS/grafici/miglioramenti.svg`), `evals/cases.json`, scoring/soglie/marker/MAX_STEPS/WRITE_FIRST_*.
+- Gate/Test: `python -m py_compile <file>`; `.venv/bin/pyflakes <file>` = 0; `git diff --check -- <file>`; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py tests/test_task_details_dialog.py` (conteggio reale). Nessun run LLM live.
+- Note/Handoff: ogni leva deve avere hash commit e conteggi gate nel blocco board. Se un gate è rosso: stop e report errore reale.
+
+### 2026-12-28 22:10 — CORE backlog (Ollama locale, micro-task)
+- Owner: Ollama local (ses_d4290f4a9ffdQiyvA8dmb4rHcG)
+- Stato: TODO
+- Presa in carico: -
+- Chiuso: -
+- Compito: refactoring CORE a micro-task piccoli (1 funzione/blocco alla volta, commit+push+board DONE per leva). Ordine: `CORE/code_map.py` (`relevant_symbols` -> `dependency_order` -> `rebuild`/`render_map_section`, un blocco alla volta) -> `CORE/re_tools.py` (`analyze_pcap` o `pcap_conversations`) -> `CORE/tool_contract.py` (estrazione piccola/meccanica). **Salta `CORE/skill_proposer.py` (già fatto da Iceman, 390689e).**
+- File: un file CORE alla volta tra `CORE/code_map.py`, `CORE/re_tools.py`, `CORE/tool_contract.py` + `docs/LLM_BOARD.md`/`todo.md`.
+- Dipendenze: non toccare GUI/*, `CORE/orchestrator.py`, `CORE/worker.py`, `CORE/context_budget.py`, `CORE/model_selector.py`, `CORE/config_model.py`, `CORE/skill_proposer.py`, file sporchi/untracked, evals/cases.json/scoring/soglie/marker/MAX_STEPS/WRITE_FIRST_*.
+- Gate/Test: `python -m py_compile <file>`; `.venv/bin/pyflakes <file>` = 0; `git diff --check -- <file>`; pytest mirato pertinente (`tests/test_code_map.py` / test re_tools se esiste / test tool_contract se esiste, altrimenti import modulo + test core mirati) con conteggio reale. Nessun run LLM live.
+- Note/Handoff: micro-task dettagliati, niente batch grandi. Dopo ogni push fermati e prendi il prossimo micro-task dalla board.
+
 ### 2026-12-21 — board init
 - Stato: TODO
 - Compito: usare questa bacheca per delega tra LLM (es. Iceman/Nemotron/DeepSeek).
