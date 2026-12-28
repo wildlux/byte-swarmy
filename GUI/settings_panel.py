@@ -623,42 +623,8 @@ class SettingsPanel(QWidget):
         badge.setStyleSheet("font-size:12px; color:#b45309; font-style:italic;")
         outer.addWidget(badge)
 
-        # Riga link + analyze
-        link_row = QHBoxLayout()
-        link_row.setSpacing(8)
-        self.ws_link_input = QLineEdit()
-        self.ws_link_input.setPlaceholderText(
-            "https://huggingface.co/OWNER/REPO  (o …/blob/main/model.gguf, o OWNER/REPO)"
-        )
-        self.ws_link_input.setToolTip(
-            "Link diretto alla pagina del modello Hugging Face. Per macchine "
-            "4GB si sceglie automaticamente la quantizzazione Q4 più piccola."
-        )
-        link_row.addWidget(self.ws_link_input, stretch=1)
-        self.ws_analyze_btn = QPushButton("🔍 Analizza link")
-        _theme_prop(self.ws_analyze_btn, "role", "start")
-        self.ws_analyze_btn.clicked.connect(self._on_ws_analyze)
-        link_row.addWidget(self.ws_analyze_btn)
-        outer.addLayout(link_row)
-
-        # Riga scelta variante + download
-        pick_row = QHBoxLayout()
-        pick_row.setSpacing(8)
-        self.ws_variant_combo = QComboBox()
-        self.ws_variant_combo.setToolTip("File di pesi GGUF disponibili nella repo")
-        self.ws_variant_combo.setMinimumWidth(120)
-        pick_row.addWidget(self.ws_variant_combo, stretch=1)
-        self.ws_download_btn = QPushButton("⬇ Scarica e registra su Ollama")
-        _theme_prop(self.ws_download_btn, "role", "start")
-        self.ws_download_btn.setEnabled(False)
-        self.ws_download_btn.clicked.connect(self._on_ws_download)
-        pick_row.addWidget(self.ws_download_btn)
-        self.ws_cancel_btn = QPushButton("✕ Annulla")
-        _theme_prop(self.ws_cancel_btn, "role", "danger")
-        self.ws_cancel_btn.setEnabled(False)
-        self.ws_cancel_btn.clicked.connect(self._on_ws_cancel)
-        pick_row.addWidget(self.ws_cancel_btn)
-        outer.addLayout(pick_row)
+        self._build_ws_link_row(outer)
+        self._build_ws_pick_row(outer)
 
         # Progresso download
         self.ws_progress = QProgressBar()
@@ -672,24 +638,7 @@ class SettingsPanel(QWidget):
         self.ws_status.setStyleSheet("font-size:12px; font-style:italic;")
         outer.addWidget(self.ws_status)
 
-        # Models già scaricati + prova harness
-        prov_row = QHBoxLayout()
-        prov_row.setSpacing(8)
-        prov_lbl = QLabel("Modelli pesi scaricati:")
-        prov_lbl.setStyleSheet("font-size:12px;")
-        prov_row.addWidget(prov_lbl)
-        self.ws_model_combo = QComboBox()
-        prov_row.addWidget(self.ws_model_combo, stretch=1)
-        self.ws_prove_btn = QPushButton("🧪 Prova il modello (problemi da programmatore)")
-        _theme_prop(self.ws_prove_btn, "role", "start")
-        self.ws_prove_btn.setToolTip(
-            "Esegue l'harness di weight-space programming: somma con loop, "
-            "FizzBuzz, conteggio, inversione, fix di loop infiniti e "
-            "off-by-one + metrica di ripetizione/loop (Esperimento 8 del paper)."
-        )
-        self.ws_prove_btn.clicked.connect(self._on_ws_prove)
-        prov_row.addWidget(self.ws_prove_btn)
-        outer.addLayout(prov_row)
+        self._build_ws_prove_row(outer)
         self._ws_reload_model_combo()
 
         # Output
@@ -710,6 +659,62 @@ class SettingsPanel(QWidget):
     # ──────────────────────────────────────────────────────────────────
     # Weights-Space handlers
     # ──────────────────────────────────────────────────────────────────
+
+    def _build_ws_link_row(self, outer):
+        link_row = QHBoxLayout()
+        link_row.setSpacing(8)
+        self.ws_link_input = QLineEdit()
+        self.ws_link_input.setPlaceholderText(
+            "https://huggingface.co/OWNER/REPO  (o …/blob/main/model.gguf, o OWNER/REPO)"
+        )
+        self.ws_link_input.setToolTip(
+            "Link diretto alla pagina del modello Hugging Face. Per macchine "
+            "4GB si sceglie automaticamente la quantizzazione Q4 più piccola."
+        )
+        link_row.addWidget(self.ws_link_input, stretch=1)
+        self.ws_analyze_btn = QPushButton("🔍 Analizza link")
+        _theme_prop(self.ws_analyze_btn, "role", "start")
+        self.ws_analyze_btn.clicked.connect(self._on_ws_analyze)
+        link_row.addWidget(self.ws_analyze_btn)
+        outer.addLayout(link_row)
+
+    def _build_ws_pick_row(self, outer):
+        pick_row = QHBoxLayout()
+        pick_row.setSpacing(8)
+        self.ws_variant_combo = QComboBox()
+        self.ws_variant_combo.setToolTip("File di pesi GGUF disponibili nella repo")
+        self.ws_variant_combo.setMinimumWidth(120)
+        pick_row.addWidget(self.ws_variant_combo, stretch=1)
+        self.ws_download_btn = QPushButton("⬇ Scarica e registra su Ollama")
+        _theme_prop(self.ws_download_btn, "role", "start")
+        self.ws_download_btn.setEnabled(False)
+        self.ws_download_btn.clicked.connect(self._on_ws_download)
+        pick_row.addWidget(self.ws_download_btn)
+        self.ws_cancel_btn = QPushButton("✕ Annulla")
+        _theme_prop(self.ws_cancel_btn, "role", "danger")
+        self.ws_cancel_btn.setEnabled(False)
+        self.ws_cancel_btn.clicked.connect(self._on_ws_cancel)
+        pick_row.addWidget(self.ws_cancel_btn)
+        outer.addLayout(pick_row)
+
+    def _build_ws_prove_row(self, outer):
+        prov_row = QHBoxLayout()
+        prov_row.setSpacing(8)
+        prov_lbl = QLabel("Modelli pesi scaricati:")
+        prov_lbl.setStyleSheet("font-size:12px;")
+        prov_row.addWidget(prov_lbl)
+        self.ws_model_combo = QComboBox()
+        prov_row.addWidget(self.ws_model_combo, stretch=1)
+        self.ws_prove_btn = QPushButton("🧪 Prova il modello (problemi da programmatore)")
+        _theme_prop(self.ws_prove_btn, "role", "start")
+        self.ws_prove_btn.setToolTip(
+            "Esegue l'harness di weight-space programming: somma con loop, "
+            "FizzBuzz, conteggio, inversione, fix di loop infiniti e "
+            "off-by-one + metrica di ripetizione/loop (Esperimento 8 del paper)."
+        )
+        self.ws_prove_btn.clicked.connect(self._on_ws_prove)
+        prov_row.addWidget(self.ws_prove_btn)
+        outer.addLayout(prov_row)
     def _ws_reload_model_combo(self):
         from CORE import hf_weights as hw
         self.ws_model_combo.clear()
