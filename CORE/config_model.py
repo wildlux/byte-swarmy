@@ -403,6 +403,21 @@ def _parse_paths_section(pa: dict) -> PathsConfig:
     )
 
 
+
+def _parse_decision_models_section(dm: dict) -> DecisionModelsConfig:
+    if not isinstance(dm, dict):
+        dm = {}
+    dmc = DecisionModelsConfig(active=str(dm.get("active", "")))
+    for key, sub in dm.items():
+        if key == "active" or not isinstance(sub, dict):
+            continue
+        dmc.extra[key] = DecisionModelConfig(
+            name=str(sub.get("name", "")),
+            enabled=bool(sub.get("enabled", False)),
+            temperature=float(sub.get("temperature", 0.1)),
+            num_ctx=int(sub.get("num_ctx", DEFAULT_NUM_CTX)),
+        )
+    return dmc
 def _parse_logging_section(lg: dict) -> LoggingConfig:
     if not isinstance(lg, dict):
         lg = {}
@@ -501,18 +516,7 @@ def load_typed_config(path: str | Path = "CONFIG/config.toml") -> AppConfig:
     config.logging = _parse_logging_section(_get("logging"))
 
     # decision_models
-    dm = _get("decision_models")
-    dmc = DecisionModelsConfig(active=str(dm.get("active", "")))
-    for key, sub in dm.items():
-        if key == "active" or not isinstance(sub, dict):
-            continue
-        dmc.extra[key] = DecisionModelConfig(
-            name=str(sub.get("name", "")),
-            enabled=bool(sub.get("enabled", False)),
-            temperature=float(sub.get("temperature", 0.1)),
-            num_ctx=int(sub.get("num_ctx", DEFAULT_NUM_CTX)),
-        )
-    config.decision_models = dmc
+    config.decision_models = _parse_decision_models_section(_get("decision_models"))
 
     # generic_task_planner
     gp = _get("generic_task_planner")
