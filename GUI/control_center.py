@@ -101,19 +101,7 @@ class ControlCenter(
         self.setWindowTitle("BYTE-SWARMY · Control Center")
         self.resize(1450, 900)
         self.setMinimumSize(1100, 700)
-        # Tema: legge da CONFIG/settings.json e carica il QSS completo.
-        # I temi sono 10+ (nord, dracula, hacker, ...): non più binario
-        # dark/light. Il QSS si applica live anche senza riavvio.
-        # _window_chrome() aggiunge le regole di LAYOUT (tab a ×, senza
-        # colori) che i temi non contengono.
-        from GUI.theme import theme as _theme_mod
-        self.setStyleSheet(_theme_mod.load_stylesheet(settings_store.get_theme())
-                           + "\n" + self._window_chrome())
-        # Palette a tema: i primitive nativi non coperti dal QSS (es.
-        # indicatore checkbox degli item view) usano i colori palette —
-        # senza questo, nei temi scuri restano bianchi (white panels).
-        _theme_mod.apply_palette(QApplication.instance(),
-                                 settings_store.get_theme())
+        self._apply_initial_theme()
 
         central = QWidget()
         self.setCentralWidget(central)
@@ -147,15 +135,7 @@ class ControlCenter(
 
         self._install_global_keys()
 
-        self._cpu_temp = 0
-        self._gpu_temp = 0
-        self._tok_s = 0.0
-        self._kv = "-"
-        self._mem = "-"
-        self._freq = "-"
-        # 🆕 Cycle 63: la prima lettura metriche resta immediata, poi gira
-        # nel heartbeat unico (ogni 3 tick).
-        self._tick_metrics()
+        self._init_metrics_state()
 
         self._editor_overlay = None
         self._editor_docked = None
@@ -171,6 +151,34 @@ class ControlCenter(
         # Prima lettura immediata del badge (come prima).
         self._update_approval_badge()
 
+
+    def _apply_initial_theme(self):
+        """Carica tema e palette all'avvio della finestra."""
+        # Tema: legge da CONFIG/settings.json e carica il QSS completo.
+        # I temi sono 10+ (nord, dracula, hacker, ...): non più binario
+        # dark/light. Il QSS si applica live anche senza riavvio.
+        # _window_chrome() aggiunge le regole di LAYOUT (tab a ×, senza
+        # colori) che i temi non contengono.
+        from GUI.theme import theme as _theme_mod
+        self.setStyleSheet(_theme_mod.load_stylesheet(settings_store.get_theme())
+                           + "\n" + self._window_chrome())
+        # Palette a tema: i primitive nativi non coperti dal QSS (es.
+        # indicatore checkbox degli item view) usano i colori palette —
+        # senza questo, nei temi scuri restano bianchi (white panels).
+        _theme_mod.apply_palette(QApplication.instance(),
+                                 settings_store.get_theme())
+
+    def _init_metrics_state(self):
+        """Inizializza le metriche e fa la prima lettura immediata."""
+        self._cpu_temp = 0
+        self._gpu_temp = 0
+        self._tok_s = 0.0
+        self._kv = "-"
+        self._mem = "-"
+        self._freq = "-"
+        # 🆕 Cycle 63: la prima lettura metriche resta immediata, poi gira
+        # nel heartbeat unico (ogni 3 tick).
+        self._tick_metrics()
 
     def _setup_energy_heartbeat(self):
         """Avvia l'heartbeat unico (1s) e la prima lettura Live Activity."""

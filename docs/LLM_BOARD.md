@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-28 17:41 — Refactor GUI: micro-fetta tema iniziale e metriche da ControlCenter.__init__
+- Owner: orchestratore (hy4-flash-free)
+- Stato: DOING
+- Presa in carico: 2026-12-28 17:41
+- Chiuso: -
+- Compito: leva 7 (altra micro-fetta su `GUI/control_center.py`) — estrazione di tema iniziale e stato metriche da `__init__`, senza cambiare ordine di inizializzazione o comportamento. Nota: `cc_shutdown` (`5a696de`) e `cc_debug_bar` (`26b1b13`) già DONE in precedenza, `cc_editor_overlay` saltato per soglia.
+- File: `GUI/control_center.py`, `docs/LLM_BOARD.md`.
+- Dipendenze: non toccare CORE/*, GUI/center_area.py, GUI/actors_panel.py, file sporchi/untracked, evals/cases/scoring/soglie/marker.
+- Gate/Test: `python -m py_compile GUI/control_center.py`; `.venv/bin/pyflakes GUI/control_center.py` = 0 finding; `git diff --check -- GUI/control_center.py`; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py tests/test_task_details_dialog.py`.
+- Note/Handoff: in corso; commit atomico + push ed evidenze alla chiusura.
+
 ### 2026-12-28 17:36 — Refactor GUI: micro-fetta da ControlCenter.__init__
 - Owner: orchestratore (hy4-flash-free)
 - Stato: DONE
