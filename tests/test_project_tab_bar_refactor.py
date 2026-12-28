@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -85,3 +86,29 @@ def test_open_new_project_dialog_progetto_esistente_non_duplica(tab_bar, monkeyp
 
     assert tab_bar.count() == 2
     assert tab_bar.currentIndex() == 0
+
+
+def test_read_open_projects_state_inizializza_se_assente(tmp_path):
+    state_file = tmp_path / "state" / "open_projects.json"
+    entries = ["PR_a", "PR_b"]
+
+    result = ProjectTabBar._read_open_projects_state(entries, str(state_file))
+
+    assert result == entries
+    assert json.loads(state_file.read_text(encoding="utf-8")) == entries
+
+
+def test_read_open_projects_state_legge_lista_persistita(tmp_path):
+    state_file = tmp_path / "open_projects.json"
+    state_file.write_text(json.dumps(["PR_b"]), encoding="utf-8")
+
+    assert ProjectTabBar._read_open_projects_state(["PR_a", "PR_b"], str(state_file)) == ["PR_b"]
+
+
+def test_add_loaded_project_tab_tronca_e_salva_path(tab_bar, tmp_path):
+    projects_dir = str(tmp_path / "project")
+    tab_bar._add_loaded_project_tab(projects_dir, "PR_un_nome_molto_lungo")
+
+    assert tab_bar.tabText(1) == "📁 un_nome_molt..."
+    assert tab_bar.tabToolTip(1) == "un_nome_molto_lungo"
+    assert tab_bar._tab_paths[1] == str(tmp_path / "project" / "PR_un_nome_molto_lungo")

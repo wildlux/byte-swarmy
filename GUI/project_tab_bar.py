@@ -57,6 +57,7 @@ class ProjectTabBar(QTabBar):
 
         # Tab intermedi — SOLO sottocartelle reali di project/.
         # Ignora file (come .gitkeep, main.py) e cartelle nascoste.
+        all_entries = []
         if os.path.isdir(projects_dir):
             try:
                 all_entries = sorted(
@@ -72,6 +73,26 @@ class ProjectTabBar(QTabBar):
                 all_entries = []
         # Persistenza progetti aperti
         state_file = os.path.join(base, "state", "open_projects.json")
+        open_list = self._read_open_projects_state(all_entries, state_file)
+        entries = [e for e in all_entries if e in (open_list or [])]
+        for name in entries:
+            self._add_loaded_project_tab(projects_dir, name)
+
+        # Tab finale — "+" per aggiungere un nuovo progetto (non chiudibile).
+        # Se non ci sono progetti reali, il ➕ è l'unico tab oltre a nessuno.
+        self._plus_index = self.count()
+        self.addTab("➕")
+        # Nascondi la × dal tab ➕ (ha senso: il + non si "chiude", si clicca)
+        self._hide_close_button(self._plus_index)
+        # Seleziona il primo tab reale (se esiste), altrimenti il ➕
+        if self.count() > 1:
+            self.setCurrentIndex(0)
+        else:
+            self.setCurrentIndex(self._plus_index)
+
+    @staticmethod
+    def _read_open_projects_state(all_entries, state_file):
+        """Legge state/open_projects.json; se assente lo inizializza con all_entries."""
         open_list = None
         if os.path.exists(state_file):
             try:
@@ -88,40 +109,30 @@ class ProjectTabBar(QTabBar):
                     json.dump(open_list, f)
             except Exception:
                 pass
-        entries = [e for e in all_entries if e in (open_list or [])]
-        for name in entries:
-            # Mostra nella scheda il nome SENZA il prefisso "PR_"
-            # (regola interna: il prefisso resta solo sul disco).
-            display_name = name[3:] if name.startswith("PR_") else name
-            # Tronca il nome se troppo lungo per evitare tab troppo larghi.
-            # Il nome completo resta nel tooltip.
-            if len(display_name) > 15:
-                display_name = display_name[:12] + "..."
-            if self._find_tab(display_name) < 0:
-                idx = self.addTab("📁 " + display_name)
-                self.setTabToolTip(idx, name[3:] if name.startswith("PR_") else name)
-                # Salva il path reale (con "PR_") per ricostruirlo
-                # correttamente in _path_for_tab.
-                if not hasattr(self, "_tab_paths"):
-                    self._tab_paths = {}
-                self._tab_paths[idx] = os.path.join(projects_dir, name)
-                # Sostituisci la × di default con un QPushButton custom
-                # che ha 15px di margine sinistro (dal testo) e 15px di
-                # margine destro (dal bordo). Il CSS di QTabBar::close-button
-                # è notoriamente buggy in Qt, setTabButton è affidabile.
-                self._install_custom_close_button(idx)
+        return open_list
 
-        # Tab finale — "+" per aggiungere un nuovo progetto (non chiudibile).
-        # Se non ci sono progetti reali, il ➕ è l'unico tab oltre a nessuno.
-        self._plus_index = self.count()
-        self.addTab("➕")
-        # Nascondi la × dal tab ➕ (ha senso: il + non si "chiude", si clicca)
-        self._hide_close_button(self._plus_index)
-        # Seleziona il primo tab reale (se esiste), altrimenti il ➕
-        if self.count() > 1:
-            self.setCurrentIndex(0)
-        else:
-            self.setCurrentIndex(self._plus_index)
+    def _add_loaded_project_tab(self, projects_dir, name):
+        """Aggiunge un tab per la sottocartella ``PR_*`` già persistita."""
+        # Mostra nella scheda il nome SENZA il prefisso "PR_"
+        # (regola interna: il prefisso resta solo sul disco).
+        display_name = name[3:] if name.startswith("PR_") else name
+        # Tronca il nome se troppo lungo per evitare tab troppo larghi.
+        # Il nome completo resta nel tooltip.
+        if len(display_name) > 15:
+            display_name = display_name[:12] + "..."
+        if self._find_tab(display_name) < 0:
+            idx = self.addTab("📁 " + display_name)
+            self.setTabToolTip(idx, name[3:] if name.startswith("PR_") else name)
+            # Salva il path reale (con "PR_") per ricostruirlo
+            # correttamente in _path_for_tab.
+            if not hasattr(self, "_tab_paths"):
+                self._tab_paths = {}
+            self._tab_paths[idx] = os.path.join(projects_dir, name)
+            # Sostituisci la × di default con un QPushButton custom
+            # che ha 15px di margine sinistro (dal testo) e 15px di
+            # margine destro (dal bordo). Il CSS di QTabBar::close-button
+            # è notoriamente buggy in Qt, setTabButton è affidabile.
+            self._install_custom_close_button(idx)
 
     def _install_custom_close_button(self, index: int):
         """Installa un QPushButton personalizzato come close-button del tab.
