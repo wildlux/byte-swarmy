@@ -343,15 +343,7 @@ class TaskSchedulerPanel(QWidget):
         self.task_interval.setVisible(t == "interval")
         self.task_time.setVisible(t == "daily")
 
-    def _on_add_task(self):
-        title = self.task_title.text().strip()
-        prompt = self.task_prompt.text().strip()
-        if not title or not prompt:
-            QMessageBox.warning(self, "Dati mancanti",
-                                "Inserisci almeno titolo e prompt del task.")
-            return
-        project_path = self.get_project_path() if self.get_project_path else None
-        # Costruisce il contesto di schedulazione (stesso per add e update)
+    def _build_task_context(self):
         t = self.task_type.currentData()
         context = f"schedulato: tipo={t}"
         if t == "oneshot":
@@ -363,31 +355,41 @@ class TaskSchedulerPanel(QWidget):
         model = combo_current_model(self.task_model)
         if model and model != "(default)":
             context += f" modello={model}"
+        return context
+
+    def _update_existing_task(self, title, prompt, context, project_path):
+        from GUI.task_queue import load_tasks, save_tasks
+        edit_project_path = self._editing_project_path or project_path
+        tasks = load_tasks(edit_project_path)
+        for task in tasks:
+            if task.get("id") == self._editing_task_id:
+                task["title"] = title
+                task["description"] = prompt
+                task["context"] = context
+                task["type"] = "code"
+                save_tasks(tasks, edit_project_path)
+                return True
+        return False
+
+    def _on_add_task(self):
+        title = self.task_title.text().strip()
+        prompt = self.task_prompt.text().strip()
+        if not title or not prompt:
+            QMessageBox.warning(self, "Dati mancanti",
+                                "Inserisci almeno titolo e prompt del task.")
+            return
+        project_path = self.get_project_path() if self.get_project_path else None
+        context = self._build_task_context()
 
         # Se siamo in modalità modifica, aggiorna il task esistente per ID
         if getattr(self, "_editing_task_id", None):
             try:
-                from GUI.task_queue import load_tasks, save_tasks
-                # Usa il project_path salvato al momento della modifica
-                # (non ricalcolato da get_project_path che potrebbe essere None)
-                edit_project_path = self._editing_project_path or project_path
-                tasks = load_tasks(edit_project_path)
-                aggiornato = False
-                for task in tasks:
-                    if task.get("id") == self._editing_task_id:
-                        task["title"] = title
-                        task["description"] = prompt
-                        task["context"] = context
-                        task["type"] = "code"
-                        aggiornato = True
-                        break
-                if not aggiornato:
-                    QMessageBox.warning(self, "Errore",
-                                        "Task da modificare non trovato.")
-                    return
-                save_tasks(tasks, edit_project_path)
+                aggiornato = self._update_existing_task(title, prompt, context, project_path)
             except Exception as e:
                 QMessageBox.critical(self, "Errore", f"Impossibile modificare il task:\n{e}")
+                return
+            if not aggiornato:
+                QMessageBox.warning(self, "Errore", "Task da modificare non trovato.")
                 return
             self.task_title.clear()
             self.task_prompt.clear()
@@ -395,10 +397,7 @@ class TaskSchedulerPanel(QWidget):
             self._editing_project_path = None
             self.add_btn.setText("➕ Aggiungi task")
             self._refresh_list()
-            QMessageBox.information(
-                self, "Task modificato",
-                f"Task '{title}' aggiornato nella coda principale."
-            )
+            QMessageBox.information(self, "Task modificato", f"Task '{title}' aggiornato nella coda principale.")
             return
 
         # Altrimenti aggiunge un nuovo task alla coda principale
