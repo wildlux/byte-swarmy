@@ -100,6 +100,19 @@ _CODE_FENCE_RE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.S | re.I)
 
 
 
+
+def _strip_to_code_start(stripped: str) -> str:
+    # Senza fence: cerco la prima riga che PUO' essere codice (import /
+    # from / def / class / print( / @decoratore) e scarto la prosa prima
+    # di essa. Le regex sono ancorate a inizio riga con spazio dopo la
+    # keyword: "definitely…" NON matcha "def ".
+    lines = stripped.splitlines()
+    for i, line in enumerate(lines):
+        if re.match(r"^(import |from |def |class |print\(|@)", line):
+            if i > 0:
+                return "\n".join(lines[i:])
+            break
+    return stripped
 def _looks_like_python_code(stripped: str) -> bool:
     # Niente clausole con precedenza ambigua tipo `not x is False` —
     # il confronto resta esplicito e leggibile.
@@ -126,17 +139,7 @@ def extract_code(text: str) -> str:
     if blocks:
         best = max(blocks, key=len).strip("\n")
         return best[:MAX_CODE_CHARS]
-    stripped = raw.strip()
-    # Senza fence: cerco la prima riga che PUO' essere codice (import /
-    # from / def / class / print( / @decoratore) e scarto la prosa prima
-    # di essa. Le regex sono ancorate a inizio riga con spazio dopo la
-    # keyword: "definitely…" NON matcha "def ".
-    lines = stripped.splitlines()
-    for i, line in enumerate(lines):
-        if re.match(r"^(import |from |def |class |print\(|@)", line):
-            if i > 0:
-                stripped = "\n".join(lines[i:])
-            break
+    stripped = _strip_to_code_start(raw.strip())
     # Deve sembrare Python (keyword note o print).
     if _looks_like_python_code(stripped) and len(stripped) < MAX_CODE_CHARS:
         return stripped
