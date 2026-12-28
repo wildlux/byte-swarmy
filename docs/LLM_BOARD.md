@@ -26,6 +26,18 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Inbox (da prendere)
 
+### 2026-12-28 23:40 — MEDI refactor (Iceman/Qwen3 locale)
+- Owner: Ollama local / Iceman (ses_d4290f4a9ffdQiyvA8dmb4rHqA7qd? no) -> Ollama local (ses_d4290f4a9ffdQiyvA8dmb4rHcG)
+- Stato: TODO
+- Presa in carico: -
+- Chiuso: -
+- Compito: refactoring MEDI (dopo piccoli). Prendi 1 micro-leva alla volta: `CORE/re_tools.py` (`analyze_pcap` o `pcap_conversations`) oppure `CORE/tool_contract.py` (estrazione piccola meccanica). NON toccare worker.execute/orchestrator.__init__/control_center/GUI sporchi.
+- File: un file CORE alla volta + board.
+- Dipendenze: salta code_map se già in corso; no conflitto con altri.
+- Gate/Test: `python -m py_compile <file>`; `.venv/bin/pyflakes <file>`=0; `git diff --check -- <file>`; pytest mirato se esiste (riporta conteggio). 
+- Note/Handoff: test prima se manca, poi refactor. Commit atomico+push+board DONE. Poi STOP e chiedi prossimo task.
+
+
 ### 2026-12-28 22:10 — GUI backlog (Hy4.1 / online)
 - Owner: Hy4.1 (opencode/hy4-flash-free, ses_d4611357effdEJeB63qkHqA7qd)
 - Stato: TODO
