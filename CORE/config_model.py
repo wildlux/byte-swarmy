@@ -353,6 +353,63 @@ def _parse_security_section(se: dict) -> SecurityConfig:
     )
 
 
+
+def _parse_routing_section(ro: dict) -> RoutingConfig:
+    if not isinstance(ro, dict):
+        ro = {}
+    dk = ro.get("direct_keywords", {}) if isinstance(ro.get("direct_keywords"), dict) else {}
+    return RoutingConfig(
+        confidence_threshold=float(ro.get("confidence_threshold", 0.65)),
+        max_files_per_task=int(ro.get("max_files_per_task", 8)),
+        max_file_size_readable=int(ro.get("max_file_size_readable", 50000)),
+        timeout_bash=int(ro.get("timeout_bash", 30)),
+        worker_coder_keywords=list(dk.get("worker_coder", [])),
+        worker_general_keywords=list(dk.get("worker_general", [])),
+    )
+
+
+def _parse_orchestrator_section(oc: dict) -> OrchestratorConfig:
+    if not isinstance(oc, dict):
+        oc = {}
+    return OrchestratorConfig(
+        max_task_retries=int(oc.get("max_task_retries", 3)),
+        retry_cooldown_sec=int(oc.get("retry_cooldown_sec", 30)),
+        sticky_models=bool(oc.get("sticky_models", True)),
+        best_of_n=min(8, max(1, int(oc.get("best_of_n", 1)))),
+    )
+
+
+def _parse_fast_lane_section(fl: dict) -> FastLaneConfig:
+    if not isinstance(fl, dict):
+        fl = {}
+    return FastLaneConfig(
+        enabled=bool(fl.get("enabled", False)),
+        max_task_chars=int(fl.get("max_task_chars", 600)),
+        max_tokens=int(fl.get("max_tokens", 1500)),
+        max_attempts=int(fl.get("max_attempts", 2)),
+    )
+
+
+def _parse_paths_section(pa: dict) -> PathsConfig:
+    if not isinstance(pa, dict):
+        pa = {}
+    return PathsConfig(
+        project_root=str(pa.get("project_root", "./project")),
+        state_dir=str(pa.get("state_dir", "./state")),
+        tasks_dir=str(pa.get("tasks_dir", "./tasks")),
+        logs_dir=str(pa.get("logs_dir", "./logs")),
+        backups_dir=str(pa.get("backups_dir", "./backups")),
+        git_dir=str(pa.get("git_dir", "./project")),
+    )
+
+
+def _parse_logging_section(lg: dict) -> LoggingConfig:
+    if not isinstance(lg, dict):
+        lg = {}
+    return LoggingConfig(
+        level=str(lg.get("level", "DEBUG")),
+        file=str(lg.get("file", "./logs/byte-swarmy.log")),
+    )
 def _parse_thermal_section(th: dict) -> ThermalConfig:
     thresholds = th.get("thresholds", {}) if isinstance(th, dict) else {}
     if not isinstance(th, dict):
@@ -433,52 +490,15 @@ def load_typed_config(path: str | Path = "CONFIG/config.toml") -> AppConfig:
     config.security = _parse_security_section(_get("security"))
 
     # routing
-    ro = _get("routing")
-    dk = ro.get("direct_keywords", {}) if isinstance(ro, dict) else {}
-    config.routing = RoutingConfig(
-        confidence_threshold=float(ro.get("confidence_threshold", 0.65)),
-        max_files_per_task=int(ro.get("max_files_per_task", 8)),
-        max_file_size_readable=int(ro.get("max_file_size_readable", 50000)),
-        timeout_bash=int(ro.get("timeout_bash", 30)),
-        worker_coder_keywords=list(dk.get("worker_coder", [])),
-        worker_general_keywords=list(dk.get("worker_general", [])),
-    )
-
-    # B1: orchestratore (best_of_n è il flag del gate-giudice)
-    oc = _get("orchestrator") or {}
-    config.orchestrator = OrchestratorConfig(
-        max_task_retries=int(oc.get("max_task_retries", 3)),
-        retry_cooldown_sec=int(oc.get("retry_cooldown_sec", 30)),
-        sticky_models=bool(oc.get("sticky_models", True)),
-        best_of_n=min(8, max(1, int(oc.get("best_of_n", 1)))),
-    )
-
-    # 🆕 Cycle 64: corsia veloce (single-shot) — default conservativo False
-    fl = _get("fast_lane")
-    config.fast_lane = FastLaneConfig(
-        enabled=bool(fl.get("enabled", False)),
-        max_task_chars=int(fl.get("max_task_chars", 600)),
-        max_tokens=int(fl.get("max_tokens", 1500)),
-        max_attempts=int(fl.get("max_attempts", 2)),
-    )
-
+    config.routing = _parse_routing_section(_get("routing"))
+    # orchestrator
+    config.orchestrator = _parse_orchestrator_section(_get("orchestrator") or {})
+    # fast lane
+    config.fast_lane = _parse_fast_lane_section(_get("fast_lane"))
     # paths
-    pa = _get("paths")
-    config.paths = PathsConfig(
-        project_root=str(pa.get("project_root", "./project")),
-        state_dir=str(pa.get("state_dir", "./state")),
-        tasks_dir=str(pa.get("tasks_dir", "./tasks")),
-        logs_dir=str(pa.get("logs_dir", "./logs")),
-        backups_dir=str(pa.get("backups_dir", "./backups")),
-        git_dir=str(pa.get("git_dir", "./project")),
-    )
-
+    config.paths = _parse_paths_section(_get("paths"))
     # logging
-    lg = _get("logging")
-    config.logging = LoggingConfig(
-        level=str(lg.get("level", "DEBUG")),
-        file=str(lg.get("file", "./logs/byte-swarmy.log")),
-    )
+    config.logging = _parse_logging_section(_get("logging"))
 
     # decision_models
     dm = _get("decision_models")
