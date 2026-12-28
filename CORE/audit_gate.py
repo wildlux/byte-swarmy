@@ -111,6 +111,23 @@ def load_gate_config() -> dict:
                 "categories": [], "error": str(e)}
 
 
+
+def _gate_off_result(target: Path, cfg: dict, effective_mode: str, mode: Optional[str]) -> Optional[GateResult]:
+    from datetime import datetime, timezone
+    # Mode off → gate sempre PASS
+    if effective_mode == "off" or not cfg.get("enabled", False) and effective_mode != "off" and mode is None:
+        # Se non esplicitamente richiesto e config dice off → PASS
+        if cfg.get("mode", "off") == "off" and mode is None:
+            return GateResult(
+                project_path=str(target),
+                project_name=target.name,
+                gate="PASS",
+                mode="off",
+                timestamp=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                categories=[],
+                error="Gate disattivato (mode=off in config.toml)",
+            )
+    return None
 def check_audit_gate(project_path: str | Path,
                      mode: Optional[str] = None) -> GateResult:
     """Esegue l'audit gate su project_path.
@@ -128,19 +145,9 @@ def check_audit_gate(project_path: str | Path,
     cfg = load_gate_config()
     effective_mode = mode or cfg.get("mode", "advisory")
 
-    # Mode off → gate sempre PASS
-    if effective_mode == "off" or not cfg.get("enabled", False) and effective_mode != "off" and mode is None:
-        # Se non esplicitamente richiesto e config dice off → PASS
-        if cfg.get("mode", "off") == "off" and mode is None:
-            return GateResult(
-                project_path=str(target),
-                project_name=target.name,
-                gate="PASS",
-                mode="off",
-                timestamp=datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                categories=[],
-                error="Gate disattivato (mode=off in config.toml)",
-            )
+    skipped = _gate_off_result(target, cfg, effective_mode, mode)
+    if skipped is not None:
+        return skipped
 
     # Esegui l'audit via subprocess (isolamento: se crasha, non porta giù l'orchestratore)
     try:
