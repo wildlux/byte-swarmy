@@ -67,6 +67,18 @@ def clamp(text: str, max_chars: int = MAX_PROMPT_CHARS) -> str:
     return s[:max_chars]
 
 
+
+def _skill_block_for_task(original_task: str) -> str:
+    """Re-inietta la skill del task: al retry il modello deve correggere
+    RISPETTANDO la ricetta (passi+template), non improvvisando."""
+    try:
+        from CORE.skills import find_skill, format_skill_block
+        _sk = find_skill(original_task)
+        if _sk is not None:
+            return format_skill_block(_sk)
+    except Exception:
+        pass  # fail-open: senza skill il correction prompt resta invariato
+    return ""
 def build_correction_prompt(original_task: str,
                             previous_code: str,
                             stderr: str,
@@ -95,19 +107,9 @@ def build_correction_prompt(original_task: str,
         f"## ERROR\n{limit_error(stderr)}",
     ]
 
-    # 🆕 Re-inietta la skill del task: al retry il modello deve correggere
-    # RISPETTANDO la ricetta (passi+template), non improvvisando. La sezione
-    # sta prima dei blocchi troncabili (previous code) per sopravvivere al
-    # cap globale del prompt.
-    skill_block = ""
-    try:
-        from CORE.skills import find_skill, format_skill_block
-        _sk = find_skill(original_task)
-        if _sk is not None:
-            skill_block = format_skill_block(_sk)
-            parts += ["", skill_block]
-    except Exception:
-        pass  # fail-open: senza skill il correction prompt resta invariato
+    skill_block = _skill_block_for_task(original_task)
+    if skill_block:
+        parts += ["", skill_block]
 
     code = sanitize_paths(previous_code or "")
     if code:
