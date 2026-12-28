@@ -36,6 +36,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-28 17:32 — Refactor GUI: estrai helper da _apply_zoom (cc_zoom)
+- Owner: orchestratore (hy4-flash-free)
+- Stato: DOING
+- Presa in carico: 2026-12-28 17:32
+- Chiuso: -
+- Compito: leva 5 del backlog cc_*.py — estrazione meccanica conservativa da `GUI/cc_zoom.py::_apply_zoom` (65 righe): font app-level, repaint/polish widget, etichette/toolbar tooltip; semantica `_zoom_scale_css` e QSS lasciata intatta. Nota: `GUI/cc_editor_overlay.py::_show_file_editor` (29 righe, ~24 logiche) non estratta perché sotto la soglia >30 righe logiche del task.
+- File: `GUI/cc_zoom.py`, `docs/LLM_BOARD.md`.
+- Dipendenze: non toccare CORE/*, altri GUI fuori backlog, file sporchi/untracked, evals/cases/scoring/soglie/marker.
+- Gate/Test: `python -m py_compile GUI/cc_zoom.py`; `.venv/bin/pyflakes GUI/cc_zoom.py` = 0 finding; `git diff --check -- GUI/cc_zoom.py`; `QT_QPA_PLATFORM=offscreen timeout 120 .venv/bin/python -m pytest -q tests/test_claude_gui3_original.py tests/test_task_details_dialog.py`.
+- Note/Handoff: in corso; commit atomico + push ed evidenze alla chiusura.
+
 ### 2026-12-28 17:28 — Refactor GUI: estrai helper da _install_debug_bar/_widget_info_text (cc_debug_bar)
 - Owner: orchestratore (hy4-flash-free)
 - Stato: DONE

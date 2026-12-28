@@ -128,6 +128,33 @@ class ZoomMixin:
         except Exception as e:
             print(f"Errore zoom reset: {e}")
 
+    @staticmethod
+    def _repaint_widgets_for_zoom(app, font_size: int) -> None:
+        """Forza repaint e polizia stile di tutti i widget."""
+        for widget in app.allWidgets():
+            try:
+                widget.font().setPointSize(font_size)
+                widget.update()
+                widget.style().unpolish(widget)
+                widget.style().polish(widget)
+            except Exception:
+                pass
+
+    def _update_zoom_controls(self, level: int, factor: float) -> None:
+        """Aggiorna larghezza minima del drawer, tooltip e label percentuale."""
+        # Aggiorna larghezza minima pannello sinistro in base allo zoom,
+        # così le etichette ("Lavori", "Svuota coda") non vengono tagliate.
+        if hasattr(self, "drawer"):
+            self.drawer.setMinimumWidth(max(260, int(260 * factor)))
+
+        # Aggiorna tooltip pulsanti ed etichetta percentuale
+        if hasattr(self, "_zoom_in_btn"):
+            self._zoom_in_btn.setToolTip(f"Aumenta zoom (Ctrl++) — {level}%")
+            self._zoom_out_btn.setToolTip(f"Riduci zoom (Ctrl+−) — {level}%")
+            self._zoom_reset_btn.setToolTip(f"Reset vista (Ctrl+0) — {level}%")
+        if hasattr(self, "_zoom_level_lbl"):
+            self._zoom_level_lbl.setText(f"{level}%")
+
     def _apply_zoom(self, level: int):
         """Applica il livello zoom a tutta l'interfaccia.
 
@@ -170,27 +197,9 @@ class ZoomMixin:
             app.setStyleSheet(self._zoom_qss(font_size))
 
             # 4) Forza repaint e polizia stile di tutti i widget
-            for widget in app.allWidgets():
-                try:
-                    widget.font().setPointSize(font_size)
-                    widget.update()
-                    widget.style().unpolish(widget)
-                    widget.style().polish(widget)
-                except Exception:
-                    pass
+            self._repaint_widgets_for_zoom(app, font_size)
 
-            # Aggiorna larghezza minima pannello sinistro in base allo zoom,
-            # così le etichette ("Lavori", "Svuota coda") non vengono tagliate.
-            if hasattr(self, "drawer"):
-                self.drawer.setMinimumWidth(max(260, int(260 * factor)))
-
-            # Aggiorna tooltip pulsanti ed etichetta percentuale
-            if hasattr(self, "_zoom_in_btn"):
-                self._zoom_in_btn.setToolTip(f"Aumenta zoom (Ctrl++) — {level}%")
-                self._zoom_out_btn.setToolTip(f"Riduci zoom (Ctrl+−) — {level}%")
-                self._zoom_reset_btn.setToolTip(f"Reset vista (Ctrl+0) — {level}%")
-            if hasattr(self, "_zoom_level_lbl"):
-                self._zoom_level_lbl.setText(f"{level}%")
+            self._update_zoom_controls(level, factor)
         except Exception as e:
             print(f"Errore applicazione zoom: {e}")
 
