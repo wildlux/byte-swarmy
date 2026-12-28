@@ -290,6 +290,12 @@ def clarify(task_title: str, task_description: str = "",
     return result
 
 
+
+def _clear_result(task_title: str, task_description: str) -> "ClarificationResult":
+    return ClarificationResult(
+        questions=[], is_clear=True,
+        enriched_title=task_title,
+        enriched_description=task_description)
 def clarify_loop(task_title: str, task_description: str = "",
                  ask_fn=None) -> "ClarificationResult":
     """Chiede le ambiguità relative al task, una sola volta ciascuna.
@@ -310,19 +316,13 @@ def clarify_loop(task_title: str, task_description: str = "",
     """
     questions = detect_ambiguity(task_title, task_description)
     if not questions:
-        return ClarificationResult(
-            questions=[], is_clear=True,
-            enriched_title=task_title,
-            enriched_description=task_description)
+        return _clear_result(task_title, task_description)
 
     if ask_fn is None:
         try:
             ask_fn = lambda text: input(text)
         except Exception:
-            return ClarificationResult(
-                questions=[], is_clear=True,
-                enriched_title=task_title,
-                enriched_description=task_description)
+            return _clear_result(task_title, task_description)
 
     try:
         answer = ask_fn(format_questions(questions))
