@@ -90,7 +90,8 @@ class WorkerToolCallMixin:
             for handler in (
                 self._dispatch_read_tools,
                 self._dispatch_write_tools,
-                self._dispatch_plan_web_tools,
+                self._dispatch_plan_tools,
+                self._dispatch_web_tools,
                 self._dispatch_bash_tools,
                 self._dispatch_git_tools,
                 self._dispatch_analysis_tools,
@@ -219,7 +220,7 @@ class WorkerToolCallMixin:
             return self.tools.move_file(args[0], args[1])
         return None
 
-    def _dispatch_plan_web_tools(self, name: str, args: list):
+    def _dispatch_plan_tools(self, name: str, args: list):
         if name == "plan_read":
             return self.tools.plan_read()
         elif name == "plan_update":
@@ -227,7 +228,10 @@ class WorkerToolCallMixin:
             return self.tools.plan_update(items)
         elif name == "plan_clear":
             return self.tools.plan_clear()
-        elif name == "web_fetch":
+        return None
+
+    def _dispatch_web_tools(self, name: str, args: list):
+        if name == "web_fetch":
             max_bytes = int(args[1]) if len(args) > 1 else 20000
             return self.tools.web_fetch(args[0], max_bytes=max_bytes)
         elif name == "web_search":
@@ -245,6 +249,13 @@ class WorkerToolCallMixin:
             limit = int(args[1]) if len(args) > 1 else 5
             return self.tools.web_rag_search(args[0], limit=limit)
         return None
+
+    def _dispatch_plan_web_tools(self, name: str, args: list):
+        # Compat: wrapper mantenuto per eventuali chiamanti esterni.
+        out = self._dispatch_plan_tools(name, args)
+        if out is not None:
+            return out
+        return self._dispatch_web_tools(name, args)
 
 
     def _normalize_plan_update_items(self, args: list):
