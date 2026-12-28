@@ -331,16 +331,7 @@ class WorkerPromptMixin:
         task = task if isinstance(task, dict) else {}
         selected = self._classify_task_tools(task) if task else set()
         tools_str = self._tool_lines(selected) if selected else ""
-
-        title = str(task.get("title") or "").strip()
-        desc = str(task.get("description") or "").strip()
-        if title and desc:
-            task_line = f"{title} — {desc[:300]}"
-        else:
-            task_line = title or desc[:300]
-        task_block = f"TASK: {task_line}\n\n" if task_line else ""
-        if task:
-            task_block += self._required_marker_line(task)
+        task_block = self._build_compact_task_block(task)
         tools_block = (
             "TOOLS (code=full name, use CODE in action):\n"
             f"{tools_str}\n\n" if tools_str else ""
@@ -468,6 +459,18 @@ class WorkerPromptMixin:
             registry = None
         self._plugin_registry_cache = registry
         return registry
+
+    def _build_compact_task_block(self, task: dict) -> str:
+        title = str(task.get("title") or "").strip()
+        desc = str(task.get("description") or "").strip()
+        if title and desc:
+            task_line = f"{title} — {desc[:300]}"
+        else:
+            task_line = title or desc[:300]
+        task_block = f"TASK: {task_line}\n\n" if task_line else ""
+        if task:
+            task_block += self._required_marker_line(task)
+        return task_block
 
     def _match_plugin(self, task: dict):
         """Plugin enabled il cui keyword compare nel task (match lessicale)."""
