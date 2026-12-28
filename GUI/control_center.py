@@ -128,17 +128,7 @@ class ControlCenter(
 
         self._setup_gui_preferences()
 
-
-        # 🆕 Cycle 63: efficientamento energetico — un solo heartbeat (1s)
-        # al posto di 4 timer separati (500ms/1500ms/1500ms/3000ms). Il lavoro
-        # costoso (subprocess nvidia-smi/ollama ps, query SQLite) gira ogni 3
-        # tick invece che a ogni battito; la Live Activity resta a 1s perché
-        # è una semplice lettura di file.
-        self._energy_tick = 0
-        self._energy_timer = QTimer(self)
-        self._energy_timer.timeout.connect(self._energy_heartbeat)
-        self._energy_timer.start(1000)
-        self._update_live_activity()
+        self._setup_energy_heartbeat()
 
         root.addWidget(self._build_toolbar())
 
@@ -155,15 +145,7 @@ class ControlCenter(
 
         root.addWidget(self._build_command_bar())
 
-        # Scorciatoie globali: Backspace → "Indietro alla Plancia",
-        # "/" (con campo vuoto e focus non su un editor) → scrivi nel
-        # campo comando in basso. Installate a livello app per catturare
-        # i tasti anche quando il focus è su widget figli.
-        try:
-            QApplication.instance().installEventFilter(self.center)
-            self._global_keys_installed = True
-        except Exception:
-            self._global_keys_installed = False
+        self._install_global_keys()
 
         self._cpu_temp = 0
         self._gpu_temp = 0
@@ -189,6 +171,31 @@ class ControlCenter(
         # Prima lettura immediata del badge (come prima).
         self._update_approval_badge()
 
+
+    def _setup_energy_heartbeat(self):
+        """Avvia l'heartbeat unico (1s) e la prima lettura Live Activity."""
+        # 🆕 Cycle 63: efficientamento energetico — un solo heartbeat (1s)
+        # al posto di 4 timer separati (500ms/1500ms/1500ms/3000ms). Il lavoro
+        # costoso (subprocess nvidia-smi/ollama ps, query SQLite) gira ogni 3
+        # tick invece che a ogni battito; la Live Activity resta a 1s perché
+        # è una semplice lettura di file.
+        self._energy_tick = 0
+        self._energy_timer = QTimer(self)
+        self._energy_timer.timeout.connect(self._energy_heartbeat)
+        self._energy_timer.start(1000)
+        self._update_live_activity()
+
+    def _install_global_keys(self):
+        """Installa l'event filter per le scorciatoie globali di tastiera."""
+        # Scorciatoie globali: Backspace → "Indietro alla Plancia",
+        # "/" (con campo vuoto e focus non su un editor) → scrivi nel
+        # campo comando in basso. Installate a livello app per catturare
+        # i tasti anche quando il focus è su widget figli.
+        try:
+            QApplication.instance().installEventFilter(self.center)
+            self._global_keys_installed = True
+        except Exception:
+            self._global_keys_installed = False
 
     def _setup_gui_preferences(self):
         # Preferenze GUI (tema, zoom, font, posizione testo icone)
