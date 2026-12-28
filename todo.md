@@ -52,19 +52,25 @@ Obiettivo: ridurre monoliti in modo sicuro (1 leva per volta, py_compile + test 
 - [x] `GUI/task_scheduler_panel.py`: estratto form nuovo task + fix metodo mancante (`db037f8`,`18cd572`).
 - [x] `GUI/test_suite_panel.py`: estratti controlli/nav (`2540099`).
 - [x] `GUI/settings_panel.py`: estratti tab builder (`25c7834`).
-- [x] `GUI/cc_orchestrator.py`: estratto `_render_completion_bar` (`3a98ee0`).
+- [x] `GUI/cc_orchestrator.py`: estratto `_render_completion_bar` (`3a98ee0`) + `_select_completion_target` (`acf9370`).
+- [x] `GUI/file_tree_drawer.py`: estratta `_build_task_section` (`11983ff`).
+- [x] `GUI/credits_overlay.py`: estratti `_setup_background`/`_build_footer` (`3f5cb69`,`bd0a6cf`).
+- [x] `GUI/task_scheduler_panel.py`: estratti `_build_task_context`/`_update_existing_task` (`498b89d`).
+- [x] `CORE/orchestrator.py`: estratti `_tick_prechecks`/`_tick_maintenance` (`ee6a756`,`4200db3`) — tick ridotto.
 - [x] Inventario repo: `docs/REPO_INVENTORY.md` (`b37bf98`).
 
 ### Da fare (ordine)
-- [ ] `GUI/center_area.py` `__init__` (288) — spezzare in builder sezioni.
-- [ ] `GUI/credits_overlay.py` `__init__` (420) — estrarre setup bg/colonne/footer.
-- [ ] `GUI/file_tree_drawer.py` `__init__` (192) + residui `_show_task_details`.
+- [ ] `GUI/center_area.py` `__init__` (288) — **sporco in worktree** (contiene estrazione locale non committata); committare con cautela.
+- [ ] `GUI/file_tree_drawer.py` `__init__` residuo (192) — estrarre header/file-tree wiring.
 - [ ] `GUI/settings_panel.py` resto (`_build_weightspace_section` 111, `_build_ui` residuo).
-- [ ] `GUI/task_scheduler_panel.py` `_build_ui` residuo (146) + `_on_add_task`.
+- [ ] `GUI/task_scheduler_panel.py` `_build_ui` residuo (146).
 - [ ] `GUI/test_suite_panel.py` `_build_ui` residuo.
 - [ ] `GUI/actors_panel.py` (`_build_timestral_section` 107, `_build_llm_section` 92, `_build_decision_section` 81) — **file sporco in worktree: cautela**.
-- [ ] `CORE/orchestrator.py` `_tick` (253) / `__init__` (234) / `validate_config` (83) — micro-fasi.
-- [ ] `CORE/worker.py` `execute` (1191) — micro-fasi con test, rischio alto.
+- [ ] `GUI/project_tab_bar.py` `_open_new_project_dialog` (grande, UI+git clone) — rischio medio.
+- [ ] `CORE/orchestrator.py` `__init__` (234) / `validate_config` (83) / dispatch residuo in `_tick` — micro-fasi.
+- [ ] `CORE/worker.py` `execute` (1191) — **alto rischio**, richiede micro-fasi + test mirati/funzionali.
+- [ ] CORE medi: `worker_prompt`, `context_budget`, `skill_executor`, `ollama_client`, `tool_readwrite`, `config_model`, `plugins`, `security`, `model_selector`, `re_tools`, `code_map`, `skill_proposer`, `thermal_manager`, `tool_contract`, `task_queue`, `external_benchmark`.
+- [ ] Tools/test grandi: solo se necessario.
 - [ ] CORE medi: `worker_prompt`, `context_budget`, `skill_executor`, `ollama_client`, `tool_readwrite`, `config_model`, `plugins`, `security`, `model_selector`, `re_tools`, `code_map`, `skill_proposer`, `thermal_manager`, `tool_contract`, `task_queue`, `external_benchmark`.
 - [ ] Tools/test grandi: solo se necessario.
 
