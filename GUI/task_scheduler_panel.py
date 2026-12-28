@@ -163,32 +163,24 @@ class TaskSchedulerPanel(QWidget):
         self._build_new_task_form(form)
         lay.addWidget(form_box)
 
-        # Lista task schedulati
-        list_box = QGroupBox("📋 Lavori e compiti (coda principale)")
-        list_lay = QVBoxLayout(list_box)
-        list_lay.setContentsMargins(14, 14, 14, 14)
-        list_lay.setSpacing(6)
+        self._build_task_list_section(lay)
 
-        self.task_list_widget = QListWidget()
-        self.task_list_widget.setObjectName("schedlist")   # stile dal tema QSS
-        self.task_list_widget.setContextMenuPolicy(
-            Qt.ContextMenuPolicy.CustomContextMenu)
-        self.task_list_widget.customContextMenuRequested.connect(
-            self._on_task_context_menu)
-        list_lay.addWidget(self.task_list_widget, stretch=1)
+        self._build_approval_section(lay)
 
-        # Pulsante elimina (danger dal tema)
-        del_row = QHBoxLayout()
-        del_btn = QPushButton("🗑️ Elimina selezionato")
-        _theme_prop(del_btn, "role", "danger")
-        del_btn.clicked.connect(self._on_del_task)
-        del_row.addWidget(del_btn)
-        del_row.addStretch()
-        list_lay.addLayout(del_row)
+        tabs.addTab(tab1, "➕ Nuovo")
+        tabs.addTab(tab2, "📋 Coda")
+        tabs.addTab(tab3, "🔒 Approvazioni")
+        outer.addWidget(tabs, stretch=1)
+        scroll.setWidget(content)
+        outer.addWidget(scroll, stretch=1)
 
-        lay.addWidget(list_box)
+        # Inizializza la visibilità dei campi in base al tipo
+        self._on_type_changed(0)
 
-        # ─── 🆕 Cycle 61: Coda Approvazioni Umane (risk gate) ─────────
+
+
+
+    def _build_approval_section(self, lay):
         approval_box = QGroupBox("🔒 Coda Approvazioni Umane (risk gate)")
         approval_lay = QVBoxLayout(approval_box)
         approval_lay.setContentsMargins(14, 14, 14, 14)
@@ -209,7 +201,6 @@ class TaskSchedulerPanel(QWidget):
         self.approval_list.setMaximumHeight(220)
         approval_lay.addWidget(self.approval_list, stretch=1)
 
-        # Pulsanti azione
         btn_row = QHBoxLayout()
         btn_row.setSpacing(6)
 
@@ -237,18 +228,30 @@ class TaskSchedulerPanel(QWidget):
 
         approval_lay.addLayout(btn_row)
         lay.addWidget(approval_box)
+    def _build_task_list_section(self, lay):
+        list_box = QGroupBox("📋 Lavori e compiti (coda principale)")
+        list_lay = QVBoxLayout(list_box)
+        list_lay.setContentsMargins(14, 14, 14, 14)
+        list_lay.setSpacing(6)
 
-        tabs.addTab(tab1, "➕ Nuovo")
-        tabs.addTab(tab2, "📋 Coda")
-        tabs.addTab(tab3, "🔒 Approvazioni")
-        outer.addWidget(tabs, stretch=1)
-        scroll.setWidget(content)
-        outer.addWidget(scroll, stretch=1)
+        self.task_list_widget = QListWidget()
+        self.task_list_widget.setObjectName("schedlist")   # stile dal tema QSS
+        self.task_list_widget.setContextMenuPolicy(
+            Qt.ContextMenuPolicy.CustomContextMenu)
+        self.task_list_widget.customContextMenuRequested.connect(
+            self._on_task_context_menu)
+        list_lay.addWidget(self.task_list_widget, stretch=1)
 
-        # Inizializza la visibilità dei campi in base al tipo
-        self._on_type_changed(0)
+        # Pulsante elimina (danger dal tema)
+        del_row = QHBoxLayout()
+        del_btn = QPushButton("🗑️ Elimina selezionato")
+        _theme_prop(del_btn, "role", "danger")
+        del_btn.clicked.connect(self._on_del_task)
+        del_row.addWidget(del_btn)
+        del_row.addStretch()
+        list_lay.addLayout(del_row)
 
-
+        lay.addWidget(list_box)
     def _build_new_task_form(self, form):
         self.task_title = QLineEdit()
         self.task_title.setPlaceholderText("Es. Analisi sicurezza settimanale")
