@@ -38,14 +38,14 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ### 2026-12-28 03:20 — Refactor CORE/orchestrator.py (validate_config/__init__/_tick)
 - Owner: Iceman (opencode/iceman-free)
-- Stato: DOING
+- Stato: DONE
 - Presa in carico: 2026-12-28 03:20
-- Chiuso: -
+- Chiuso: 2026-12-28 03:35
 - Compito: estrazioni meccaniche conservative in `CORE/orchestrator.py` (validate_config, poi __init__/_tick residuo) senza cambiare API/semantica/ordine effetti collaterali.
-- File: `CORE/orchestrator.py`, `docs/LLM_BOARD.md`, `todo.md` (riga CORE/orchestrator.py se aggiornata), eventuali test mirati nuovi solo se necessari.
-- Dipendenze: nessun run LLM live; non toccare GUI/project_tab_bar.py, GUI/task_scheduler_panel.py, altri GUI; preservare file sporchi/untracked indicati.
-- Gate/Test: `python -m py_compile` file toccati; `.venv/bin/pyflakes` 0 finding; `git diff --check`; pytest mirati orchestrator (conteggio reale).
-- Note/Handoff: in corso. Leve atomiche con commit+push.
+- File: `CORE/orchestrator.py`, `docs/LLM_BOARD.md`, `todo.md`.
+- Dipendenze: nessun run LLM live; non toccati GUI/project_tab_bar.py, GUI/task_scheduler_panel.py; preservati file sporchi/untracked indicati.
+- Gate/Test: Leva 1 `python -m py_compile CORE/orchestrator.py` OK; `.venv/bin/pyflakes CORE/orchestrator.py` 0 finding; `git diff --check -- CORE/orchestrator.py docs/LLM_BOARD.md todo.md` OK; `QT_QPA_PLATFORM=offscreen timeout 180 .venv/bin/python -m pytest -q tests/test_config_alignment.py tests/test_config_validation.py tests/test_config_gates.py tests/test_best_of.py tests/test_close_orchestrator.py` → **34 passed in 1.28s**. Leva 2 stessi gate → **34 passed in 1.15s**.
+- Note/Handoff: Leva 1 (`c7523fe`) `refactor(core): estrai helper validate_config orchestrator` — `validate_config` da 59 righe monolitiche a 15 righe + helper `_validate_paths_section`(10), `_validate_orchestrator_section`(18), `_validate_security_section`(14), `_validate_routing_logging_sections`(19). Fix collaterale minimo: `BASE_DIR = Path(__file__).resolve().parent.parent` (era undefined, pyflakes). Leva 2 (`aa6596f`) `refactor(core): estrai setup runtime coda orchestratore` — estratto `_configure_queue_runtime()` (24 righe) da `__init__` (retry config + reset zombie running), stesso ordine/semantica. Residuo: `__init__` ancora grande (estrazioni ulteriori possibili ma più rischiose), dispatch `_tick` già snellito da leve precedenti (`_tick_prechecks/_tick_maintenance`). Nessuna modifica a eval/cases/scoring/soglie/marker/MAX_STEPS/WRITE_FIRST_*; nessun run LLM live.
 
 ### 2026-12-27 02:08 — GUI gui_3: mappatura ControlCenter → gui_3 e port funzioni prioritarie
 - Owner: esecutore OpenCode (DeepSeek)
