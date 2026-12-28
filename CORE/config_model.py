@@ -310,6 +310,49 @@ def _parse_model_config(sub: dict) -> ModelConfig:
     )
 
 
+def _parse_timing_section(ti: dict) -> TimingConfig:
+    if not isinstance(ti, dict):
+        ti = {}
+    return TimingConfig(
+        orchestrator_tick=int(ti.get("orchestrator_tick", 30)),
+        worker_tick=int(ti.get("worker_tick", 60)),
+        health_check=int(ti.get("health_check", 300)),
+        git_snapshot=int(ti.get("git_snapshot", 999999)),
+        memory_compaction=int(ti.get("memory_compaction", 3600)),
+        backup_complete=int(ti.get("backup_complete", 86400)),
+        model_unload_idle=int(ti.get("model_unload_idle", 120)),
+    )
+
+
+def _parse_safety_section(sa: dict) -> SafetyConfig:
+    if not isinstance(sa, dict):
+        sa = {}
+    return SafetyConfig(
+        sandbox_enabled=bool(sa.get("sandbox_enabled", True)),
+        max_attempts=int(sa.get("max_attempts", 10)),
+        max_consecutive_failures=int(sa.get("max_consecutive_failures", 3)),
+        cooldown_after_failure=int(sa.get("cooldown_after_failure", 120)),
+        swap_threshold=float(sa.get("swap_threshold", 0.95)),
+        disk_free_threshold=int(sa.get("disk_free_threshold", 1000000000)),
+        max_log_size=int(sa.get("max_log_size", 10000000)),
+        heartbeat_timeout=int(sa.get("heartbeat_timeout", 300)),
+        max_tasks_per_agent_per_hour=int(sa.get("max_tasks_per_agent_per_hour", 20)),
+        memory_compaction_threshold=int(sa.get("memory_compaction_threshold", 50)),
+    )
+
+
+def _parse_security_section(se: dict) -> SecurityConfig:
+    if not isinstance(se, dict):
+        se = {}
+    return SecurityConfig(
+        enabled=bool(se.get("enabled", True)),
+        max_output_chars=int(se.get("max_output_chars", 10000)),
+        max_file_size_write=int(se.get("max_file_size_write", 2000000)),
+        max_file_size_bytes=int(se.get("max_file_size_bytes", 50000000)),
+        max_memory_mb=int(se.get("max_memory_mb", 1536)),
+    )
+
+
 def _parse_thermal_section(th: dict) -> ThermalConfig:
     thresholds = th.get("thresholds", {}) if isinstance(th, dict) else {}
     if not isinstance(th, dict):
@@ -383,45 +426,11 @@ def load_typed_config(path: str | Path = "CONFIG/config.toml") -> AppConfig:
     config.thermal = _parse_thermal_section(_get("thermal"))
 
     # timing
-    ti = _get("timing")
-    config.timing = TimingConfig(
-        orchestrator_tick=int(ti.get("orchestrator_tick", 30)),
-        worker_tick=int(ti.get("worker_tick", 60)),
-        health_check=int(ti.get("health_check", 300)),
-        git_snapshot=int(ti.get("git_snapshot", 999999)),
-        memory_compaction=int(ti.get("memory_compaction", 3600)),
-        backup_complete=int(ti.get("backup_complete", 86400)),
-        model_unload_idle=int(ti.get("model_unload_idle", 120)),
-    )
-
+    config.timing = _parse_timing_section(_get("timing"))
     # safety
-    sa = _get("safety")
-    config.safety = SafetyConfig(
-        sandbox_enabled=bool(sa.get("sandbox_enabled", True)),
-        max_attempts=int(sa.get("max_attempts", 10)),
-        max_consecutive_failures=int(sa.get("max_consecutive_failures", 3)),
-        cooldown_after_failure=int(sa.get("cooldown_after_failure", 120)),
-        swap_threshold=float(sa.get("swap_threshold", 0.95)),
-        disk_free_threshold=int(sa.get("disk_free_threshold", 1000000000)),
-        max_log_size=int(sa.get("max_log_size", 10000000)),
-        heartbeat_timeout=int(sa.get("heartbeat_timeout", 300)),
-        max_tasks_per_agent_per_hour=int(
-            sa.get("max_tasks_per_agent_per_hour", 20)
-        ),
-        memory_compaction_threshold=int(
-            sa.get("memory_compaction_threshold", 50)
-        ),
-    )
-
+    config.safety = _parse_safety_section(_get("safety"))
     # security
-    se = _get("security")
-    config.security = SecurityConfig(
-        enabled=bool(se.get("enabled", True)),
-        max_output_chars=int(se.get("max_output_chars", 10000)),
-        max_file_size_write=int(se.get("max_file_size_write", 2000000)),
-        max_file_size_bytes=int(se.get("max_file_size_bytes", 50000000)),
-        max_memory_mb=int(se.get("max_memory_mb", 1536)),
-    )
+    config.security = _parse_security_section(_get("security"))
 
     # routing
     ro = _get("routing")
