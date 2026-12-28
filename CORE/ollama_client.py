@@ -470,6 +470,11 @@ class ModelClient:
         if ng is not None:
             options["num_gpu"] = int(ng)
 
+        options = self._apply_tuner_options(options, model_key, max_tokens)
+        return self._clamp_options(options, model_key)
+
+
+    def _apply_tuner_options(self, options: dict, model_key: str, max_tokens) -> dict:
         # 🆕 Apply TimestralLLMTuner if available
         if hasattr(self, "llm_tuner") and self.llm_tuner:
             try:
@@ -484,9 +489,7 @@ class ModelClient:
                     options["num_predict"] = tuned.get("num_predict", options["num_predict"])
             except Exception as e:
                 self.log.debug(f"llm_tuner failed (using static config): {e}")
-
-        return self._clamp_options(options, model_key)
-
+        return options
     def _clamp_options(self, options: dict, model_key: str = "") -> dict:
         """Applica clamp di sicurezza alle opzioni del modello.
 
