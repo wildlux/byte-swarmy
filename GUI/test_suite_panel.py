@@ -202,35 +202,9 @@ class TestSuitePanel(QWidget):
         _theme_prop(expl, "role", "muted")
         outer.addWidget(expl)
 
-        # Controlli: esegui / ferma / opt-in e2e
-        controls = QHBoxLayout()
-        controls.setSpacing(10)
-        self.run_btn = QPushButton("▶ Esegui suite")
-        _theme_prop(self.run_btn, "role", "primary")
-        self.run_btn.clicked.connect(self._run)
-        controls.addWidget(self.run_btn)
-        self.stop_btn = QPushButton("⏹ Ferma")
-        _theme_prop(self.stop_btn, "role", "danger")
-        self.stop_btn.setEnabled(False)
-        self.stop_btn.clicked.connect(self._stop)
-        controls.addWidget(self.stop_btn)
-        controls.addStretch()
-        self.e2e_cb = QCheckBox("Includi test e2e/LLM (richiedono Ollama)")
-        self.e2e_cb.setToolTip(
-            "I test e2e eseguono il modello reale: minuti, non secondi.")
-        controls.addWidget(self.e2e_cb)
-        outer.addLayout(controls)
+        self._build_controls(outer)
 
-        # Navigazione rapida
-        nav_row = QHBoxLayout()
-        nav_row.setSpacing(8)
-        nav_label = QLabel("Vai a:")
-        nav_row.addWidget(nav_label)
-        self.nav_combo = QComboBox()
-        self.nav_combo.setMinimumWidth(160)
-        self.nav_combo.currentIndexChanged.connect(self._on_nav_changed)
-        nav_row.addWidget(self.nav_combo, stretch=1)
-        outer.addLayout(nav_row)
+        self._build_nav_row(outer)
 
         # ─── Selezione categorie ──────────────────────────────────────
         cat_box = QGroupBox("📂 Categorie di test")
@@ -393,6 +367,35 @@ class TestSuitePanel(QWidget):
     # ──────────────────────────────────────────────────────────────────
     # Runner (QProcess sequenziale, timeout per file)
     # ──────────────────────────────────────────────────────────────────
+
+    def _build_controls(self, outer):
+        controls = QHBoxLayout()
+        controls.setSpacing(10)
+        self.run_btn = QPushButton("▶ Esegui suite")
+        _theme_prop(self.run_btn, "role", "primary")
+        self.run_btn.clicked.connect(self._run)
+        controls.addWidget(self.run_btn)
+        self.stop_btn = QPushButton("⏹ Ferma")
+        _theme_prop(self.stop_btn, "role", "danger")
+        self.stop_btn.setEnabled(False)
+        self.stop_btn.clicked.connect(self._stop)
+        controls.addWidget(self.stop_btn)
+        controls.addStretch()
+        self.e2e_cb = QCheckBox("Includi test e2e/LLM (richiedono Ollama)")
+        self.e2e_cb.setToolTip("I test e2e eseguono il modello reale: minuti, non secondi.")
+        controls.addWidget(self.e2e_cb)
+        outer.addLayout(controls)
+
+    def _build_nav_row(self, outer):
+        nav_row = QHBoxLayout()
+        nav_row.setSpacing(8)
+        nav_label = QLabel("Vai a:")
+        nav_row.addWidget(nav_label)
+        self.nav_combo = QComboBox()
+        self.nav_combo.setMinimumWidth(160)
+        self.nav_combo.currentIndexChanged.connect(self._on_nav_changed)
+        nav_row.addWidget(self.nav_combo, stretch=1)
+        outer.addLayout(nav_row)
     def _run(self):
         if self._proc is not None:
             return
