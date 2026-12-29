@@ -2683,12 +2683,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
     def _show_rag_preview(self, item):
         doc_id = item.data(0, Qt.ItemDataRole.UserRole)
         self._rag_doc_name = item.data(0, Qt.ItemDataRole.UserRole + 1) or ""
-        try:
-            from CORE.rag_store import read_doc
-            text = read_doc(doc_id)
-        except Exception as e:
-            text = f"(anteprima non disponibile: {e})"
-        self.rag_preview.setPlainText(str(text)[:1200] + ("…" if len(str(text)) > 1200 else ""))
+        self.rag_preview.setPlainText(self._load_rag_preview(doc_id))
 
     def _browse_rag_files(self):
         files, _ = QFileDialog.getOpenFileNames(self, "Documenti da aggiungere", str(BASE_DIR))
