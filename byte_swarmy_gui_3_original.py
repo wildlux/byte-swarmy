@@ -2646,6 +2646,13 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         for w, hay in getattr(self, '_plancia_tiles', []):
             w.setVisible((not q) or (q in hay))
 
+
+    def _make_rag_item(self, d):
+        it = QListWidgetItem(f"{_rag_icon(d.ext)}  {d.name}\n"
+                             f"      {d.ext.upper()} · {d.chars} caratteri   ✓ pronto")
+        it.setData(Qt.ItemDataRole.UserRole, d.doc_id)
+        it.setData(Qt.ItemDataRole.UserRole + 1, d.name)
+        return it
     def _refresh_rag(self):
         if not HAVE_SWARM:
             return
@@ -2661,11 +2668,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
                 continue
             if q and q not in d.name.lower():
                 continue
-            it = QListWidgetItem(f"{_rag_icon(d.ext)}  {d.name}\n"
-                                 f"      {d.ext.upper()} · {d.chars} caratteri   ✓ pronto")
-            it.setData(Qt.ItemDataRole.UserRole, d.doc_id)
-            it.setData(Qt.ItemDataRole.UserRole + 1, d.name)
-            self.rag_list.addItem(it)
+            self.rag_list.addItem(self._make_rag_item(d))
 
     def _show_rag_preview(self, item):
         doc_id = item.data(0, Qt.ItemDataRole.UserRole)
