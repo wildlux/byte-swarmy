@@ -444,6 +444,34 @@ def score_model_for_role(model: dict, role: str, hardware: dict,
     return (score, "; ".join(reasons))
 
 
+
+def _recommend_for_role(role: str, models: list[dict], hardware: dict,
+                        evidence: dict) -> dict:
+    scored = []
+    for m in models:
+        score, reason = score_model_for_role(m, role, hardware,
+                                             evidence=evidence)
+        if score > 0:
+            scored.append((score, m, reason))
+
+    if not scored:
+        return {
+            "model": None, "score": 0,
+            "reason": "no suitable model (all rejected by hard gates)"
+        }
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    best_score, best_model, best_reason = scored[0]
+    return {
+        "model": best_model["name"],
+        "score": best_score,
+        "reason": best_reason,
+        "size_gb": best_model["size_gb"],
+        "alternatives": [
+            {"model": s[1]["name"], "score": s[0]}
+            for s in scored[1:4]  # top 3 alternative
+        ],
+    }
 def get_recommendations(
     ollama_host: str = OLLAMA_HOST,
     config_path: str = "CONFIG/config.toml",
@@ -477,35 +505,7 @@ def get_recommendations(
             recs[role] = {"model": None, "score": 0, "reason": "no models available"}
             continue
 
-        # Score tutti i modelli
-        scored = []
-        for m in models:
-            score, reason = score_model_for_role(m, role, hardware,
-                                                 evidence=evidence)
-            if score > 0:
-                scored.append((score, m, reason))
-
-        if not scored:
-            recs[role] = {
-                "model": None, "score": 0,
-                "reason": "no suitable model (all rejected by hard gates)"
-            }
-            continue
-
-        # Sort per score desc
-        scored.sort(key=lambda x: x[0], reverse=True)
-        best_score, best_model, best_reason = scored[0]
-
-        recs[role] = {
-            "model": best_model["name"],
-            "score": best_score,
-            "reason": best_reason,
-            "size_gb": best_model["size_gb"],
-            "alternatives": [
-                {"model": s[1]["name"], "score": s[0]}
-                for s in scored[1:4]  # top 3 alternative
-            ],
-        }
+        recs[role] = _recommend_for_role(role, models, hardware, evidence)
 
     return recs
 
