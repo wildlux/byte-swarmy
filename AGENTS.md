@@ -51,3 +51,21 @@ Riga finale: **%** meccanico ✅ / rischio ridotto 🛡️ / mancante ⏳.
 - Accessibilità/leggibilità: testi chiari, contrasto, dimensioni coerenti, tooltip utili.
 - Coerenza: riusare componenti/stili esistenti; evitare CSS/QSS duplicato.
 - Sicurezza UX: conferma per azioni distruttive; non mostrare segreti/token; path chiari.
+
+## Best practice clean code
+- Funzioni piccole, un solo scopo; nomi descrittivi (no abbreviazioni criptiche).
+- Evitare flag/parametri magici; usare costanti/config nominati.
+- DRY con giudizio: condividere solo logica davvero comune.
+- Early return per ridurre nesting; flusso lineare.
+- Rimuovere codice morto/import inutili solo con verifica.
+- Test leggibili: caso, atteso, perché fallisce.
+- Refactor separato da feature/fix quando possibile.
+
+## Best practice architecture code
+- Separare responsabilità: UI / orchestrazione / tool / runtime / config.
+- Dipendenze verso il basso: core non dipende da dettagli GUI.
+- Confini chiari: API interne piccole, contratti espliciti, tipi/shape stabili.
+- Stato centralizzato e tracciabile (no stato globale implicito).
+- Fail-safe ai confini: valida input esterni, normalizza output interni.
+- Estendibile per composizione (mixin/helper/moduli) prima di ereditarietà complessa.
+- Misurare prima di ottimizzare; log/metriche nei punti critici.
