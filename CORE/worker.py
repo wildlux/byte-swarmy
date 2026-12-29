@@ -422,6 +422,100 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         prompt = self._init_task_plan(task, prompt)
         return routed_key, prompt
 
+
+    def _invalid_json_prompt(self) -> str:
+        return (
+            "ERROR: the reply was not valid JSON. "
+            "Reply with ONE JSON object, no text before or after it.\n"
+            'Format: {"thought": "...", "action": "tool_name", '
+            '"args": [...], "done": false}\n\n'
+            "Try again now:"
+        )
+
+    def _invalid_action_prompt(self, why: str) -> str:
+        return (
+            f"ERROR: invalid action schema ({why}). "
+            'Use {"thought":"...","action":"tool_name",'
+            '"args":[...],"done":false}. For closing: '
+            '{"thought":"...","action":"none","args":[],'
+            '"done":true,"result":"..."}.\n\n'
+            "Try again now:"
+        )
+
+    def _build_error_next_step_prompt(self, task: dict, tool_name: str, args,
+                                      tool_result: str, canonical_tool: str,
+                                      err_kind: str, hint: str,
+                                      pivot_note: str, extra: str,
+                                      wrote_file: bool, readonly_steps: int) -> str:
+        write_first_note = ""
+        if (canonical_tool in {"patch_code", "edit_file"}
+                and "file not found" in tool_result.lower()
+                and not wrote_file):
+            write_first_note = (
+                "\n" + self._write_first_hint(
+                    task, "the patch target does not exist") + "\n")
+        elif (not wrote_file
+              and readonly_steps >= self.WRITE_FIRST_WARN_AFTER):
+            write_first_note = (
+                "\n" + self._write_first_hint(
+                    task, f"{readonly_steps} read-only actions "
+                          "without a write") + "\n")
+        obs = tool_contract_module.compact_observation(tool_name, tool_result)
+        return (
+            f"Last action: {tool_name}({args})\n"
+            f"Result: ❌ {obs}\n\n"
+            "The previous tool call failed. Analyze the error and try a different approach. "
+            "Do not repeat the same failing command.\n"
+            f"HINT ({err_kind}): {hint}\n"
+            f"{pivot_note}"
+            f"{write_first_note}"
+            f"{extra}\n"
+            "Next step (JSON only):"
+        )
+
+    def _write_first_note(self, task: dict, wrote_file: bool, readonly_steps: int) -> str:
+        if (not wrote_file
+                and readonly_steps >= self.WRITE_FIRST_WARN_AFTER):
+            return (
+                self._write_first_hint(
+                    task, f"{readonly_steps} read-only actions "
+                          "without a write") + "\n\n")
+        return ""
+
+    def _done_hint_after_write(self, task, tool_name: str, tool_result: str, written_paths: set) -> str:
+        if (tool_name in {"write_file", "patch_code", "edit_file", "edit_multi",
+                          "edit_range", "add_docstring"}
+                and str(tool_result).startswith("OK:")
+                and "IMPORT-CHECK WARNING" not in str(tool_result)):
+            _missing_marker = self._missing_required_marker(task, written_paths)
+            if _missing_marker:
+                return (
+                    f"REQUIRED MARKER MISSING: the written file "
+                    f"must literally contain `{_missing_marker}`. "
+                    "Patch it now to add it, then verify with "
+                    f"verify_file_contains(path,\"{_missing_marker}\"). "
+                    "Do NOT declare done yet.\n")
+            return (
+                "If the requested change is complete and correct, "
+                "reply NOW with JSON done=true "
+                "(do not make more unnecessary tool calls; do not "
+                "create test files: the system generates and "
+                "runs tests automatically).\n")
+        return ""
+
+    def _build_next_step_prompt(self, task: dict, tool_name: str, args,
+                                tool_result: str, written_paths: set,
+                                wrote_file: bool, readonly_steps: int) -> str:
+        obs = tool_contract_module.compact_observation(tool_name, tool_result)
+        done_hint = self._done_hint_after_write(task, tool_name, tool_result, written_paths)
+        write_first_note = self._write_first_note(task, wrote_file, readonly_steps)
+        return (
+            f"Last action: {tool_name}({args})\n"
+            f"Result:\n{obs}\n\n"
+            f"{done_hint}"
+            f"{write_first_note}"
+            "Next step (JSON only):"
+        )
     def _snapshot_and_record_task_start(self, task: dict) -> dict:
         # Snapshot workspace per task di refactor/fix su codice esistente.
         task = self._inject_workspace_snapshot(task)
@@ -650,14 +744,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                     "type": "parse_error",
                     "content": f"schema: {_why} | {raw[:200]}",
                 })
-                prompt = (
-                    f"ERROR: invalid action schema ({_why}). "
-                    'Use {"thought":"...","action":"tool_name",'
-                    '"args":[...],"done":false}. For closing: '
-                    '{"thought":"...","action":"none","args":[],'
-                    '"done":true,"result":"..."}.\n\n'
-                    "Try again now:"
-                )
+                prompt = self._invalid_action_prompt(_why)
                 continue
 
             self.memory.add_event({"type": "thought", "content": action.get("thought", "")[:200]})
