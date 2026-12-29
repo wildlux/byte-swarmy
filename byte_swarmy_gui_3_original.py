@@ -209,25 +209,17 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
 
     def _build_nav_menu(self):
         menu = QMenu(self)
-        nav_items = [
-            ("🛠️ Lavoro", 0),
-            ("🗂️ Plancia", 1),
-            ("📚 Documenti RAG", 2),
-            ("🧊 3D Design", 3),
-            ("📈 Miglioramenti", 4),
-            ("⚙️ Impostazioni", 5),
-            ("💬 Chat", 6),
-        ]
-        for name, i in nav_items:
-            menu.addAction(name, lambda _=False, i=i: self.stack.setCurrentIndex(i))
-        menu.addSeparator()
-        menu.addAction("💬 Chat (prova modello)", self._open_chat_panel)
-        menu.addAction("🪽 Hermes Agent", self._open_hermes_panel)
-        menu.addAction("ℹ️ Info / Log errori", self._show_info_logs)
-        menu.addAction("📁 Apri cartella progetto", self._open_project_folder)
-        menu.addAction("📜 Apri cartella log", self._open_logs_folder)
+        menu.addAction("🛠️ Lavoro", lambda _=False: self.stack.setCurrentIndex(0))
+        menu.addAction("🗂️ Plancia", lambda _=False: self.stack.setCurrentIndex(1))
+        menu.addAction("📚 Documenti RAG", lambda _=False: self.stack.setCurrentIndex(2))
         menu.addAction("🧭 Code Explorer", self._open_code_explorer)
-        menu.addSeparator()
+        menu.addAction("🧊 3D Design", lambda _=False: self.stack.setCurrentIndex(3))
+        menu.addAction("🪽 Hermes", self._open_hermes_panel)
+        menu.addAction("⚙️ Impostazioni", lambda _=False: self.stack.setCurrentIndex(5))
+        menu.addAction("📁 Apri cartella Progetto", self._open_project_folder)
+        menu.addAction("📜 Apri cartella log", self._open_logs_folder)
+        menu.addAction("📈 Miglioramenti", lambda _=False: self.stack.setCurrentIndex(4))
+        menu.addAction("ℹ️ Info log errori", self._show_info_logs)
         menu.addAction("💚 Ringraziamenti", self._show_credits)
         for title in self.stack.findChildren(QToolButton, "title"):
             title.setMenu(menu)
