@@ -432,6 +432,10 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
             "Try again now:"
         )
 
+
+    def _record_thought(self, action: dict) -> None:
+        self.memory.add_event({"type": "thought", "content": action.get("thought", "")[:200]})
+        self.log.info(f"[{self.agent_id}] thought: {action.get('thought', '')[:200]}")
     def _invalid_action_prompt(self, why: str) -> str:
         return (
             f"ERROR: invalid action schema ({why}). "
@@ -747,8 +751,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 prompt = self._invalid_action_prompt(_why)
                 continue
 
-            self.memory.add_event({"type": "thought", "content": action.get("thought", "")[:200]})
-            self.log.info(f"[{self.agent_id}] thought: {action.get('thought', '')[:200]}")
+            self._record_thought(action)
 
             if action.get("done"):
                 # --- MARKER GATE: contenuto richiesto dal task ---
