@@ -185,3 +185,32 @@ def test_context_menu_order_e_separatori_invariati():
         "🗑 Elimina task", "---", "📂 Apri risultato",
     ]
     assert app is not None
+
+
+def test_protected_delete_paths_includono_radice_e_progetto(tmp_path):
+    from GUI import file_tree_drawer as ftd
+
+    class _Win:
+        def get_current_project_path(self):
+            return str(tmp_path)
+
+    drawer = _FakeDrawer()
+    drawer.main_win = _Win()
+    prot = FileTreeDrawer._protected_delete_paths(drawer)
+    assert str(ftd.BASE_DIR.resolve()) in prot
+    assert str(tmp_path.resolve()) in prot
+
+
+def test_selected_delete_paths_preferisce_checked(tmp_path):
+    class _Model:
+        def checked_paths(self):
+            return {"/tmp/a"}
+
+    class _Tree:
+        def selectionModel(self):
+            raise AssertionError("non deve leggere la selezione se ci sono check")
+
+    drawer = _FakeDrawer()
+    drawer.model = _Model()
+    drawer.tree = _Tree()
+    assert FileTreeDrawer._selected_delete_paths(drawer) == {"/tmp/a"}

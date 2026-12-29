@@ -667,24 +667,44 @@ class FileTreeDrawer(QFrame):
                 | QItemSelectionModel.SelectionFlag.Rows,
             )
 
-    def _delete_selected_items(self):
-        """Elimina file/cartelle selezionate (colonna ✓ o selezione visiva)."""
+    def _selected_delete_paths(self) -> set[str]:
         paths = self.model.checked_paths()
         if not paths:
             selection = self.tree.selectionModel().selectedRows()
             paths = {self.model.filePath(idx) for idx in selection if idx.column() == 1}
+        return paths
+
+    def _protected_delete_paths(self) -> set[str]:
+        # Protezione: non cancellare MAI la radice del progetto byte-swarmy
+        # ne' la radice del progetto attivo (corromperebbe il progetto).
+        protected = {str(BASE_DIR.resolve())}
+        cur = (self.main_win.get_current_project_path()
+               if getattr(self, 'main_win', None) else None)
+        if cur:
+            protected.add(str(Path(cur).resolve()))
+        return protected
+
+    def _delete_paths_on_disk(self, paths: set[str]) -> None:
+        for fp in sorted(paths, reverse=True):
+            _click_log("filemanager", "elimina",
+                        self.main_win.get_current_project_path() if self.main_win else "", fp)
+            try:
+                if os.path.isdir(fp):
+                    shutil.rmtree(fp)
+                else:
+                    os.remove(fp)
+            except Exception as e:
+                QMessageBox.warning(self, "Errore", f"Impossibile eliminare {fp}:\n{e}")
+
+    def _delete_selected_items(self):
+        """Elimina file/cartelle selezionate (colonna ✓ o selezione visiva)."""
+        paths = self._selected_delete_paths()
         if not paths:
             QMessageBox.information(self, "Nessuna selezione",
                                     "Seleziona almeno un elemento con la colonna ✓.")
             return
         n = len(paths)
-        # Protezione: non cancellare MAI la radice del progetto byte-swarmy
-        # ne' la radice del progetto attivo (corromperebbe il progetto).
-        base_dir = str(BASE_DIR.resolve())
-        protected = {base_dir}
-        cur = self.main_win.get_current_project_path() if getattr(self, 'main_win', None) else None
-        if cur:
-            protected.add(str(Path(cur).resolve()))
+        protected = self._protected_delete_paths()
         to_delete = set()
         for fp in paths:
             rfp = str(Path(fp).resolve())
@@ -708,16 +728,7 @@ class FileTreeDrawer(QFrame):
         )
         if reply != QMessageBox.StandardButton.Yes:
             return
-        for fp in sorted(to_delete, reverse=True):
-            _click_log("filemanager", "elimina",
-                        self.main_win.get_current_project_path() if self.main_win else "", fp)
-            try:
-                if os.path.isdir(fp):
-                    shutil.rmtree(fp)
-                else:
-                    os.remove(fp)
-            except Exception as e:
-                QMessageBox.warning(self, "Errore", f"Impossibile eliminare {fp}:\n{e}")
+        self._delete_paths_on_disk(to_delete)
         # Refresh dell'albero per riflettere le eliminazioni
         self._refresh_file_tree()
         self.model.clear_checks()
