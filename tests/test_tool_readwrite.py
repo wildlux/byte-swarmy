@@ -82,3 +82,14 @@ def test_edit_multi(tmp_path: Path):
     out = ts.edit_multi([{"path": "a.py", "old": "a=1", "new": "a=9"}])
     assert "OK" in out
     assert "a=9" in ts.read_file("a.py")
+
+def test_write_blocks_stub_overwrite_real_code(tmp_path: Path):
+    ts = _mk(tmp_path)
+    real = "def foo():\n    return 1\n"
+    out = ts.write_file("m.py", real)
+    assert "OK" in out
+    stub = "import os\n\ndef foo():\n    pass\n"
+    out2 = ts.write_file("m.py", stub)
+    assert out2.startswith("ERROR")
+    assert "blocked" in out2.lower() or "real code" in out2.lower()
+    assert ts.read_file("m.py") == real
