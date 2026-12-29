@@ -1,0 +1,81 @@
+From b31bc740fe50bbb0f8b9b932e0f734f6cee004fe Mon Sep 17 00:00:00 2001
+From: Z User <z@container>
+Date: Tue, 29 Dec 2026 07:32:07 +0800
+Subject: [PATCH 3/8] refactor(gui): scomponi init file_tree_drawer (task list
+ + splitter state)
+
+---
+ GUI/file_tree_drawer.py | 41 ++++++++++++++++++++++++-----------------
+ 1 file changed, 24 insertions(+), 17 deletions(-)
+
+diff --git a/GUI/file_tree_drawer.py b/GUI/file_tree_drawer.py
+index 4ff6cec..2a05b31 100644
+--- a/GUI/file_tree_drawer.py
++++ b/GUI/file_tree_drawer.py
+@@ -143,7 +143,26 @@ class FileTreeDrawer(QFrame):
+         self.splitter_vertical = QSplitter(Qt.Orientation.Vertical)
+         self.splitter_vertical.addWidget(self.tree)
+ 
+-        # === Task list widget (delegato a TaskListWidget, nuovo design modulare) ===
++        self._build_task_list_section()
++        lay.addWidget(self.splitter_vertical)
++        self._restore_splitter_vertical_state()
++
++        # Animazione (mantenuta per compatibilita', usata da toggle())
++        self._anim = QPropertyAnimation(self, b"maximumWidth")
++        self._anim.setDuration(220)
++        self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
++        self._open = True
++
++        # Popola la lista task con i task reali del progetto attivo
++        self._force_refresh_tasks()
++
++    # ==================================================================
++    # Persistenza splitter verticale
++    # ==================================================================
++
++    def _build_task_list_section(self):
++        """Crea il TaskListWidget (design modulare), lo collega allo
++        splitter verticale e imposta delegate e connessioni aggiuntive."""
+         self.task_list_widget = TaskListWidget(
+             on_select_all_toggled=self._toggle_select_all_tasks,
+             on_refresh_requested=self._force_refresh_tasks,
+@@ -167,11 +186,12 @@ class FileTreeDrawer(QFrame):
+         # shift+click debug + sync selezione visiva con stato checkbox.
+         self.task_list.itemClicked.connect(self._on_task_item_clicked)
+         self.task_list.itemChanged.connect(self._on_task_item_changed)
+-
+         self.splitter_vertical.addWidget(self.task_list_widget)
+-        lay.addWidget(self.splitter_vertical)
+ 
+-        # Carica dimensioni salvate dello splitter verticale
++    def _restore_splitter_vertical_state(self):
++        """Ripristina le dimensioni salvate dello splitter verticale da
++        ``state/splitter_vertical_state.json``; meta' e meta' se assente,
++        e collega il salvataggio automatico allo spostamento."""
+         state_file = BASE_DIR / "state" / "splitter_vertical_state.json"
+         saved_sizes = None
+         if state_file.exists():
+@@ -188,19 +208,6 @@ class FileTreeDrawer(QFrame):
+             self.splitter_vertical.setSizes([300, 300])
+         self.splitter_vertical.splitterMoved.connect(self._save_splitter_vertical_state)
+ 
+-        # Animazione (mantenuta per compatibilita', usata da toggle())
+-        self._anim = QPropertyAnimation(self, b"maximumWidth")
+-        self._anim.setDuration(220)
+-        self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+-        self._open = True
+-
+-        # Popola la lista task con i task reali del progetto attivo
+-        self._force_refresh_tasks()
+-
+-    # ==================================================================
+-    # Persistenza splitter verticale
+-    # ==================================================================
+-
+     def on_theme_changed(self, kind: str) -> None:
+         """Aggiorna il drawer al cambio tema live.
+ 
+-- 
+2.47.3
+

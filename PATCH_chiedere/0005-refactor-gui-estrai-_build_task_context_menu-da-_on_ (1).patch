@@ -1,0 +1,149 @@
+From d13298e1c4494f231273b404ce84ad51d50c8e32 Mon Sep 17 00:00:00 2001
+From: Z User <z@container>
+Date: Tue, 29 Dec 2026 07:32:26 +0800
+Subject: [PATCH 5/8] refactor(gui): estrai _build_task_context_menu da
+ _on_task_context_menu
+
+---
+ GUI/file_tree_drawer.py | 114 +++++++++++++++++++++-------------------
+ 1 file changed, 60 insertions(+), 54 deletions(-)
+
+diff --git a/GUI/file_tree_drawer.py b/GUI/file_tree_drawer.py
+index 2a05b31..2dbb3c2 100644
+--- a/GUI/file_tree_drawer.py
++++ b/GUI/file_tree_drawer.py
+@@ -1532,71 +1532,77 @@ class FileTreeDrawer(QFrame):
+         except Exception as e:
+             print(f"Errore resume task: {e}")
+ 
+-    def _on_task_context_menu(self, pos):
+-        """Menu contestuale tasto destro su un task."""
+-        try:
+-            item = self.task_list.itemAt(pos)
+-            if not item:
+-                return
+-            task_id = item.data(Qt.ItemDataRole.UserRole)
+-            if not task_id:
+-                return
++    def _build_task_context_menu(self, task_id, item):
++        """Costruisce il menu contestuale per il task ``task_id``:
++        dettagli, riavvia, pausa/riprendi (in base allo stato), ferma,
++        copia ID, etichette, elimina, apri risultato."""
++        menu = QMenu(self)
+ 
+-            menu = QMenu(self)
++        act_details = QAction("📋 Dettagli task", self)
++        act_details.triggered.connect(lambda: self._show_task_details(task_id))
++        menu.addAction(act_details)
+ 
+-            act_details = QAction("📋 Dettagli task", self)
+-            act_details.triggered.connect(lambda: self._show_task_details(task_id))
+-            menu.addAction(act_details)
++        menu.addSeparator()
+ 
+-            menu.addSeparator()
++        act_restart = QAction("🔄 Riavvia task", self)
++        act_restart.triggered.connect(
++            lambda: self._restart_task_with_refresh(task_id, item))
++        menu.addAction(act_restart)
++
++        # Pausa/Riprendi task (singolo)
++        cur_status = self._get_task_status(task_id)
++        if cur_status == 'paused':
++            act_resume = QAction("▶ Riprendi task", self)
++            act_resume.triggered.connect(
++                lambda: self._resume_task_with_refresh(task_id, item))
++            menu.addAction(act_resume)
++        elif cur_status in ('pending', 'running'):
++            act_pause = QAction("⏸ Pausa task", self)
++            act_pause.triggered.connect(
++                lambda: self._pause_task_with_refresh(task_id, item))
++            menu.addAction(act_pause)
++
++        # Ferma task definitivamente
++        act_stop = QAction("🛑 Ferma task", self)
++        act_stop.triggered.connect(
++            lambda: self._stop_task_with_refresh(task_id, item))
++        menu.addAction(act_stop)
++
++        act_copy = QAction("📋 Copia ID task", self)
++        act_copy.triggered.connect(lambda: self._copy_task_id(task_id))
++        menu.addAction(act_copy)
+ 
+-            act_restart = QAction("🔄 Riavvia task", self)
+-            act_restart.triggered.connect(
+-                lambda: self._restart_task_with_refresh(task_id, item))
+-            menu.addAction(act_restart)
+-
+-            # Pausa/Riprendi task (singolo)
+-            cur_status = self._get_task_status(task_id)
+-            if cur_status == 'paused':
+-                act_resume = QAction("▶ Riprendi task", self)
+-                act_resume.triggered.connect(
+-                    lambda: self._resume_task_with_refresh(task_id, item))
+-                menu.addAction(act_resume)
+-            elif cur_status in ('pending', 'running'):
+-                act_pause = QAction("⏸ Pausa task", self)
+-                act_pause.triggered.connect(
+-                    lambda: self._pause_task_with_refresh(task_id, item))
+-                menu.addAction(act_pause)
+-
+-            # Ferma task definitivamente
+-            act_stop = QAction("🛑 Ferma task", self)
+-            act_stop.triggered.connect(
+-                lambda: self._stop_task_with_refresh(task_id, item))
+-            menu.addAction(act_stop)
+-
+-            act_copy = QAction("📋 Copia ID task", self)
+-            act_copy.triggered.connect(lambda: self._copy_task_id(task_id))
+-            menu.addAction(act_copy)
++        menu.addSeparator()
+ 
+-            menu.addSeparator()
++        # Sottomenu etichette
++        label_menu = menu.addMenu("🏷️ Etichetta")
++        self._populate_task_label_menu(label_menu, task_id)
+ 
+-            # Sottomenu etichette
+-            label_menu = menu.addMenu("🏷️ Etichetta")
+-            self._populate_task_label_menu(label_menu, task_id)
++        menu.addSeparator()
+ 
+-            menu.addSeparator()
++        act_delete = QAction("🗑 Elimina task", self)
++        act_delete.triggered.connect(
++            lambda: self._delete_task_with_refresh(task_id, item))
++        menu.addAction(act_delete)
+ 
+-            act_delete = QAction("🗑 Elimina task", self)
+-            act_delete.triggered.connect(
+-                lambda: self._delete_task_with_refresh(task_id, item))
+-            menu.addAction(act_delete)
++        menu.addSeparator()
+ 
+-            menu.addSeparator()
++        act_open = QAction("📂 Apri risultato", self)
++        act_open.triggered.connect(lambda: self._open_task_result(task_id))
++        menu.addAction(act_open)
++        return menu
+ 
+-            act_open = QAction("📂 Apri risultato", self)
+-            act_open.triggered.connect(lambda: self._open_task_result(task_id))
+-            menu.addAction(act_open)
++    def _on_task_context_menu(self, pos):
++        """Menu contestuale tasto destro su un task."""
++        try:
++            item = self.task_list.itemAt(pos)
++            if not item:
++                return
++            task_id = item.data(Qt.ItemDataRole.UserRole)
++            if not task_id:
++                return
+ 
++            menu = self._build_task_context_menu(task_id, item)
+             menu.exec(self.task_list.mapToGlobal(pos))
+         except Exception as e:
+             print(f"Errore context menu: {e}")
+-- 
+2.47.3
+

@@ -44,3 +44,31 @@ def test_build_new_task_form_crea_tutti_i_campi():
     assert panel._editing_project_path is None
     panel.deleteLater()
     assert app is not None
+
+
+def _is_inside(widget, container) -> bool:
+    while widget is not None:
+        if widget is container:
+            return True
+        widget = widget.parentWidget()
+    return False
+
+
+def test_build_ui_popola_le_tre_tab():
+    """Le 3 tab create dal commit 2c9e74d devono contenere davvero le
+    sezioni: form in 'Nuovo', lista task in 'Coda', approvazioni in
+    'Approvazioni' (prima erano vuote e tutto viveva nello scroll)."""
+    app = QApplication.instance() or QApplication([])
+    panel = TaskSchedulerPanel()
+    try:
+        tabs = panel._tabs
+        assert tabs.count() == 3
+        assert [tabs.tabText(i) for i in range(3)] == [
+            "➕ Nuovo", "📋 Coda", "🔒 Approvazioni"]
+        tab_new, tab_queue, tab_appr = (tabs.widget(i) for i in range(3))
+        assert _is_inside(panel.add_btn, tab_new)
+        assert _is_inside(panel.task_list_widget, tab_queue)
+        assert _is_inside(panel.approval_list, tab_appr)
+    finally:
+        panel.deleteLater()
+    assert app is not None
