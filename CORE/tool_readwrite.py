@@ -522,6 +522,42 @@ class ToolReadWriteMixin:
         else:
             updated = content.replace(old_string, new_string, 1)
         return content, updated, None
+
+    def _load_edit_multi_originals(self, specs):
+        originals: dict[str, str] = {}
+        rels: dict[str, str] = {}
+        root = Path(self.project_root).resolve()
+        max_read = int(self.cfg.get("routing", {}).get(
+            "max_file_size_readable", 200000))
+        for spec in specs:
+            path = spec["path"]
+            if path in originals:
+                continue
+            try:
+                full = safe_project_path(path, self.project_root,
+                                         for_write=False)
+            except SecurityError as exc:
+                self._audit("blocked_path",
+                            f'op=edit_multi path="{self._q(path)}" '
+                            f'reason="{exc}"', "WARNING")
+                return None, None, f"ERROR: {exc}. Edit only inside project/."
+            if not full.exists() or not full.is_file():
+                return None, None, (f"ERROR: edit #{spec['index']} ({path}): "
+                                    "file not found")
+            if full.stat().st_size > max_read:
+                return None, None, (f"ERROR: edit #{spec['index']} ({path}): file too "
+                                    f"large to edit ({full.stat().st_size} bytes, "
+                                    f"max {max_read})")
+            try:
+                originals[path] = full.read_text(encoding="utf-8",
+                                                 errors="replace")
+            except Exception as exc:
+                return None, None, f"ERROR reading {path}: {exc}"
+            try:
+                rels[path] = full.resolve().relative_to(root).as_posix()
+            except ValueError:
+                return None, None, f"ERROR: {path} is outside project/."
+        return originals, rels, None
     # ----- 2b. edit_file (patch atomica old->new, riusa i gate di write_file) -----
     def edit_file(self, path: str, old_string: str, new_string: str,
                   replace_all: bool = False, dry_run: bool = False) -> str:
@@ -561,39 +597,9 @@ class ToolReadWriteMixin:
         try:
             dry = _as_bool(dry_run)
             specs = advanced_edit.normalize_edits(edits)
-            originals: dict[str, str] = {}
-            rels: dict[str, str] = {}
-            root = Path(self.project_root).resolve()
-            max_read = int(self.cfg.get("routing", {}).get(
-                "max_file_size_readable", 200000))
-            for spec in specs:
-                path = spec["path"]
-                if path in originals:
-                    continue
-                try:
-                    full = safe_project_path(path, self.project_root,
-                                             for_write=False)
-                except SecurityError as exc:
-                    self._audit("blocked_path",
-                                f'op=edit_multi path="{self._q(path)}" '
-                                f'reason="{exc}"', "WARNING")
-                    return f"ERROR: {exc}. Edit only inside project/."
-                if not full.exists() or not full.is_file():
-                    return (f"ERROR: edit #{spec['index']} ({path}): "
-                            "file not found")
-                if full.stat().st_size > max_read:
-                    return (f"ERROR: edit #{spec['index']} ({path}): file too "
-                            f"large to edit ({full.stat().st_size} bytes, "
-                            f"max {max_read})")
-                try:
-                    originals[path] = full.read_text(encoding="utf-8",
-                                                     errors="replace")
-                except Exception as exc:
-                    return f"ERROR reading {path}: {exc}"
-                try:
-                    rels[path] = full.resolve().relative_to(root).as_posix()
-                except ValueError:
-                    return f"ERROR: {path} is outside project/."
+            originals, rels, err = self._load_edit_multi_originals(specs)
+            if err:
+                return err
             updated = advanced_edit.apply_edits(originals, specs)
             if dry:
                 return advanced_edit.format_preview(
