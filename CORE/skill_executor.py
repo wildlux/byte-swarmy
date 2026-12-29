@@ -300,6 +300,20 @@ def _missing_markers(markers: list[tuple[str, str]], stdout: str) -> list[str]:
         elif f"{n}={v}" not in norm:
             missing.append(f"{n}={v}")
     return missing
+def _format_oracle_error(missing_check: str, stdout: str, code: str) -> str:
+    """Formatta il messaggio di errore per oracle checks mancanti.
+
+    Restituisce la stringa di errore compatta <= 400 char pronta per
+    il correction prompt.
+    """
+    got = _normalize_eq(stdout)[:200] or "(empty)"
+    fix = suggest_fix_for_marker(missing_check, code)
+    fix_hint = fix if fix else ""
+    return (f"RUNTIME ERROR: missing expected output: {missing_check}. "
+            f"Got: {got}. "
+            f"Hint: {fix_hint}")
+
+
 def verify_runtime(code: str, out_path: Path,
                    expected_markers: Optional[list[tuple[str, str]]] = None,
                    oracle_checks: Optional[list[str]] = None,
@@ -365,11 +379,7 @@ def verify_runtime(code: str, out_path: Path,
     # Ogni check è una stringa; se manca → reject con messaggio mirato.
     missing_check = _missing_oracle_check(oracle_checks or [], stdout)
     if missing_check is not None:
-        got = _normalize_eq(stdout)[:200] or "(empty)"
-        fix = suggest_fix_for_marker(missing_check, code)
-        return (f"RUNTIME ERROR: missing expected output: {missing_check}. "
-                f"Got: {got}. "
-                f"Hint: {fix}"), stdout
+        return _format_oracle_error(missing_check, stdout, code)
     return None, stdout
 
 
