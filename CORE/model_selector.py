@@ -520,24 +520,29 @@ def get_recommendations(
 # Applicazione al config.toml
 # ====================================================================
 
+
+def _backup_config_toml(config_path: str) -> Path:
+    # Backup in backups/ (sede designata, gitignored): un .bak accanto
+    # al config finisce nel repo (igiene).
+    import shutil
+    _bk_dir = Path(config_path).parent.parent / "backups"
+    _bk_dir.mkdir(parents=True, exist_ok=True)
+    backup = _bk_dir / "config.toml.bak.autoselect"
+    shutil.copy2(config_path, backup)
+    return backup
+
+
+def _load_toml_config(config_path: str) -> dict:
+    import tomllib
+    with open(config_path, "rb") as f:
+        return tomllib.load(f)
 def apply_recommendations(recs: dict, config_path: str = "CONFIG/config.toml") -> bool:
     """Scrive le raccomandazioni nel config.toml.
     Ritorna True se tutto OK.
     """
     try:
-        import tomllib
-        import shutil
-
-        # Backup in backups/ (sede designata, gitignored): un .bak accanto
-        # al config finisce nel repo (igiene).
-        _bk_dir = Path(config_path).parent.parent / "backups"
-        _bk_dir.mkdir(parents=True, exist_ok=True)
-        backup = _bk_dir / "config.toml.bak.autoselect"
-        shutil.copy2(config_path, backup)
-
-        # Leggi config attuale
-        with open(config_path, "rb") as f:
-            cfg = tomllib.load(f)
+        backup = _backup_config_toml(config_path)
+        cfg = _load_toml_config(config_path)
 
         # Aggiorna [models.*]
         models_cfg = cfg.get("models", {})
