@@ -644,6 +644,10 @@ class ExternalBenchmark:
 
     # ------------------------------------------------------------------
 
+
+def _bench_rate(d, key):
+    v = d.get(key)
+    return f"{v:.0%}" if isinstance(v, float) else str(v)
 def _agg_benchmark_results(results):
     real = [r for r in results if not r.get("skipped")]
     if not real:
@@ -711,9 +715,7 @@ def _agg_benchmark_results(results):
             "|---------|--------------------------------------|----------------------|-------|",
         ]
 
-        def rate(d, key):
-            v = d.get(key)
-            return f"{v:.0%}" if isinstance(v, float) else str(v)
+        rate = _bench_rate
 
         lines.append(
             f"| successo al primo colpo | {rate(h, 'first_try_rate')} "
