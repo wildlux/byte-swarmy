@@ -23,6 +23,7 @@ Riga finale: **%** meccanico ✅ / rischio ridotto 🛡️ / mancante ⏳.
 - **1 leva alla volta**; no claim senza output reale.
 - **Test prima, poi refactoring** (soprattutto per task rischiosi/complessi).
 - Gate: `py_compile` + `pyflakes` + `pytest` mirato + `git diff --check`.
+- Per stabilità: fare **qualsiasi test utile/necessario** (unit, smoke, import, offscreen GUI, regressione) prima e dopo.
 - Dopo verifica: commit atomico + push.
 - Non toccare: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.
 - Non committare file sporchi/non familiari.
