@@ -110,44 +110,55 @@ class TaskSchedulerPanel(QWidget):
         outer.addLayout(
             panel_header("⏰ Code Task Scheduler", self._back_to_main))
 
-        scroll, content, lay = self._build_scroll_content()
-        self._scroll = scroll
-        self._sections = []
-        self._add_scheduler_intro(lay)
+        # Intro sempre visibile sopra le tab
+        intro_lay = QVBoxLayout()
+        intro_lay.setContentsMargins(0, 0, 0, 0)
+        self._add_scheduler_intro(intro_lay)
+        outer.addLayout(intro_lay)
 
         from PyQt6.QtWidgets import QTabWidget
         tabs = QTabWidget()
+        self._tabs = tabs
+
+        # ── Tab 1: ➕ Nuovo — form nuovo task ─────────────────────────
         tab1 = QWidget()
         tab1_layout = QVBoxLayout(tab1)
         tab1_layout.setSpacing(12)
         tab1_layout.setContentsMargins(0, 0, 0, 0)
-        tab2 = QWidget()
-        tab2_layout = QVBoxLayout(tab2)
-        tab2_layout.setSpacing(12)
-        tab2_layout.setContentsMargins(0, 0, 0, 0)
-        tab3 = QWidget()
-        tab3_layout = QVBoxLayout(tab3)
-        tab3_layout.setSpacing(12)
-        tab3_layout.setContentsMargins(0, 0, 0, 0)
 
         form_box = QGroupBox("➕ Nuovo task schedulato")
         form = QFormLayout(form_box)
         form.setSpacing(8)
         form.setContentsMargins(14, 14, 14, 14)
-
         self._build_new_task_form(form)
-        lay.addWidget(form_box)
+        tab1_layout.addWidget(form_box)
+        tab1_layout.addStretch(1)
 
+        # ── Tab 2: 📋 Coda — lista task del progetto ──────────────────
+        tab2 = QWidget()
+        tab2_layout = QVBoxLayout(tab2)
+        tab2_layout.setSpacing(12)
+        tab2_layout.setContentsMargins(0, 0, 0, 0)
+        scroll, content, lay = self._build_scroll_content()
+        self._scroll = scroll
         self._build_task_list_section(lay)
+        scroll.setWidget(content)
+        tab2_layout.addWidget(scroll)
 
-        self._build_approval_section(lay)
+        # ── Tab 3: 🔒 Approvazioni — coda risk gate ───────────────────
+        tab3 = QWidget()
+        tab3_layout = QVBoxLayout(tab3)
+        tab3_layout.setSpacing(12)
+        tab3_layout.setContentsMargins(0, 0, 0, 0)
+        scroll3, content3, lay3 = self._build_scroll_content()
+        self._build_approval_section(lay3)
+        scroll3.setWidget(content3)
+        tab3_layout.addWidget(scroll3)
 
         tabs.addTab(tab1, "➕ Nuovo")
         tabs.addTab(tab2, "📋 Coda")
         tabs.addTab(tab3, "🔒 Approvazioni")
         outer.addWidget(tabs, stretch=1)
-        scroll.setWidget(content)
-        outer.addWidget(scroll, stretch=1)
 
         # Inizializza la visibilità dei campi in base al tipo
         self._on_type_changed(0)
@@ -721,15 +732,6 @@ class TaskSchedulerPanel(QWidget):
         """Ricrea la lista task per il progetto corrente.
         Chiamata quando si apre il pannello o cambia progetto."""
         self._refresh_list()
-
-    def _on_nav_changed(self, idx: int) -> None:
-        if idx < 0 or idx >= len(self._sections):
-            return
-        _name, section = self._sections[idx]
-        try:
-            self._scroll.ensureWidgetVisible(section)
-        except Exception:
-            pass
 
     def _back_to_main(self):
         parent = self.parent()
