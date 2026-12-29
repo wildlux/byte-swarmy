@@ -189,6 +189,19 @@ def _dedup(items: list[str]) -> list[str]:
     return out
 
 
+
+def _validate_permissions(data: dict, errors: list[str]) -> set[str]:
+    raw_perms = data.get("permissions")
+    permissions: set[str] = set()
+    if "permissions" in data:
+        if not isinstance(raw_perms, list):
+            errors.append("permissions deve essere una lista")
+        else:
+            permissions = set(_as_list(raw_perms))
+            invalid = sorted(permissions - VALID_PERMISSIONS)
+            for perm in invalid:
+                errors.append(f"permesso sconosciuto: {perm}")
+    return permissions
 def _validate_tool_permissions(raw_tools, tools, permissions, errors):
     # Ogni tool dichiarato deve avere il permesso del suo scope.
     if not isinstance(raw_tools, list):
@@ -245,16 +258,7 @@ def validate_manifest(data, known_tools=None,
                 if skill not in skill_ids:
                     errors.append(f"skill sconosciuta: {skill}")
 
-    raw_perms = data.get("permissions")
-    permissions: set[str] = set()
-    if "permissions" in data:
-        if not isinstance(raw_perms, list):
-            errors.append("permissions deve essere una lista")
-        else:
-            permissions = set(_as_list(raw_perms))
-            invalid = sorted(permissions - VALID_PERMISSIONS)
-            for perm in invalid:
-                errors.append(f"permesso sconosciuto: {perm}")
+    permissions = _validate_permissions(data, errors)
 
     if "enabled" in data and not isinstance(data.get("enabled"), bool):
         errors.append("enabled deve essere booleano")
