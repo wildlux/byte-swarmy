@@ -1547,8 +1547,8 @@ class Orchestrator:
         try:
             ctx = json.loads(task.get("context", "{}"))
             target_id = ctx.get("params", {}).get("task_id")
-        except Exception:
-            pass
+        except Exception as e:
+            self.log.debug("orchestrator: cancel_task parse context fallito: %s", e)
 
         if not target_id:
             # Cancella tutti i task pending
