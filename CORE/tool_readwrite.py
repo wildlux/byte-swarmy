@@ -435,8 +435,13 @@ class ToolReadWriteMixin:
         if pre_err:
             return pre_err
 
+        return self._atomic_write_verified(path, full, content)
+
+
+    def _atomic_write_verified(self, path: str, full, content: str) -> str:
         # Robustezza #2: snapshot pre-write (solo se il file esiste).
         self.snapshot_before_write(path)
+        tmp = None
         try:
             full.parent.mkdir(parents=True, exist_ok=True)
             tmp = full.parent / _tmp_name(full.name)
@@ -468,11 +473,11 @@ class ToolReadWriteMixin:
             return f"{msg}\n{extra}" if extra else msg
         except Exception as e:
             try:
-                tmp.unlink(missing_ok=True)  # type: ignore[possibly-undefined]
+                if tmp is not None:
+                    tmp.unlink(missing_ok=True)
             except Exception:
                 pass
             return f"ERROR writing {path}: {e}"
-
     # ----- 2b. edit_file (patch atomica old->new, riusa i gate di write_file) -----
     def edit_file(self, path: str, old_string: str, new_string: str,
                   replace_all: bool = False, dry_run: bool = False) -> str:
