@@ -461,6 +461,19 @@ class PluginRegistry:
         self._write_state(state)
 
 
+
+    def _discover_tools(self, query_tokens: list[str]) -> list[dict]:
+        tools = []
+        for name, signature in self.tools.items():
+            score = _score(query_tokens, f"{name} {signature}")
+            if score > 0:
+                tools.append({
+                    "name": name,
+                    "signature": signature,
+                    "score": score,
+                })
+        tools.sort(key=lambda item: (-item["score"], item["name"]))
+        return tools
     def _discover_plugins(self, query_tokens: list[str]) -> list[dict]:
         plugins = []
         for plugin in self._plugins.values():
@@ -494,16 +507,7 @@ class PluginRegistry:
 
         plugins = self._discover_plugins(query_tokens)
 
-        tools = []
-        for name, signature in self.tools.items():
-            score = _score(query_tokens, f"{name} {signature}")
-            if score > 0:
-                tools.append({
-                    "name": name,
-                    "signature": signature,
-                    "score": score,
-                })
-        tools.sort(key=lambda item: (-item["score"], item["name"]))
+        tools = self._discover_tools(query_tokens)
 
         skills = []
         for skill in self.skills:
