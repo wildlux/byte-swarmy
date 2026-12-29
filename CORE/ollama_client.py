@@ -189,6 +189,34 @@ class ModelClient:
             self.log.debug(f"metrics save failed: {e}")
 
 
+
+    def _prepare_chat_options(self, model_key: str, model_cfg: dict, max_tokens, options_override):
+        options = self._get_tuned_options(model_key, model_cfg, max_tokens)
+        if options_override:
+            options.update(options_override)
+        # 🆕 Salva le opzioni usate per il rollback "last good config"
+        self.last_options_used[model_key] = dict(options)
+        return options
+
+    def _build_chat_payload(self, model_name: str, model_cfg: dict, prompt: str,
+                            system, options: dict, stream: bool) -> dict:
+        messages = []
+        if system:
+            messages.append({"role": "system", "content": system})
+        messages.append({"role": "user", "content": prompt})
+        payload = {
+            "model": model_name,
+            "messages": messages,
+            "options": options,
+            "stream": bool(stream),
+        }
+        _think = model_cfg.get("think")
+        if _think is not None:
+            payload["think"] = bool(_think)
+        ka = self._explicit_keep_alive()
+        if ka is not None:
+            payload["keep_alive"] = ka
+        return payload
     def call_streaming(self, model_key: str, prompt: str,
                        system: Optional[str] = None,
                        max_tokens: Optional[int] = None,
@@ -221,34 +249,8 @@ class ModelClient:
         self.current_model = model_name
         self.last_call_ts = time.time()
 
-        # 🆕 Build options with TimestralLLMTuner (if available)
-        options = self._get_tuned_options(model_key, model_cfg, max_tokens)
-
-        # Applica override per singola chiamata (fallback su loop, ecc.)
-        if options_override:
-            options.update(options_override)
-        # 🆕 Salva le opzioni usate per il rollback "last good config"
-        self.last_options_used[model_key] = dict(options)
-
-        messages = []
-        if system:
-            messages.append({"role": "system", "content": system})
-        messages.append({"role": "user", "content": prompt})
-
-        payload = {
-            "model": model_name,
-            "messages": messages,
-            "options": options,
-            "stream": True,  # STREAMING ATTIVO
-        }
-        # Vedi call(): think=false per i reasoning model, se configurato.
-        _think = model_cfg.get("think")
-        if _think is not None:
-            payload["think"] = bool(_think)
-        # 🆕 A: rispetta [hardware].keep_alive_sec se impostato esplicito
-        ka = self._explicit_keep_alive()
-        if ka is not None:
-            payload["keep_alive"] = ka
+        options = self._prepare_chat_options(model_key, model_cfg, max_tokens, options_override)
+        payload = self._build_chat_payload(model_name, model_cfg, prompt, system, options, stream=True)
 
         self.log.debug(f"streaming model {model_name} (key={model_key}), "
                        f"prompt_len={len(prompt)}")
