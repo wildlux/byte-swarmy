@@ -185,6 +185,19 @@ class ToolReadWriteMixin:
         return "\n".join(lines)
 
 
+
+    def _resolve_write_target(self, path: str, content: str):
+        if len(content) > self.max_write_bytes:
+            return None, (f"ERROR: content too large ({len(content)} bytes, "
+                          f"max {self.max_write_bytes}). Write smaller files.")
+        try:
+            full = safe_project_path(path, self.project_root, for_write=True)
+        except SecurityError as exc:
+            self._audit("blocked_path", f'op=write path="{self._q(path)}" reason="{exc}"',
+                        "WARNING")
+            return None, (f"ERROR: {exc}. Write only inside project/ "
+                          f"(e.g. 'project/main.py').")
+        return full, None
     def _artifact_write_error(self, path: str, content: str) -> str | None:
         # Gate anti-corruzione (todo 9c/M1): artefatti di escape su QUALSIASI
         # file di testo (il bug più costoso del progetto colpiva anche .py/.md).
@@ -331,16 +344,9 @@ class ToolReadWriteMixin:
         if art_err:
             return art_err
 
-        if len(content) > self.max_write_bytes:
-            return (f"ERROR: content too large ({len(content)} bytes, "
-                    f"max {self.max_write_bytes}). Write smaller files.")
-        try:
-            full = safe_project_path(path, self.project_root, for_write=True)
-        except SecurityError as exc:
-            self._audit("blocked_path", f'op=write path="{self._q(path)}" reason="{exc}"',
-                        "WARNING")
-            return (f"ERROR: {exc}. Write only inside project/ "
-                    f"(e.g. 'project/main.py').")
+        full, size_err = self._resolve_write_target(path, content)
+        if size_err:
+            return size_err
 
         ref_err = self._protected_ref_write_error(path)
         if ref_err:
