@@ -508,6 +508,18 @@ misure seguenti sono **Qt offscreen reali**, non occhi su screenshot.
    `QGridLayout i%2`, `ScrollBarAlwaysOff`, `setWordWrap(False)`, expanding
    labels, badge + testo, `QDialog setMinimumWidth`, `setMinimumSize`.
 
+**Refactoring / stabilità (2026-12-29, da completare con cautela)**
+1. `CORE/worker.py execute()` (~1050+): split strutturale vero con state object/dataclass (`loop_state`), handler `parse/dispatch`, `handle_done`, `handle_tool_error`, `finalize`. Gate: `tests/test_worker_*.py` completi + nessun cambio semantica/marker/thermal.
+2. `GUI3/control_center` split moduli: estrarre builder pagine, handler RAG/task/file, monitor/live in moduli dedicati; `MainWindow` solo wiring. Gate: `py_compile`+`pyflakes`+smoke offscreen+QA desktop.
+3. `CORE/code_map.rebuild`: completare estrazione scan/db-upsert/prune in helper con test caratterizzazione (mtime/delete/force/cache).
+4. `CORE/skill_executor.verify_runtime`: estrarre build error (traceback tail/marker/oracle) con test su stdout/stderr/exit/timeout GUI.
+5. `CORE/config_model` / `CORE/security` / `CORE/task_queue`: micro-estrazioni solo dove riducono complessità reale (no astrazioni inutili), con test mirati.
+6. Test suite: separare run “core non-Qt” da “Qt/GUI” per evitare segfault PyQt6 nel full run; aggiungere target `pytest` per batch CI.
+7. Logging/error handling: sostituire `try/except/pass` silenziosi critici con logger+contesto; mantenere fail-open solo dove esplicito e sicuro.
+8. GUI width/zoom: fix `minimumWidth > maximumWidth` a zoom alto (drawer), scalare min window con zoom, evitare `ScrollBarAlwaysOff` dove taglia contenuto.
+9. 3D bridge: da launch-only a bridge file-based manifest/IPC opzionale con allowlist tool e validazione path.
+10. Documentazione viva: aggiornare `IMPLEMENTED.md`/`BENCH.md`/board a ogni leva (hash, test, rischio residuo).
+
 ### Priorità
 1. `clarification_triage` + test anti-falsi-positivi + wording `CLARIFY_USER`.
 2. Riusare `ClarificationDialog`, cancel, empty/cancelled.
