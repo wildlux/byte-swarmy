@@ -213,6 +213,15 @@ class ToolReadWriteMixin:
 
 
 
+
+    def _prewrite_fs_error(self, path: str, full) -> str | None:
+        # M7: quota disco — non permettere scritture con project/ già saturo.
+        guard = self._disk_guard()
+        if guard:
+            return guard
+        if full.exists() and full.is_dir():
+            return f"ERROR: '{path}' is a directory."
+        return None
     def _existing_placeholder_write_error(self, path: str, full, content: str) -> str | None:
         # Guardia anti-placeholder: se il file esiste e il "contenuto" è
         # solo il nome di un tool o un segnaposto, non sovrascrivere.
@@ -422,13 +431,9 @@ class ToolReadWriteMixin:
         if ph2_err:
             return ph2_err
 
-        # M7: quota disco — non permettere scritture con project/ già saturo.
-        guard = self._disk_guard()
-        if guard:
-            return guard
-
-        if full.exists() and full.is_dir():
-            return f"ERROR: '{path}' is a directory."
+        pre_err = self._prewrite_fs_error(path, full)
+        if pre_err:
+            return pre_err
 
         # Robustezza #2: snapshot pre-write (solo se il file esiste).
         self.snapshot_before_write(path)
