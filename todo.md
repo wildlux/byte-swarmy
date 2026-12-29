@@ -696,8 +696,8 @@ Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_AT
 ### Subito (prep, offline)
 - [x] Definire matrice rischio comandi: **L0 read-only** / **L1 reversibile** / **L2 rischio (conferma)**; mappare su `run_bash`/policy. (matrice in skill sysadmin; enforcement in `SAFETY/security.py`+`SAFETY/approvals.py` via `classify_bash_command`/`requires_human`, fail-closed fallback regex)
 - [x] Creare skill `sysadmin-linux` (checklist: diagnosi → ipotesi → verifica → fix minimo → verifica post-fix) + refs (`systemd`, `journalctl`, `networking-linux`, `storage-linux`, `users-perms`). (skill presente; matrice L0/L1/L2 esplicitata)
-- [~] Definire 10 casi eval sysadmin (deterministici/sandbox) con marker/verifica: es. servizio fallito, porta occupata, permesso errato, unit systemd, cron/timer, DNS rotto, fstab check, disco pieno (simulato), utente/gruppo, log analysis. (10 casi+marker in `evals/sysadmin_cases.json`; check `tools/sysadmin_eval_check.py`)
-- [~] Aggiungere fixture sandbox per eval (filesystem finto/log simulati), no root reale. (fixture iniziali in `evals/fixtures/sysadmin/`: systemd/journal/ss/df)
+- [x] Definire 10 casi eval sysadmin (deterministici/sandbox) con marker/verifica: es. servizio fallito, porta occupata, permesso errato, unit systemd, cron/timer, DNS rotto, fstab check, disco pieno (simulato), utente/gruppo, log analysis. (10 casi+marker in `evals/sysadmin_cases.json`; check `tools/sysadmin_eval_check.py`.)
+- [x] Aggiungere fixture sandbox per eval (filesystem finto/log simulati), no root reale. (fixture in `evals/fixtures/sysadmin/`: systemd/journal/ss/df + permissions/passwd_group/auth_permission_denied).
 
 ### Dopo (per arrivare a Middle verticale sistemistico)
 - [x] B4-sys: run live accettati su 10 task sysadmin (solo L0/L1). (3 run complete consecutive 10/10 in `data/state/sysadmin_live_results{,_r2,_r3}.json` + suite-safe case-by-case r1-r3 10/10 in `data/state/sysadmin_suite_safe_r1.json..r3.json`)

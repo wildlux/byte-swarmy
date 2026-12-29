@@ -1,0 +1,10 @@
+# /etc/passwd (fixture)
+root:x:0:0:root:/root:/bin/bash
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+appuser:x:1001:1001:App User:/home/appuser:/bin/bash
+
+# /etc/group (fixture)
+root:x:0:
+www-data:x:33:
+appuser:x:1001:
+sudo:x:27:appuser
