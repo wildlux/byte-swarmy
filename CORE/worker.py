@@ -421,6 +421,15 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         # C1: planner unico — checklist deterministica del task.
         prompt = self._init_task_plan(task, prompt)
         return routed_key, prompt
+
+    def _snapshot_and_record_task_start(self, task: dict) -> dict:
+        # Snapshot workspace per task di refactor/fix su codice esistente.
+        task = self._inject_workspace_snapshot(task)
+        self.memory.add_event({
+            "type": "task_start",
+            "content": f"{task.get('title', '')}: {task.get('description', '')[:200]}",
+        })
+        return task
     def execute(self, task: dict, _allow_think_retry: bool = True) -> str:
         """Esegue un task. Ritorna il risultato testuale."""
         task = self._prepare_task_runtime(task)
@@ -429,13 +438,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         if _cancel:
             return _cancel
 
-        # Snapshot workspace per task di refactor/fix su codice esistente.
-        task = self._inject_workspace_snapshot(task)
-
-        self.memory.add_event({
-            "type": "task_start",
-            "content": f"{task.get('title', '')}: {task.get('description', '')[:200]}",
-        })
+        task = self._snapshot_and_record_task_start(task)
 
         task, early = self._try_fast_or_direct_paths(task)
         if early is not None:
