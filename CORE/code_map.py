@@ -209,6 +209,20 @@ def _parse_py_file(path: Path) -> dict:
 
 
 # ── Rebuild incrementale ──────────────────────────────────────────────
+
+def _cached_build_stats(cache_key: str, sig: tuple, force: bool):
+    if not force and sig != (-1, -1):
+        cached = _BUILD_CACHE.get(cache_key)
+        if cached is not None:
+            cached_sig, cached_stats, cached_ts = cached
+            if cached_sig == sig and (time.time() - cached_ts) < _BUILD_TTL_S:
+                return cached_stats
+    return None
+
+
+def _store_build_cache(cache_key: str, sig: tuple, stats: dict) -> None:
+    if sig != (-1, -1):
+        _BUILD_CACHE[cache_key] = (sig, stats, time.time())
 def rebuild(project_root: str | Path, *, force: bool = False) -> dict:
     """Aggiorna la mappa: solo i file cambiati (mtime) + cache di
     signature (M6). Mai solleva.
@@ -226,12 +240,9 @@ def rebuild(project_root: str | Path, *, force: bool = False) -> dict:
     except Exception:
         sig = (-1, -1)
     cache_key = str(root.resolve())
-    if not force and sig != (-1, -1):
-        cached = _BUILD_CACHE.get(cache_key)
-        if cached is not None:
-            cached_sig, cached_stats, cached_ts = cached
-            if cached_sig == sig and (time.time() - cached_ts) < _BUILD_TTL_S:
-                return cached_stats
+    cached_stats = _cached_build_stats(cache_key, sig, force)
+    if cached_stats is not None:
+        return cached_stats
     try:
         dbp = db_path(root)
         dbp.parent.mkdir(parents=True, exist_ok=True)
@@ -290,8 +301,7 @@ def rebuild(project_root: str | Path, *, force: bool = False) -> dict:
         pass  # fail-open: mappa assente → prompt senza PROJECT MAP
     # M6: aggiorna la cache di signature (anche in caso di fail-open,
     # così la prossima chiamata con lo stesso progetto salta tutto).
-    if sig != (-1, -1):
-        _BUILD_CACHE[cache_key] = (sig, stats, time.time())
+    _store_build_cache(cache_key, sig, stats)
     return stats
 
 
