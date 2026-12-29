@@ -274,6 +274,11 @@ def diagnose_logic_error(inp: str, expected: str, actual: str) -> str:
             % (inp[:60], expected[:60], actual[:60]))
 
 
+
+def _clean_ansi(text: str) -> str:
+    # Python 3.13+ colora i traceback con ANSI: il correction prompt
+    # deve restare pulito per un modello piccolo.
+    return re.compile(r"\x1b\[[0-9;]*m").sub("", text or "")
 def verify_runtime(code: str, out_path: Path,
                    expected_markers: Optional[list[tuple[str, str]]] = None,
                    oracle_checks: Optional[list[str]] = None,
@@ -319,13 +324,8 @@ def verify_runtime(code: str, out_path: Path,
     except Exception as e:  # permessi, interprete mancante, ...
         return f"RUNTIME ERROR: execution failed: {e}", ""
 
-    stdout = proc.stdout or ""
-    stderr = proc.stderr or ""
-    # Python 3.13+ colora i traceback con ANSI: il correction prompt
-    # deve restare pulito per un modello piccolo.
-    ansi = re.compile(r"\x1b\[[0-9;]*m")
-    stdout = ansi.sub("", stdout)
-    stderr = ansi.sub("", stderr)
+    stdout = _clean_ansi(proc.stdout or "")
+    stderr = _clean_ansi(proc.stderr or "")
     if proc.returncode != 0 or "Traceback (most recent call last)" in stderr:
         tail = [ln for ln in stderr.splitlines() if ln.strip()][-3:]
         return (f"RUNTIME ERROR exit={proc.returncode}: "
