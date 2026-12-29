@@ -1316,8 +1316,8 @@ class Orchestrator:
         try:
             self.tools.skill_executor = self.generic_planner  # best-effort
             self.tools.mcp_client = getattr(self, "mcp_client", None)
-        except Exception:
-            pass
+        except Exception as e:
+            self.log.debug("orchestrator: wiring skill_executor/mcp_client fallito: %s", e)
         return Worker(
             agent_id=agent_id,
             model_key=model_key,
@@ -1347,8 +1347,8 @@ class Orchestrator:
             if ratio > self.config["safety"]["swap_threshold"]:
                 self.log.warning(f"RAM pressure: {ratio*100:.0f}% used, pausing")
                 return False
-        except Exception:
-            pass  # non-Linux, skip
+        except Exception as e:
+            self.log.debug("orchestrator: check RAM fallito (skip): %s", e)
 
         # Disco
         try:
@@ -1357,8 +1357,8 @@ class Orchestrator:
             if free < self.config["safety"]["disk_free_threshold"]:
                 self.log.warning(f"disk low: {free/1e9:.2f} GB free, pausing")
                 return False
-        except Exception:
-            pass
+        except Exception as e:
+            self.log.debug("orchestrator: check disco fallito (skip): %s", e)
 
         return True
 
