@@ -616,6 +616,36 @@ class PluginRegistry:
                     f"tool '{name}' del plugin '{plugin_id}' non registrato")
             tool_lines.append(f"  - {name}: {signature}")
         return "TOOLS (solo quelli del plugin):\n" + "\n".join(tool_lines)
+
+    def _budget_skill_blocks(self, skills: list[tuple[str, str]], max_chars: int, fixed: int) -> list[str]:
+        if not (skills and max_chars and max_chars > 0):
+            return [_skill_block(t, b) for t, b in skills]
+        available = max_chars - fixed
+        overhead = sum(len(_skill_block(title, "")) for title, _ in skills)
+        body_budget = available - overhead
+        total_body = sum(len(body) for _, body in skills)
+        if total_body <= body_budget:
+            return [_skill_block(t, b) for t, b in skills]
+        remaining = max(0, body_budget)
+        skill_blocks: list[str] = []
+        for index, (title, body) in enumerate(skills):
+            if index == len(skills) - 1:
+                share = remaining
+            else:
+                share = min(
+                    remaining,
+                    int(body_budget * len(body) / total_body)
+                    if total_body else 0,
+                )
+            remaining -= share
+            if len(body) > share:
+                marker = "\n...[truncated]"
+                if share > len(marker):
+                    body = body[:share - len(marker)].rstrip() + marker
+                else:
+                    body = body[:share]
+            skill_blocks.append(_skill_block(title, body))
+        return skill_blocks
     def compose_prompt(self, plugin_id: str, base_prompt: str = "",
                        task: str = "", max_chars: int = 4000) -> str:
         plugin = self._require_plugin(plugin_id)
@@ -640,35 +670,7 @@ class PluginRegistry:
         blocks = 2 + len(skills) + (1 if task_block else 0)
         separators = len(sep) * (blocks - 1)
         fixed = len(head) + len(tools_block) + len(task_block) + separators
-        skill_blocks: list[str] = []
-        if skills and max_chars and max_chars > 0:
-            available = max_chars - fixed
-            overhead = sum(len(_skill_block(title, "")) for title, _ in skills)
-            body_budget = available - overhead
-            total_body = sum(len(body) for _, body in skills)
-            if total_body > body_budget:
-                remaining = max(0, body_budget)
-                for index, (title, body) in enumerate(skills):
-                    if index == len(skills) - 1:
-                        share = remaining
-                    else:
-                        share = min(
-                            remaining,
-                            int(body_budget * len(body) / total_body)
-                            if total_body else 0,
-                        )
-                    remaining -= share
-                    if len(body) > share:
-                        marker = "\n...[truncated]"
-                        if share > len(marker):
-                            body = body[:share - len(marker)].rstrip() + marker
-                        else:
-                            body = body[:share]
-                    skill_blocks.append(_skill_block(title, body))
-            else:
-                skill_blocks = [_skill_block(t, b) for t, b in skills]
-        else:
-            skill_blocks = [_skill_block(t, b) for t, b in skills]
+        skill_blocks = self._budget_skill_blocks(skills, max_chars, fixed)
 
         parts = [head, *skill_blocks, tools_block]
         if task_block:
