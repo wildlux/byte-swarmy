@@ -30,7 +30,7 @@
 - [ ] **P3 Scope control:** congelare feature nuove finché P0/P1 non verdi; roadmap per domini (certificazioni/multimodale) solo dopo gate.
 
 ## Prossimo conveniente (2026-12-29)
-- [ ] **QA desktop manuale GUI3 (utente, 10 min)**: checklist 1-10 (avvio, menu, lavoro task run/cancel, plancia drag/drop, RAG, Code Explorer, 3D, Hermes, info/log/cartelle, zoom/resize). *Bloccato qui: serve desktop reale.*
+- [x] **QA desktop manuale GUI3 (utente)**: avvio/funzionamento base OK (segnalato utente 2026-12-29). Checklist dettagliata non allegata.
 - [~] **Logging/except-pass a micro-fette (in corso)**: 1 file/commit, critici, fail-open invariato, gate py_compile+pyflakes+test mirati. Fatti: `config_model`, `path_utils`, `model_fit`, `auto_skill`, `resilience`, `orchestrator` (4 slice), `memory`. Prossimi: `tools.py`/`worker.py` (slice piccole).
 - [~] **Stabilizzare batch test**: marker `gui` in `tests/conftest.py`; isolato `tests/test_refactoring_live.py`. Batch non-GUI: 1357 passed/16 failed/3 skipped/1 xfailed/17 subtests; 16 fail da triage.
 - [~] **Refactor medi residui (micro)**: fatti `task_queue` (2), `config_model` parse ollama. Restano split strutturali grandi (campagna).
