@@ -8,7 +8,7 @@ import os
 import sys
 import shutil
 import subprocess
-from PyQt6.QtWidgets import QProgressBar, QCompleter, QDialog, QComboBox
+from PyQt6.QtWidgets import QProgressBar, QCompleter, QDialog
 from pathlib import Path
 
 _THIS = Path(__file__).resolve()
@@ -99,7 +99,6 @@ from GUI.gui3_ui import (
     page,
     reset_task,
     settings_store,
-    shutil,
     stop_task,
     tile,
     update_task_labels,
