@@ -590,6 +590,19 @@ class PluginRegistry:
         return plugin
 
 
+
+    def _collect_plugin_skills(self, plugin_id: str, plugin: dict, skill_map: dict[str, dict]) -> list[tuple[str, str]]:
+        skills: list[tuple[str, str]] = []
+        for sid in _dedup(plugin.get("skills") or []):
+            skill = skill_map.get(sid)
+            if skill is None:
+                raise PluginError(
+                    f"skill '{sid}' del plugin '{plugin_id}' non trovata")
+            skills.append((
+                str(skill.get("title") or sid),
+                str(skill.get("body") or "").strip(),
+            ))
+        return skills
     def _plugin_tools_block(self, plugin_id: str, plugin: dict) -> str:
         tool_lines = []
         for name in _dedup(plugin.get("tools") or []):
@@ -614,16 +627,7 @@ class PluginRegistry:
         tools_block = self._plugin_tools_block(plugin_id, plugin)
         task_block = f"TASK:\n{task}" if task else ""
 
-        skills: list[tuple[str, str]] = []
-        for sid in _dedup(plugin.get("skills") or []):
-            skill = skill_map.get(sid)
-            if skill is None:
-                raise PluginError(
-                    f"skill '{sid}' del plugin '{plugin_id}' non trovata")
-            skills.append((
-                str(skill.get("title") or sid),
-                str(skill.get("body") or "").strip(),
-            ))
+        skills = self._collect_plugin_skills(plugin_id, plugin, skill_map)
 
 
         # Il budget taglia prima i corpi delle skill, mai la lista tool:
