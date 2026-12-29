@@ -84,6 +84,22 @@ __all__ = [
 # LOGGER
 # ====================================================================
 
+class JSONLFormatter(logging.Formatter):
+    """Formatter strutturato per log JSONL: output dict JSON per riga."""
+
+    def format(self, record):
+        log_record = {
+            "timestamp": datetime.datetime.now(
+                datetime.timezone.utc).isoformat(),
+            "level": record.levelname,
+            "name": record.name,
+            "message": record.getMessage(),
+        }
+        if hasattr(record, "extra_data"):
+            log_record.update(record.extra_data)
+        return json.dumps(log_record)
+
+
 def setup_logger(config) -> logging.Logger:
     log_cfg = config.get("logging", {})
     log_file = log_cfg.get("file", "./logs/byte-swarmy.log")
@@ -108,19 +124,6 @@ def setup_logger(config) -> logging.Logger:
     # Structured JSONL Logger
     jsonl_handler = logging.handlers.RotatingFileHandler(
         log_jsonl_file, maxBytes=10 * 1024 * 1024, backupCount=5)
-    class JSONLFormatter(logging.Formatter):
-        def format(self, record):
-            log_record = {
-                "timestamp": datetime.datetime.now(
-                    datetime.timezone.utc).isoformat(),
-                "level": record.levelname,
-                "name": record.name,
-                "message": record.getMessage(),
-            }
-            if hasattr(record, "extra_data"):
-                log_record.update(record.extra_data)
-            return json.dumps(log_record)
-
     jsonl_handler.setFormatter(JSONLFormatter())
     logger.addHandler(jsonl_handler)
 
