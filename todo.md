@@ -32,7 +32,7 @@
 ## Prossimo conveniente (2026-12-29)
 - [x] **QA desktop manuale GUI3 (utente)**: avvio/funzionamento base OK (segnalato utente 2026-12-29). Checklist dettagliata non allegata.
 - [~] **Logging/except-pass a micro-fette (in corso)**: 1 file/commit, critici, fail-open invariato, gate py_compile+pyflakes+test mirati. Fatti: `config_model`, `path_utils`, `model_fit`, `auto_skill`, `resilience`, `orchestrator` (4 slice), `memory`, `tools.py`. Prossimi: `worker.py`/GUI (slice piccole).
-- [~] **Router escalation esplicito**: creato `CORE/escalation_router.py` + test (5 passed). Wiring fatto in `CORE/orchestrator._select_worker()` (hard->worker_coder, log route+reason). Resta wiring fine in worker/prompt path (opzionale, prossima leva).
+- [x] **Router escalation esplicito (base end-to-end)**: `CORE/escalation_router.py` + test (5 passed). Wiring: orchestrator `_select_worker()` (hard->worker_coder, log route+reason) + worker `_try_fast_or_direct_paths()` (log route/evidence; se `direct`+`direct_command` esplicito esegue via tool senza LLM).
 - [~] **Stabilizzare batch test**: marker `gui` in `tests/conftest.py`; isolato `tests/test_refactoring_live.py`. Batch non-GUI: 1357 passed/16 failed/3 skipped/1 xfailed/17 subtests; 16 fail da triage.
 - [~] **Refactor medi residui (micro)**: fatti `task_queue` (2), `config_model` parse ollama. Restano split strutturali grandi (campagna).
 - [ ] **Split strutturali (campagna)**: `worker.execute` state/handler, GUI3/control_center moduli.
