@@ -589,6 +589,16 @@ class PluginRegistry:
             raise PluginError(f"plugin disabilitato: {plugin_id}")
         return plugin
 
+
+    def _plugin_tools_block(self, plugin_id: str, plugin: dict) -> str:
+        tool_lines = []
+        for name in _dedup(plugin.get("tools") or []):
+            signature = self.tools.get(name)
+            if not signature:
+                raise PluginError(
+                    f"tool '{name}' del plugin '{plugin_id}' non registrato")
+            tool_lines.append(f"  - {name}: {signature}")
+        return "TOOLS (solo quelli del plugin):\n" + "\n".join(tool_lines)
     def compose_prompt(self, plugin_id: str, base_prompt: str = "",
                        task: str = "", max_chars: int = 4000) -> str:
         plugin = self._require_plugin(plugin_id)
@@ -601,14 +611,7 @@ class PluginRegistry:
             f"## PLUGIN — {plugin['name']}\n{plugin['system_prompt']}")
         head = "\n\n".join(head_parts)
 
-        tool_lines = []
-        for name in _dedup(plugin.get("tools") or []):
-            signature = self.tools.get(name)
-            if not signature:
-                raise PluginError(
-                    f"tool '{name}' del plugin '{plugin_id}' non registrato")
-            tool_lines.append(f"  - {name}: {signature}")
-        tools_block = "TOOLS (solo quelli del plugin):\n" + "\n".join(tool_lines)
+        tools_block = self._plugin_tools_block(plugin_id, plugin)
         task_block = f"TASK:\n{task}" if task else ""
 
         skills: list[tuple[str, str]] = []
