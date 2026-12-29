@@ -120,6 +120,18 @@ class TaskSchedulerPanel(QWidget):
         tabs = QTabWidget()
         self._tabs = tabs
 
+        tab1 = self._build_form_tab()
+        tab2 = self._build_queue_tab()
+        tab3 = self._build_approvals_tab()
+        tabs.addTab(tab1, "➕ Nuovo")
+        tabs.addTab(tab2, "📋 Coda")
+        tabs.addTab(tab3, "🔒 Approvazioni")
+        outer.addWidget(tabs, stretch=1)
+
+        # Inizializza la visibilità dei campi in base al tipo
+        self._on_type_changed(0)
+
+    def _build_form_tab(self):
         # ── Tab 1: ➕ Nuovo — form nuovo task ─────────────────────────
         tab1 = QWidget()
         tab1_layout = QVBoxLayout(tab1)
@@ -133,7 +145,9 @@ class TaskSchedulerPanel(QWidget):
         self._build_new_task_form(form)
         tab1_layout.addWidget(form_box)
         tab1_layout.addStretch(1)
+        return tab1
 
+    def _build_queue_tab(self):
         # ── Tab 2: 📋 Coda — lista task del progetto ──────────────────
         tab2 = QWidget()
         tab2_layout = QVBoxLayout(tab2)
@@ -144,7 +158,9 @@ class TaskSchedulerPanel(QWidget):
         self._build_task_list_section(lay)
         scroll.setWidget(content)
         tab2_layout.addWidget(scroll)
+        return tab2
 
+    def _build_approvals_tab(self):
         # ── Tab 3: 🔒 Approvazioni — coda risk gate ───────────────────
         tab3 = QWidget()
         tab3_layout = QVBoxLayout(tab3)
@@ -154,17 +170,7 @@ class TaskSchedulerPanel(QWidget):
         self._build_approval_section(lay3)
         scroll3.setWidget(content3)
         tab3_layout.addWidget(scroll3)
-
-        tabs.addTab(tab1, "➕ Nuovo")
-        tabs.addTab(tab2, "📋 Coda")
-        tabs.addTab(tab3, "🔒 Approvazioni")
-        outer.addWidget(tabs, stretch=1)
-
-        # Inizializza la visibilità dei campi in base al tipo
-        self._on_type_changed(0)
-
-
-
+        return tab3
 
     def _build_approval_section(self, lay):
         approval_box = QGroupBox("🔒 Coda Approvazioni Umane (risk gate)")
