@@ -279,6 +279,21 @@ def _clean_ansi(text: str) -> str:
     # Python 3.13+ colora i traceback con ANSI: il correction prompt
     # deve restare pulito per un modello piccolo.
     return re.compile(r"\x1b\[[0-9;]*m").sub("", text or "")
+
+def _missing_markers(markers: list[tuple[str, str]], stdout: str) -> list[str]:
+    norm = _normalize_eq(stdout)
+    missing = []
+    for n, v in markers:
+        # Marker con valore-variabile (singola lettera, es. TENTATIVO=n):
+        # il modello stampa TENTATIVO=1, TENTATIVO=2... → confronto
+        # per prefisso, non per valore letterale.
+        if len(v) == 1 and v.isalpha():
+            if not any(ln.strip().startswith(f"{n}=")
+                       for ln in stdout.splitlines()):
+                missing.append(f"{n}={v}")
+        elif f"{n}={v}" not in norm:
+            missing.append(f"{n}={v}")
+    return missing
 def verify_runtime(code: str, out_path: Path,
                    expected_markers: Optional[list[tuple[str, str]]] = None,
                    oracle_checks: Optional[list[str]] = None,
@@ -331,27 +346,14 @@ def verify_runtime(code: str, out_path: Path,
         return (f"RUNTIME ERROR exit={proc.returncode}: "
                 f"{' | '.join(tail)[:400]}"), stdout
     # Marker attesi presenti? (confronto con '=' normalizzato)
-    markers = expected_markers or []
-    if markers:
-        norm = _normalize_eq(stdout)
-        missing = []
-        for n, v in markers:
-            # Marker con valore-variabile (singola lettera, es. TENTATIVO=n):
-            # il modello stampa TENTATIVO=1, TENTATIVO=2... → confronto
-            # per prefisso, non per valore letterale.
-            if len(v) == 1 and v.isalpha():
-                if not any(ln.strip().startswith(f"{n}=")
-                           for ln in stdout.splitlines()):
-                    missing.append(f"{n}={v}")
-            elif f"{n}={v}" not in norm:
-                missing.append(f"{n}={v}")
-        if missing:
-            got = _normalize_eq(stdout)[:200] or "(empty)"
-            fixes = [suggest_fix_for_marker(m, code) for m in missing]
-            fix_hint = " | ".join(fixes)
-            return ("RUNTIME ERROR: missing expected output: "
-                    f"{', '.join(missing)}. Got: {got}. "
-                    f"Hint: {fix_hint}"), stdout
+    missing = _missing_markers(expected_markers or [], stdout)
+    if missing:
+        got = _normalize_eq(stdout)[:200] or "(empty)"
+        fixes = [suggest_fix_for_marker(m, code) for m in missing]
+        fix_hint = " | ".join(fixes)
+        return ("RUNTIME ERROR: missing expected output: "
+                f"{', '.join(missing)}. Got: {got}. "
+                f"Hint: {fix_hint}"), stdout
     # A1 — Oracle checks: sottostringhe che DEVONO apparire nel stdout
     # (es. valori attesi non in formato marker, o condizioni specifiche).
     # Ogni check è una stringa; se manca → reject con messaggio mirato.
