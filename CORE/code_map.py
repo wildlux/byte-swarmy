@@ -519,6 +519,34 @@ def find_symbol(project_root: str | Path, name: str) -> dict | None:
 
 
 # ── Sezione prompt ────────────────────────────────────────────────────
+
+def _group_symbols_by_file(rows: list[dict], ex: set[str]) -> dict[str, list[dict]]:
+    by_file: dict[str, list[dict]] = {}
+    for r in rows:
+        if r["file"] in ex:
+            continue
+        by_file.setdefault(r["file"], []).append(r)
+    return by_file
+
+
+def _render_file_symbols(items: list[dict]) -> list[str]:
+    out: list[str] = []
+    # i metodi portano qualname = percorso-classe (la class stessa è
+    # registrata PRIMA di entrare nel suo scope): la chiave per
+    # raggrupparli è qualname_padre + '.' + nome_classe
+    methods_of: dict[str, list[str]] = {}
+    for it in items:
+        if it["kind"] == "method":
+            methods_of.setdefault(it["qualname"], []).append(it["name"])
+    for it in items:
+        if it["kind"] == "class":
+            key = it["qualname"] + ("." if it["qualname"] else "") + it["name"]
+            ms = methods_of.get(key, [])
+            ms_txt = f" — {', '.join(m + '()' for m in ms)}" if ms else ""
+            out.append(f"  class {it['signature']}{ms_txt}")
+        elif it["kind"] == "function":
+            out.append(f"  def {it['signature']}")
+    return out
 def render_map_section(project_root: str | Path,
                        exclude_files: set[str] | None = None,
                        max_chars: int = MAX_MAP_CHARS) -> str:
@@ -541,34 +569,13 @@ def render_map_section(project_root: str | Path,
     ex = ex | {r["file"] for r in rows
                if Path(r["file"]).name.startswith(("test_", "Test"))}
 
-    by_file: dict[str, list[dict]] = {}
-    for r in rows:
-        if r["file"] in ex:
-            continue
-        by_file.setdefault(r["file"], []).append(r)
-
+    by_file = _group_symbols_by_file(rows, ex)
     lines = ["## PROJECT MAP — symbols already present in the project",
              "(REUSE these names and signatures; do not reinvent functions "
              "that already exist)"]
     for f in sorted(by_file):
         lines.append(f"{f}:")
-        items = by_file[f]
-        # i metodi portano qualname = percorso-classe (la class stessa è
-        # registrata PRIMA di entrare nel suo scope): la chiave per
-        # raggrupparli è qualname_padre + '.' + nome_classe
-        methods_of: dict[str, list[str]] = {}
-        for it in items:
-            if it["kind"] == "method":
-                methods_of.setdefault(it["qualname"], []).append(it["name"])
-        for it in items:
-            if it["kind"] == "class":
-                key = it["qualname"] + ("." if it["qualname"] else "") \
-                    + it["name"]
-                ms = methods_of.get(key, [])
-                ms_txt = f" — {', '.join(m + '()' for m in ms)}" if ms else ""
-                lines.append(f"  class {it['signature']}{ms_txt}")
-            elif it["kind"] == "function":
-                lines.append(f"  def {it['signature']}")
+        lines.extend(_render_file_symbols(by_file[f]))
     section = "\n".join(lines)
     if len(section) > max_chars:
         section = section[:max_chars] + "\n...[mappa troncata]"
