@@ -473,6 +473,14 @@ def _parse_thermal_section(th: dict) -> ThermalConfig:
     )
 
 
+
+def _parse_ollama_section(o: dict, default: OllamaConfig) -> OllamaConfig:
+    if not isinstance(o, dict):
+        return default
+    return OllamaConfig(
+        host=o.get("host", default.host),
+        request_timeout=int(o.get("request_timeout", default.request_timeout)),
+    )
 def _parse_models_section(m: dict) -> ModelsConfig:
     models_cfg = ModelsConfig()
     for key in ("orchestrator", "planner", "worker_coder", "worker_general", "embedding"):
@@ -513,11 +521,7 @@ def load_typed_config(path: str | Path = "CONFIG/config.toml") -> AppConfig:
         return data.get(section, default or {})
 
     # ollama
-    o = _get("ollama")
-    config.ollama = OllamaConfig(
-        host=o.get("host", config.ollama.host),
-        request_timeout=int(o.get("request_timeout", config.ollama.request_timeout)),
-    )
+    config.ollama = _parse_ollama_section(_get("ollama"), config.ollama)
 
     # models
     config.models = _parse_models_section(_get("models"))
