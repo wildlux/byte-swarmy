@@ -197,7 +197,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         """
         try:
             project_root = self.tools.project_root
-        except Exception:
+        except Exception as e:
+            self.log.debug("worker: project_root non disponibile: %s", e)
             project_root = ""
         return worker_guards_module.missing_required_marker(task, written_paths, project_root)
 
@@ -207,7 +208,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         """Istruzione deterministica: scrivi/patch il file, non leggere."""
         try:
             project_root = self.tools.project_root
-        except Exception:
+        except Exception as e:
+            self.log.debug("worker: project_root non disponibile: %s", e)
             project_root = ""
         return worker_guards_module.write_first_hint(
             task, reason, project_root=project_root,
@@ -226,7 +228,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         try:
             names = (list(allowed_tools) if allowed_tools is not None
                      else list(self.tools.allowed_tools()))
-        except Exception:
+        except Exception as e:
+            self.log.debug("worker: allowed_tools non disponibile: %s", e)
             names = []
         return worker_guards_module.pivot_hint(
             task, canonical_tool, allowed_tools=names, wrote_file=wrote_file)
