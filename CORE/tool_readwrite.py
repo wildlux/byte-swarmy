@@ -212,6 +212,24 @@ class ToolReadWriteMixin:
 
 
 
+
+    def _existing_placeholder_write_error(self, path: str, full, content: str) -> str | None:
+        # Guardia anti-placeholder: se il file esiste e il "contenuto" è
+        # solo il nome di un tool o un segnaposto, non sovrascrivere.
+        _existing = ""
+        if full.exists():
+            try:
+                _existing = full.read_text(encoding="utf-8", errors="replace")[:2000]
+            except OSError:
+                _existing = ""
+        if full.exists() and _looks_like_placeholder_content(content, _existing):
+            self._audit("blocked_placeholder_content",
+                        f'path="{self._q(path)}"', "CRITICAL")
+            return ("ERROR: write_file blocked: the content looks like a "
+                    "placeholder, not code. Read the file with read_file and "
+                    "write the complete content, or use patch_code / "
+                    "add_docstring for a targeted change.")
+        return None
     def _suspicious_shrink_error(self, path: str, full, content: str) -> str | None:
         # 🆕 Cycle 79: guardia anti-shrink sospetto. Se un file esistente
         # e' grande (>500 byte) e il nuovo contenuto e' <20% delle
@@ -400,23 +418,9 @@ class ToolReadWriteMixin:
         if shrink_err:
             return shrink_err
 
-        # Guardia anti-placeholder: se il file esiste e il "contenuto" è
-        # solo il nome di un tool o un segnaposto, non sovrascrivere.
-        _existing = ""
-        if full.exists():
-            try:
-                _existing = full.read_text(
-                    encoding="utf-8", errors="replace")[:2000]
-            except OSError:
-                _existing = ""
-        if full.exists() and _looks_like_placeholder_content(
-                content, _existing):
-            self._audit("blocked_placeholder_content",
-                        f'path="{self._q(path)}"', "CRITICAL")
-            return ("ERROR: write_file blocked: the content looks like a "
-                    "placeholder, not code. Read the file with read_file and "
-                    "write the complete content, or use patch_code / "
-                    "add_docstring for a targeted change.")
+        ph2_err = self._existing_placeholder_write_error(path, full, content)
+        if ph2_err:
+            return ph2_err
 
         # M7: quota disco — non permettere scritture con project/ già saturo.
         guard = self._disk_guard()
