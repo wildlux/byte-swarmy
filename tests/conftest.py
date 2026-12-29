@@ -79,3 +79,24 @@ collect_ignore = [
     str(ROOT / "tests" / "archiviati"),
     str(ROOT / "project"),
 ]
+
+_GUI_HINTS = (
+    "pyqt6", "pyside", "qtwidgets", "qtcore", "qtgui",
+    "qapplication", "qmainwindow", "qdialog",
+)
+
+def _looks_gui_test(item) -> bool:
+    path = str(getattr(item, "fspath", "") or "").replace("\\", "/").lower()
+    name = Path(path).name
+    if name.startswith("test_gui") or "gui" in name or "control_center" in name or "logviewer" in name or name == "test_zoom.py":
+        return True
+    try:
+        text = Path(path).read_text(encoding="utf-8", errors="ignore").lower()
+    except Exception:
+        return False
+    return any(h in text for h in _GUI_HINTS)
+
+def pytest_collection_modifyitems(config, items):
+    for item in items:
+        if _looks_gui_test(item):
+            item.add_marker(pytest.mark.gui)
