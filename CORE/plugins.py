@@ -460,17 +460,8 @@ class PluginRegistry:
         state[plugin_id] = bool(enabled)
         self._write_state(state)
 
-    # ── discovery unificata ───────────────────────────────────────
-    def discover(self, query: str, k: int = 5) -> dict:
-        empty = {"plugins": [], "tools": [], "skills": [], "refs": []}
-        query = str(query or "").strip()
-        if not query:
-            return empty
-        query_tokens = _tokenize(query)
-        if not query_tokens:
-            return empty
-        limit = max(0, int(k))
 
+    def _discover_plugins(self, query_tokens: list[str]) -> list[dict]:
         plugins = []
         for plugin in self._plugins.values():
             if not plugin.get("enabled", True):
@@ -489,6 +480,19 @@ class PluginRegistry:
                     "score": score,
                 })
         plugins.sort(key=lambda item: (-item["score"], item["id"]))
+        return plugins
+    # ── discovery unificata ───────────────────────────────────────
+    def discover(self, query: str, k: int = 5) -> dict:
+        empty = {"plugins": [], "tools": [], "skills": [], "refs": []}
+        query = str(query or "").strip()
+        if not query:
+            return empty
+        query_tokens = _tokenize(query)
+        if not query_tokens:
+            return empty
+        limit = max(0, int(k))
+
+        plugins = self._discover_plugins(query_tokens)
 
         tools = []
         for name, signature in self.tools.items():
