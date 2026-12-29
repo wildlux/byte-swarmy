@@ -691,6 +691,25 @@ def _agg_benchmark_results(results):
 
     # ------------------------------------------------------------------
 
+
+    def _report_footer_lines(self) -> list[str]:
+        return [
+            "",
+            "**Criterio di uscita (Fase 0):** se il tempo umano netto e' negativo "
+            "o nullo (supervisione >= lavoro manuale), fermarsi e semplificare "
+            "prima di aggiungere feature. Se positivo anche solo del 20%, si ha "
+            "qualcosa su cui costruire.",
+            "",
+            "**Tempo umano netto:** campo da compilare a mano dall'utente "
+            "(ore di supervisione vs ore di lavoro manuale). Non e' misurabile "
+            "automaticamente dal sistema.",
+            "",
+            "**Metodologia riproducibile:** i JSON grezzi sono in "
+            "`state/benchmarks/` (gitignored). Eseguire con: "
+            "`.venv/bin/python -m CORE.external_benchmark --run` (richiede "
+            "Ollama). Test senza Ollama: `pytest tests/test_external_benchmark.py`.",
+            "",
+        ]
     def _report_header_lines(self) -> list[str]:
         return [
             "",
@@ -750,23 +769,7 @@ def _agg_benchmark_results(results):
             f"{n.get('wall_avg_per_task', 0)} | n.c. |"
         )
 
-        lines += [
-            "",
-            "**Criterio di uscita (Fase 0):** se il tempo umano netto e' negativo "
-            "o nullo (supervisione >= lavoro manuale), fermarsi e semplificare "
-            "prima di aggiungere feature. Se positivo anche solo del 20%, si ha "
-            "qualcosa su cui costruire.",
-            "",
-            "**Tempo umano netto:** campo da compilare a mano dall'utente "
-            "(ore di supervisione vs ore di lavoro manuale). Non e' misurabile "
-            "automaticamente dal sistema.",
-            "",
-            "**Metodologia riproducibile:** i JSON grezzi sono in "
-            "`state/benchmarks/` (gitignored). Eseguire con: "
-            "`.venv/bin/python -m CORE.external_benchmark --run` (richiede "
-            "Ollama). Test senza Ollama: `pytest tests/test_external_benchmark.py`.",
-            "",
-        ]
+        lines += self._report_footer_lines()
         return "\n".join(lines)
 
     @staticmethod
