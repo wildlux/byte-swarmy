@@ -433,6 +433,12 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         )
 
 
+
+    def _loop_after_fallback_error(self, raw: str, loop_reason: str) -> str:
+        if detect_loop(raw):
+            self.log.error(f"[{self.agent_id}] loop persistente dopo fallback")
+            return f"ERROR: loop persistente ({loop_reason})"
+        return ""
     def _record_thought(self, action: dict) -> None:
         self.memory.add_event({"type": "thought", "content": action.get("thought", "")[:200]})
         self.log.info(f"[{self.agent_id}] thought: {action.get('thought', '')[:200]}")
@@ -726,11 +732,9 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                         raw_parts2.append(token)
                     raw = "".join(raw_parts2)
                     # Se il loop persiste dopo il fallback, interrompi
-                    if detect_loop(raw):
-                        self.log.error(
-                            f"[{self.agent_id}] loop persistente dopo fallback"
-                        )
-                        return f"ERROR: loop persistente ({loop_reason})"
+                    loop_err = self._loop_after_fallback_error(raw, loop_reason)
+                    if loop_err:
+                        return loop_err
 
             except Exception as e:
                 self.log.error(f"[{self.agent_id}] model call failed: {e}")
