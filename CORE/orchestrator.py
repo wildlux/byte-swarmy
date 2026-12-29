@@ -678,8 +678,8 @@ class Orchestrator:
                 if planner:
                     try:
                         planner.set_paused(True)
-                    except Exception:
-                        pass  # backward compat se non ha set_paused
+                    except Exception as e:
+                        self.log.debug("orchestrator: pause planner fallito (compat): %s", e)
             return False
 
         resumed = self.queue.resume_thermal()
@@ -694,8 +694,8 @@ class Orchestrator:
                 if planner:
                     try:
                         planner.set_paused(False)
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        self.log.debug("orchestrator: resume planner fallito (compat): %s", e)
         return True
 
 
