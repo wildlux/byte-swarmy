@@ -2944,10 +2944,15 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
 
     def _open_code_explorer(self):
         try:
-            from GUI.code_explorer import CodeExplorerWindow
-            w = CodeExplorerWindow()
+            from GUI.code_explorer import CodeExplorer
+            w = QMainWindow(self)
+            w.setWindowTitle("Code Explorer")
+            w.setCentralWidget(CodeExplorer())
+            w.resize(1100, 700)
             w.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
             w.show()
+            if not hasattr(self, '_open_windows'):
+                self._open_windows = []
             self._open_windows.append(w)
         except Exception as e:
             self._status(f"Code Explorer non disponibile: {e}")
