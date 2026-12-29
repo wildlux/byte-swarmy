@@ -334,10 +334,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         # 🆕 Auto-tool: rileva tool pertinenti al task (keyword) e li
         # aggiunge al contesto come suggerimento. Fail-open.
         return self._suggest_auto_tools(task)
-    def execute(self, task: dict, _allow_think_retry: bool = True) -> str:
-        """Esegue un task. Ritorna il risultato testuale."""
-        task = self._prepare_task_runtime(task)
-
+    def _clarify_task_if_needed(self, task: dict) -> tuple[dict, str | None]:
         # 🆕 Q6 — Chiarimento interattivo (Fase 9): se il task è ambiguo,
         # rileva le domande e arricchisce il task con le risposte (se
         # disponibili), PRIMA di scegliere il percorso di esecuzione
@@ -359,7 +356,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                         ask_fn=_ask_fn)
                     if getattr(_result, "cancelled", False):
                         self.log.info("[clarifier] annullato dall'utente → task fermato")
-                        return "Task annullato dall'utente durante il chiarimento."
+                        return task, "Task annullato dall'utente durante il chiarimento."
                     task = dict(task)
                     task["title"] = _result.enriched_title
                     task["description"] = _result.enriched_description
@@ -373,6 +370,16 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                         len(_qs), [q.id for q in _qs])
         except Exception as _e:
             self.log.debug("[clarifier] fail-open: %s", _e)
+
+        return task, None
+
+    def execute(self, task: dict, _allow_think_retry: bool = True) -> str:
+        """Esegue un task. Ritorna il risultato testuale."""
+        task = self._prepare_task_runtime(task)
+
+        task, _cancel = self._clarify_task_if_needed(task)
+        if _cancel:
+            return _cancel
 
         # Snapshot workspace per task di refactor/fix su codice esistente.
         task = self._inject_workspace_snapshot(task)
