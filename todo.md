@@ -1,5 +1,34 @@
 # TODO — BYTE-SWARMY
 
+## Valutazione brutal-honest (enterprise, 2026-12-29)
+**Verdetto:** prototipo avanzato / R&D locale promettente, **non enterprise-ready**.
+
+**Punti buoni**
+- Visione chiara: orchestratore locale, sandbox, tool-call, eval, GUI, sicurezza base.
+- Guardrail concreti: path sandbox, blocchi AST/comandi, conferme L2, test mirati, gate py_compile/pyflakes.
+- Buona direzione: refactor a micro-leve, test caratterizzazione, docs di policy/release.
+
+**Gap critici (bloccanti in enterprise)**
+- **Affidabilità non dimostrata:** suite completa instabile (segfault Qt), test hang (`test_refactoring_live` isolato), molti fail pre-esistenti/ambiente non triagiati.
+- **Architettura monolitica:** `worker.execute` e GUI3/control_center troppo grandi; stato/side-effect accoppiati; difficile cambiare senza regressioni.
+- **Osservabilità debole:** molti `except/pass` storici; logging non uniforme; diagnosi produzione difficile.
+- **Qualità misura/claim:** eval/D4/benchmark non chiusi con evidence pack ripetibile; rischio “funziona in demo”.
+- **Security incompleta:** controlli esistono ma manca threat model formale, audit completo subprocess/file-open, policy dipendenze/secret scanning/CI.
+- **Product/UX:** GUI ricca ma flussi non verificati da QA desktop end-to-end; comportamento non deterministico dipendente da LLM locale.
+- **Governance:** versioning/release/CI non enforce-ati; confine stabile/sperimentale ancora documentale più che tecnico.
+
+**Se fossi capo eng (Google/MS/NVIDIA-like):** interessante come laboratorio interno; non lo metterei in produzione né lo affiderei a team esterni senza 2-3 mesi di hardening con metriche.
+
+## Piano (priorità enterprise)
+- [ ] **P0 Stabilità/CI:** separare test core/gui; fix/crash triage; CI verde ripetibile (`lint+type+unit+smoke+gui-offscreen`); zero hang.
+- [ ] **P0 Contratto qualità:** definire SLO (pass rate, crash rate, tempo task, riproducibilità); ogni claim con evidence pack.
+- [ ] **P1 Architettura:** spezzare `worker.execute` in state machine testata; separare GUI3 in moduli (view/state/controller); ridurre side-effect globali.
+- [ ] **P1 Sicurezza:** audit completo `subprocess/open/exec`; allowlist centralizzata; secret scanning; threat model + security tests in CI.
+- [ ] **P1 Osservabilità:** logging strutturato, error taxonomy, trace task-id, report crash automatico, metriche.
+- [ ] **P2 Prodotto:** QA desktop end-to-end checklist automatizzata dove possibile; UX failure-state chiari; modalità “safe demo”.
+- [ ] **P2 Eval reale:** D4 sysadmin 3 run a freddo con log/cmd/diff/verifica; benchmark riproducibile; no synthetic pass.
+- [ ] **P3 Scope control:** congelare feature nuove finché P0/P1 non verdi; roadmap per domini (certificazioni/multimodale) solo dopo gate.
+
 ## Prossimo conveniente (2026-12-29)
 - [ ] **QA desktop manuale GUI3 (utente, 10 min)**: checklist 1-10 (avvio, menu, lavoro task run/cancel, plancia drag/drop, RAG, Code Explorer, 3D, Hermes, info/log/cartelle, zoom/resize).
 - [~] **Logging/except-pass a micro-fette (in corso)**: 1 file/commit, solo punti critici, fail-open invariato, `py_compile`+`pyflakes`+test mirati. Fatti: `config_model`, `path_utils`, `model_fit`, `auto_skill`, `resilience`. Prossimi: `worker.py`/`orchestrator.py`/`tools.py` (slice sicure).
