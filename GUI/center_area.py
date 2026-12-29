@@ -11,7 +11,6 @@ from pathlib import Path
 
 from PyQt6 import QtWidgets
 from PyQt6.QtWidgets import (
-    QLabel,
     QWidget, QVBoxLayout, QHBoxLayout, QStackedWidget, QScrollArea,
     QSizePolicy, QTextEdit,
 )
@@ -35,10 +34,6 @@ from GUI.panels import (
 class CenterArea(QWidget):
     def __init__(self, parent):
         super().__init__()
-        # Import locale: QSizePolicy serve sia per le PlanciaCard che per
-        # i content delle CollapsibleSection. Importato qui una sola volta
-        # per evitare UnboundLocalError quando usato prima dell'import.
-        from PyQt6.QtWidgets import QSizePolicy
         self.main_win = parent
         self._editor_column = None
 
@@ -48,6 +43,51 @@ class CenterArea(QWidget):
 
         self.main_stack = QStackedWidget()
 
+        main_scroll, main_widget, main_lay = self._build_main_scroll()
+        self._build_chat_and_search()
+        self._build_plancia_tabs(main_lay)
+        main_scroll.setWidget(main_widget)
+        self.main_stack.addWidget(main_scroll)
+        self._build_detail_stack()
+        root.addWidget(self.main_stack, stretch=1)
+
+        # ── Polling chiarimento (Fase 9): se il worker scrive
+        # state/clarification.txt, mostra un dialog di input e scrive la
+        # risposta in state/clarification_answer.txt (il worker la legge).
+        try:
+            from PyQt6.QtCore import QTimer as _QTimer
+            from PyQt6.QtWidgets import QInputDialog as _QInputDialog
+            self._clar_timer = _QTimer(self)
+            self._clar_timer.setInterval(1000)
+
+            def _poll_clarification():
+                try:
+                    p = Path("state") / "clarification.txt"
+                    if not p.exists():
+                        return
+                    text = p.read_text(encoding="utf-8")
+                    if not text.strip():
+                        return
+                    ans, ok = _QInputDialog.getText(
+                        self.main_win, "Chiarimento task",
+                        "Il worker ha bisogno di chiarimenti:\n\n" + text +
+                        "\n\nRisposta (es. 1,2,1):")
+                    ans_path = Path("state") / "clarification_answer.txt"
+                    ans_path.parent.mkdir(parents=True, exist_ok=True)
+                    ans_path.write_text(ans if ok else "", encoding="utf-8")
+                    try:
+                        p.unlink(missing_ok=True)
+                    except Exception:
+                        pass
+                except Exception:
+                    pass
+
+            self._clar_timer.timeout.connect(_poll_clarification)
+            self._clar_timer.start()
+        except Exception:
+            pass
+
+    def _build_main_scroll(self):
         main_scroll = QScrollArea()
         main_scroll.setWidgetResizable(True)
         main_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
@@ -60,7 +100,9 @@ class CenterArea(QWidget):
         main_lay = QVBoxLayout(main_widget)
         main_lay.setContentsMargins(16, 8, 16, 16)
         main_lay.setSpacing(12)
+        return main_scroll, main_widget, main_lay
 
+    def _build_chat_and_search(self):
         # Il log viewer vive nel pannello dedicato "Log — Diario di Bordo"
         # (categoria Analisi & Report), non in una sezione vuota in cima.
         self.log_viewer = CategorizedLogViewer()
@@ -90,6 +132,7 @@ class CenterArea(QWidget):
 
         self._build_analysis_panels()
 
+    def _build_plancia_tabs(self, main_lay):
         # ── Plancia a schede: una scheda per categoria, righe compatte
         # dentro ogni scheda (niente griglie di tile da scorrere). ─────
         (self.plancia_tabs, self.cards,
@@ -136,11 +179,17 @@ class CenterArea(QWidget):
 
         main_lay.addWidget(self.main_tabs, 1)
 
-        main_scroll.setWidget(main_widget)
-        self.main_stack.addWidget(main_scroll)
-
+    def _build_detail_stack(self):
         self.detail_stack = QStackedWidget()
         self.panel_pages = {}
+        self._build_primary_panel_pages()
+        self._build_analysis_tool_pages()
+        self._build_extra_panel_pages()
+        self._setup_direct_tabs()
+        self._build_skills_plugins_pages()
+        self.main_stack.addWidget(self.detail_stack)
+
+    def _build_primary_panel_pages(self):
         # Pannello "coda" → TaskSchedulerPanel (Code Task con orari)
         scheduler_page = build_scheduler_page(self.main_win.get_current_project_path)
         self.panel_pages["coda"] = scheduler_page
@@ -166,6 +215,7 @@ class CenterArea(QWidget):
         self.panel_pages["clean_code"] = clean_code_page
         self.detail_stack.addWidget(clean_code_page)
 
+    def _build_analysis_tool_pages(self):
         # ── 5 pannelli strumenti di analisi ────────────────────────────
         # Ognuno dei 5 widget istanziati sopra viene avvolto in una pagina
         # con header "← Indietro alla Plancia (Backspace)" + titolo, poi aggiunto al
@@ -196,6 +246,7 @@ class CenterArea(QWidget):
         )
         self.detail_stack.addWidget(self.panel_pages["security"])
 
+    def _build_extra_panel_pages(self):
         # Pannello "audit_project" → AuditProjectPanel (gate su progetto target)
         from GUI.audit_project_panel import AuditProjectPanel
         self.panel_pages["audit_project"] = AuditProjectPanel()
@@ -239,6 +290,7 @@ class CenterArea(QWidget):
         self.panel_pages["rag_docs"] = RagDocsPanel()
         self.detail_stack.addWidget(self.panel_pages["rag_docs"])
 
+    def _setup_direct_tabs(self):
         # Schede dirette (meno click): pannelli frequenti come tab principali
         self._direct_tab_keys = ["rag_docs", "circuit", "miglioramenti", "config"]
         for key, label in [
@@ -253,6 +305,7 @@ class CenterArea(QWidget):
                 self.detail_stack.removeWidget(w)
                 self.main_tabs.addTab(w, label)
 
+    def _build_skills_plugins_pages(self):
         # Pannello "skills" → SkillsPanel (elenco di tutte le skill
         # operative del repo, lette da file: zero LLM, deterministico)
         self.panel_pages["skills"] = build_skills_page()
@@ -262,46 +315,6 @@ class CenterArea(QWidget):
         # persistente, dipendenze mancanti visibili: zero LLM)
         self.panel_pages["plugins"] = build_plugins_page()
         self.detail_stack.addWidget(self.panel_pages["plugins"])
-
-        self.main_stack.addWidget(self.detail_stack)
-
-        root.addWidget(self.main_stack, stretch=1)
-
-        # ── Polling chiarimento (Fase 9): se il worker scrive
-        # state/clarification.txt, mostra un dialog di input e scrive la
-        # risposta in state/clarification_answer.txt (il worker la legge).
-        try:
-            from PyQt6.QtCore import QTimer as _QTimer
-            from PyQt6.QtWidgets import QInputDialog as _QInputDialog
-            self._clar_timer = _QTimer(self)
-            self._clar_timer.setInterval(1000)
-
-            def _poll_clarification():
-                try:
-                    p = Path("state") / "clarification.txt"
-                    if not p.exists():
-                        return
-                    text = p.read_text(encoding="utf-8")
-                    if not text.strip():
-                        return
-                    ans, ok = _QInputDialog.getText(
-                        self.main_win, "Chiarimento task",
-                        "Il worker ha bisogno di chiarimenti:\n\n" + text +
-                        "\n\nRisposta (es. 1,2,1):")
-                    ans_path = Path("state") / "clarification_answer.txt"
-                    ans_path.parent.mkdir(parents=True, exist_ok=True)
-                    ans_path.write_text(ans if ok else "", encoding="utf-8")
-                    try:
-                        p.unlink(missing_ok=True)
-                    except Exception:
-                        pass
-                except Exception:
-                    pass
-
-            self._clar_timer.timeout.connect(_poll_clarification)
-            self._clar_timer.start()
-        except Exception:
-            pass
 
     def _recent_state_path(self):
         return Path(__file__).resolve().parent.parent / "data" / "state" / "recent_panels.json"
@@ -344,7 +357,7 @@ class CenterArea(QWidget):
             if w:
                 w.deleteLater()
         if not self._recent_panels:
-            empty = QLabel("nessuno")
+            pass
         else:
             for key in self._recent_panels[:6]:
                 b = QtWidgets.QPushButton(self._panel_label(key))
