@@ -255,6 +255,19 @@ class ExternalBenchmark:
         """Temp CPU reale (°C) — coretemp, non il falso DPTF B0D4."""
         return _cpu_temp_now()
 
+
+    def _build_bench_task(self, task: dict) -> dict:
+        return {
+            "id": task["id"],
+            "title": task["title"],
+            "description": task["description"],
+            # 🆕 Cycle 66: la coda fornisce il file target — anche il
+            # benchmark lo passa (contratto identico), così la corsia
+            # veloce è eleggibile come i task reali.
+            "file": task["file"],
+            "type": "fix",
+            "source": "external_benchmark",
+        }
     def run_harness_task(self, task: dict, worker_factory,
                          max_retries: int = 3) -> dict:
         """Esegue un task tramite il worker ReAct (con harness).
@@ -271,17 +284,7 @@ class ExternalBenchmark:
         self._copy_target_to_sandbox(sandbox_dir)
 
         worker = worker_factory(sandbox_dir)
-        bench_task = {
-            "id": task["id"],
-            "title": task["title"],
-            "description": task["description"],
-            # 🆕 Cycle 66: la coda fornisce il file target — anche il
-            # benchmark lo passa (contratto identico), così la corsia
-            # veloce è eleggibile come i task reali.
-            "file": task["file"],
-            "type": "fix",
-            "source": "external_benchmark",
-        }
+        bench_task = self._build_bench_task(task)
 
         # 🆕 Cycle 66: temperatura prima/dopo la fase (quale parte scalda)
         temp_before = self._max_temp()
