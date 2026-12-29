@@ -966,10 +966,8 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             self._update_approval_badge()
             self._update_completion_bar()
 
-    def _update_monitor_tooltip(self):
-        mon = getattr(self, 'monitor', None)
-        if mon is None:
-            return
+
+    def _collect_monitor_tooltip_parts(self, mon) -> list[str]:
         parts = []
         try:
             import psutil
@@ -991,6 +989,12 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
                 parts.append(f"Ollama {host}")
         except Exception:
             pass
+        return parts
+    def _update_monitor_tooltip(self):
+        mon = getattr(self, 'monitor', None)
+        if mon is None:
+            return
+        parts = self._collect_monitor_tooltip_parts(mon)
         if parts:
             mon.setToolTip(" | ".join(parts) + "  (clic per ingrandire)")
 
