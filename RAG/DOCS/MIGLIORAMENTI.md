@@ -814,3 +814,13 @@ scelta esplicita UN framework per nuova task.
 **Skill reali `BP_*` create:** `BP_JS_WEB`, `BP_JS_DESKTOP`, `BP_PHP`,
 `BP_CMS`, `BP_DJANGO`, `BP_GUI`, `BP_QT6`, `BP_ANDROID_IOS`, `BP_RETI`,
 `BP_SICUREZZA`; skill conteggio repo aggiornata. **No full supporto.**
+
+**Checklist rapida (ordine consigliato)**
+| Priorità | Azione | Gate minimo | Evidenza |
+|---|---|---|---|
+| 🟢 | Doc/policy/changelog piccoli | `git diff --check` | commit + file |
+| 🟡 | Micro-refactor 1 funzione | py_compile + pyflakes + pytest mirato | hash + N passed |
+| 🟡 | Fix GUI3 | smoke offscreen + QA desktop | log + screenshot/note |
+| 🟠 | Split worker.execute per blocchi | test `test_worker_*.py` subset/completi | nessuna regressione semantica |
+| 🔴 | Eval/D4/benchmark | 3 run a freddo, no synthetic | report BENCH + log |
+| 🔴 | Modelli/certificazioni/multimodale | misura termica/tempo/pass | evidence pack |
