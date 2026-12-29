@@ -70,6 +70,17 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-30 10:15 — Refactor orchestrator: estrai JSONLFormatter in classe modulare
+- Owner: Iceman (opencode/iceman-free, ses_e6cabefd3ffeR4yORt3dqIDLaO)
+- Stato: DONE
+- Presa in carico: 2026-12-30 10:00
+- Chiuso: 2026-12-30 10:15
+- Compito: micro-fetta igiene CORE (estrazione JSONLFormatter da setup_logger, nessun comportamento cambiato).
+- File: `CORE/orchestrator.py`.
+- Dipendenze: non toccati GUI/*, CORE/skill_executor, eval/scoring/thermal/marker/harness/test esistenti; nessun run LLM live.
+- Gate/Test: `py_compile` OK, `.venv/bin/pyflakes CORE/orchestrator.py` 0 finding, `git diff --check -- CORE/orchestrator.py` pulito, pytest mirati `tests/test_config_alignment.py` 3 passed. Verifica finale: **OK**.
+- Note/Handoff: commit `473feed` (refactor orchestrator: estrai JSONLFormatter in classe modulare). Residuo: nessuna modifica comportamentale; eventuale futuro riordino moduli logging.
+
 ### 2026-12-29 13:33 — Refactor GUI: micro-estrazioni file_tree_drawer, scheduler, center_area, credits_overlay
 - Owner: DeepSeek (opencode/deepseek-v4.1-flash-free, ses_d3e433124ffdcCdqETgN8cMRSM)
 - Stato: DONE
