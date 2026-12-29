@@ -639,6 +639,18 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
             "content": f"{task.get('title', '')}: {task.get('description', '')[:200]}",
         })
         return task
+
+    def _handle_task_cancellation(self, task) -> str | None:
+        """Controlla cancellation e heartbeat. Restituisce errore testuale o None."""
+        if self.cancel_event.is_set():
+            self.memory.add_event({
+                "type": "cancelled",
+                "content": "parent timeout",
+            })
+            return "ERROR: cancelled by parent"
+        self.memory.heartbeat()
+        return None
+
     def execute(self, task: dict, _allow_think_retry: bool = True) -> str:
         """Esegue un task. Ritorna il risultato testuale."""
         task = self._prepare_task_runtime(task)
@@ -729,13 +741,9 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         for step in range(_max_steps_cap):
             if step >= _max_steps:
                 break
-            if self.cancel_event.is_set():
-                self.memory.add_event({
-                    "type": "cancelled",
-                    "content": "parent timeout",
-                })
-                return "ERROR: cancelled by parent"
-            self.memory.heartbeat()
+            result = self._handle_task_cancellation(task)
+            if result is not None:
+                return result
             self.log.info(f"[{self.agent_id}] step {step+1}/{_max_steps}")
 
             # T13: max_tokens adattivo — lo step 0 può contenere un
