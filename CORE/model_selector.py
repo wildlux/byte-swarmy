@@ -178,6 +178,26 @@ def get_ram_info() -> dict:
 # M10 — Evidence boost (risultati suite reali)
 # ====================================================================
 
+
+def _load_model_key_names(config_path: Path | str = CONFIG_PATH_DEFAULT) -> dict[str, str] | None:
+    # model_key → ollama_name dal config.toml
+    key_to_name: dict[str, str] = {}
+    try:
+        try:
+            import tomllib  # Python 3.11+
+        except ImportError:
+            return None
+        cp = Path(config_path)
+        if not cp.exists():
+            return None
+        with open(cp, "rb") as f:
+            cfg = tomllib.load(f)
+        for k, v in (cfg.get("models") or {}).items():
+            if isinstance(v, dict) and v.get("name"):
+                key_to_name[k] = str(v["name"])
+    except Exception:
+        return None
+    return key_to_name
 def load_suite_evidence(
     results_path: Path | str = SUITE_RESULTS_PATH,
     config_path: Path | str = CONFIG_PATH_DEFAULT,
@@ -212,22 +232,8 @@ def load_suite_evidence(
     except Exception:
         return {}
 
-    # model_key → ollama_name dal config.toml
-    key_to_name: dict[str, str] = {}
-    try:
-        try:
-            import tomllib  # Python 3.11+
-        except ImportError:
-            return {}  # senza tomllib niente mappatura → niente evidence
-        cp = Path(config_path)
-        if not cp.exists():
-            return {}
-        with open(cp, "rb") as f:
-            cfg = tomllib.load(f)
-        for k, v in (cfg.get("models") or {}).items():
-            if isinstance(v, dict) and v.get("name"):
-                key_to_name[k] = str(v["name"])
-    except Exception:
+    key_to_name = _load_model_key_names(config_path)
+    if key_to_name is None:
         return {}
 
     for model_key, per_task in data.items():
