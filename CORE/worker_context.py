@@ -174,6 +174,19 @@ class WorkerContextMixin:
             hint_lines = []
         return hint_lines
 
+
+    def _persistent_preferences_context(self) -> str:
+        # Preferenze utente ricorrenti dal DB SQLite (affianca il JSON legacy).
+        try:
+            import CORE.persistent_memory as _pm
+            from CORE.preferences_db import format_context_block
+            _db = Path(_pm.MEMORY_FILE).parent / "preferences.db"
+            pref_ctx = format_context_block(db_path=_db)
+            if pref_ctx:
+                return pref_ctx
+        except Exception:
+            pass
+        return ""
     def _ctx_budget_for_model(self, model_key: Optional[str] = None) -> int:
         try:
             _mcfg = (self.models.models_cfg.get(
@@ -210,16 +223,9 @@ class WorkerContextMixin:
         except Exception:
             pass
 
-        # Preferenze utente ricorrenti dal DB SQLite (affianca il JSON legacy).
-        try:
-            import CORE.persistent_memory as _pm
-            from CORE.preferences_db import format_context_block
-            _db = Path(_pm.MEMORY_FILE).parent / "preferences.db"
-            pref_ctx = format_context_block(db_path=_db)
-            if pref_ctx:
-                parts.append(pref_ctx)
-        except Exception:
-            pass
+        pref_ctx = self._persistent_preferences_context()
+        if pref_ctx:
+            parts.append(pref_ctx)
 
         # Piano/todo persistente (se presente) - contesto operativo.
         try:
