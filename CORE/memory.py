@@ -84,7 +84,8 @@ class AgentMemory:
         try:
             data = json.loads(self.heartbeat_file.read_text())
             return (time.time() - data.get("ts", 0)) < timeout
-        except Exception:
+        except Exception as e:
+            self.log.debug("memory: heartbeat read fallito per %s: %s", self.agent_id, e)
             return False
 
     def build_context(self, max_tokens: int = 3500) -> str:
