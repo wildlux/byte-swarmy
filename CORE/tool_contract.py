@@ -468,6 +468,14 @@ def validate_action(action) -> tuple[bool, str]:
     return True, ""
 
 
+
+def _compact_read_file(result: str) -> str:
+    lines = result.splitlines()
+    if len(lines) <= 15:
+        return result[:300]
+    key = [ln for ln in lines
+           if any(k in ln for k in ("def ", "class ", "import ", "from "))]
+    return "\n".join(lines[:10] + key[:5])[:300]
 def compact_observation(tool_name: str, result: str) -> str:
     """Riduce l'output di un tool alle righe utili (max ~300-400 char)."""
     if not result:
@@ -475,12 +483,7 @@ def compact_observation(tool_name: str, result: str) -> str:
     name = str(tool_name or "")
     # read_file: prime righe + definizioni/import.
     if name in ("read_file", "read"):
-        lines = result.splitlines()
-        if len(lines) <= 15:
-            return result[:300]
-        key = [ln for ln in lines
-               if any(k in ln for k in ("def ", "class ", "import ", "from "))]
-        return "\n".join(lines[:10] + key[:5])[:300]
+        return _compact_read_file(result)
     if name in ("list_refs",):
         return result[:300]
     # read_document: prime righe + titoli/capitoli.
