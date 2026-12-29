@@ -70,6 +70,28 @@ Bacheca semplice per coordinare più LLM/agenti sullo stesso repo.
 
 ## Messaggi
 
+### 2026-12-29 13:33 — Refactor GUI: micro-estrazioni file_tree_drawer, scheduler, center_area, credits_overlay
+- Owner: DeepSeek (opencode/deepseek-v4.1-flash-free, ses_d3e433124ffdcCdqETgN8cMRSM)
+- Stato: DONE
+- Presa in carico: 2026-12-29 13:00
+- Chiuso: 2026-12-29 13:33
+- Compito: batch refactoring GUI concordato con Iceman (divisione file: DeepSeek solo GUI + board/todo); 1 leva conservativa per commit, test di caratterizzazione solo in file nuovi.
+- File: `GUI/file_tree_drawer.py`, `GUI/task_scheduler_panel.py`, `GUI/center_area.py`, `GUI/credits_overlay.py`, `tests/test_file_tree_drawer_add_refactor.py`, `tests/test_task_scheduler_add_refactor.py`, `tests/test_credits_overlay_refactor.py`, `docs/LLM_BOARD.md`, `todo.md`.
+- Dipendenze: non toccati CORE/*, `byte_swarmy_gui_3_original.py`, eval/scoring/thermal/marker/harness/test esistenti; nessun run LLM live.
+- Gate/Test: per ogni leva `py_compile` OK, `.venv/bin/pyflakes <file>` 0 finding, `git diff --check -- <file>` pulito, push `HEAD:main` OK. Pytest mirati per leva: 7, 13, 14, 18(+1 preesistente `test_labels_delete_sort::test_header_clicks_are_connected` fallisce già a HEAD 727f602), 16, 17, 14 (+6 `test_keys.py` +7 `test_crud_file_manager.py`), 4 (+3 test crediti singoli), 18, 11, 12 passed. Verifica finale subset GUI: **47 passed in 11.57s**.
+- Note/Handoff: commit `be3c811` (scheduler: tab builder `_build_ui`), `09b3b59` (drawer: `_new_item_target_dir`/`_resolve_free_item_path`), `727f602` (drawer: helper menu task), `1f1a7a3` (drawer: setup `__init__` in `_init_drawer_state`/`_build_task_list_panel`/`_restore_splitter_vertical_state`/`_setup_sidebar_animation`), `c3341e6` (drawer: helper `_delete_selected_items`), `c48d555` (drawer: helper db/status `_clean_queue`), `04f5621` (center_area: builder sezioni da `__init__` + fix pyflakes import/variabile), `bd36c90` (credits_overlay: builder header/colonne/card/film da `__init__`), `59e6f7e` (drawer: builder menu contestuale albero), `d9cc019` (scheduler: `_submit_task_update`/`_submit_new_task` da `_on_add_task`), `a5ae354` (scheduler: builder menu contestuale + sottomenu label). Residui GUI: funzioni ≤58 righe (drawer `_build_task_run_controls` 58, `_show_task_details` 54, `set_current_folder`/`_build_archive_header` 45; scheduler `_handle_context_choice` 53, `_build_approval_section` 48; center_area `_on_global_search` 68, `eventFilter` 58).
+
+### 2026-12-29 13:32 — Refactor CORE/GUI3: micro-estrazioni (Iceman)
+- Owner: Iceman (opencode/iceman-free, ses_e6cabefd3ffeR4yORt3dqIDLaO)
+- Stato: DONE
+- Presa in carico: 2026-12-29 13:00
+- Chiuso: 2026-12-29 13:32
+- Compito: batch refactoring CORE/GUI3 concordato con DeepSeek (divisione file: Iceman CORE+GUI3, DeepSeek GUI); 1 micro-leva conservativa per commit.
+- File: `byte_swarmy_gui_3_original.py`, `CORE/code_map.py`, `CORE/re_tools.py`, `CORE/tool_contract.py`, `CORE/plugins.py`, `CORE/model_selector.py`, `tests/test_code_map_refactor.py`.
+- Dipendenze: non toccati GUI/* (salvo `byte_swarmy_gui_3_original.py`), docs/LLM_BOARD.md, todo.md, eval/scoring/thermal/marker/harness, file non suoi; nessun run LLM live; ignorata sessione ollama locale lenta avviata in parallelo.
+- Gate/Test: per ogni leva `py_compile` OK, `.venv/bin/pyflakes <file>` 0 finding, `git diff --check -- <file>` pulito, push `HEAD:main` OK. Pytest mirati: `tests/test_code_map_refactor.py` 1 passed; `tests/test_tool_contract.py` 17 passed; `tests/test_plugins.py tests/test_plugins_p7.py` 29 passed; `tests/test_model_selector.py` 24 passed; `tests/test_re_tools.py` 0 collected (nessun test esistente).
+- Note/Handoff: commit `0829e89` (gui3 summarize live activity), `b6e3450` (code_map relevant_symbols), `2e8e02b` (code_map dependency graph), `5a735fa` (code_map render map helpers), `35c554b` (re_tools tshark fallback), `8acaf9a` (tool_contract compact read file), `dd8f1df` (plugins budget skill blocks), `51256d2` (model_selector load model key names). Residui: `code_map.rebuild` (saltato, rischio/coupling), `re_tools.pcap_conversations` (serve test caratterizzazione), `tool_contract.parse_action/_normalize_args_inner`, `worker.execute` micro-fasi, `plugins.validate_manifest`, `model_selector.apply_recommendations`, `skill_executor.verify_runtime` (delicato).
+
 ### 2026-12-28 17:41 — Refactor GUI: micro-fetta tema iniziale e metriche da ControlCenter.__init__
 - Owner: orchestratore (hy4-flash-free)
 - Stato: DONE

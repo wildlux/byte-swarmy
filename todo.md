@@ -64,17 +64,16 @@ Obiettivo: ridurre monoliti in modo sicuro (1 leva per volta, py_compile + test 
 - [x] Inventario repo: `docs/REPO_INVENTORY.md` (`b37bf98`).
 
 ### Da fare (ordine)
-- [ ] `GUI/task_scheduler_panel.py` `_build_ui` residuo (struttura tab/layout annidata, non meccanico puro).
+- [x] `GUI/task_scheduler_panel.py` `_build_ui` residuo — estratti tab builder `_build_form_tab`/`_build_queue_tab`/`_build_approvals_tab` (`be3c811`); poi `_submit_task_update`/`_submit_new_task` da `_on_add_task` (`d9cc019`) e `_populate_label_menu`/`_build_task_context_menu` (`a5ae354`). Test: `tests/test_task_scheduler_add_refactor.py`, `tests/test_task_scheduler_form_refactor.py`, `tests/test_task_scheduler_project_path.py` (12 passed).
 - [x] `GUI/project_tab_bar.py` `_open_new_project_dialog` + `_load_open_projects` estratti (`0a220cc`, `7ac84b8`).
-- [ ] `GUI/control_center.py` (monolite grande; estrazioni per sezioni).
-- [~] `GUI/file_tree_drawer.py`: estratti `_collect_task_files` (`a93a319`), `_build_task_code_section` (`ccc76e7`), `_show_task_details` (`2a28ace`); residui `__init__`(86), `_add_text_file`(70), `_add_folder`(70), `_on_task_context_menu`(68).
-- [ ] `GUI/center_area.py` — **sporco in worktree** (contiene estrazione locale non committata); committare con cautela.
-- [ ] `GUI/actors_panel.py` — **sporco in worktree**.
+- [x] `GUI/control_center.py` (monolite grande) — micro-estrazioni completate 2026-12-28 (`44acc20`, `d3ca878` e precedenti cc_*); file ora 433 righe, funzioni max 54 righe.
+- [x] `GUI/file_tree_drawer.py`: estratti `_collect_task_files` (`a93a319`), `_build_task_code_section` (`ccc76e7`), `_show_task_details` (`2a28ace`); 2026-12-29: `_new_item_target_dir`/`_resolve_free_item_path` (`09b3b59`), helper menu task (`727f602`), setup `__init__` (`1f1a7a3`), helper delete (`c3341e6`), helper db/status `_clean_queue` (`c48d555`), builder menu contestuale albero (`59e6f7e`). Residui max 58 righe (`_build_task_run_controls` 58, `_show_task_details` 54, `set_current_folder`/`_build_archive_header` 45).
+- [x] `GUI/center_area.py` — **pulito/committato**: estratti builder sezioni da `CenterArea.__init__` (`04f5621`); fix pyflakes (import `QLabel`/`QSizePolicy` inutilizzati, variabile `empty`). Test: `tests/test_clarifier_gui_bridge.py`, `tests/test_plancia_tabs.py`, `tests/test_accordion_logic.py` (14 passed).
+- [x] `GUI/actors_panel.py` — **pulito** (modifiche salvate in `9d82a23`); nessun intervento aggiuntivo in questo giro.
+- [x] `GUI/credits_overlay.py` — estratti builder header/colonne/card/film da `__init__` (`bd36c90`); test nuovo `tests/test_credits_overlay_refactor.py` + `test_keys.py` (4+ passed).
 - [~] `CORE/orchestrator.py` `__init__` (234) / `validate_config` (83) / dispatch residuo in `_tick` — micro-fasi (validate_config + queue runtime estratti, 2026-12-28; residuo __init__/dispatch).
-- [ ] `CORE/worker.py` `execute` (1191) — **alto rischio**, richiede micro-fasi + test mirati/funzionali.
-- [ ] CORE medi: `worker_prompt`, `context_budget`, `skill_executor`, `ollama_client`, `tool_readwrite`, `config_model`, `plugins`, `security`, `model_selector`, `re_tools`, `code_map`, `skill_proposer`, `thermal_manager`, `tool_contract`, `task_queue`, `external_benchmark`.
-- [ ] Tools/test grandi: solo se necessario.
-- [ ] CORE medi: `worker_prompt`, `context_budget`, `skill_executor`, `ollama_client`, `tool_readwrite`, `config_model`, `plugins`, `security`, `model_selector`, `re_tools`, `code_map`, `skill_proposer`, `thermal_manager`, `tool_contract`, `task_queue`, `external_benchmark`.
+- [~] `CORE/worker.py` `execute` (1092) — **alto rischio**; micro-fasi parziali pregresse (`_prepare_task_runtime`, `_clarify_task_if_needed`, `_try_fast_or_direct_paths`, `_prepare_react_prompt`, `_snapshot_and_record_task_start`), nessuna nuova estrazione su `execute` il 2026-12-29 (salta `worker.py` per rischio).
+- [~] CORE medi: fatti il 2026-12-29 (Iceman): `code_map` (`b6e3450`, `2e8e02b`, `5a735fa`), `re_tools` (`35c554b`), `tool_contract` (`8acaf9a`), `plugins` (`dd8f1df`), `model_selector` (`51256d2`). Già fatti in precedenza: `worker_prompt`, `context_budget`, `ollama_client`, `tool_readwrite`, `skill_proposer`, `thermal_manager`, `external_benchmark`. Residui: `skill_executor` (`verify_runtime`/`run_direct`), `config_model`, `security`, `task_queue`, `worker.execute`; residui minori su `code_map.rebuild`, `re_tools.pcap_conversations`, `tool_contract.parse_action`, `plugins.validate_manifest`, `model_selector.apply_recommendations`.
 - [ ] Tools/test grandi: solo se necessario.
 
 ### Analisi senior (da non dimenticare)
@@ -3152,13 +3151,17 @@ registrare esclusioni in backlog.
 
 ## Piano mirato monolitici (2026-12-29)
 
-Ordine: piccoli->medi->grossi. 1 commit = 1 estrazione. Gate: `py_compile` + `pyflakes` + pytest mirato + `git diff --check`. No touch: eval/scoring/thermal/marker/harness. GUI sporca (`actors_panel.py`, `center_area.py`) = skip.
+Ordine: piccoli->medi->grossi. 1 commit = 1 estrazione. Gate: `py_compile` + `pyflakes` + pytest mirato + `git diff --check`. No touch: eval/scoring/thermal/marker/harness. GUI inizialmente sporca (`actors_panel.py`, `center_area.py`, poi ripulite in `9d82a23`) = lavorata dopo pulizia.
 
 - [x] 1. `CORE/tool_readwrite.py` (residuo) — estratti helper `edit_file`/`edit_multi` (`_prepare_edit_replacement`, `_load_edit_multi_originals`). Test: `tests/test_tool_readwrite.py`.
 - [x] 2. `CORE/worker_prompt.py` `_build_initial_prompt` (~199) — estratti `_build_skill_and_oneshot_blocks`, `_build_code_symbols_block`, `_assemble_initial_prompt`. Test: `tests/test_worker_prompt.py`.
 - [x] 3. `CORE/external_benchmark.py` — estratti `_agg_benchmark_results`, `_bench_rate`, header/footer report, `_build_bench_task`, `_strip_md_fence`. Gate: py_compile/pyflakes.
 - [x] 4. `CORE/ollama_client.py` `call_streaming` (~171) — estratti `_prepare_chat_options`/`_build_chat_payload` e riuso in `call()`. Test: `tests/test_ollama_client.py`.
 - [x] 5. `CORE/orchestrator.py` — patch sicure applicate (0006 init helper, 0007 dispatch/tick helper). Gate: import smoke + py_compile/pyflakes.
-- [ ] 6. `GUI/file_tree_drawer.py` — SKIP (GUI sporca/conflitti patch 0001/0002/0003/0004/0005).
-- [x] 7. `byte_swarmy_gui_3_original.py` — micro-fette fatte (`_resolve_play_label_mode`, `_handle_slash_command`, `_collect_monitor_tooltip_parts`, `_make_rag_item`) + smoke offscreen.
+- [x] 6. `GUI/file_tree_drawer.py` — non più skip (GUI pulita): estratti `_new_item_target_dir`/`_resolve_free_item_path` (`09b3b59`), helper menu task (`727f602`), setup `__init__` in `_init_drawer_state`/`_build_task_list_panel`/`_restore_splitter_vertical_state`/`_setup_sidebar_animation` (`1f1a7a3`), helper `_delete_selected_items` (`c3341e6`), helper db/status `_clean_queue` (`c48d555`), builder menu contestuale albero (`59e6f7e`). Test: `tests/test_file_tree_drawer_add_refactor.py` (`_FakeDrawer`/menu/delete/clean_queue) 18 passed con `test_file_tree_drawer_collect_refactor.py` + `test_task_details_dialog.py`.
+- [x] 7. `byte_swarmy_gui_3_original.py` — micro-fette fatte (`_resolve_play_label_mode`, `_handle_slash_command`, `_collect_monitor_tooltip_parts`, `_make_rag_item`, `summarize live activity` `0829e89`) + smoke offscreen.
 - [x] 8. `CORE/worker.py` `execute()` — micro-fasi fatte (`_prepare_task_runtime`, `_clarify_task_if_needed`, `_try_fast_or_direct_paths`, `_prepare_react_prompt`, `_snapshot_and_record_task_start`). `execute()` ~1108. Test: 35 passed subset worker.
+- [x] 9. `GUI/task_scheduler_panel.py` — estratti tab builder `_build_ui` (`be3c811`), `_submit_task_update`/`_submit_new_task` da `_on_add_task` (`d9cc019`), `_populate_label_menu`/`_build_task_context_menu` (`a5ae354`). Test: `tests/test_task_scheduler_add_refactor.py` + form/project_path 12 passed.
+- [x] 10. `GUI/center_area.py` — estratti builder sezioni da `__init__` (`04f5621`) + rimossi import/variabile inutilizzati; test mirati 14 passed.
+- [x] 11. `GUI/credits_overlay.py` — estratti builder header/colonne/card/film da `__init__` (`bd36c90`); nuovo `tests/test_credits_overlay_refactor.py` + `test_keys.py` 4 passed.
+- [x] 12. CORE (Iceman, stesso batch 2026-12-29): `code_map` (`b6e3450`, `2e8e02b`, `5a735fa`), `re_tools` (`35c554b`), `tool_contract` (`8acaf9a`), `plugins` (`dd8f1df`), `model_selector` (`51256d2`); test mirati 1+17+29+24 passed; `test_re_tools.py` 0 test esistenti. Residui elencati nel blocco board 2026-12-29 13:32.
