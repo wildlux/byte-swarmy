@@ -643,31 +643,31 @@ class ExternalBenchmark:
             return True  # fail-open
 
     # ------------------------------------------------------------------
-    def _compute_summary(self, harness_results, naked_results) -> dict:
-        def agg(results):
-            real = [r for r in results if not r.get("skipped")]
-            if not real:
-                return {"count": 0}
-            first = sum(1 for r in real if r.get("success_first_try"))
-            after = sum(1 for r in real if r.get("success_after_loop"))
-            blocked = sum(1 for r in real if r.get("gate_blocks", 0) > 0)
-            errors = sum(1 for r in real if r.get("error"))
-            wall = sum(r.get("wall_seconds", 0) for r in real)
-            return {
-                "count": len(real),
-                "success_first_try": first,
-                "success_after_loop": after,
-                "first_try_rate": round(first / len(real), 3),
-                "after_loop_rate": round(after / len(real), 3),
-                "gate_blocks": blocked,
-                "errors": errors,
-                "wall_seconds_total": round(wall, 2),
-                "wall_avg_per_task": round(wall / len(real), 2),
-            }
 
+def _agg_benchmark_results(results):
+    real = [r for r in results if not r.get("skipped")]
+    if not real:
+        return {"count": 0}
+    first = sum(1 for r in real if r.get("success_first_try"))
+    after = sum(1 for r in real if r.get("success_after_loop"))
+    blocked = sum(1 for r in real if r.get("gate_blocks", 0) > 0)
+    errors = sum(1 for r in real if r.get("error"))
+    wall = sum(r.get("wall_seconds", 0) for r in real)
+    return {
+        "count": len(real),
+        "success_first_try": first,
+        "success_after_loop": after,
+        "first_try_rate": round(first / len(real), 3),
+        "after_loop_rate": round(after / len(real), 3),
+        "gate_blocks": blocked,
+        "errors": errors,
+        "wall_seconds_total": round(wall, 2),
+        "wall_avg_per_task": round(wall / len(real), 2),
+    }
+    def _compute_summary(self, harness_results, naked_results) -> dict:
         return {
-            "harness": agg(harness_results),
-            "naked": agg(naked_results),
+            "harness": _agg_benchmark_results(harness_results),
+            "naked": _agg_benchmark_results(naked_results),
             "harness_improvement_first_try": None,
             "harness_improvement_after_loop": None,
         }
