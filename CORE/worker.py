@@ -373,6 +373,39 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
 
         return task, None
 
+    def _try_fast_or_direct_paths(self, task: dict) -> tuple[dict, str | None]:
+        # 🆕 Modalità diretta (senza tool): la skill sostituisce il loop
+        # ReAct. Attiva se l'attore LLM (CONFIG/actors.json) o il modello
+        # (CONFIG/config.toml [models.*]) hanno no_tools=true.
+        # 🆕 Cycle 64: la corsia veloce la precede — single-shot funziona
+        # anche per modelli no_tools (non usa il protocollo tool-call).
+        fl_cfg = self._fast_lane_cfg()
+        fl_target = self._fast_lane_target(task, fl_cfg) if fl_cfg.enabled else None
+        if fl_target:
+            return task, self._execute_fast_lane(task, fl_target, fl_cfg)
+
+        # Fase B: creazioni GUI con skill pyqt6 e task @@slot ->
+        # single-shot col template/contenuto attuale (niente protocollo
+        # JSON: i modelli piccoli fondono gli argomenti patch_code e
+        # troncano le write_file JSON).
+        skill_target = self._skill_single_shot_target(task)
+        if skill_target:
+            _lane_res = self._execute_skill_single_shot(
+                task, skill_target[0], skill_target[1], fl_cfg)
+            if not str(_lane_res).startswith("ERROR"):
+                return task, _lane_res
+            # Fallthrough: corsia fallita -> loop ReAct normale (reset
+            # attempts: il conteggio resta sul percorso che scrive).
+            self.log.warning(
+                f"[{self.agent_id}] skill single-shot fallita, fallback "
+                f"al loop ReAct: {str(_lane_res)[:160]}")
+            self.last_attempts = 1
+
+        if self._direct_mode_enabled():
+            return task, self._execute_direct(task)
+
+        return task, None
+
     def execute(self, task: dict, _allow_think_retry: bool = True) -> str:
         """Esegue un task. Ritorna il risultato testuale."""
         task = self._prepare_task_runtime(task)
@@ -389,35 +422,9 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
             "content": f"{task.get('title', '')}: {task.get('description', '')[:200]}",
         })
 
-        # 🆕 Modalità diretta (senza tool): la skill sostituisce il loop
-        # ReAct. Attiva se l'attore LLM (CONFIG/actors.json) o il modello
-        # (CONFIG/config.toml [models.*]) hanno no_tools=true.
-        # 🆕 Cycle 64: la corsia veloce la precede — single-shot funziona
-        # anche per modelli no_tools (non usa il protocollo tool-call).
-        fl_cfg = self._fast_lane_cfg()
-        fl_target = self._fast_lane_target(task, fl_cfg) if fl_cfg.enabled else None
-        if fl_target:
-            return self._execute_fast_lane(task, fl_target, fl_cfg)
-
-        # Fase B: creazioni GUI con skill pyqt6 e task @@slot ->
-        # single-shot col template/contenuto attuale (niente protocollo
-        # JSON: i modelli piccoli fondono gli argomenti patch_code e
-        # troncano le write_file JSON).
-        skill_target = self._skill_single_shot_target(task)
-        if skill_target:
-            _lane_res = self._execute_skill_single_shot(
-                task, skill_target[0], skill_target[1], fl_cfg)
-            if not str(_lane_res).startswith("ERROR"):
-                return _lane_res
-            # Fallthrough: corsia fallita -> loop ReAct normale (reset
-            # attempts: il conteggio resta sul percorso che scrive).
-            self.log.warning(
-                f"[{self.agent_id}] skill single-shot fallita, fallback "
-                f"al loop ReAct: {str(_lane_res)[:160]}")
-            self.last_attempts = 1
-
-        if self._direct_mode_enabled():
-            return self._execute_direct(task)
+        task, early = self._try_fast_or_direct_paths(task)
+        if early is not None:
+            return early
 
         # 🆕 M9 — Routing anche in ReAct: stesso meccanismo di run_direct
         # (complessità MAX(keyword, impatto dal grafo) + isteresi M7 +
