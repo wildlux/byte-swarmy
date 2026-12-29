@@ -26,3 +26,28 @@ Riga finale: **%** meccanico ✅ / rischio ridotto 🛡️ / mancante ⏳.
 - Dopo verifica: commit atomico + push.
 - Non toccare: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.
 - Non committare file sporchi/non familiari.
+
+## Best practice sicurezza
+- Sandbox: file/shell solo dentro `project/`; blocca path assoluti, traversal, symlink esterni.
+- Fail-closed: se controllo/tool/bubblewrap fallisce, il comando **non parte**.
+- Tool layer = autorità: non bypassare con prompt/config non sicure; mai credenziali in log o `CONFIG/`.
+- Input/output LLM e tool: trattare come dati non fidati; validare path, nomi, JSON, comandi.
+- Minimo privilegio: nessun sudo/curl/wget/ssh/nc/rm -rf/chmod indiscriminato; preferire API/tool dedicati.
+- Ogni fix sicurezza: test/regressione + `tools/security_scan.py`.
+
+## Best practice scrittura codice
+- Patch piccole e leggibili; nomi chiari; niente astrazioni inutili.
+- Preservare comportamento; se cambia, test prima e motivazione esplicita.
+- Gestire errori in modo esplicito (fail-open solo dove è sicuro, altrimenti fail-closed).
+- Niente duplicazione: estrarre helper solo se semplifica davvero.
+- Tipi/strutture dati coerenti; niente side effect nascosti.
+- Commenti solo dove il perché non è ovvio; no commenti rumorosi.
+- Verifica minima obbligatoria: compile/lint/test mirati.
+
+## Best practice interfaccia grafica
+- UI non deve bloccare: task lunghi in worker/thread, aggiornamenti via segnali/timer.
+- Non rompere flussi esistenti; preferire cambi incrementali e test offscreen/smoke.
+- Stato visibile: errori/log/azioni utente comprensibili (no crash silenziosi).
+- Accessibilità/leggibilità: testi chiari, contrasto, dimensioni coerenti, tooltip utili.
+- Coerenza: riusare componenti/stili esistenti; evitare CSS/QSS duplicato.
+- Sicurezza UX: conferma per azioni distruttive; non mostrare segreti/token; path chiari.
