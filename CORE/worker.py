@@ -440,6 +440,108 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
             return f"ERROR: loop persistente ({loop_reason})"
         return ""
 
+
+    def _call_model_step(self, task: dict, step: int, routed_key: str,
+                         prompt: str, step_max_tokens: int):
+        try:
+            # 🆕 Streaming: raccogli token e scrivi su file per la GUI
+            streaming_file = Path("state/streaming.txt")
+            streaming_file.parent.mkdir(parents=True, exist_ok=True)
+            streaming_file.write_text("")  # reset all'inizio di ogni call
+
+            raw_parts = []
+            token_count = 0
+            for token in self.models.call_streaming(
+                model_key=routed_key,
+                prompt=prompt,
+                system=self._system_for_step(task, step),
+                # 1024: con 400 il JSON di write_file veniva TRONCATO
+                # (content lungo → risposta mozzata → parse error → il
+                # modello "non riusciva a salvare"). Meglio uno step
+                # più lento che uno sprecato.
+                max_tokens=step_max_tokens,
+            ):
+                raw_parts.append(token)
+                token_count += 1
+                # Scrivi su file (append) per la GUI
+                with open(streaming_file, "a", encoding="utf-8") as f:
+                    f.write(token)
+                # T21: early stopping — se il JSON è completo, ferma la generazione
+                if token_count >= 15:
+                    _acc = "".join(raw_parts).strip()
+                    if _acc.endswith("}") and '"done"' in _acc and '"action"' in _acc:
+                        try:
+                            import json as _json
+                            _json.loads(_acc)
+                            self.log.debug(f"[{self.agent_id}] early stop at {token_count} tokens (JSON complete)")
+                            break
+                        except Exception:
+                            pass
+                # Log ogni 50 token
+                if token_count % 50 == 0:
+                    self.log.debug(f"[{self.agent_id}] streaming: {token_count} tokens")
+
+            raw = "".join(raw_parts)
+            self.log.debug(f"[{self.agent_id}] streaming done: {token_count} tokens total")
+
+            # 🆕 Rilevamento loop nell'output del modello (n-grammi
+            # ripetuti o alto rapporto di compressione). Se rilevato,
+            # il tentativo conta come fallito e si applica il fallback:
+            # nuovo seed, temperatura +0.1, penalità +0.05.
+            loop_reason = detect_loop(raw)
+            if loop_reason:
+                self.log.warning(
+                    f"[{self.agent_id}] loop rilevato nello step {step+1}: {loop_reason}"
+                )
+                base_opts = self.models._get_tuned_options(
+                    self.model_key,
+                    self.models.models_cfg[self.model_key],
+                    1024,
+                )
+                override = dict(base_opts)
+                try:
+                    override["seed"] = (
+                        int(override.get("seed", 42)) + 1
+                    ) % (2 ** 31)
+                except (TypeError, ValueError):
+                    override["seed"] = 43
+                try:
+                    override["temperature"] = min(
+                        0.9, float(override.get("temperature", 0.1)) + 0.1
+                    )
+                except (TypeError, ValueError):
+                    override["temperature"] = 0.2
+                try:
+                    override["repeat_penalty"] = min(
+                        1.5,
+                        float(override.get("repeat_penalty", 1.15)) + 0.05,
+                    )
+                except (TypeError, ValueError):
+                    override["repeat_penalty"] = 1.2
+
+                self.log.info(
+                    f"[{self.agent_id}] fallback loop: seed={override['seed']} "
+                    f"temp={override['temperature']:.2f} "
+                    f"penalty={override['repeat_penalty']:.2f}"
+                )
+                raw_parts2 = []
+                for token in self.models.call_streaming(
+                    model_key=routed_key,
+                    prompt=prompt,
+                    system=self._system_for_step(task, step),
+                    max_tokens=step_max_tokens,
+                    options_override=override,
+                ):
+                    raw_parts2.append(token)
+                raw = "".join(raw_parts2)
+                # Se il loop persiste dopo il fallback, interrompi
+                loop_err = self._loop_after_fallback_error(raw, loop_reason)
+                if loop_err:
+                    return "", loop_err
+            return raw, ""
+        except Exception as e:
+            self.log.error(f"[{self.agent_id}] model call failed: {e}")
+            return "", f"ERROR: model unavailable: {e}"
     def _system_for_step(self, task: dict, step: int) -> str:
         return self._build_system(task) if step == 0 else self._build_system_compact(step, task)
     def _record_thought(self, action: dict) -> None:
@@ -643,105 +745,9 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
             # codice): 512 bastano e generano ~2x più veloce.
             step_max_tokens = 1024 if step == 0 else 512
 
-            try:
-                # 🆕 Streaming: raccogli token e scrivi su file per la GUI
-                streaming_file = Path("state/streaming.txt")
-                streaming_file.parent.mkdir(parents=True, exist_ok=True)
-                streaming_file.write_text("")  # reset all'inizio di ogni call
-
-                raw_parts = []
-                token_count = 0
-                for token in self.models.call_streaming(
-                    model_key=routed_key,
-                    prompt=prompt,
-                    system=self._system_for_step(task, step),
-                    # 1024: con 400 il JSON di write_file veniva TRONCATO
-                    # (content lungo → risposta mozzata → parse error → il
-                    # modello "non riusciva a salvare"). Meglio uno step
-                    # più lento che uno sprecato.
-                    max_tokens=step_max_tokens,
-                ):
-                    raw_parts.append(token)
-                    token_count += 1
-                    # Scrivi su file (append) per la GUI
-                    with open(streaming_file, "a", encoding="utf-8") as f:
-                        f.write(token)
-                    # T21: early stopping — se il JSON è completo, ferma la generazione
-                    if token_count >= 15:
-                        _acc = "".join(raw_parts).strip()
-                        if _acc.endswith("}") and '"done"' in _acc and '"action"' in _acc:
-                            try:
-                                import json as _json
-                                _json.loads(_acc)
-                                self.log.debug(f"[{self.agent_id}] early stop at {token_count} tokens (JSON complete)")
-                                break
-                            except Exception:
-                                pass
-                    # Log ogni 50 token
-                    if token_count % 50 == 0:
-                        self.log.debug(f"[{self.agent_id}] streaming: {token_count} tokens")
-
-                raw = "".join(raw_parts)
-                self.log.debug(f"[{self.agent_id}] streaming done: {token_count} tokens total")
-
-                # 🆕 Rilevamento loop nell'output del modello (n-grammi
-                # ripetuti o alto rapporto di compressione). Se rilevato,
-                # il tentativo conta come fallito e si applica il fallback:
-                # nuovo seed, temperatura +0.1, penalità +0.05.
-                loop_reason = detect_loop(raw)
-                if loop_reason:
-                    self.log.warning(
-                        f"[{self.agent_id}] loop rilevato nello step {step+1}: {loop_reason}"
-                    )
-                    base_opts = self.models._get_tuned_options(
-                        self.model_key,
-                        self.models.models_cfg[self.model_key],
-                        1024,
-                    )
-                    override = dict(base_opts)
-                    try:
-                        override["seed"] = (
-                            int(override.get("seed", 42)) + 1
-                        ) % (2 ** 31)
-                    except (TypeError, ValueError):
-                        override["seed"] = 43
-                    try:
-                        override["temperature"] = min(
-                            0.9, float(override.get("temperature", 0.1)) + 0.1
-                        )
-                    except (TypeError, ValueError):
-                        override["temperature"] = 0.2
-                    try:
-                        override["repeat_penalty"] = min(
-                            1.5,
-                            float(override.get("repeat_penalty", 1.15)) + 0.05,
-                        )
-                    except (TypeError, ValueError):
-                        override["repeat_penalty"] = 1.2
-
-                    self.log.info(
-                        f"[{self.agent_id}] fallback loop: seed={override['seed']} "
-                        f"temp={override['temperature']:.2f} "
-                        f"penalty={override['repeat_penalty']:.2f}"
-                    )
-                    raw_parts2 = []
-                    for token in self.models.call_streaming(
-                        model_key=routed_key,
-                        prompt=prompt,
-                        system=self._system_for_step(task, step),
-                        max_tokens=step_max_tokens,
-                        options_override=override,
-                    ):
-                        raw_parts2.append(token)
-                    raw = "".join(raw_parts2)
-                    # Se il loop persiste dopo il fallback, interrompi
-                    loop_err = self._loop_after_fallback_error(raw, loop_reason)
-                    if loop_err:
-                        return loop_err
-
-            except Exception as e:
-                self.log.error(f"[{self.agent_id}] model call failed: {e}")
-                return f"ERROR: model unavailable: {e}"
+            raw, model_err = self._call_model_step(task, step, routed_key, prompt, step_max_tokens)
+            if model_err:
+                return model_err
 
             action = self._parse_action(raw)
             if not action:
