@@ -91,27 +91,7 @@ class WorkerPromptMixin:
             skill_block = ""  # fail-open: mai bloccare il worker per le skill
         return skill_block, oneshot_block
 
-    def _build_initial_prompt(self, task: dict,
-                              correction: str = "",
-                              model_key: Optional[str] = None) -> str:
-        ctx = self._build_ctx(task, model_key=model_key)
-
-        correction_block = (
-            f"## CORRECTION (previous attempt failed)\n"
-            f"{correction[:500]}\n\n" if correction else ""
-        )
-
-        skill_block, oneshot_block = self._build_skill_and_oneshot_blocks(task)
-
-        # 🆕 Cycle 82: iniezione condizionale di cheat sheet (GUI/refs/*)
-        # come RIFERIMENTO, non come ricetta ("follow exactly"). Riduce le
-        # allucinazioni su API comuni (PyQt6, ToolSet, debt ledger) senza
-        # affidarsi al worker che scelga di leggerli. Soglia: >=2 keyword
-        # matchate (evita il bug py-json-store: keyword generiche che
-        # hijackano il prompt). Max 2 ref, ciascuno troncato a 600 char.
-        refs_block = self._build_refs_block(task)
-        marker_block = self._required_marker_line(task)
-
+    def _build_code_symbols_block(self, task: dict) -> str:
         # 🆕 Retrieval di codice: simboli rilevanti al task dal code_map.
         # Riduce il contesto (solo chunk pertinenti) → meno RAM/token.
         code_symbols_block = ""
@@ -141,6 +121,30 @@ class WorkerPromptMixin:
                 pass
         except Exception:
             code_symbols_block = ""
+        return code_symbols_block
+
+    def _build_initial_prompt(self, task: dict,
+                              correction: str = "",
+                              model_key: Optional[str] = None) -> str:
+        ctx = self._build_ctx(task, model_key=model_key)
+
+        correction_block = (
+            f"## CORRECTION (previous attempt failed)\n"
+            f"{correction[:500]}\n\n" if correction else ""
+        )
+
+        skill_block, oneshot_block = self._build_skill_and_oneshot_blocks(task)
+
+        # 🆕 Cycle 82: iniezione condizionale di cheat sheet (GUI/refs/*)
+        # come RIFERIMENTO, non come ricetta ("follow exactly"). Riduce le
+        # allucinazioni su API comuni (PyQt6, ToolSet, debt ledger) senza
+        # affidarsi al worker che scelga di leggerli. Soglia: >=2 keyword
+        # matchate (evita il bug py-json-store: keyword generiche che
+        # hijackano il prompt). Max 2 ref, ciascuno troncato a 600 char.
+        refs_block = self._build_refs_block(task)
+        marker_block = self._required_marker_line(task)
+
+        code_symbols_block = self._build_code_symbols_block(task)
 
         _raw = (
             f"TASK: {task.get('title', '')} | DESC: {task.get('description', '')} | "
