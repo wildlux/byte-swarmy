@@ -478,6 +478,50 @@ class ToolReadWriteMixin:
             except Exception:
                 pass
             return f"ERROR writing {path}: {e}"
+
+    def _prepare_edit_replacement(self, path: str, old_string: str, new_string: str,
+                                  replace_all: bool = False):
+        if not isinstance(old_string, str) or not isinstance(new_string, str):
+            return None, None, "ERROR: old_string and new_string must be strings"
+        if old_string == new_string:
+            return None, None, "ERROR: old_string and new_string must differ"
+        if old_string == "":
+            return None, None, "ERROR: old_string must not be empty"
+
+        try:
+            full = safe_project_path(path, self.project_root, for_write=False)
+        except SecurityError as exc:
+            self._audit("blocked_path", f'op=edit path="{self._q(path)}" reason="{exc}"',
+                        "WARNING")
+            return None, None, f"ERROR: {exc}. Edit only inside project/."
+
+        if not full.exists() or not full.is_file():
+            return None, None, f"ERROR: file not found: {path}"
+        max_read = int(self.cfg.get("routing", {}).get("max_file_size_readable", 200000))
+        if full.stat().st_size > max_read:
+            return None, None, (f"ERROR: file too large to edit ({full.stat().st_size} bytes, "
+                    f"max {max_read})")
+
+        try:
+            content = full.read_text(encoding="utf-8", errors="replace")
+        except Exception as e:
+            return None, None, f"ERROR reading {path}: {e}"
+
+        count = content.count(old_string)
+        if count == 0:
+            preview = old_string[:120].replace("\n", "\\n")
+            return None, None, (f"ERROR: old_string not found in {path}. "
+                    f"Read the file and copy the exact text to replace (preview: {preview!r}).")
+
+        if count > 1 and not replace_all:
+            return None, None, (f"ERROR: old_string matches {count} times in {path}; "
+                    "provide more context or set replace_all=true.")
+
+        if replace_all:
+            updated = content.replace(old_string, new_string)
+        else:
+            updated = content.replace(old_string, new_string, 1)
+        return content, updated, None
     # ----- 2b. edit_file (patch atomica old->new, riusa i gate di write_file) -----
     def edit_file(self, path: str, old_string: str, new_string: str,
                   replace_all: bool = False, dry_run: bool = False) -> str:
@@ -489,48 +533,10 @@ class ToolReadWriteMixin:
         - La scrittura passa dagli stessi controlli di sicurezza di write_file.
         - Con `dry_run=True` ritorna il diff unificato senza modificare nulla.
         """
-        if not isinstance(old_string, str) or not isinstance(new_string, str):
-            return "ERROR: old_string and new_string must be strings"
-        if old_string == new_string:
-            return "ERROR: old_string and new_string must differ"
-        if old_string == "":
-            return "ERROR: old_string must not be empty"
-
-        try:
-            full = safe_project_path(path, self.project_root, for_write=False)
-        except SecurityError as exc:
-            self._audit("blocked_path", f'op=edit path="{self._q(path)}" reason="{exc}"',
-                        "WARNING")
-            return f"ERROR: {exc}. Edit only inside project/."
-
-        if not full.exists() or not full.is_file():
-            return f"ERROR: file not found: {path}"
-        max_read = int(self.cfg.get("routing", {}).get("max_file_size_readable", 200000))
-        if full.stat().st_size > max_read:
-            return (f"ERROR: file too large to edit ({full.stat().st_size} bytes, "
-                    f"max {max_read})")
-
-        try:
-            content = full.read_text(encoding="utf-8", errors="replace")
-        except Exception as e:
-            return f"ERROR reading {path}: {e}"
-
-        count = content.count(old_string)
-        if count == 0:
-            preview = old_string[:120].replace("\n", "\\n")
-            return (f"ERROR: old_string not found in {path}. "
-                    f"Read the file and copy the exact text to replace (preview: {preview!r}).")
-
-        if count > 1 and not replace_all:
-            return (f"ERROR: old_string matches {count} times in {path}; "
-                    "provide more context or set replace_all=true.")
-
-        if replace_all:
-            updated = content.replace(old_string, new_string)
-            replaced = count
-        else:
-            updated = content.replace(old_string, new_string, 1)
-            replaced = 1
+        content, updated, err = self._prepare_edit_replacement(path, old_string, new_string, replace_all)
+        if err:
+            return err
+        replaced = content.count(old_string) if replace_all else 1
 
         if _as_bool(dry_run):
             return advanced_edit.format_preview(
