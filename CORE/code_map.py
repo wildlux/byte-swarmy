@@ -323,6 +323,27 @@ def calls(project_root: str | Path) -> list[dict]:
         return []
 
 
+
+def _collect_file_symbols(all_symbols: list[dict], target_rel: str) -> tuple[list[dict], set[tuple]]:
+    result: list[dict] = []
+    seen: set[tuple] = set()
+    for s in all_symbols:
+        if s["file"] == target_rel:
+            key = (s["file"], s["name"], s["line"])
+            if key not in seen:
+                seen.add(key)
+                result.append(s)
+    return result, seen
+
+
+def _extend_symbols_for_file(all_symbols: list[dict], file_name: str,
+                             result: list[dict], seen: set[tuple]) -> None:
+    for s in all_symbols:
+        if s["file"] == file_name:
+            key = (s["file"], s["name"], s["line"])
+            if key not in seen:
+                seen.add(key)
+                result.append(s)
 def relevant_symbols(project_root: str | Path,
                      target_file: str | Path) -> list[dict]:
     """Simbodo rilevanti per un modulo target: il modulo stesso + i suoi
@@ -341,47 +362,27 @@ def relevant_symbols(project_root: str | Path,
         except ValueError:
             target_rel = target
 
-        # 1. Simbodo definiti nel target
-        result: list[dict] = []
-        seen: set[tuple] = set()
-        for s in symbols(project_root):
-            if s["file"] == target_rel:
-                key = (s["file"], s["name"], s["line"])
-                if key not in seen:
-                    seen.add(key)
-                    result.append(s)
+        result, seen = _collect_file_symbols(symbols(project_root), target_rel)
+        all_symbols = symbols(project_root)
+        all_calls = calls(project_root)
 
         # 2. File che chiamano simbodo del target → i loro simbodo
         #    (dipendenti diretti, 1 livello)
         target_syms = {s["name"] for s in result}
-        direct_files: set[str] = set()
-        for c in calls(project_root):
-            if c["callee"] in target_syms and c["file"] != target_rel:
-                direct_files.add(c["file"])
+        direct_files = {c["file"] for c in all_calls if c["callee"] in target_syms and c["file"] != target_rel}
         for f in direct_files:
-            for s in symbols(project_root):
-                if s["file"] == f:
-                    key = (s["file"], s["name"], s["line"])
-                    if key not in seen:
-                        seen.add(key)
-                        result.append(s)
+            _extend_symbols_for_file(all_symbols, f, result, seen)
 
         # 3. File chiamati dal target (dipendenze del target)
         callee_files: set[str] = set()
-        for c in calls(project_root):
+        for c in all_calls:
             if c["file"] == target_rel:
-                # trova il file che definisce il callee
-                for s in symbols(project_root):
+                for s in all_symbols:
                     if s["name"] == c["callee"]:
                         callee_files.add(s["file"])
         for f in callee_files:
             if f != target_rel:
-                for s in symbols(project_root):
-                    if s["file"] == f:
-                        key = (s["file"], s["name"], s["line"])
-                        if key not in seen:
-                            seen.add(key)
-                            result.append(s)
+                _extend_symbols_for_file(all_symbols, f, result, seen)
 
         return result
     except Exception:
