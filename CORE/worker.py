@@ -1482,17 +1482,9 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 )
             else:
                 # C2: non incollare output lunghi: solo le righe utili.
-                obs = tool_contract_module.compact_observation(
-                    tool_name, tool_result)
-                done_hint = self._done_hint_after_write(task, tool_name, tool_result, written_paths)
-                write_first_note = self._write_first_note(task, wrote_file, readonly_steps)
-                prompt = (
-                    f"Last action: {tool_name}({args})\n"
-                    f"Result:\n{obs}\n\n"
-                    f"{done_hint}"
-                    f"{write_first_note}"
-                    "Next step (JSON only):"
-                )
+                prompt = self._build_next_step_prompt(
+                    task, tool_name, args, tool_result,
+                    written_paths, wrote_file, readonly_steps)
 
         # FALLBACK / MAX STEPS
         return self._handle_max_steps(task, wrote_file, last_tool_result, _allow_think_retry)
