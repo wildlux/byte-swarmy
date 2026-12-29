@@ -280,6 +280,12 @@ def _clean_ansi(text: str) -> str:
     # deve restare pulito per un modello piccolo.
     return re.compile(r"\x1b\[[0-9;]*m").sub("", text or "")
 
+
+def _missing_oracle_check(oracle_checks: list[str], stdout: str) -> Optional[str]:
+    for check in oracle_checks:
+        if check not in (stdout or ""):
+            return check
+    return None
 def _missing_markers(markers: list[tuple[str, str]], stdout: str) -> list[str]:
     norm = _normalize_eq(stdout)
     missing = []
@@ -357,13 +363,13 @@ def verify_runtime(code: str, out_path: Path,
     # A1 — Oracle checks: sottostringhe che DEVONO apparire nel stdout
     # (es. valori attesi non in formato marker, o condizioni specifiche).
     # Ogni check è una stringa; se manca → reject con messaggio mirato.
-    for check in (oracle_checks or []):
-        if check not in (stdout or ""):
-            got = _normalize_eq(stdout)[:200] or "(empty)"
-            fix = suggest_fix_for_marker(check, code)
-            return (f"RUNTIME ERROR: missing expected output: {check}. "
-                    f"Got: {got}. "
-                    f"Hint: {fix}"), stdout
+    missing_check = _missing_oracle_check(oracle_checks or [], stdout)
+    if missing_check is not None:
+        got = _normalize_eq(stdout)[:200] or "(empty)"
+        fix = suggest_fix_for_marker(missing_check, code)
+        return (f"RUNTIME ERROR: missing expected output: {missing_check}. "
+                f"Got: {got}. "
+                f"Hint: {fix}"), stdout
     return None, stdout
 
 
