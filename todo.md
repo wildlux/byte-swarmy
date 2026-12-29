@@ -79,10 +79,10 @@ Obiettivo: ridurre monoliti in modo sicuro (1 leva per volta, py_compile + test 
 ### Analisi senior (da non dimenticare)
 - [ ] QA desktop manuale end-to-end (GUI3/ControlCenter, orchestratore, drag/drop, finestre).
 - [ ] Uniformare logging/error handling (meno `try/except/pass` e `print`, più logger/crash guard).
-- [ ] Chiarire sorgente verità GUI (GUI3 prototipo vs ControlCenter vs copie CLAUDE).
-- [ ] Bridge 3D è launch/file-based, non IPC/plugin bidirezionale (documentare/estendere se serve).
-- [ ] CI/release checklist/packaging/doc architettura "stabile/sperimentale/deprecato".
-- [ ] Sicurezza subprocess/file-open: policy e audit coerenti.
+- [x] Chiarire sorgente verità GUI (GUI3 prototipo vs ControlCenter vs copie CLAUDE). (`docs/GUI_SOURCE_OF_TRUTH.md`)
+- [x] Bridge 3D è launch/file-based, non IPC/plugin bidirezionale (documentare/estendere se serve). (`docs/3D_BRIDGE.md`)
+- [x] CI/release checklist/packaging/doc architettura "stabile/sperimentale/deprecato". (`docs/RELEASE_CHECKLIST.md`)
+- [x] Sicurezza subprocess/file-open: policy e audit coerenti. (`docs/SECURITY_POLICY.md`)
 
 ## 🎯 Verticalizzazione agente — obiettivo
 
