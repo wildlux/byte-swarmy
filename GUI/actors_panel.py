@@ -348,17 +348,8 @@ class ActorsPanel(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("actors_panel")
-        # Leggibilità controlli: il font di default del sistema (9pt) è
-        # troppo piccolo per combo e pulsanti di questo pannello.
-        self.setStyleSheet(
-            "QPushButton { font-size:14px; min-height:30px; }"
-            "QComboBox { font-size:14px; min-height:30px; }"
-            "QComboBox QAbstractItemView { font-size:14px; }"
-            "QSpinBox, QDoubleSpinBox { font-size:14px; min-height:28px; }"
-            "QLineEdit { font-size:14px; }"
-            "QGroupBox { font-size:13px; }"
-            "QTabBar::tab { font-size:13px; padding:6px 12px; }"
-        )
+    # Stile globale gestito da style_guida.qss (QWidget { font-family: Ubuntu, Noto Sans; font-size: 13px; })
+        # Le dimensioni specifiche sono ereditate dal foglio di stile globale
         # 🆕 Righe "Consigliati (conoscenza)" per attore + worker download
         self._knowledge: dict = {}
         self._pull_worker: ModelPullWorker | None = None
@@ -419,13 +410,14 @@ class ActorsPanel(QWidget):
 
         # Pulsante Salva in fondo (primary/start dal tema)
         save_btn = QPushButton("💾 Salva configurazione attori")
+        save_btn.setObjectName('primary')
         _theme_prop(save_btn, "role", "start")
         save_btn.clicked.connect(self._on_save)
         outer.addWidget(save_btn)
 
         # Log configurazione (usa lo spazio vuoto per testo utile)
         self.actors_log = QPlainTextEdit()
-        self.actors_log.setReadOnly(True)
+        self.actors_log.setObjectName('errore')  # Usa il colore errore dal tema
         self.actors_log.setMaximumBlockCount(100)
         self.actors_log.setStyleSheet(
             "font-family:'JetBrains Mono','Consolas',monospace; font-size:10.5px;"

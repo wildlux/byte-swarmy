@@ -1,0 +1,72 @@
+/* QSS Stile Byte-Swarmy — Tema chiaro (basato su STILE_GUI_byte-swarmy.md) */
+QWidget { 
+    background:#ffffff; 
+    color:#1f3354; 
+    font-family:"Ubuntu","Noto Sans"; 
+    font-style:normal; 
+    font-weight:400; 
+}
+
+QFrame[role="panel"] { 
+    background:#f7f8fa; 
+    border-radius:14px; 
+}
+
+QPushButton, QToolButton { 
+    background:#f7f8fa; 
+    border:none; 
+    border-radius:18px; 
+    padding:8px 14px; 
+}
+QPushButton:hover, QToolButton:hover { 
+    background:#f7f0dc; 
+}
+QPushButton[role="primary"] { 
+    background:#1f3354; 
+    color:#ffffff; 
+    font-weight:700; 
+}
+QPushButton:disabled { 
+    background:#eef0f4; 
+    color:#8a939d; 
+}
+QLineEdit { 
+    border:1px solid #1f3354; 
+    border-radius:18px; 
+    padding:8px 16px; 
+}
+
+/* Colori semantici */
+QLabel#errore { color:#c4564c; }
+QLabel#successo { color:#2f7d46; }
+QLabel#oro { color:#d9b45b; }
+QLabel#testo-secondario { color:#6b7280; }
+
+/* Animazioni tile */
+.tile { 
+    cursor:pointer; 
+    transition:transform .12s ease-out; 
+    transform-box:fill-box; 
+    transform-origin:center; 
+}
+.tile:hover { 
+    transform:scale(1.04); 
+}
+.tile:active { 
+    transform:scale(.95); 
+}
+
+/* Barra di stato e zoom */
+.status-bar { 
+    background:#f7f8fa; 
+}
+
+/* Temi alternativi */
+.theme-ghiaccio { 
+    background:#e0ecfd; 
+    accent-color:#5b9bff; 
+}
+.theme-menta { 
+    background:#e0f2e4; 
+    accent-color:#4fb37a; 
+}

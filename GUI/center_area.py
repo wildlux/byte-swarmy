@@ -77,9 +77,7 @@ class CenterArea(QWidget):
         self.global_search.setPlaceholderText(
             "🔍 Cerca tra le card…  (es. \"task\", \"git\", \"ci/cd\", \"sicurezza\")"
         )
-        self.global_search.setStyleSheet(
-            "QLineEdit { padding:6px 12px; border-radius:8px; font-size:12px; }"
-        )
+        # Global search style now handled by global QSS
         self.global_search.textChanged.connect(self._on_global_search)
         self.global_search.returnPressed.connect(self._on_global_search_enter)
 
@@ -88,33 +86,9 @@ class CenterArea(QWidget):
         self.search_category.addItem("Tutte le categorie")
         self.search_category.setMinimumWidth(140)
         self.search_category.setToolTip("Filtra le card per categoria")
-        self.search_category.setStyleSheet(
-            "QComboBox { padding:4px 8px; border-radius:6px; font-size:11px; }"
-            "QComboBox::drop-down { border: none; width: 20px; }"
-            "QComboBox::down-arrow { image: none; border: none; }"
-        )
-        self.search_category.currentIndexChanged.connect(self._on_global_search)
+        # Category filter style now handled by global QSS
 
-        # ── Widget dei pannelli di analisi (istanziati una sola volta) ──
-        UNIFORM_CONTENT_HEIGHT = 220  # altezza minima del content
-
-        def _force_content_size(widget):
-            """Altezza minima 220 + espansione verticale."""
-            widget.setMinimumHeight(UNIFORM_CONTENT_HEIGHT)
-            widget.setMaximumHeight(16777215)  # QWIDGETSIZE_MAX: no cap
-            widget.setSizePolicy(QSizePolicy.Policy.Expanding,
-                                QSizePolicy.Policy.Expanding)
-
-        self.code_explorer = CodeExplorer()
-        _force_content_size(self.code_explorer)
-        self.backup_logs = BackupCodeLogs()
-        _force_content_size(self.backup_logs)
-        # log_viewer è già stato creato sopra, lo riusiamo
-        _force_content_size(self.log_viewer)
-        self.integrity_panel = IntegrityTestsPanel()
-        _force_content_size(self.integrity_panel)
-        self.security_panel = SoftwareSecurityPanel()
-        _force_content_size(self.security_panel)
+        self._build_analysis_panels()
 
         # ── Plancia a schede: una scheda per categoria, righe compatte
         # dentro ogni scheda (niente griglie di tile da scorrere). ─────
@@ -371,8 +345,6 @@ class CenterArea(QWidget):
                 w.deleteLater()
         if not self._recent_panels:
             empty = QLabel("nessuno")
-            empty.setStyleSheet("color:#94a3b8; font-size:11px;")
-            self._recent_row.addWidget(empty)
         else:
             for key in self._recent_panels[:6]:
                 b = QtWidgets.QPushButton(self._panel_label(key))
@@ -380,6 +352,28 @@ class CenterArea(QWidget):
                 self._recent_row.addWidget(b)
         self._recent_row.addStretch(1)
 
+
+    def _build_analysis_panels(self):
+        # ── Widget dei pannelli di analisi (istanziati una sola volta) ──
+        UNIFORM_CONTENT_HEIGHT = 220  # altezza minima del content
+
+        def _force_content_size(widget):
+            """Altezza minima 220 + espansione verticale."""
+            widget.setMinimumHeight(UNIFORM_CONTENT_HEIGHT)
+            widget.setMaximumHeight(16777215)  # QWIDGETSIZE_MAX: no cap
+            widget.setSizePolicy(QSizePolicy.Policy.Expanding,
+                                QSizePolicy.Policy.Expanding)
+
+        self.code_explorer = CodeExplorer()
+        _force_content_size(self.code_explorer)
+        self.backup_logs = BackupCodeLogs()
+        _force_content_size(self.backup_logs)
+        # log_viewer è già stato creato sopra, lo riusiamo
+        _force_content_size(self.log_viewer)
+        self.integrity_panel = IntegrityTestsPanel()
+        _force_content_size(self.integrity_panel)
+        self.security_panel = SoftwareSecurityPanel()
+        _force_content_size(self.security_panel)
     def open_panel(self, key):
         if key in self.panel_pages:
             # schede dirette nel tab principale
@@ -445,6 +439,7 @@ class CenterArea(QWidget):
             card.setVisible(visible)
             if visible:
                 visible_cards.add(key)
+                # Card highlighted when search active
             if query and visible:
                 card.setStyleSheet(
                     "QFrame#card { border: 2px solid #2563eb; border-radius: 8px; "
