@@ -17,3 +17,12 @@ Formato tabella:
 | **Totale** | **N** | **N** | **HEAD ...** |
 
 Riga finale: **%** meccanico ✅ / rischio ridotto 🛡️ / mancante ⏳.
+
+## Regola refactoring
+- Ordine: **prima 🟢 piccoli, poi 🟡 medi, poi 🔴 grandi**.
+- **1 leva alla volta**; no claim senza output reale.
+- **Test prima, poi refactoring** (soprattutto per task rischiosi/complessi).
+- Gate: `py_compile` + `pyflakes` + `pytest` mirato + `git diff --check`.
+- Dopo verifica: commit atomico + push.
+- Non toccare: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.
+- Non committare file sporchi/non familiari.
