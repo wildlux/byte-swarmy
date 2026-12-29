@@ -539,6 +539,19 @@ misure seguenti sono **Qt offscreen reali**, non occhi su screenshot.
 3. Aggiungere checklist pre-push in CI locale (`ci_gate.sh` + smoke offscreen).
 4. Documentare stato architettura: stabile/sperimentale/deprecato (fatto base, mantenere aggiornato).
 
+**Verticalizzazione programmazione+matematica (rosso, misurato)**
+1. Programmazione: chiudere checklist con evidenza (debug/test/TDD/refactor/patch minimale/toolchain py_compile+pyflakes+import-check+security_scan).
+2. Matematica: mantenere eval simbolica+numerica (`evals/math_cases.json`) e aggiungere casi derivate/integrali/limiti/algebra con verifica.
+3. Corpus/refs: aggiungere esempi verificati (no truncation) per API Python/Qt/SQL/math; skill_budget sotto cap.
+4. Eval Senior-compatible: baseline+3 run consecutivi, casi reali, no synthetic pass, report in `RAG/DOCS/BENCH.md`.
+5. Diario/git: ogni leva con hash, test, rischio in `IMPLEMENTED.md`/board/todo.
+
+**Roadmap opzionale (rosso, solo dopo gate)**
+1. Certificazioni (Cisco/MS/Apple/Mobile/Linux): solo skill/refs/eval per dominio, no claim senza test.
+2. Multimodale (screenshot/video): pipeline locale, redaction privacy, limiti formato/dimensione, no upload non richiesto.
+3. Modelli grandi opzionali (Qwen4-35B ecc.): prova a freddo, 1 caso, temp/tempo/pass; no default.
+4. Preferenze persistenti: verifica live registrazione/persistenza/iniezione prompt con evidenza.
+
 ### Priorità
 1. `clarification_triage` + test anti-falsi-positivi + wording `CLARIFY_USER`.
 2. Riusare `ClarificationDialog`, cancel, empty/cancelled.
