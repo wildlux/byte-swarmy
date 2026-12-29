@@ -520,6 +520,25 @@ misure seguenti sono **Qt offscreen reali**, non occhi su screenshot.
 9. 3D bridge: da launch-only a bridge file-based manifest/IPC opzionale con allowlist tool e validazione path.
 10. Documentazione viva: aggiornare `IMPLEMENTED.md`/`BENCH.md`/board a ogni leva (hash, test, rischio residuo).
 
+**Logging / error handling / sicurezza (giallo)**
+1. Inventariare `try/except/pass` e `print()` in CORE/GUI/tools; classificare: critico/silenzioso/CLI.
+2. Sostituire print CLI solo dove ha senso (`if __name__ == "__main__"`), altrove `logger`.
+3. Nei path critici (file write, queue, config, model call) loggare eccezione+contesto (path/task/model) senza segreti.
+4. Subprocess: timeout+lista argomenti+allowlist; audit chiamate `shell=True`/`os.system`.
+5. File-open: validare path/estensione prima di `xdg-open`/desktop open.
+
+**Sysadmin / eval / D4 (giallo-rosso)**
+1. Collegare `tools/sysadmin_route.py` al routing orchestrator (solo hint, fail-open).
+2. Aggiungere 3 fixture sandbox mancanti (permessi/utente-gruppo/disco pieno simulato) senza root.
+3. Eseguire 3 run consecutivi sysadmin >=8/10 a freddo, evidence pack (log/cmd/diff/verifica).
+4. Escalation modello solo misurata (3B diagnosi, modello grande fix complessi) con gate termico.
+
+**QA/CI (giallo)**
+1. QA desktop manuale: GUI3 avvio, task create/run/cancel, drag/drop, dialog info/log, 3D buttons.
+2. Separare test Qt da non-Qt (`pytest -m "not gui"` / marker gui) per evitare segfault full suite.
+3. Aggiungere checklist pre-push in CI locale (`ci_gate.sh` + smoke offscreen).
+4. Documentare stato architettura: stabile/sperimentale/deprecato (fatto base, mantenere aggiornato).
+
 ### Priorità
 1. `clarification_triage` + test anti-falsi-positivi + wording `CLARIFY_USER`.
 2. Riusare `ClarificationDialog`, cancel, empty/cancelled.
