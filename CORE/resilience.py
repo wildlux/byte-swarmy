@@ -94,8 +94,8 @@ def recover_worker_state(memories: dict, config: dict, log: logging.Logger):
                     try:
                         if hasattr(memory, 'add_event'):
                             memory.add_event(event)
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        log.debug("[resilience] skip evento non ripristinabile: %s", e)
 
                 log.info(f"[resilience] {agent_id}: recovered {len(events)} events")
 
@@ -126,5 +126,6 @@ def get_last_task_for_worker(agent_id: str, config: dict) -> Optional[dict]:
         if row:
             return json.loads(row["data"])
         return None
-    except Exception:
+    except Exception as e:
+        log.debug("[resilience] get_last_task_for_worker fallito (%s): %s", agent_id, e)
         return None
