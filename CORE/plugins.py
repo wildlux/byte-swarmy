@@ -163,6 +163,13 @@ def _skill_id(entry: dict) -> str:
     return str(entry.get("id") or entry.get("name") or "").strip()
 
 
+
+def _skill_block(title: str, body: str) -> str:
+    return (
+        f"## SKILL — follow this recipe EXACTLY\n({title})\n\n"
+        f"{body}\n\n(End of SKILL: when in doubt, follow the "
+        f"recipe instead of inventing.)"
+    )
 def _as_list(value) -> list[str]:
     if value is None:
         return []
@@ -615,12 +622,6 @@ class PluginRegistry:
                 str(skill.get("body") or "").strip(),
             ))
 
-        def skill_block(title: str, body: str) -> str:
-            return (
-                f"## SKILL — follow this recipe EXACTLY\n({title})\n\n"
-                f"{body}\n\n(End of SKILL: when in doubt, follow the "
-                f"recipe instead of inventing.)"
-            )
 
         # Il budget taglia prima i corpi delle skill, mai la lista tool:
         # il modello deve sempre vedere cosa può chiamare.
@@ -631,7 +632,7 @@ class PluginRegistry:
         skill_blocks: list[str] = []
         if skills and max_chars and max_chars > 0:
             available = max_chars - fixed
-            overhead = sum(len(skill_block(title, "")) for title, _ in skills)
+            overhead = sum(len(_skill_block(title, "")) for title, _ in skills)
             body_budget = available - overhead
             total_body = sum(len(body) for _, body in skills)
             if total_body > body_budget:
@@ -652,11 +653,11 @@ class PluginRegistry:
                             body = body[:share - len(marker)].rstrip() + marker
                         else:
                             body = body[:share]
-                    skill_blocks.append(skill_block(title, body))
+                    skill_blocks.append(_skill_block(title, body))
             else:
-                skill_blocks = [skill_block(t, b) for t, b in skills]
+                skill_blocks = [_skill_block(t, b) for t, b in skills]
         else:
-            skill_blocks = [skill_block(t, b) for t, b in skills]
+            skill_blocks = [_skill_block(t, b) for t, b in skills]
 
         parts = [head, *skill_blocks, tools_block]
         if task_block:
