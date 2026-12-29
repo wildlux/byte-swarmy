@@ -15,9 +15,13 @@ resta a ``safe_project_path`` (security).
 """
 from __future__ import annotations
 
+import logging
+
 import os
 import re
 from pathlib import Path, PurePosixPath
+
+log = logging.getLogger("byte-swarmy")
 
 from SAFETY.security import (  # noqa: F401 — ri-esportate per comodità
     is_sensitive_path,
@@ -127,7 +131,8 @@ def is_within_project(path: str | Path, project_root: str | Path) -> bool:
     eccezioni; restituisce False in caso di errore)."""
     try:
         return safe_project_path(path, project_root) is not None
-    except Exception:
+    except Exception as e:
+        log.debug("path_utils.is_within_project fallito per %r: %s", path, e)
         return False
 
 
@@ -135,7 +140,8 @@ def split_safe(path: str | Path) -> list:
     """Divide il path in componenti (senza sollevare eccezioni per path strani)."""
     try:
         return [p for p in PurePosixPath(str(path).replace("\\", "/")).parts if p not in (".", "")]
-    except Exception:
+    except Exception as e:
+        log.debug("path_utils.split_safe fallito per %r: %s", path, e)
         return [str(path)]
 
 
