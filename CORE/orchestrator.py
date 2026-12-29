@@ -245,8 +245,8 @@ def load_config(path: str = "CONFIG/config.toml") -> dict:
     try:
         from CORE.context_budget import apply_context_fit
         apply_context_fit(config, live_metadata=False)
-    except Exception:
-        pass
+    except Exception as e:
+        logging.getLogger("byte-swarmy").debug("config: apply_context_fit fallito (fail-open): %s", e)
     return config
 
 
