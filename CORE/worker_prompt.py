@@ -14,16 +14,7 @@ _PLUGIN_REGISTRY_UNSET = object()
 
 
 class WorkerPromptMixin:
-    def _build_initial_prompt(self, task: dict,
-                              correction: str = "",
-                              model_key: Optional[str] = None) -> str:
-        ctx = self._build_ctx(task, model_key=model_key)
-
-        correction_block = (
-            f"## CORRECTION (previous attempt failed)\n"
-            f"{correction[:500]}\n\n" if correction else ""
-        )
-
+    def _build_skill_and_oneshot_blocks(self, task: dict) -> tuple[str, str]:
         # 🆕 Skill procedurale: se una skill matcha il task la iniettiamo.
         # Per i modelli piccoli la skill riduce le scelte libere: seguono
         # la ricetta (passi + template) invece di progettare da zero.
@@ -98,6 +89,19 @@ class WorkerPromptMixin:
                 )
         except Exception:
             skill_block = ""  # fail-open: mai bloccare il worker per le skill
+        return skill_block, oneshot_block
+
+    def _build_initial_prompt(self, task: dict,
+                              correction: str = "",
+                              model_key: Optional[str] = None) -> str:
+        ctx = self._build_ctx(task, model_key=model_key)
+
+        correction_block = (
+            f"## CORRECTION (previous attempt failed)\n"
+            f"{correction[:500]}\n\n" if correction else ""
+        )
+
+        skill_block, oneshot_block = self._build_skill_and_oneshot_blocks(task)
 
         # 🆕 Cycle 82: iniezione condizionale di cheat sheet (GUI/refs/*)
         # come RIFERIMENTO, non come ricetta ("follow exactly"). Riduce le
