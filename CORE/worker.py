@@ -641,13 +641,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
             action = self._parse_action(raw)
             if not action:
                 self.memory.add_event({"type": "parse_error", "content": raw[:300]})
-                prompt = (
-                    "ERROR: the reply was not valid JSON. "
-                    "Reply with ONE JSON object, no text before or after it.\n"
-                    'Format: {"thought": "...", "action": "tool_name", '
-                    '"args": [...], "done": false}\n\n'
-                    "Try again now:"
-                )
+                prompt = self._invalid_json_prompt()
                 continue
 
             _valid, _why = tool_contract_module.validate_action(action)
