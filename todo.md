@@ -1,5 +1,12 @@
 # TODO — BYTE-SWARMY
 
+## Prossimo conveniente (2026-12-29)
+- [ ] **QA desktop manuale GUI3 (utente, 10 min)**: checklist 1-10 (avvio, menu, lavoro task run/cancel, plancia drag/drop, RAG, Code Explorer, 3D, Hermes, info/log/cartelle, zoom/resize).
+- [~] **Logging/except-pass a micro-fette (in corso)**: 1 file/commit, solo punti critici, fail-open invariato, `py_compile`+`pyflakes`+test mirati. Fatti: `config_model`, `path_utils`, `model_fit`, `auto_skill`, `resilience`. Prossimi: `worker.py`/`orchestrator.py`/`tools.py` (slice sicure).
+- [x] **Stabilizzare batch test**: marker `gui` in `tests/conftest.py`; isolato `tests/test_refactoring_live.py` (hang batch headless).
+- [ ] **Split strutturali (campagna)**: `worker.execute` state/handler, GUI3/control_center moduli.
+- [ ] **D4 sysadmin 3 run live + evidence**: macchina fresca, gate termico, log/cmd/diff/verifica.
+
 > **Flusso documentale**: il task nasce qui → si esegue → si registra in
 > `RAG/DOCS/IMPLEMENTED.md` (Cycle N) → si cancella da qui.
 >

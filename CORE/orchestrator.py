@@ -594,7 +594,8 @@ class Orchestrator:
             else "medium"
         try:
             from CORE.constants import weight_default_model
-        except Exception:
+        except Exception as e:
+            self.log.debug("orchestrator: weight_default_model import fallito: %s", e)
             weight_default_model = None
         try:
             from GUI.actors_panel import load_actors
@@ -608,13 +609,13 @@ class Orchestrator:
                 weight = "light"
             if weight_default_model is not None and weight:
                 return weight_default_model(actor, weight)
-        except Exception:
-            pass
+        except Exception as e:
+            self.log.debug("orchestrator: resolve actor model fallito per %s: %s", actor, e)
         if weight_default_model is not None:
             try:
                 return weight_default_model(actor, default_weight)
-            except Exception:
-                pass
+            except Exception as e:
+                self.log.debug("orchestrator: fallback weight_default_model fallito per %s: %s", actor, e)
         return "qwen2.5:1.5b"
 
     def _thermal_gate_pass(self) -> bool:
