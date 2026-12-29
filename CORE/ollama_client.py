@@ -85,33 +85,8 @@ class ModelClient:
         self.current_model = model_name
         self.last_call_ts = time.time()
 
-        # 🆕 Build options with TimestralLLMTuner (if available)
-        options = self._get_tuned_options(model_key, model_cfg, max_tokens)
-        # 🆕 Salva le opzioni usate per il rollback "last good config"
-        self.last_options_used[model_key] = dict(options)
-
-        # Endpoint /api/chat (più pulito di /api/generate per system prompt)
-        messages = []
-        if system:
-            messages.append({"role": "system", "content": system})
-        messages.append({"role": "user", "content": prompt})
-
-        payload = {
-            "model": model_name,
-            "messages": messages,
-            "options": options,
-            "stream": False,
-        }
-        # Modelli reasoning (es. deepseek-r1): think=false evita la CoT
-        # lunga e riduce tempo/calore. Solo se configurato esplicitamente.
-        _think = model_cfg.get("think")
-        if _think is not None:
-            payload["think"] = bool(_think)
-        # 🆕 A: rispetta [hardware].keep_alive_sec se impostato esplicito
-        # (retention del modello in RAM/VRAM tra task stesso-modello).
-        ka = self._explicit_keep_alive()
-        if ka is not None:
-            payload["keep_alive"] = ka
+        options = self._prepare_chat_options(model_key, model_cfg, max_tokens, None)
+        payload = self._build_chat_payload(model_name, model_cfg, prompt, system, options, stream=False)
 
         self.log.debug(f"calling model {model_name} (key={model_key}), "
                        f"prompt_len={len(prompt)}")
