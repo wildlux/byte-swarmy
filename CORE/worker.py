@@ -1485,13 +1485,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 obs = tool_contract_module.compact_observation(
                     tool_name, tool_result)
                 done_hint = self._done_hint_after_write(task, tool_name, tool_result, written_paths)
-                write_first_note = ""
-                if (not wrote_file
-                        and readonly_steps >= self.WRITE_FIRST_WARN_AFTER):
-                    write_first_note = (
-                        self._write_first_hint(
-                            task, f"{readonly_steps} read-only actions "
-                                  "without a write") + "\n\n")
+                write_first_note = self._write_first_note(task, wrote_file, readonly_steps)
                 prompt = (
                     f"Last action: {tool_name}({args})\n"
                     f"Result:\n{obs}\n\n"
