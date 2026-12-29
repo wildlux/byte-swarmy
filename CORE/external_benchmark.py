@@ -690,13 +690,9 @@ def _agg_benchmark_results(results):
         return path
 
     # ------------------------------------------------------------------
-    def generate_report(self) -> str:
-        """Genera il report testuale per RAG/DOCS/BENCH.md."""
-        s = self.results.get("summary", {})
-        h = s.get("harness", {})
-        n = s.get("naked", {})
 
-        lines = [
+    def _report_header_lines(self) -> list[str]:
+        return [
             "",
             "---",
             "",
@@ -714,6 +710,13 @@ def _agg_benchmark_results(results):
             "| metrica | harness (con correction loop + audit) | naked (modello nudo) | delta |",
             "|---------|--------------------------------------|----------------------|-------|",
         ]
+    def generate_report(self) -> str:
+        """Genera il report testuale per RAG/DOCS/BENCH.md."""
+        s = self.results.get("summary", {})
+        h = s.get("harness", {})
+        n = s.get("naked", {})
+
+        lines = self._report_header_lines()
 
         rate = _bench_rate
 
