@@ -462,6 +462,31 @@ class PluginRegistry:
 
 
 
+
+    def _discover_skills(self, query_tokens: list[str]) -> list[dict]:
+        skills = []
+        for skill in self.skills:
+            sid = _skill_id(skill)
+            if not sid:
+                continue
+            text = " ".join([
+                sid,
+                str(skill.get("title") or ""),
+                str(skill.get("description") or ""),
+                " ".join(skill.get("keywords") or []),
+                str(skill.get("body") or ""),
+            ])
+            score = _score(query_tokens, text)
+            if score > 0:
+                skills.append({
+                    "id": sid,
+                    "name": sid,
+                    "title": str(skill.get("title") or sid),
+                    "source": str(skill.get("source") or ""),
+                    "score": score,
+                })
+        skills.sort(key=lambda item: (-item["score"], item["id"]))
+        return skills
     def _discover_tools(self, query_tokens: list[str]) -> list[dict]:
         tools = []
         for name, signature in self.tools.items():
@@ -509,28 +534,7 @@ class PluginRegistry:
 
         tools = self._discover_tools(query_tokens)
 
-        skills = []
-        for skill in self.skills:
-            sid = _skill_id(skill)
-            if not sid:
-                continue
-            text = " ".join([
-                sid,
-                str(skill.get("title") or ""),
-                str(skill.get("description") or ""),
-                " ".join(skill.get("keywords") or []),
-                str(skill.get("body") or ""),
-            ])
-            score = _score(query_tokens, text)
-            if score > 0:
-                skills.append({
-                    "id": sid,
-                    "name": sid,
-                    "title": str(skill.get("title") or sid),
-                    "source": str(skill.get("source") or ""),
-                    "score": score,
-                })
-        skills.sort(key=lambda item: (-item["score"], item["id"]))
+        skills = self._discover_skills(query_tokens)
 
         return {
             "plugins": plugins[:limit],
