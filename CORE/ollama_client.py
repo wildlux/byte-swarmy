@@ -334,7 +334,7 @@ class ModelClient:
             # generico qui sotto.
             reason = getattr(e, "reason", e)
             if first_token_time is None and isinstance(reason, TimeoutError):
-                diag = self._ollama_error_diagnostics()
+                diag = self._ollama_error_diagnostics(e)
                 if diag:
                     self.log.warning(f"ollama diag: {diag}")
                 self.log.error(
@@ -343,13 +343,13 @@ class ModelClient:
                 raise FirstTokenTimeout(
                     f"{model_name}: nessun token entro "
                     f"{self.first_token_timeout:.0f}s" + (f" | diag: {diag}" if diag else "")) from e
-            diag = self._ollama_error_diagnostics()
+            diag = self._ollama_error_diagnostics(e)
             if diag:
                 self.log.warning(f"ollama diag: {diag}")
             self.log.error(f"streaming failed: {e}" + (f" | diag: {diag}" if diag else ""))
             raise
         except Exception as e:
-            diag = self._ollama_error_diagnostics()
+            diag = self._ollama_error_diagnostics(e)
             if diag:
                 self.log.warning(f"ollama diag: {diag}")
             self.log.error(f"streaming failed: {e}" + (f" | diag: {diag}" if diag else ""))
@@ -654,18 +654,20 @@ class ModelClient:
         except Exception as e:
             self.log.warning(f"failed to unload {model_name}: {e}")
 
-    def _ollama_error_diagnostics(self) -> str:
+    def _ollama_error_diagnostics(self, err: Exception | None = None) -> str:
         """Diagnostica rapida read-only per errori Ollama (fail-open)."""
         try:
             import shutil, subprocess
             parts = []
+            ps_lines = []
             try:
                 r = subprocess.run(["ollama", "ps"], capture_output=True, text=True, timeout=5)
-                ps = (r.stdout or r.stderr or "").strip().splitlines()[:3]
-                if ps:
-                    parts.append("ollama_ps=" + " | ".join(ps))
+                ps_lines = (r.stdout or r.stderr or "").strip().splitlines()[:3]
+                if ps_lines:
+                    parts.append("ollama_ps=" + " | ".join(ps_lines))
             except Exception:
                 pass
+            gpu_line = ""
             if shutil.which("nvidia-smi"):
                 try:
                     r = subprocess.run(
@@ -673,12 +675,26 @@ class ModelClient:
                         capture_output=True, text=True, timeout=5)
                     gpu = (r.stdout or "").strip().splitlines()[:1]
                     if gpu:
-                        parts.append("gpu=" + gpu[0])
+                        gpu_line = gpu[0]
+                        parts.append("gpu=" + gpu_line)
                 except Exception:
                     pass
             ctx = self.cfg.get("ollama", {}).get("context_length") or ""
             if ctx:
                 parts.append(f"cfg_ctx={ctx}")
+
+            # Suggerimento comando rapido (copy/paste)
+            msg = str(err or "").lower()
+            fix = "ollama ps && nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu --format=csv,noheader"
+            if "unreachable" in msg or "connection refused" in msg:
+                fix = "sudo systemctl restart ollama && ollama ps"
+            elif "timed out" in msg or "timeout" in msg:
+                fix = "ollama ps && nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu --format=csv,noheader && echo 'se spill CPU/GPU: riduci num_ctx (es. 8192)'"
+            elif "context" in msg or "too long" in msg:
+                fix = "ollama ps && echo 'riduci num_ctx nel task/config (es. 8192/4096) oppure usa modello con ctx maggiore'"
+            elif "out of memory" in msg or "cuda" in msg or "vram" in msg:
+                fix = "ollama ps && ollama stop $(ollama ps | awk 'NR==2{print $1}') && nvidia-smi"
+            parts.append("fix_cmd=" + fix)
             return "; ".join(parts)
         except Exception:
             return ""
@@ -697,12 +713,12 @@ class ModelClient:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             body = e.read().decode("utf-8", errors="replace")
-            diag = self._ollama_error_diagnostics()
+            diag = self._ollama_error_diagnostics(e)
             if diag:
                 self.log.warning(f"ollama diag: {diag}")
             raise RuntimeError(f"Ollama HTTP {e.code}: {body[:500]}" + (f" | diag: {diag}" if diag else ""))
         except urllib.error.URLError as e:
-            diag = self._ollama_error_diagnostics()
+            diag = self._ollama_error_diagnostics(e)
             if diag:
                 self.log.warning(f"ollama diag: {diag}")
             raise RuntimeError(f"Ollama unreachable: {e}" + (f" | diag: {diag}" if diag else ""))
