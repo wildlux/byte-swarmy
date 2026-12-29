@@ -406,6 +406,21 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
 
         return task, None
 
+
+    def _prepare_react_prompt(self, task: dict) -> tuple[str, str]:
+        routed_key = self._select_react_model(task)
+
+        # A5: se un plugin matcha il task, il suo prompt e la sua allow-list
+        # valgono per tutto il loop ReAct. Fail-open.
+        self._activate_plugin_for_task(task)
+
+        # CTX: una sola sorgente dentro `_build_ctx` (memoria run +
+        # persistente per-case). Nessun parametro `context` morto.
+        prompt = self._build_initial_prompt(task, model_key=routed_key)
+
+        # C1: planner unico — checklist deterministica del task.
+        prompt = self._init_task_plan(task, prompt)
+        return routed_key, prompt
     def execute(self, task: dict, _allow_think_retry: bool = True) -> str:
         """Esegue un task. Ritorna il risultato testuale."""
         task = self._prepare_task_runtime(task)
@@ -431,19 +446,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         # guardia termica M4). Decide QUALE modello esegue il loop ReAct:
         # task ALTA + heavy installato + non in zona pausa termica →
         # worker_granite, altrimenti resta sul base. Fail-open totale.
-        routed_key = self._select_react_model(task)
-
-
-        # A5: se un plugin matcha il task, il suo prompt e la sua allow-list
-        # valgono per tutto il loop ReAct. Fail-open.
-        self._activate_plugin_for_task(task)
-
-        # CTX: una sola sorgente dentro `_build_ctx` (memoria run +
-        # persistente per-case). Nessun parametro `context` morto.
-        prompt = self._build_initial_prompt(task, model_key=routed_key)
-
-        # C1: planner unico — checklist deterministica del task.
-        prompt = self._init_task_plan(task, prompt)
+        routed_key, prompt = self._prepare_react_prompt(task)
 
         wrote_file = False
         written_paths = set()    # file scritti in questo task (gate marker)
