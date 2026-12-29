@@ -1484,27 +1484,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 # C2: non incollare output lunghi: solo le righe utili.
                 obs = tool_contract_module.compact_observation(
                     tool_name, tool_result)
-                done_hint = ""
-                if (tool_name in {"write_file", "patch_code", "edit_file", "edit_multi",
-                                  "edit_range", "add_docstring"}
-                        and str(tool_result).startswith("OK:")
-                        and "IMPORT-CHECK WARNING" not in str(tool_result)):
-                    _missing_marker = self._missing_required_marker(
-                        task, written_paths)
-                    if _missing_marker:
-                        done_hint = (
-                            f"REQUIRED MARKER MISSING: the written file "
-                            f"must literally contain `{_missing_marker}`. "
-                            "Patch it now to add it, then verify with "
-                            f"verify_file_contains(path,\"{_missing_marker}\"). "
-                            "Do NOT declare done yet.\n")
-                    else:
-                        done_hint = (
-                            "If the requested change is complete and correct, "
-                            "reply NOW with JSON done=true "
-                            "(do not make more unnecessary tool calls; do not "
-                            "create test files: the system generates and "
-                            "runs tests automatically).\n")
+                done_hint = self._done_hint_after_write(task, tool_name, tool_result, written_paths)
                 write_first_note = ""
                 if (not wrote_file
                         and readonly_steps >= self.WRITE_FIRST_WARN_AFTER):
