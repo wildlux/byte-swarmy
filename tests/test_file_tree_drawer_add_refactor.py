@@ -124,3 +124,64 @@ def test_new_item_target_dir_fallback_root_modello(tmp_path):
     drawer.tree = _FakeTree(idx)
     drawer.model = _FakeModel(root_path=str(tmp_path))
     assert drawer._new_item_target_dir() == str(tmp_path)
+
+
+from PyQt6.QtCore import QObject
+
+
+class _MenuDrawer(QObject):
+    _add_task_primary_actions = FileTreeDrawer._add_task_primary_actions
+    _add_task_manage_actions = FileTreeDrawer._add_task_manage_actions
+    _add_task_result_action = FileTreeDrawer._add_task_result_action
+
+    def __init__(self):
+        super().__init__()
+        self.calls = []
+
+    def _show_task_details(self, task_id):
+        self.calls.append(("details", task_id))
+
+    def _restart_task_with_refresh(self, task_id, item):
+        self.calls.append(("restart", task_id))
+
+    def _resume_task_with_refresh(self, task_id, item):
+        self.calls.append(("resume", task_id))
+
+    def _pause_task_with_refresh(self, task_id, item):
+        self.calls.append(("pause", task_id))
+
+    def _stop_task_with_refresh(self, task_id, item):
+        self.calls.append(("stop", task_id))
+
+    def _copy_task_id(self, task_id):
+        self.calls.append(("copy", task_id))
+
+    def _populate_task_label_menu(self, menu, task_id):
+        menu.addAction("Etichetta menu")
+
+    def _delete_task_with_refresh(self, task_id, item):
+        self.calls.append(("delete", task_id))
+
+    def _open_task_result(self, task_id):
+        self.calls.append(("open", task_id))
+
+    def _get_task_status(self, task_id):
+        return "pending"
+
+
+def test_context_menu_order_e_separatori_invariati():
+    from PyQt6.QtWidgets import QApplication, QMenu
+
+    app = QApplication.instance() or QApplication([])
+    drawer = _MenuDrawer()
+    menu = QMenu()
+    drawer._add_task_primary_actions(menu, "t1", object())
+    drawer._add_task_manage_actions(menu, "t1", object())
+    drawer._add_task_result_action(menu, "t1")
+    seq = [a.text() if not a.isSeparator() else "---" for a in menu.actions()]
+    assert seq == [
+        "📋 Dettagli task", "---", "🔄 Riavvia task", "⏸ Pausa task",
+        "🛑 Ferma task", "📋 Copia ID task", "---", "🏷️ Etichetta", "---",
+        "🗑 Elimina task", "---", "📂 Apri risultato",
+    ]
+    assert app is not None

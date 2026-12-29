@@ -1528,6 +1528,62 @@ class FileTreeDrawer(QFrame):
         except Exception as e:
             print(f"Errore resume task: {e}")
 
+    def _add_task_primary_actions(self, menu, task_id, item):
+        act_details = QAction("📋 Dettagli task", self)
+        act_details.triggered.connect(lambda: self._show_task_details(task_id))
+        menu.addAction(act_details)
+
+        menu.addSeparator()
+
+        act_restart = QAction("🔄 Riavvia task", self)
+        act_restart.triggered.connect(
+            lambda: self._restart_task_with_refresh(task_id, item))
+        menu.addAction(act_restart)
+
+        # Pausa/Riprendi task (singolo)
+        cur_status = self._get_task_status(task_id)
+        if cur_status == 'paused':
+            act_resume = QAction("▶ Riprendi task", self)
+            act_resume.triggered.connect(
+                lambda: self._resume_task_with_refresh(task_id, item))
+            menu.addAction(act_resume)
+        elif cur_status in ('pending', 'running'):
+            act_pause = QAction("⏸ Pausa task", self)
+            act_pause.triggered.connect(
+                lambda: self._pause_task_with_refresh(task_id, item))
+            menu.addAction(act_pause)
+
+    def _add_task_manage_actions(self, menu, task_id, item):
+        # Ferma task definitivamente
+        act_stop = QAction("🛑 Ferma task", self)
+        act_stop.triggered.connect(
+            lambda: self._stop_task_with_refresh(task_id, item))
+        menu.addAction(act_stop)
+
+        act_copy = QAction("📋 Copia ID task", self)
+        act_copy.triggered.connect(lambda: self._copy_task_id(task_id))
+        menu.addAction(act_copy)
+
+        menu.addSeparator()
+
+        # Sottomenu etichette
+        label_menu = menu.addMenu("🏷️ Etichetta")
+        self._populate_task_label_menu(label_menu, task_id)
+
+        menu.addSeparator()
+
+        act_delete = QAction("🗑 Elimina task", self)
+        act_delete.triggered.connect(
+            lambda: self._delete_task_with_refresh(task_id, item))
+        menu.addAction(act_delete)
+
+    def _add_task_result_action(self, menu, task_id):
+        menu.addSeparator()
+
+        act_open = QAction("📂 Apri risultato", self)
+        act_open.triggered.connect(lambda: self._open_task_result(task_id))
+        menu.addAction(act_open)
+
     def _on_task_context_menu(self, pos):
         """Menu contestuale tasto destro su un task."""
         try:
@@ -1539,59 +1595,9 @@ class FileTreeDrawer(QFrame):
                 return
 
             menu = QMenu(self)
-
-            act_details = QAction("📋 Dettagli task", self)
-            act_details.triggered.connect(lambda: self._show_task_details(task_id))
-            menu.addAction(act_details)
-
-            menu.addSeparator()
-
-            act_restart = QAction("🔄 Riavvia task", self)
-            act_restart.triggered.connect(
-                lambda: self._restart_task_with_refresh(task_id, item))
-            menu.addAction(act_restart)
-
-            # Pausa/Riprendi task (singolo)
-            cur_status = self._get_task_status(task_id)
-            if cur_status == 'paused':
-                act_resume = QAction("▶ Riprendi task", self)
-                act_resume.triggered.connect(
-                    lambda: self._resume_task_with_refresh(task_id, item))
-                menu.addAction(act_resume)
-            elif cur_status in ('pending', 'running'):
-                act_pause = QAction("⏸ Pausa task", self)
-                act_pause.triggered.connect(
-                    lambda: self._pause_task_with_refresh(task_id, item))
-                menu.addAction(act_pause)
-
-            # Ferma task definitivamente
-            act_stop = QAction("🛑 Ferma task", self)
-            act_stop.triggered.connect(
-                lambda: self._stop_task_with_refresh(task_id, item))
-            menu.addAction(act_stop)
-
-            act_copy = QAction("📋 Copia ID task", self)
-            act_copy.triggered.connect(lambda: self._copy_task_id(task_id))
-            menu.addAction(act_copy)
-
-            menu.addSeparator()
-
-            # Sottomenu etichette
-            label_menu = menu.addMenu("🏷️ Etichetta")
-            self._populate_task_label_menu(label_menu, task_id)
-
-            menu.addSeparator()
-
-            act_delete = QAction("🗑 Elimina task", self)
-            act_delete.triggered.connect(
-                lambda: self._delete_task_with_refresh(task_id, item))
-            menu.addAction(act_delete)
-
-            menu.addSeparator()
-
-            act_open = QAction("📂 Apri risultato", self)
-            act_open.triggered.connect(lambda: self._open_task_result(task_id))
-            menu.addAction(act_open)
+            self._add_task_primary_actions(menu, task_id, item)
+            self._add_task_manage_actions(menu, task_id, item)
+            self._add_task_result_action(menu, task_id)
 
             menu.exec(self.task_list.mapToGlobal(pos))
         except Exception as e:
