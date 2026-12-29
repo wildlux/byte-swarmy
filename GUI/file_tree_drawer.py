@@ -1343,57 +1343,61 @@ class FileTreeDrawer(QFrame):
     # Clean queue + force refresh tasks
     # ==================================================================
 
+    def _notify_status(self, message: str, timeout: int) -> None:
+        if self.main_win and hasattr(self.main_win, "statusBar"):
+            self.main_win.statusBar().showMessage(message, timeout)
+
+    @staticmethod
+    def _reset_failed_tasks_in_db(db_path: Path) -> int:
+        con = sqlite3.connect(str(db_path), timeout=10.0)
+        cur = con.cursor()
+        before = con.execute(
+            "SELECT COUNT(*) FROM tasks WHERE status IN ('failed', 'stuck', 'failed_definitively')"
+        ).fetchone()[0]
+        cur.execute(
+            "UPDATE tasks SET status='pending', attempts=0, last_error=NULL, "
+            "failure_reason=NULL, started_at=NULL, completed_at=NULL "
+            "WHERE status IN ('failed', 'stuck', 'failed_definitively')"
+        )
+        con.commit()
+        after = con.execute(
+            "SELECT COUNT(*) FROM tasks WHERE status IN ('failed', 'stuck', 'failed_definitively')"
+        ).fetchone()[0]
+        con.close()
+        return before - after
+
+    def _refresh_scheduler_queue_panel(self) -> None:
+        try:
+            scheduler = (
+                self.main_win.center.panel_pages.get("coda")
+                if self.main_win and hasattr(self.main_win, "center") else None
+            )
+            if scheduler is not None and hasattr(scheduler, "refresh"):
+                scheduler.refresh()
+        except Exception:
+            pass
+
     def _clean_queue(self):
         """Rimette in pending tutti i task bloccati (failed, stuck, failed_definitively)."""
         db_path = BASE_DIR / 'tasks' / 'queue.db'
         try:
             if not db_path.exists():
-                if self.main_win and hasattr(self.main_win, "statusBar"):
-                    self.main_win.statusBar().showMessage(
-                        "🧹 Database coda non trovato", 4000)
+                self._notify_status("🧹 Database coda non trovato", 4000)
                 return
-            con = sqlite3.connect(str(db_path), timeout=10.0)
-            cur = con.cursor()
-            before = con.execute(
-                "SELECT COUNT(*) FROM tasks WHERE status IN ('failed', 'stuck', 'failed_definitively')"
-            ).fetchone()[0]
-            cur.execute(
-                "UPDATE tasks SET status='pending', attempts=0, last_error=NULL, "
-                "failure_reason=NULL, started_at=NULL, completed_at=NULL "
-                "WHERE status IN ('failed', 'stuck', 'failed_definitively')"
-            )
-            con.commit()
-            after = con.execute(
-                "SELECT COUNT(*) FROM tasks WHERE status IN ('failed', 'stuck', 'failed_definitively')"
-            ).fetchone()[0]
-            con.close()
-            n_reset = before - after
+            n_reset = self._reset_failed_tasks_in_db(db_path)
             if n_reset > 0:
-                if self.main_win and hasattr(self.main_win, "statusBar"):
-                    self.main_win.statusBar().showMessage(
-                        f"🧹 Coda pulita: {n_reset} task rimesso/i in pending", 5000)
+                self._notify_status(
+                    f"🧹 Coda pulita: {n_reset} task rimesso/i in pending", 5000)
                 _log_user_action("Task-Action", "pulisci_coda",
                                  details=f"{n_reset} task reset a pending")
                 # Refresh lista
                 self._force_refresh_tasks()
                 # Refresh scheduler coda
-                try:
-                    scheduler = (
-                        self.main_win.center.panel_pages.get("coda")
-                        if self.main_win and hasattr(self.main_win, "center") else None
-                    )
-                    if scheduler is not None and hasattr(scheduler, "refresh"):
-                        scheduler.refresh()
-                except Exception:
-                    pass
+                self._refresh_scheduler_queue_panel()
             else:
-                if self.main_win and hasattr(self.main_win, "statusBar"):
-                    self.main_win.statusBar().showMessage(
-                        "🧹 Nessun task bloccato da pulire", 4000)
+                self._notify_status("🧹 Nessun task bloccato da pulire", 4000)
         except Exception as e:
-            if self.main_win and hasattr(self.main_win, "statusBar"):
-                self.main_win.statusBar().showMessage(
-                    f"❌ Errore pulizia coda: {e}", 5000)
+            self._notify_status(f"❌ Errore pulizia coda: {e}", 5000)
             print(f"Errore pulizia coda: {e}")
 
     def _force_refresh_tasks(self, *args):

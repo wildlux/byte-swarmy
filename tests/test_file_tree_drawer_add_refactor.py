@@ -214,3 +214,38 @@ def test_selected_delete_paths_preferisce_checked(tmp_path):
     drawer.model = _Model()
     drawer.tree = _Tree()
     assert FileTreeDrawer._selected_delete_paths(drawer) == {"/tmp/a"}
+
+
+def test_reset_failed_tasks_in_db_riapre_solo_bloccati(tmp_path):
+    import sqlite3
+
+    db = tmp_path / "queue.db"
+    con = sqlite3.connect(db)
+    con.execute(
+        "CREATE TABLE tasks (id TEXT, status TEXT, attempts INTEGER, "
+        "last_error TEXT, failure_reason TEXT, started_at TEXT, completed_at TEXT)"
+    )
+    for tid, status in (("a", "failed"), ("b", "stuck"),
+                        ("c", "failed_definitively"), ("d", "pending"),
+                        ("e", "done")):
+        con.execute(
+            "INSERT INTO tasks VALUES (?, ?, 3, 'err', 'reason', 's', 'c')",
+            (tid, status),
+        )
+    con.commit()
+    con.close()
+
+    n_reset = FileTreeDrawer._reset_failed_tasks_in_db(db)
+    assert n_reset == 3
+
+    con = sqlite3.connect(db)
+    rows = dict(con.execute("SELECT id, status FROM tasks").fetchall())
+    con.close()
+    assert rows["a"] == rows["b"] == rows["c"] == "pending"
+    assert rows["d"] == "pending" and rows["e"] == "done"
+    con = sqlite3.connect(db)
+    row = con.execute(
+        "SELECT attempts, last_error, failure_reason, started_at, completed_at FROM tasks WHERE id='a'"
+    ).fetchone()
+    con.close()
+    assert row == (0, None, None, None, None)
