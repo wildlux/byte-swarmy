@@ -998,6 +998,20 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         if parts:
             mon.setToolTip(" | ".join(parts) + "  (clic per ingrandire)")
 
+
+    def _summarize_live_activity(self, last: str) -> str:
+        short = last
+        try:
+            import json as _json
+            if last.startswith('{'):
+                obj = _json.loads(last)
+                short = obj.get('thought') or obj.get('message') or obj.get('status') or obj.get('detail') or 'attività in corso'
+        except Exception:
+            pass
+        short = str(short).strip().replace('\n', ' ')
+        if len(short) > 90:
+            short = short[:87] + '…'
+        return short
     def _update_live_activity(self):
         """Legge ultima attività live; dettagli in Info, status resta pulita."""
         try:
@@ -1016,17 +1030,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
                 return
             self._last_live_activity = last
             self._last_live_raw = last
-            short = last
-            try:
-                import json as _json
-                if last.startswith('{'):
-                    obj = _json.loads(last)
-                    short = obj.get('thought') or obj.get('message') or obj.get('status') or obj.get('detail') or 'attività in corso'
-            except Exception:
-                pass
-            short = str(short).strip().replace('\n', ' ')
-            if len(short) > 90:
-                short = short[:87] + '…'
+            short = self._summarize_live_activity(last)
             try:
                 if hasattr(self, 'status_lbl'):
                     self.status_lbl.setToolTip("Dettagli live nel pulsante ℹ️ (in basso a sinistra)")
