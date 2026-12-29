@@ -391,11 +391,8 @@ class TaskQueue:
         """
         if not fields:
             return
-        _log = logging.getLogger("byte-swarmy")
-        conn = self._get_conn()
-        try:
-            cur = conn.execute("PRAGMA table_info(tasks)")
-            valid_cols = {row[1] for row in cur.fetchall()}
+        with self._get_conn() as conn:
+            valid_cols = {row[1] for row in conn.execute("PRAGMA table_info(tasks)").fetchall()}
             updates, vals = [], []
             for k, v in fields.items():
                 if k in valid_cols:
@@ -404,7 +401,7 @@ class TaskQueue:
                     updates.append(f"{k} = ?")
                     vals.append(v)
                 else:
-                    _log.warning(f"update_task: colonna '{k}' non in schema, ignorata")
+                    self.log.warning(f"update_task: colonna '{k}' non in schema, ignorata")
             if not updates:
                 return
             vals.append(task_id)
@@ -413,8 +410,6 @@ class TaskQueue:
                 vals,
             )
             conn.commit()
-        finally:
-            conn.close()
 
     def list_tasks(self) -> list:
         """Ritorna tutti i task (compatibilità vecchia API .tasks)."""

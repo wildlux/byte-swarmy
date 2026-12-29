@@ -40,3 +40,18 @@ def test_list_and_stats(tmp_path: Path):
     assert len(tasks) == 2
     stats = q.stats()
     assert stats.get("pending") == 2
+
+def test_update_task_and_parent_close(tmp_path: Path):
+    q = TaskQueue(tmp_path / "tasks", _Log())
+    parent = q.add({"title": "parent"})
+    c1 = q.add({"title": "c1", "parent": parent})
+    c2 = q.add({"title": "c2", "parent": parent})
+    q.update_task(c1, status="pending", result="x")
+    t1 = q.get_by_id(c1)
+    assert t1["result"] == "x"
+    # complete children -> parent auto-closed
+    q.next_pending(); q.next_pending(); q.next_pending()
+    q.mark_done(c1, "ok")
+    q.mark_done(c2, "ok")
+    p = q.get_by_id(parent)
+    assert p["status"] == "done"
