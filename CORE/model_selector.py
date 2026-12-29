@@ -536,6 +536,43 @@ def _load_toml_config(config_path: str) -> dict:
     import tomllib
     with open(config_path, "rb") as f:
         return tomllib.load(f)
+
+def _apply_decision_recommendation(cfg: dict, models_cfg: dict, decision_rec: dict) -> None:
+    # Aggiorna [decision_models.active] e [decision_models.tev1].enabled
+    # (il modello raccomandato diventa active, gli altri disabled)
+    if not decision_rec.get("model"):
+        return
+    decision_cfg = cfg.get("decision_models", {})
+    recommended = decision_rec["model"]
+
+    # Cerca la sezione che ha questo modello, o creane una nuova
+    # basata sul nome modello
+    model_section_name = recommended.split(":")[0].replace("-", "_").replace(".", "_")
+
+    # Disabilita tutti gli altri decision models
+    for key, val in decision_cfg.items():
+        if isinstance(val, dict) and "enabled" in val:
+            if val.get("name") == recommended:
+                val["enabled"] = True
+                decision_cfg["active"] = key
+            else:
+                val["enabled"] = False
+
+    # Se nessuno matcha, aggiungi una sezione nuova
+    if not any(
+        isinstance(v, dict) and v.get("name") == recommended
+        for v in decision_cfg.values()
+    ):
+        decision_cfg[model_section_name] = {
+            "name": recommended,
+            "enabled": True,
+            "temperature": 0.1,
+            "num_ctx": DEFAULT_NUM_CTX,
+        }
+        decision_cfg["active"] = model_section_name
+
+    cfg["decision_models"] = decision_cfg
+    cfg["models"] = models_cfg
 def apply_recommendations(recs: dict, config_path: str = "CONFIG/config.toml") -> bool:
     """Scrive le raccomandazioni nel config.toml.
     Ritorna True se tutto OK.
@@ -560,41 +597,7 @@ def apply_recommendations(recs: dict, config_path: str = "CONFIG/config.toml") -
                     models_cfg[section] = {}
                 models_cfg[section]["name"] = rec["model"]
 
-        # Aggiorna [decision_models.active] e [decision_models.tev1].enabled
-        # (il modello raccomandato diventa active, gli altri disabled)
-        decision_rec = recs.get("decision", {})
-        if decision_rec.get("model"):
-            decision_cfg = cfg.get("decision_models", {})
-            recommended = decision_rec["model"]
-
-            # Cerca la sezione che ha questo modello, o creane una nuova
-            # basata sul nome modello
-            model_section_name = recommended.split(":")[0].replace("-", "_").replace(".", "_")
-
-            # Disabilita tutti gli altri decision models
-            for key, val in decision_cfg.items():
-                if isinstance(val, dict) and "enabled" in val:
-                    if val.get("name") == recommended:
-                        val["enabled"] = True
-                        decision_cfg["active"] = key
-                    else:
-                        val["enabled"] = False
-
-            # Se nessuno matcha, aggiungi una sezione nuova
-            if not any(
-                isinstance(v, dict) and v.get("name") == recommended
-                for v in decision_cfg.values()
-            ):
-                decision_cfg[model_section_name] = {
-                    "name": recommended,
-                    "enabled": True,
-                    "temperature": 0.1,
-                    "num_ctx": DEFAULT_NUM_CTX,
-                }
-                decision_cfg["active"] = model_section_name
-
-            cfg["decision_models"] = decision_cfg
-            cfg["models"] = models_cfg
+        _apply_decision_recommendation(cfg, models_cfg, recs.get("decision", {}))
 
         # Scrivi config con tomli_w
         try:
