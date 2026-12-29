@@ -1454,32 +1454,9 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                             "still available, but do not repeat the same "
                             "content/approach. Fix the file completely. "
                             f"{self._pivot_hint(task, canonical_tool, wrote_file=wrote_file)}\n")
-                write_first_note = ""
-                if (canonical_tool in {"patch_code", "edit_file"}
-                        and "file not found" in tool_result.lower()
-                        and not wrote_file):
-                    write_first_note = (
-                        "\n" + self._write_first_hint(
-                            task, "the patch target does not exist") + "\n")
-                elif (not wrote_file
-                      and readonly_steps >= self.WRITE_FIRST_WARN_AFTER):
-                    write_first_note = (
-                        "\n" + self._write_first_hint(
-                            task, f"{readonly_steps} read-only actions "
-                                  "without a write") + "\n")
-                obs = tool_contract_module.compact_observation(
-                    tool_name, tool_result)
-                prompt = (
-                    f"Last action: {tool_name}({args})\n"
-                    f"Result: ❌ {obs}\n\n"
-                    "The previous tool call failed. Analyze the error and try a different approach. "
-                    "Do not repeat the same failing command.\n"
-                    f"HINT ({err_kind}): {hint}\n"
-                    f"{pivot_note}"
-                    f"{write_first_note}"
-                    f"{extra}\n"
-                    "Next step (JSON only):"
-                )
+                prompt = self._build_error_next_step_prompt(
+                    task, tool_name, args, tool_result, canonical_tool,
+                    err_kind, hint, pivot_note, extra, wrote_file, readonly_steps)
             else:
                 # C2: non incollare output lunghi: solo le righe utili.
                 prompt = self._build_next_step_prompt(
