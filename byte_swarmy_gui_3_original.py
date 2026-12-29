@@ -1617,27 +1617,8 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             a.setEnabled(has)
         menu.exec(self.tasks_list.mapToGlobal(pos))
 
-    def _show_task_details(self, item=None, _col=None):
-        if isinstance(item, int):
-            item = None
-        if item is None:
-            item = self.tasks_list.currentItem()
-        if item is None:
-            return
-        tid = item.data(0, Qt.ItemDataRole.UserRole)
-        if not tid:
-            return
-        # Usa il dialog dettagli completo del FileTreeDrawer reale (tempo, test, file, log, ecc.)
-        helper = getattr(self, '_details_helper', None)
-        if helper is not None:
-            try:
-                helper._current_project_path = self._current_project_path
-                helper.main_win = self
-                helper._show_task_details(str(tid))
-                return
-            except Exception as e:
-                self._status(f"Dettagli completi non disponibili: {e}")
-        # Fallback minimale
+
+    def _show_task_details_fallback(self, tid: str):
         try:
             tasks = load_tasks(self._current_project_path or None)
             t = next((x for x in tasks if str(x.get("id")) == str(tid)), None)
@@ -1661,6 +1642,27 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             self.stack.setCurrentIndex(0)
         except Exception:
             pass
+    def _show_task_details(self, item=None, _col=None):
+        if isinstance(item, int):
+            item = None
+        if item is None:
+            item = self.tasks_list.currentItem()
+        if item is None:
+            return
+        tid = item.data(0, Qt.ItemDataRole.UserRole)
+        if not tid:
+            return
+        # Usa il dialog dettagli completo del FileTreeDrawer reale (tempo, test, file, log, ecc.)
+        helper = getattr(self, '_details_helper', None)
+        if helper is not None:
+            try:
+                helper._current_project_path = self._current_project_path
+                helper.main_win = self
+                helper._show_task_details(str(tid))
+                return
+            except Exception as e:
+                self._status(f"Dettagli completi non disponibili: {e}")
+        self._show_task_details_fallback(tid)
 
     def _task_reset_selected(self):
         tid = self._selected_task_id()
