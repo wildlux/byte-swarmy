@@ -2689,19 +2689,19 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         files, _ = QFileDialog.getOpenFileNames(self, "Documenti da aggiungere", str(BASE_DIR))
         self._ingest_files(files)
 
+
+    def _ingest_one_rag_file(self, f: str) -> str:
+        if HAVE_SWARM:
+            try:
+                from CORE.rag_store import ingest
+                return ingest(f).name
+            except Exception:
+                pass
+        return Path(f).name
     def _ingest_files(self, files):
         if not files:
             return
-        names = []
-        for f in files:
-            if HAVE_SWARM:
-                try:
-                    from CORE.rag_store import ingest
-                    names.append(ingest(f).name)
-                    continue
-                except Exception:
-                    pass
-            names.append(Path(f).name)
+        names = [self._ingest_one_rag_file(f) for f in files]
         if HAVE_SWARM:
             self._refresh_rag()
         self._status("Documenti: " + ", ".join(names)[:120])
