@@ -428,6 +428,25 @@ def decompose_module(path: str | Path) -> list[dict]:
 
 
 # ── C2: ordine topologico delle dipendenze ────────────────────────────
+
+def _build_file_dependency_graph(sym_rows: list[dict], call_rows: list[dict]):
+    # Mappa: nome simbodo → file che lo definisce
+    definer: dict[str, str] = {}
+    for sym in sym_rows:
+        definer.setdefault(sym["name"], sym["file"])
+        definer.setdefault(sym["qualname"], sym["file"])
+
+    # Grafo file-level: F1 dipende da F2 se F1 chiama un simbodo
+    # definito in F2
+    deps: dict[str, set[str]] = {}
+    all_files: set[str] = set()
+    for c in call_rows:
+        all_files.add(c["file"])
+        callee_file = definer.get(c["callee"])
+        if callee_file and callee_file != c["file"]:
+            deps.setdefault(c["file"], set()).add(callee_file)
+            all_files.add(callee_file)
+    return definer, deps, all_files
 def dependency_order(project_root: str | Path) -> list[str]:
     """Ordina i file per dipendenza: i chiamati prima, i chiamanti dopo.
 
@@ -450,22 +469,7 @@ def dependency_order(project_root: str | Path) -> list[str]:
         except Exception:
             return []
 
-    # Mappa: nome simbodo → file che lo definisce
-    definer: dict[str, str] = {}
-    for sym in sym_rows:
-        definer.setdefault(sym["name"], sym["file"])
-        definer.setdefault(sym["qualname"], sym["file"])
-
-    # Grafo file-level: F1 dipende da F2 se F1 chiama un simbodo
-    # definito in F2
-    deps: dict[str, set[str]] = {}
-    all_files: set[str] = set()
-    for c in call_rows:
-        all_files.add(c["file"])
-        callee_file = definer.get(c["callee"])
-        if callee_file and callee_file != c["file"]:
-            deps.setdefault(c["file"], set()).add(callee_file)
-            all_files.add(callee_file)
+    definer, deps, all_files = _build_file_dependency_graph(sym_rows, call_rows)
 
     # Topological sort (Kahn's algorithm)
     in_degree = {f: len(deps.get(f, set())) for f in all_files}
