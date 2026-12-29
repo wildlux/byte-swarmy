@@ -2564,6 +2564,20 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             self._status(f"Errore avvio {name}: {e}")
             self._log_ui(f"Errore avvio {name}: {e}", "ERROR")
 
+
+    def _resolve_play_label_mode(self) -> str:
+        mode = getattr(self, '_play_label_mode_pref', None)
+        if mode not in ('playstop', 'avviaferma'):
+            try:
+                import json as _json
+                pref_path = BASE_DIR / 'data' / 'state' / 'gui3_prefs.json'
+                if pref_path.exists():
+                    mode = (_json.loads(pref_path.read_text(encoding='utf-8')) or {}).get('play_label_mode')
+            except Exception:
+                mode = None
+        if mode not in ('playstop', 'avviaferma'):
+            mode = 'avviaferma'
+        return mode
     def _refresh_play_stop_label(self):
         btn = getattr(self, 'play_btn', None)
         if btn is None:
@@ -2585,17 +2599,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             except Exception:
                 running = False
             paused = os.path.exists(pause_file)
-            mode = getattr(self, '_play_label_mode_pref', None)
-            if mode not in ('playstop', 'avviaferma'):
-                try:
-                    import json as _json
-                    pref_path = BASE_DIR / 'data' / 'state' / 'gui3_prefs.json'
-                    if pref_path.exists():
-                        mode = (_json.loads(pref_path.read_text(encoding='utf-8')) or {}).get('play_label_mode')
-                except Exception:
-                    mode = None
-            if mode not in ('playstop', 'avviaferma'):
-                mode = 'avviaferma'
+            mode = self._resolve_play_label_mode()
             if running and not paused:
                 btn.setText("■ Stop" if mode == 'playstop' else "■ Ferma")
                 btn.setToolTip("Ferma/Pausa orchestratore")
