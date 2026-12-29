@@ -509,48 +509,60 @@ misure seguenti sono **Qt offscreen reali**, non occhi su screenshot.
    labels, badge + testo, `QDialog setMinimumWidth`, `setMinimumSize`.
 
 **Refactoring / stabilità (2026-12-29, da completare con cautela)**
-1. `CORE/worker.py execute()` (~1050+): split strutturale vero con state object/dataclass (`loop_state`), handler `parse/dispatch`, `handle_done`, `handle_tool_error`, `finalize`. Gate: `tests/test_worker_*.py` completi + nessun cambio semantica/marker/thermal.
-2. `GUI3/control_center` split moduli: estrarre builder pagine, handler RAG/task/file, monitor/live in moduli dedicati; `MainWindow` solo wiring. Gate: `py_compile`+`pyflakes`+smoke offscreen+QA desktop.
-3. `CORE/code_map.rebuild`: completare estrazione scan/db-upsert/prune in helper con test caratterizzazione (mtime/delete/force/cache).
-4. `CORE/skill_executor.verify_runtime`: estrarre build error (traceback tail/marker/oracle) con test su stdout/stderr/exit/timeout GUI.
-5. `CORE/config_model` / `CORE/security` / `CORE/task_queue`: micro-estrazioni solo dove riducono complessità reale (no astrazioni inutili), con test mirati.
-6. Test suite: separare run “core non-Qt” da “Qt/GUI” per evitare segfault PyQt6 nel full run; aggiungere target `pytest` per batch CI.
-7. Logging/error handling: sostituire `try/except/pass` silenziosi critici con logger+contesto; mantenere fail-open solo dove esplicito e sicuro.
-8. GUI width/zoom: fix `minimumWidth > maximumWidth` a zoom alto (drawer), scalare min window con zoom, evitare `ScrollBarAlwaysOff` dove taglia contenuto.
-9. 3D bridge: da launch-only a bridge file-based manifest/IPC opzionale con allowlist tool e validazione path.
-10. Documentazione viva: aggiornare `IMPLEMENTED.md`/`BENCH.md`/board a ogni leva (hash, test, rischio residuo).
+Contesto: i monoliti sono stati ridotti a micro-fette sicure, ma restano blocchi strutturali dove una estrazione frettolosa può cambiare side-effect, ordine controlli o wiring Qt. Qui sotto i miglioramenti sono ordinati per rischio crescente: prima helper puri, poi split con state esplicito, infine QA desktop.
+
+1. `CORE/worker.py execute()` (~1050+): oggi contiene ancora preparazione stato, loop ReAct, streaming, fallback, parse/dispatch tool, retry/circuit-breaker e finalizzazione nello stesso blocco. Miglioramento: introdurre un piccolo `loop_state` (dict/dataclass) e spostare in metodi separati solo blocchi con input/output chiari (`parse/dispatch`, `handle_done`, `handle_tool_error`, `finalize`). Regola: nessun cambio a marker, scoring, thermal, MAX_STEPS, WRITE_FIRST_* o semantica del done.
+2. `GUI3/control_center` split moduli: le classi GUI restano grandi e mescolano costruzione pagina, stato, callback e I/O. Miglioramento: estrarre builder pagine, handler RAG/task/file e monitor/live in moduli dedicati; lasciare `MainWindow` come wiring di segnali/slot. Gate minimo: py_compile, pyflakes, smoke offscreen; gate reale: QA manuale desktop.
+3. `CORE/code_map.rebuild`: la funzione è più piccola ma ancora accoppia scan filesystem, cache, DB e prune. Miglioramento: separare `scan -> upsert -> prune -> cache store` con test caratterizzazione su file invariato, file cambiato, file rimosso, force rebuild.
+4. `CORE/skill_executor.verify_runtime`: la verifica runtime decide pass/fail su stdout/stderr/exit/timeout. Miglioramento: estrarre builder errore/diagnostica e mantenere test su traceback ANSI, marker mancanti, oracle check, timeout GUI.
+5. `CORE/config_model` / `CORE/security` / `CORE/task_queue`: moduli medi con logica sensibile. Miglioramento: solo micro-estrazioni dove riducono duplicazione o nesting; evitare nuovi layer astratti. Ogni leva con test mirato.
+6. Test suite: la suite completa contiene test Qt/import pesanti e può crashare in ambiente headless/instabile. Miglioramento: separare run “core non-Qt” e “Qt/GUI”, aggiungere marker/target (`pytest -q tests` per batch), e tenere una lista di smoke test rapidi post-refactor.
+7. Logging/error handling: molti `except Exception: pass` sono fail-open utili ma poco osservabili. Miglioramento: classificare per rischio; nei path critici (write, queue, config, model call, subprocess) loggare errore+contesto senza segreti; lasciare silenziosi solo i fallback UI/non critici.
+8. GUI width/zoom: a zoom alto emergono vincoli incoerenti (`minimumWidth > maximumWidth`) e contenuto potenzialmente tagliato. Miglioramento: calcolare min/max coerenti con fattore zoom, scalare min window, usare scrollbar “as needed” solo come fallback reale.
+9. 3D bridge: oggi è solo avvio esterno (Blender/FreeCAD/KiCad). Miglioramento: definire manifest JSON file-based con input/output path, stato e allowlist tool; IPC locale solo se serve davvero.
+10. Documentazione viva: ogni micro-leva deve lasciare traccia verificabile (hash, file, test, rischio). Miglioramento: aggiornare `todo.md`, `docs/LLM_BOARD.md`, `RAG/DOCS/IMPLEMENTED.md`/BENCH solo con evidenza reale.
 
 **Logging / error handling / sicurezza (giallo)**
-1. Inventariare `try/except/pass` e `print()` in CORE/GUI/tools; classificare: critico/silenzioso/CLI.
-2. Sostituire print CLI solo dove ha senso (`if __name__ == "__main__"`), altrove `logger`.
-3. Nei path critici (file write, queue, config, model call) loggare eccezione+contesto (path/task/model) senza segreti.
-4. Subprocess: timeout+lista argomenti+allowlist; audit chiamate `shell=True`/`os.system`.
-5. File-open: validare path/estensione prima di `xdg-open`/desktop open.
+Obiettivo: rendere i fallimenti osservabili senza rompere i flussi fail-open voluti. La priorità non è “togliere tutti i try/except”, ma distinguere cosa va ignorato (fallback UI) da cosa va tracciato (dati persi, comando sbagliato, path errato, stato coda incoerente).
+
+1. Inventariare `try/except/pass` e `print()` in CORE/GUI/tools; classificare ogni occorrenza come critico/silenzioso/CLI.
+2. Sostituire `print()` con logger dove il messaggio è diagnostico; lasciare print solo negli entrypoint CLI (`__main__`) o comandi esplicitamente interattivi.
+3. Nei path critici (file write, queue, config, model call, subprocess) loggare eccezione+contesto (path/task/model/comando) senza segreti né payload sensibili.
+4. Subprocess: usare argomenti lista, timeout, cwd esplicito, allowlist tool; evitare `shell=True`; audit periodico di `os.system`/`subprocess.*`.
+5. File-open: validare path e tipo file prima di aprire con viewer esterni; mai aprire path non fidati fuori policy.
 
 **Sysadmin / eval / D4 (giallo-rosso)**
-1. Collegare `tools/sysadmin_route.py` al routing orchestrator (solo hint, fail-open).
-2. Aggiungere 3 fixture sandbox mancanti (permessi/utente-gruppo/disco pieno simulato) senza root.
-3. Eseguire 3 run consecutivi sysadmin >=8/10 a freddo, evidence pack (log/cmd/diff/verifica).
-4. Escalation modello solo misurata (3B diagnosi, modello grande fix complessi) con gate termico.
+Obiettivo: rendere la verticale sysadmin affidabile e misurabile, senza comandi distruttivi e senza dipendere da root reale.
+
+1. Collegare `tools/sysadmin_route.py` al routing orchestrator come hint (fail-open, nessun lock-in hard).
+2. Aggiungere fixture sandbox mancanti (permessi/utente-gruppo/disco pieno simulato, log realistici) per test riproducibili.
+3. Eseguire 3 run consecutivi sysadmin >=8/10 a freddo; salvare evidence pack (log, comando, diff, verifica post-fix).
+4. Escalation modello solo se misurata: 3B per diagnosi L0, modello grande per fix complessi, con gate termico.
 
 **QA/CI (giallo)**
-1. QA desktop manuale: GUI3 avvio, task create/run/cancel, drag/drop, dialog info/log, 3D buttons.
-2. Separare test Qt da non-Qt (`pytest -m "not gui"` / marker gui) per evitare segfault full suite.
-3. Aggiungere checklist pre-push in CI locale (`ci_gate.sh` + smoke offscreen).
-4. Documentare stato architettura: stabile/sperimentale/deprecato (fatto base, mantenere aggiornato).
+Obiettivo: evitare regressioni silenziose, soprattutto su GUI e suite mista Qt/non-Qt.
+
+1. QA desktop manuale: avvio GUI3, create/run/cancel task, drag/drop, dialog info/log, pulsanti 3D, apertura file.
+2. Separare test Qt da non-Qt (`pytest -m "not gui"` o batch per cartella) per evitare segfault del full run.
+3. Checklist pre-push: py_compile, pyflakes, diffcheck, pytest mirato, smoke offscreen GUI.
+4. Mantenere aggiornata la classificazione stabile/sperimentale/deprecato in docs.
 
 **Verticalizzazione programmazione+matematica (rosso, misurato)**
-1. Programmazione: chiudere checklist con evidenza (debug/test/TDD/refactor/patch minimale/toolchain py_compile+pyflakes+import-check+security_scan).
-2. Matematica: mantenere eval simbolica+numerica (`evals/math_cases.json`) e aggiungere casi derivate/integrali/limiti/algebra con verifica.
-3. Corpus/refs: aggiungere esempi verificati (no truncation) per API Python/Qt/SQL/math; skill_budget sotto cap.
-4. Eval Senior-compatible: baseline+3 run consecutivi, casi reali, no synthetic pass, report in `RAG/DOCS/BENCH.md`.
+Obiettivo: far diventare l’agente forte in programmazione e matematica con prove ripetibili, non con prompt più lunghi.
+
+1. Programmazione: chiudere checklist con evidenza reale (debug, test, TDD, refactor, patch minimale) usando toolchain verificabile.
+2. Matematica: mantenere eval simbolica+numerica e aumentare casi (derivate, integrali, limiti, algebra, identità) con verifica deterministica.
+3. Corpus/refs: esempi piccoli ma verificati (no truncation), indicizzati per dominio; rispettare budget skill.
+4. Eval Senior-compatible: baseline + 3 run consecutivi, casi reali, no synthetic pass; report in `RAG/DOCS/BENCH.md`.
 5. Diario/git: ogni leva con hash, test, rischio in `IMPLEMENTED.md`/board/todo.
 
 **Roadmap opzionale (rosso, solo dopo gate)**
-1. Certificazioni (Cisco/MS/Apple/Mobile/Linux): solo skill/refs/eval per dominio, no claim senza test.
-2. Multimodale (screenshot/video): pipeline locale, redaction privacy, limiti formato/dimensione, no upload non richiesto.
-3. Modelli grandi opzionali (Qwen4-35B ecc.): prova a freddo, 1 caso, temp/tempo/pass; no default.
-4. Preferenze persistenti: verifica live registrazione/persistenza/iniezione prompt con evidenza.
+Questi punti vanno aperti solo dopo gate verdi e metriche stabili.
+
+1. Certificazioni (Cisco/MS/Apple/Mobile/Linux): skill/refs/eval per dominio, senza claim non testati.
+2. Multimodale (screenshot/video): pipeline locale, redaction privacy, limiti formato/dimensione, nessun upload non richiesto.
+3. Modelli grandi opzionali (es. Qwen4-35B): prova a freddo, 1 caso, misura temp/tempo/pass; mai default.
+4. Preferenze persistenti: verifica live end-to-end (scrittura, persistenza, riavvio, iniezione prompt) con evidenza.
 
 ### Priorità
 1. `clarification_triage` + test anti-falsi-positivi + wording `CLARIFY_USER`.
