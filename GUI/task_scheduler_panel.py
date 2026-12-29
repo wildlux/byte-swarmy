@@ -411,24 +411,30 @@ class TaskSchedulerPanel(QWidget):
 
         # Se siamo in modalità modifica, aggiorna il task esistente per ID
         if getattr(self, "_editing_task_id", None):
-            try:
-                aggiornato = self._update_existing_task(title, prompt, context, project_path)
-            except Exception as e:
-                QMessageBox.critical(self, "Errore", f"Impossibile modificare il task:\n{e}")
-                return
-            if not aggiornato:
-                QMessageBox.warning(self, "Errore", "Task da modificare non trovato.")
-                return
-            self.task_title.clear()
-            self.task_prompt.clear()
-            self._editing_task_id = None
-            self._editing_project_path = None
-            self.add_btn.setText("➕ Aggiungi task")
-            self._refresh_list()
-            QMessageBox.information(self, "Task modificato", f"Task '{title}' aggiornato nella coda principale.")
+            self._submit_task_update(title, prompt, context, project_path)
             return
 
         # Altrimenti aggiunge un nuovo task alla coda principale
+        self._submit_new_task(title, prompt, context, project_path)
+
+    def _submit_task_update(self, title, prompt, context, project_path):
+        try:
+            aggiornato = self._update_existing_task(title, prompt, context, project_path)
+        except Exception as e:
+            QMessageBox.critical(self, "Errore", f"Impossibile modificare il task:\n{e}")
+            return
+        if not aggiornato:
+            QMessageBox.warning(self, "Errore", "Task da modificare non trovato.")
+            return
+        self.task_title.clear()
+        self.task_prompt.clear()
+        self._editing_task_id = None
+        self._editing_project_path = None
+        self.add_btn.setText("➕ Aggiungi task")
+        self._refresh_list()
+        QMessageBox.information(self, "Task modificato", f"Task '{title}' aggiornato nella coda principale.")
+
+    def _submit_new_task(self, title, prompt, context, project_path):
         try:
             from GUI.task_queue import add_task
             ok = add_task(
