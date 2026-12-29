@@ -123,6 +123,23 @@ class WorkerPromptMixin:
             code_symbols_block = ""
         return code_symbols_block
 
+
+    def _assemble_initial_prompt(self, task: dict, ctx: str, skill_block: str,
+                                 oneshot_block: str, refs_block: str,
+                                 marker_block: str, code_symbols_block: str,
+                                 correction_block: str) -> str:
+        return (
+            f"TASK: {task.get('title', '')} | DESC: {task.get('description', '')} | "
+            f"STATE: {self._project_state()} | CTX: {ctx} | "
+            f"RULES: {Planner.WORKER_CONSTRAINTS} | SKILL: {skill_block}\n"
+            f"{oneshot_block}"
+            f"REFS (API reference — use these, do not invent):\n{refs_block}\n"
+            f"{marker_block}"
+            f"{code_symbols_block}\n"
+            "PLAN: 1.write_file 2.read/lint verify 3.done=true\n"
+            f"{correction_block}"
+            "First step (JSON only):"
+        )
     def _build_initial_prompt(self, task: dict,
                               correction: str = "",
                               model_key: Optional[str] = None) -> str:
@@ -146,19 +163,7 @@ class WorkerPromptMixin:
 
         code_symbols_block = self._build_code_symbols_block(task)
 
-        _raw = (
-            f"TASK: {task.get('title', '')} | DESC: {task.get('description', '')} | "
-            f"STATE: {self._project_state()} | CTX: {ctx} | "
-            f"RULES: {Planner.WORKER_CONSTRAINTS} | SKILL: {skill_block}\n"
-            f"{oneshot_block}"
-            f"REFS (API reference — use these, do not invent):\n{refs_block}\n"
-            f"{marker_block}"
-            f"{code_symbols_block}\n"
-            "PLAN: 1.write_file 2.read/lint verify 3.done=true\n"
-            f"{correction_block}"
-            "First step (JSON only):"
-        )
-        return _raw
+        return self._assemble_initial_prompt(task, ctx, skill_block, oneshot_block, refs_block, marker_block, code_symbols_block, correction_block)
 
     # 🆕 Cycle 82: mappa task -> cheat sheet (deterministica, soglia >=2)
     # 🆕 Cycle 83: ref per window manager espliciti. I trigger (nome del
