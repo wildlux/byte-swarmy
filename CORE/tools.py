@@ -18,8 +18,11 @@ Sicurezza (vedi security.py e sandbox.py):
 
 from __future__ import annotations
 
+import logging
 import time
 from pathlib import Path
+
+log = logging.getLogger("byte-swarmy")
 
 # Root del repo (tests/run_tests.py ecc.); indipendente da cwd.
 # Nota: il worker NON lavora qui — project_root (config) è il suo workspace.
@@ -141,6 +144,6 @@ class ToolSet(ToolWebMixin, ToolPlanMixin, ToolBashMixin, ToolGitMixin, ToolFsMi
             if get_usb_tools_enabled():
                 tools.add("inspect_usb_devices")
                 tools.add("capture_usb_traffic")
-        except Exception:
-            pass
+        except Exception as e:
+            log.debug("tools: USB tools toggle non disponibile (fail-open): %s", e)
         return tools
