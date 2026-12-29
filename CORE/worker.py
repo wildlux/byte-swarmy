@@ -439,6 +439,9 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
             self.log.error(f"[{self.agent_id}] loop persistente dopo fallback")
             return f"ERROR: loop persistente ({loop_reason})"
         return ""
+
+    def _system_for_step(self, task: dict, step: int) -> str:
+        return self._build_system(task) if step == 0 else self._build_system_compact(step, task)
     def _record_thought(self, action: dict) -> None:
         self.memory.add_event({"type": "thought", "content": action.get("thought", "")[:200]})
         self.log.info(f"[{self.agent_id}] thought: {action.get('thought', '')[:200]}")
@@ -651,7 +654,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 for token in self.models.call_streaming(
                     model_key=routed_key,
                     prompt=prompt,
-                    system=self._build_system(task) if step == 0 else self._build_system_compact(step, task),
+                    system=self._system_for_step(task, step),
                     # 1024: con 400 il JSON di write_file veniva TRONCATO
                     # (content lungo → risposta mozzata → parse error → il
                     # modello "non riusciva a salvare"). Meglio uno step
@@ -725,7 +728,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                     for token in self.models.call_streaming(
                         model_key=routed_key,
                         prompt=prompt,
-                        system=self._build_system(task) if step == 0 else self._build_system_compact(step, task),
+                        system=self._system_for_step(task, step),
                         max_tokens=step_max_tokens,
                         options_override=override,
                     ):
