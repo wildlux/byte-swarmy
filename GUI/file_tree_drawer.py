@@ -423,22 +423,9 @@ class FileTreeDrawer(QFrame):
         except Exception as e:
             print(f"Errore doppio click albero: {e}")
 
-    def _on_tree_context_menu(self, pos):
-        """Menu contestuale tasto destro su un elemento del file tree.
-
-        Azioni: modifica, copia, taglia, incolla, rinomina, cancella.
-        """
-        index = self.tree.indexAt(pos)
-        path = index.data(Qt.ItemDataRole.UserRole) if index.isValid() else None
-        if not path:
-            return
-        is_file = os.path.isfile(path)
-
-        clipboard = getattr(self, "_file_clipboard", None)
-        clip_path, clip_mode = clipboard if clipboard else (None, None)
-
+    def _build_tree_context_menu(self, path, clipboard):
         menu = QMenu(self)
-        if is_file:
+        if os.path.isfile(path):
             act_edit = QAction("✏️ Modifica file", self)
             act_edit.triggered.connect(
                 lambda: self.main_win._show_file_editor(path)
@@ -447,7 +434,13 @@ class FileTreeDrawer(QFrame):
             )
             menu.addAction(act_edit)
             menu.addSeparator()
+        self._add_tree_clipboard_actions(menu, path, clipboard)
+        menu.addSeparator()
+        self._add_tree_manage_actions(menu, path)
+        return menu
 
+    def _add_tree_clipboard_actions(self, menu, path, clipboard):
+        clip_path, clip_mode = clipboard if clipboard else (None, None)
         act_copy = QAction("📋 Copia", self)
         act_copy.triggered.connect(lambda: self._copy_item(path))
         menu.addAction(act_copy)
@@ -464,8 +457,7 @@ class FileTreeDrawer(QFrame):
             lambda: self._paste_item(clip_path, clip_mode, path))
         menu.addAction(act_paste)
 
-        menu.addSeparator()
-
+    def _add_tree_manage_actions(self, menu, path):
         act_rename = QAction("📝 Rinomina", self)
         act_rename.triggered.connect(lambda: self._rename_item(path))
         menu.addAction(act_rename)
@@ -474,6 +466,17 @@ class FileTreeDrawer(QFrame):
         act_delete.triggered.connect(lambda: self._delete_item(path))
         menu.addAction(act_delete)
 
+    def _on_tree_context_menu(self, pos):
+        """Menu contestuale tasto destro su un elemento del file tree.
+
+        Azioni: modifica, copia, taglia, incolla, rinomina, cancella.
+        """
+        index = self.tree.indexAt(pos)
+        path = index.data(Qt.ItemDataRole.UserRole) if index.isValid() else None
+        if not path:
+            return
+        clipboard = getattr(self, "_file_clipboard", None)
+        menu = self._build_tree_context_menu(path, clipboard)
         menu.exec(self.tree.viewport().mapToGlobal(pos))
 
     # ------------------------------------------------------------------

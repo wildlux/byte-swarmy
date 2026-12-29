@@ -249,3 +249,72 @@ def test_reset_failed_tasks_in_db_riapre_solo_bloccati(tmp_path):
     ).fetchone()
     con.close()
     assert row == (0, None, None, None, None)
+
+
+class _TreeMenuHost:
+    _build_tree_context_menu = FileTreeDrawer._build_tree_context_menu
+    _add_tree_clipboard_actions = FileTreeDrawer._add_tree_clipboard_actions
+    _add_tree_manage_actions = FileTreeDrawer._add_tree_manage_actions
+
+
+def _make_tree_menu_host():
+    from PyQt6.QtWidgets import QWidget
+
+    class _Host(QWidget, _TreeMenuHost):
+        def __init__(self):
+            super().__init__()
+            self.calls = []
+            self._file_clipboard = None
+            self.main_win = None
+
+        def _copy_item(self, path):
+            self.calls.append(("copy", path))
+
+        def _cut_item(self, path):
+            self.calls.append(("cut", path))
+
+        def _paste_item(self, clip_path, clip_mode, path):
+            self.calls.append(("paste", clip_path, clip_mode, path))
+
+        def _rename_item(self, path):
+            self.calls.append(("rename", path))
+
+        def _delete_item(self, path):
+            self.calls.append(("delete", path))
+
+    return _Host()
+
+
+def test_tree_context_menu_file_e_cartella(tmp_path):
+    from PyQt6.QtWidgets import QApplication
+
+    app = QApplication.instance() or QApplication([])
+    host = _make_tree_menu_host()
+    f = tmp_path / "a.txt"
+    f.write_text("x", encoding="utf-8")
+    d = tmp_path / "sub"
+    d.mkdir()
+
+    menu_file = host._build_tree_context_menu(str(f), None)
+    seq_file = [a.text() if not a.isSeparator() else "---"
+                for a in menu_file.actions()]
+    assert seq_file == [
+        "✏️ Modifica file", "---", "📋 Copia", "✂️ Taglia", "📌 Incolla",
+        "---", "📝 Rinomina", "🗑️ Cancella",
+    ]
+    paste = next(a for a in menu_file.actions() if a.text() == "📌 Incolla")
+    assert paste.isEnabled() is False
+
+    menu_dir = host._build_tree_context_menu(
+        str(d), (str(f), "copy"))
+    seq_dir = [a.text() if not a.isSeparator() else "---"
+               for a in menu_dir.actions()]
+    assert seq_dir == [
+        "📋 Copia", "✂️ Taglia", "📌 Incolla", "---",
+        "📝 Rinomina", "🗑️ Cancella",
+    ]
+    paste = next(a for a in menu_dir.actions() if a.text() == "📌 Incolla")
+    assert paste.isEnabled() is True
+    paste.trigger()
+    assert host.calls[-1] == ("paste", str(f), "copy", str(d))
+    app.processEvents()
