@@ -2798,33 +2798,38 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             self.cmd_input.setText(text + " ")
         self.cmd_input.setCursorPosition(len(self.cmd_input.text()))
 
+
+    def _handle_slash_command(self, txt: str) -> bool:
+        if not txt.startswith('/'):
+            return False
+        cmd = txt.split()[0].lower()
+        if cmd in ('/help', '/?'):
+            QMessageBox.information(self, "Comandi", "/help\n/chat apre chat modello\n/info apre log e diagnostica\n/logs apre log utente\n/clear pulisce input\n\nMenzioni: @skill  #etichetta")
+        elif cmd == '/chat':
+            self._open_chat_panel()
+        elif cmd == '/info':
+            self._show_info_logs()
+        elif cmd == '/logs':
+            try:
+                pth = BASE_DIR / 'logs' / 'user_actions.log'
+                if pth.exists():
+                    QDesktopServices.openUrl(QUrl.fromLocalFile(str(pth)))
+                else:
+                    self._show_info_logs()
+            except Exception:
+                self._show_info_logs()
+        elif cmd == '/clear':
+            self.cmd_input.clear()
+            return True
+        else:
+            self._status(f"Comando sconosciuto: {cmd} (usa /help)")
+        self.cmd_input.clear()
+        return True
     def _send_command(self):
         txt = (self.cmd_input.text() or "").strip()
         if not txt:
             return
-        if txt.startswith('/'):
-            cmd = txt.split()[0].lower()
-            if cmd in ('/help', '/?'):
-                QMessageBox.information(self, "Comandi", "/help\n/chat apre chat modello\n/info apre log e diagnostica\n/logs apre log utente\n/clear pulisce input\n\nMenzioni: @skill  #etichetta")
-            elif cmd == '/chat':
-                self._open_chat_panel()
-            elif cmd == '/info':
-                self._show_info_logs()
-            elif cmd == '/logs':
-                try:
-                    pth = BASE_DIR / 'logs' / 'user_actions.log'
-                    if pth.exists():
-                        QDesktopServices.openUrl(QUrl.fromLocalFile(str(pth)))
-                    else:
-                        self._show_info_logs()
-                except Exception:
-                    self._show_info_logs()
-            elif cmd == '/clear':
-                self.cmd_input.clear()
-                return
-            else:
-                self._status(f"Comando sconosciuto: {cmd} (usa /help)")
-            self.cmd_input.clear()
+        if self._handle_slash_command(txt):
             return
 
         if not HAVE_SWARM:
