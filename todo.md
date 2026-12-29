@@ -3149,3 +3149,16 @@ registrare esclusioni in backlog.
 - [x] 12) Contesto codice più forte: `list_symbols`/`open_symbol` (definizioni/usages) basato su code_map.
 - [x] 13) Diagnostica test mirata: tool `run_tests(target)` (pytest mirato su path target in project/) con output actionable.
 - [x] 14) Web policy/provider: gate separato `web_search_enabled` (fallback a web_fetch), allowlist domini `web_allowed_domains`; rate/provider avanzati restano da fare se serve.
+
+## Piano mirato monolitici (2026-12-29)
+
+Ordine: piccoli->medi->grossi. 1 commit = 1 estrazione. Gate: `py_compile` + `pyflakes` + pytest mirato + `git diff --check`. No touch: eval/scoring/thermal/marker/harness. GUI sporca (`actors_panel.py`, `center_area.py`) = skip.
+
+- [ ] 1. `CORE/tool_readwrite.py` (residuo) — estrarre validazione/patch di `edit_file`/`edit_multi` in helper puri. Test: `tests/test_tool_readwrite.py`.
+- [ ] 2. `CORE/worker_prompt.py` `_build_initial_prompt` (~199) — split in 3 helper: task block, context block, rules/footer. Test: `tests/test_worker_prompt.py`.
+- [ ] 3. `CORE/external_benchmark.py` — estrarre setup/collect run_* + sezioni `generate_report`; test puro agg/summary. Gate: py_compile/pyflakes/import.
+- [ ] 4. `CORE/ollama_client.py` `call_streaming` (~171) — estrarre parse-chunk/finalize-metrics/error-wrap (no cambio timeout). Test: `tests/test_ollama_client.py`.
+- [ ] 5. `CORE/orchestrator.py` `__init__` (~117) — estrarre `_init_*` (paths/state, queue, telemetry, runtime). Gate: import smoke + py_compile/pyflakes.
+- [ ] 6. `GUI/file_tree_drawer.py` — micro-fette su menu/add/delete solo quando GUI non sporca. Test drawer esistenti + smoke offscreen.
+- [ ] 7. `byte_swarmy_gui_3_original.py` — estrarre builder pagina in mixin/file UI separati. Gate: import/smoke offscreen.
+- [ ] 8. `CORE/worker.py` `execute()` (~1201) — ultima, micro-fasi prep->loop step->tool dispatch->finalize. Test: `tests/test_worker_*.py` mirati, no live LLM.
