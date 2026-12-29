@@ -211,6 +211,27 @@ class ToolReadWriteMixin:
 
 
 
+
+    def _suspicious_shrink_error(self, path: str, full, content: str) -> str | None:
+        # 🆕 Cycle 79: guardia anti-shrink sospetto. Se un file esistente
+        # e' grande (>500 byte) e il nuovo contenuto e' <20% delle
+        # dimensioni originali, blocca: e' il pattern esatto del danno
+        # (requirements.txt 203 righe -> 9 byte, main.py 53 righe -> 1).
+        try:
+            if full.exists():
+                old_size = full.stat().st_size
+                if (old_size >= 500
+                        and len(content) < max(50, old_size // 5)):
+                    self._audit("blocked_suspicious_shrink",
+                                f'path="{self._q(path)}" old={old_size} '
+                                f'new={len(content)}', "CRITICAL")
+                    return ("ERROR: write_file blocked: suspicious shrink "
+                            "(%d bytes -> %d bytes, <20%% of the original). "
+                            "If you really mean to reduce the file, use "
+                            "patch_code or edit it manually." % (old_size, len(content)))
+        except OSError:
+            pass
+        return None
     def _protected_file_write_error(self, path: str, full, _allow_protected_edit: bool) -> str | None:
         # 🆕 Cycle 79: file di infrastruttura critica — mai sovrascrivibili
         # con write_file (il danno a requirements.txt: 203 righe -> 9 byte).
@@ -375,24 +396,9 @@ class ToolReadWriteMixin:
         if prot_err:
             return prot_err
 
-        # 🆕 Cycle 79: guardia anti-shrink sospetto. Se un file esistente
-        # e' grande (>500 byte) e il nuovo contenuto e' <20% delle
-        # dimensioni originali, blocca: e' il pattern esatto del danno
-        # (requirements.txt 203 righe -> 9 byte, main.py 53 righe -> 1).
-        try:
-            if full.exists():
-                old_size = full.stat().st_size
-                if (old_size >= 500
-                        and len(content) < max(50, old_size // 5)):
-                    self._audit("blocked_suspicious_shrink",
-                                f'path="{self._q(path)}" old={old_size} '
-                                f'new={len(content)}', "CRITICAL")
-                    return ("ERROR: write_file blocked: suspicious shrink "
-                            "(%d bytes -> %d bytes, <20%% of the original). "
-                            "If you really mean to reduce the file, use "
-                            "patch_code or edit it manually." % (old_size, len(content)))
-        except OSError:
-            pass
+        shrink_err = self._suspicious_shrink_error(path, full, content)
+        if shrink_err:
+            return shrink_err
 
         # Guardia anti-placeholder: se il file esiste e il "contenuto" è
         # solo il nome di un tool o un segnaposto, non sovrascrivere.
