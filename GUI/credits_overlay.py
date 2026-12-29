@@ -27,24 +27,7 @@ class CreditsOverlay(QFrame):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("credits_overlay")
-        # Overlay a 2 colonne: a sinistra immagine + contributori,
-        # a destra le Tecnologie & Progetti Open Source in griglia 2-colonne.
-        # Prima era 620x520 fisso e le card venivano compresse a 0px
-        # (i nomi di Paolo Lo Bello, GLM 5.2, Qwen, DeepSeek sparivano).
-        # Dimensioni minime garantite; la larghezza/altezza effettiva viene
-        # impostata in percentuale della finestra da scale_to() (niente
-        # tagli quando si massimizza/riduce).
-        self.setMinimumSize(560, 380)
-        self._max_w, self._max_h = 1280, 720
-        # Il tema (nome completo, es. "nord") viene letto da settings_store
-        # e applicato dinamicamente: vedi apply_theme() in fondo all'init.
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        # NIENTE autoFillBackground: il fondo è l'immagine (bg_label qui
-        # sotto); un fill opaco del frame la coprirebbe.
-        self.setAutoFillBackground(False)
-        # Accenti colorati da riadattare al kind del tema (chiaro/scuro):
-        # lista di (widget, template con {color}) popolata durante l'init.
-        self._colored = []
+        self._init_overlay_state()
         self._setup_background()
         # Leggi tema corrente (default scuro per backward compat)
         try:
@@ -57,6 +40,31 @@ class CreditsOverlay(QFrame):
         outer.setContentsMargins(20, 14, 20, 14)
         outer.setSpacing(8)
 
+        outer.addWidget(self._build_content(), stretch=1)
+        outer.addLayout(self._build_footer())
+
+        # Applica il tema iniziale (chiaro/scuro) letto da settings_store
+        self.apply_theme(self._theme)
+
+    def _init_overlay_state(self):
+        # Overlay a 2 colonne: a sinistra immagine + contributori,
+        # a destra le Tecnologie & Progetti Open Source in griglia 2-colonne.
+        # Prima era 620x520 fisso e le card venivano compresse a 0px
+        # (i nomi di Paolo Lo Bello, GLM 5.2, Qwen, DeepSeek sparivano).
+        # Dimensioni minime garantite; la larghezza/altezza effettiva viene
+        # impostata in percentuale della finestra da scale_to() (niente
+        # tagli quando si massimizza/riduce).
+        self.setMinimumSize(560, 380)
+        self._max_w, self._max_h = 1280, 720
+        # NIENTE autoFillBackground: il fondo è l'immagine (bg_label qui
+        # sotto); un fill opaco del frame la coprirebbe.
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAutoFillBackground(False)
+        # Accenti colorati da riadattare al kind del tema (chiaro/scuro):
+        # lista di (widget, template con {color}) popolata durante l'init.
+        self._colored = []
+
+    def _build_content(self):
         # ── Contenuto (schermata fissa, niente scroll) ─────────────────
         content = QWidget()
         content.setObjectName("panelScrollContent")
@@ -68,6 +76,27 @@ class CreditsOverlay(QFrame):
         lay.setContentsMargins(10, 4, 10, 4)
         lay.setSpacing(6)
 
+        self._build_header(lay)
+
+        # ── Layout a 2 colonne: sinistra (immagine + ringraziamenti)
+        #                          e destra (tecnologie open source in griglia)
+        cols = QHBoxLayout()
+        cols.setSpacing(12)
+        cols.setContentsMargins(0, 0, 0, 0)
+        cols.addLayout(self._build_left_column(), stretch=3)
+        cols.addLayout(self._build_right_column(), stretch=2)
+        lay.addLayout(cols, stretch=1)
+
+        # Messaggio finale (sotto le 2 colonne)
+        final_msg = QLabel("Grazie a tutti per aver contribuito a questo progetto 🐝")
+        final_msg.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        final_msg.setStyleSheet("font-size: 12px; font-style: italic; margin-top: 4px;")
+        final_msg.setWordWrap(True)
+        final_msg.setMinimumHeight(18)
+        lay.addWidget(final_msg)
+        return content
+
+    def _build_header(self, lay):
         # Titolo (l'ape è già nel pulsante della toolbar, evitiamo duplicato)
         title = QLabel("<b>BYTE-SWARMY</b>")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -99,12 +128,7 @@ class CreditsOverlay(QFrame):
         sep.setStyleSheet("background: #4ade80;")
         lay.addWidget(sep)
 
-        # ── Layout a 2 colonne: sinistra (immagine + ringraziamenti)
-        #                          e destra (tecnologie open source in griglia)
-        cols = QHBoxLayout()
-        cols.setSpacing(12)
-        cols.setContentsMargins(0, 0, 0, 0)
-
+    def _build_left_column(self):
         # ─── Colonna SINISTRA: immagine + ringraziamenti ───────────────
         left_col = QVBoxLayout()
         left_col.setSpacing(6)
@@ -131,80 +155,83 @@ class CreditsOverlay(QFrame):
             ("🔍", "DeepSeek", "Analisi della sicurezza", "#f38ba8"),
         ]
 
-        # Mappa contributore → logo in IMG/ (se presente, sostituisce l'emoji)
-        _LOGOS = {
-            "GLM 5.2": "GLM_AI_logo.webp",
-            "Qwen": "QWEN_AI_logo.webp",
-            "DeepSeek": "DEEPSEEK_AI_logo.webp",
-        }
-
-        def _make_contrib_card(icon, name, role, color):
-            card = QFrame()
-            card.setObjectName("contrib_card")
-            card_template = ("QFrame {{ border-left: 3px solid {color}; "
-                             "border-radius: 6px; padding: 4px 10px; }}")
-            card.setStyleSheet(card_template.format(color=color))
-            self._colored.append((card, card_template, color))
-            card.setMinimumHeight(60)
-            card_lay = QHBoxLayout(card)
-            card_lay.setContentsMargins(8, 4, 8, 4)
-            card_lay.setSpacing(10)
-
-            logo_file = _LOGOS.get(name)
-            logo_path = None
-            if logo_file:
-                candidate = os.path.join(
-                    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                    "IMG", logo_file,
-                )
-                if os.path.exists(candidate):
-                    logo_path = candidate
-
-            if logo_path:
-                pix = QPixmap(logo_path)
-                pix = pix.scaled(88, 56, Qt.AspectRatioMode.KeepAspectRatio,
-                                 Qt.TransformationMode.SmoothTransformation)
-                icon_lbl = QLabel()
-                icon_lbl.setPixmap(pix)
-                icon_lbl.setFixedWidth(96)
-                icon_lbl.setMinimumHeight(56)
-                icon_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            else:
-                icon_lbl = QLabel(icon)
-                icon_lbl.setStyleSheet("font-size: 24px;")
-                icon_lbl.setFixedWidth(36)
-                icon_lbl.setMinimumHeight(26)
-            card_lay.addWidget(icon_lbl)
-
-            info = QWidget()
-            info_lay = QVBoxLayout(info)
-            info_lay.setContentsMargins(0, 0, 0, 0)
-            info_lay.setSpacing(1)
-
-            name_lbl = QLabel(f"<b>{name}</b>")
-            name_lbl.setStyleSheet(f"font-size: 14px; color: {color};")
-            self._colored.append((name_lbl, "font-size: 14px; color: {color};", color))
-            info_lay.addWidget(name_lbl)
-
-            role_lbl = QLabel(role)
-            role_lbl.setStyleSheet("font-size: 11px;")
-            role_lbl.setWordWrap(True)
-            info_lay.addWidget(role_lbl)
-
-            card_lay.addWidget(info, stretch=1)
-            return card
-
         # Ideatore sempre visibile (fisso)
         pinned_title = QLabel("Ideatore")
         pinned_title.setStyleSheet("font-size: 10px; color: #6b7280; font-weight: bold;")
         left_col.addWidget(pinned_title)
-        left_col.addWidget(_make_contrib_card(*contributors[0]))
+        left_col.addWidget(self._make_contrib_card(*contributors[0]))
 
         # Altri contributori: scorrimento stile "film" (GIMP-like)
         film_label = QLabel("Contributori (in scorrimento)")
         film_label.setStyleSheet("font-size: 10px; color: #6b7280; font-weight: bold; margin-top:4px;")
         left_col.addWidget(film_label)
 
+        left_col.addWidget(self._build_credits_film(contributors), 1)
+        self._start_credits_scroll_animation()
+        return left_col
+
+    def _make_contrib_card(self, icon, name, role, color):
+        logos = {
+            "GLM 5.2": "GLM_AI_logo.webp",
+            "Qwen": "QWEN_AI_logo.webp",
+            "DeepSeek": "DEEPSEEK_AI_logo.webp",
+        }
+        card = QFrame()
+        card.setObjectName("contrib_card")
+        card_template = ("QFrame {{ border-left: 3px solid {color}; "
+                         "border-radius: 6px; padding: 4px 10px; }}")
+        card.setStyleSheet(card_template.format(color=color))
+        self._colored.append((card, card_template, color))
+        card.setMinimumHeight(60)
+        card_lay = QHBoxLayout(card)
+        card_lay.setContentsMargins(8, 4, 8, 4)
+        card_lay.setSpacing(10)
+
+        logo_file = logos.get(name)
+        logo_path = None
+        if logo_file:
+            candidate = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                "IMG", logo_file,
+            )
+            if os.path.exists(candidate):
+                logo_path = candidate
+
+        if logo_path:
+            pix = QPixmap(logo_path)
+            pix = pix.scaled(88, 56, Qt.AspectRatioMode.KeepAspectRatio,
+                             Qt.TransformationMode.SmoothTransformation)
+            icon_lbl = QLabel()
+            icon_lbl.setPixmap(pix)
+            icon_lbl.setFixedWidth(96)
+            icon_lbl.setMinimumHeight(56)
+            icon_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        else:
+            icon_lbl = QLabel(icon)
+            icon_lbl.setStyleSheet("font-size: 24px;")
+            icon_lbl.setFixedWidth(36)
+            icon_lbl.setMinimumHeight(26)
+        card_lay.addWidget(icon_lbl)
+
+        info = QWidget()
+        info_lay = QVBoxLayout(info)
+        info_lay.setContentsMargins(0, 0, 0, 0)
+        info_lay.setSpacing(1)
+
+        name_lbl = QLabel(f"<b>{name}</b>")
+        name_lbl.setStyleSheet(f"font-size: 14px; color: {color};")
+        self._colored.append((name_lbl, "font-size: 14px; color: {color};", color))
+        info_lay.addWidget(name_lbl)
+
+        role_lbl = QLabel(role)
+        role_lbl.setStyleSheet("font-size: 11px;")
+        role_lbl.setWordWrap(True)
+        info_lay.addWidget(role_lbl)
+
+        card_lay.addWidget(info, stretch=1)
+        return card
+
+    def _build_credits_film(self, contributors):
         self._credits_scroll = _credits_scroll = QFrame()
         _credits_scroll.setObjectName("credits_film_viewport")
         _credits_scroll.setStyleSheet("QFrame#credits_film_viewport { background: transparent; }")
@@ -219,23 +246,26 @@ class CreditsOverlay(QFrame):
         # contenuto duplicato per loop continuo (stile film)
         rolling = contributors[1:] + [("💚", "Grazie!", "A tutti i contributori e alla community open source", "#4ade80")]
         for item in (rolling + rolling):
-            film_lay.addWidget(_make_contrib_card(*item))
+            film_lay.addWidget(self._make_contrib_card(*item))
         film_lay.addStretch()
         film.adjustSize()
+        return _credits_scroll
 
-        left_col.addWidget(_credits_scroll, 1)
-
+    def _start_credits_scroll_animation(self):
         # animazione scorrimento stile GIMP/film
+        credits_scroll = self._credits_scroll
+        film = self._credits_film
         self._credits_scroll_offset = 0
         self._credits_scroll_timer = QTimer(self)
         self._credits_scroll_timer.setInterval(50)
+
         def _tick_credits_scroll():
             try:
                 if not self.isVisible():
                     return
-                vw = max(100, _credits_scroll.width())
+                vw = max(100, credits_scroll.width())
                 h = film.sizeHint().height()
-                vh = _credits_scroll.height()
+                vh = credits_scroll.height()
                 if film.width() != vw:
                     film.setFixedWidth(vw)
                     film.adjustSize()
@@ -253,6 +283,7 @@ class CreditsOverlay(QFrame):
         self._credits_scroll_timer.timeout.connect(_tick_credits_scroll)
         self._credits_scroll_timer.start()
 
+    def _build_right_column(self):
         # ─── Colonna DESTRA: Tecnologie & Progetti Open Source ─────────
         right_col = QVBoxLayout()
         right_col.setSpacing(6)
@@ -284,63 +315,48 @@ class CreditsOverlay(QFrame):
         grid.setSpacing(6)
         grid.setContentsMargins(0, 0, 0, 0)
         for idx, (icon, name, role) in enumerate(tech_projects):
-            chip = QFrame()
-            chip.setObjectName("tech_chip")
-            chip.setStyleSheet(
-                "QFrame { border: 1px solid #2e2e44; "
-                "border-radius: 6px; padding: 4px 8px; }"
-            )
-            chip.setMinimumHeight(64)
-            chip_lay = QVBoxLayout(chip)
-            chip_lay.setContentsMargins(6, 4, 6, 4)
-            chip_lay.setSpacing(2)
-
-            # Riga icona + nome
-            top = QHBoxLayout()
-            top.setSpacing(6)
-            top.setContentsMargins(0, 0, 0, 0)
-            ic = QLabel(icon)
-            ic.setStyleSheet("font-size: 22px;")
-            ic.setFixedWidth(28)
-            top.addWidget(ic)
-            nm = QLabel(f"<b>{name}</b>")
-            nm.setStyleSheet("font-size: 12px;")
-            nm.setWordWrap(True)
-            top.addWidget(nm, stretch=1)
-            chip_lay.addLayout(top)
-
-            # Ruolo
-            rl = QLabel(role)
-            rl.setStyleSheet("font-size: 10px;")
-            rl.setWordWrap(True)
-            chip_lay.addWidget(rl)
-
+            chip = self._build_tech_chip(icon, name, role)
             row = idx // 2
             col = idx % 2
             grid.addWidget(chip, row, col)
 
         right_col.addLayout(grid)
         right_col.addStretch()
+        return right_col
 
-        # ── Assembla le 2 colonne ───────────────────────────────────────
-        cols.addLayout(left_col, stretch=3)
-        cols.addLayout(right_col, stretch=2)
-        lay.addLayout(cols, stretch=1)
+    def _build_tech_chip(self, icon, name, role):
+        chip = QFrame()
+        chip.setObjectName("tech_chip")
+        chip.setStyleSheet(
+            "QFrame { border: 1px solid #2e2e44; "
+            "border-radius: 6px; padding: 4px 8px; }"
+        )
+        chip.setMinimumHeight(64)
+        chip_lay = QVBoxLayout(chip)
+        chip_lay.setContentsMargins(6, 4, 6, 4)
+        chip_lay.setSpacing(2)
 
-        # Messaggio finale (sotto le 2 colonne)
-        final_msg = QLabel("Grazie a tutti per aver contribuito a questo progetto 🐝")
-        final_msg.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        final_msg.setStyleSheet("font-size: 12px; font-style: italic; margin-top: 4px;")
-        final_msg.setWordWrap(True)
-        final_msg.setMinimumHeight(18)
-        lay.addWidget(final_msg)
+        # Riga icona + nome
+        top = QHBoxLayout()
+        top.setSpacing(6)
+        top.setContentsMargins(0, 0, 0, 0)
+        ic = QLabel(icon)
+        ic.setStyleSheet("font-size: 22px;")
+        ic.setFixedWidth(28)
+        top.addWidget(ic)
+        nm = QLabel(f"<b>{name}</b>")
+        nm.setStyleSheet("font-size: 12px;")
+        nm.setWordWrap(True)
+        top.addWidget(nm, stretch=1)
+        chip_lay.addLayout(top)
 
-        outer.addWidget(content, stretch=1)
+        # Ruolo
+        rl = QLabel(role)
+        rl.setStyleSheet("font-size: 10px;")
+        rl.setWordWrap(True)
+        chip_lay.addWidget(rl)
+        return chip
 
-        outer.addLayout(self._build_footer())
-
-        # Applica il tema iniziale (chiaro/scuro) letto da settings_store
-        self.apply_theme(self._theme)
 
     # ──────────────────────────────────────────────────────────────────
     # Tema dinamico (chiaro/scuro)
