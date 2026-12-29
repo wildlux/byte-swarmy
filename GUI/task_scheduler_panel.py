@@ -459,6 +459,35 @@ class TaskSchedulerPanel(QWidget):
                 f"L'orchestratore lo preleverà automaticamente."
             )
 
+    def _populate_label_menu(self, label_menu, task):
+        from CORE import labels as L
+        from GUI.label_swatch import make_swatch
+        labels = self._task_labels(task)
+        all_labels = L.list_labels()
+        for lab in all_labels:
+            mark = "✓ " if lab["name"] in labels else "   "
+            act = label_menu.addAction(
+                make_swatch(lab["color"]),
+                f"{mark}{lab['name']}  {lab['color']}")
+            act.setData(lab["name"])
+        act_new = label_menu.addAction("➕ Nuova etichetta...")
+        act_rename = label_menu.addAction("✏️ Rinomina etichetta...")
+        act_color = label_menu.addAction("🎨 Cambia colore etichetta...")
+        act_remove = label_menu.addAction("🗑️ Elimina etichetta...")
+        act_clear = label_menu.addAction("🧹 Rimuovi tutte dal task")
+        return labels, all_labels, (
+            act_new, act_rename, act_color, act_remove, act_clear)
+
+    def _build_task_context_menu(self, task):
+        from PyQt6.QtWidgets import QMenu
+        menu = QMenu(self)
+        act_edit = menu.addAction("✏️ Modifica")
+        act_del = menu.addAction("🗑️ Elimina")
+        # Sottomenu etichette (popolato da helper per ridurre nesting)
+        label_menu = menu.addMenu("🏷️ Etichetta")
+        labels, all_labels, extra = self._populate_label_menu(label_menu, task)
+        return menu, labels, all_labels, (act_edit, act_del) + extra
+
     def _on_task_context_menu(self, pos):
         """Tasto destro sulla lista: Modifica / Elimina il task selezionato."""
         row = self.task_list_widget.indexAt(pos).row()
@@ -481,34 +510,10 @@ class TaskSchedulerPanel(QWidget):
             task = None
         if not task:
             return
-        from PyQt6.QtWidgets import QMenu
-        from CORE import labels as L
-        menu = QMenu(self)
-        act_edit = menu.addAction("✏️ Modifica")
-        act_del = menu.addAction("🗑️ Elimina")
-
-        # Sottomenu etichette (popolato da helper per ridurre nesting)
-        label_menu = menu.addMenu("🏷️ Etichetta")
-        labels = self._task_labels(task)
-        from GUI.label_swatch import make_swatch
-        all_labels = L.list_labels()
-        for lab in all_labels:
-            mark = "✓ " if lab["name"] in labels else "   "
-            act = label_menu.addAction(
-                make_swatch(lab["color"]),
-                f"{mark}{lab['name']}  {lab['color']}")
-            act.setData(lab["name"])
-        act_new = label_menu.addAction("➕ Nuova etichetta...")
-        act_rename = label_menu.addAction("✏️ Rinomina etichetta...")
-        act_color = label_menu.addAction("🎨 Cambia colore etichetta...")
-        act_remove = label_menu.addAction("🗑️ Elimina etichetta...")
-        act_clear = label_menu.addAction("🧹 Rimuovi tutte dal task")
-
+        menu, labels, all_labels, actions = self._build_task_context_menu(task)
         chosen = menu.exec(self.task_list_widget.mapToGlobal(pos))
         self._handle_context_choice(
-            chosen, task, task_id, project_path, labels, all_labels,
-            act_edit, act_del, act_new, act_rename, act_color, act_remove,
-            act_clear)
+            chosen, task, task_id, project_path, labels, all_labels, *actions)
 
     def _task_labels(self, task: dict) -> list:
         """Estrae la lista di etichette da un task (robusto a JSON string)."""

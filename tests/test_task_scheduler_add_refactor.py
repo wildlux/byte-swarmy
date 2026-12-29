@@ -127,3 +127,31 @@ def test_submit_new_task_errore_mostra_critical(monkeypatch):
     finally:
         panel.deleteLater()
     assert app is not None
+
+
+def test_build_task_context_menu_voci_e_sottomenu_label(monkeypatch):
+    app, panel = _make_panel()
+    try:
+        monkeypatch.setattr("CORE.labels.list_labels", lambda: [
+            {"name": "urgent", "color": "#ff0000"},
+            {"name": "bug", "color": "#00ff00"},
+        ])
+        panel._task_labels = lambda task: ["bug"]
+        menu, labels, all_labels, actions = panel._build_task_context_menu(
+            {"labels": ["bug"]})
+        assert [a.text() for a in menu.actions()] == [
+            "✏️ Modifica", "🗑️ Elimina", "🏷️ Etichetta"]
+        assert labels == ["bug"]
+        assert [l["name"] for l in all_labels] == ["urgent", "bug"]
+        assert len(actions) == 7
+        label_menu = menu.actions()[2].menu()
+        sub = [a.text() for a in label_menu.actions()]
+        assert sub[:2] == ["   urgent  #ff0000", "✓ bug  #00ff00"]
+        assert sub[2:] == [
+            "➕ Nuova etichetta...", "✏️ Rinomina etichetta...",
+            "🎨 Cambia colore etichetta...", "🗑️ Elimina etichetta...",
+            "🧹 Rimuovi tutte dal task",
+        ]
+    finally:
+        panel.deleteLater()
+    assert app is not None
