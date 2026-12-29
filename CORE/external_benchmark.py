@@ -386,14 +386,7 @@ class ExternalBenchmark:
                 system="You are a Python refactoring assistant. Output only the new file content.",
                 max_tokens=1500,
             )
-            response = (response or "").strip()
-            # Rimuovi blocchi markdown se presenti
-            if response.startswith("```"):
-                parts = response.split("```", 2)
-                if len(parts) >= 2:
-                    response = parts[1]
-                    if response.startswith("python"):
-                        response = response[len("python"):].strip()
+            response = _strip_md_fence((response or "").strip())
 
             # Salva il nuovo contenuto nel file target della sandbox
             target_file = sandbox_dir / rel_path
@@ -648,6 +641,16 @@ class ExternalBenchmark:
     # ------------------------------------------------------------------
 
 
+
+def _strip_md_fence(response: str) -> str:
+    # Rimuovi blocchi markdown se presenti
+    if response.startswith("```"):
+        parts = response.split("```", 2)
+        if len(parts) >= 2:
+            response = parts[1]
+            if response.startswith("python"):
+                response = response[len("python"):].strip()
+    return response
 def _bench_rate(d, key):
     v = d.get(key)
     return f"{v:.0%}" if isinstance(v, float) else str(v)
