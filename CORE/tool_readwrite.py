@@ -210,6 +210,21 @@ class ToolReadWriteMixin:
         return None
 
 
+
+    def _protected_file_write_error(self, path: str, full, _allow_protected_edit: bool) -> str | None:
+        # 🆕 Cycle 79: file di infrastruttura critica — mai sovrascrivibili
+        # con write_file (il danno a requirements.txt: 203 righe -> 9 byte).
+        # patch_code resta permesso (edit mirati). delete_file/move_file
+        # hanno la stessa guardia.
+        if (not _allow_protected_edit
+                and os.path.basename(path).lower() in PROTECTED_FILES
+                and full.exists()):
+            self._audit("blocked_protected_write",
+                        f'path="{self._q(path)}"', "CRITICAL")
+            return ("ERROR: write_file blocked: '%s' is a critical "
+                    "infrastructure file (protected). Use edit_file/patch_code for "
+                    "targeted changes, or edit the file manually." % path)
+        return None
     def _stub_overwrite_error(self, path: str, content: str) -> str | None:
         # Anti-regressione (S6/B): blocca overwrite distruttivo di file .py.
         # Se il file esistente ha almeno una def/class con corpo reale e il nuovo
@@ -356,18 +371,9 @@ class ToolReadWriteMixin:
         if stub_err:
             return stub_err
 
-        # 🆕 Cycle 79: file di infrastruttura critica — mai sovrascrivibili
-        # con write_file (il danno a requirements.txt: 203 righe -> 9 byte).
-        # patch_code resta permesso (edit mirati). delete_file/move_file
-        # hanno la stessa guardia.
-        if (not _allow_protected_edit
-                and os.path.basename(path).lower() in PROTECTED_FILES
-                and full.exists()):
-            self._audit("blocked_protected_write",
-                        f'path="{self._q(path)}"', "CRITICAL")
-            return ("ERROR: write_file blocked: '%s' is a critical "
-                    "infrastructure file (protected). Use edit_file/patch_code for "
-                    "targeted changes, or edit the file manually." % path)
+        prot_err = self._protected_file_write_error(path, full, _allow_protected_edit)
+        if prot_err:
+            return prot_err
 
         # 🆕 Cycle 79: guardia anti-shrink sospetto. Se un file esistente
         # e' grande (>500 byte) e il nuovo contenuto e' <20% delle
