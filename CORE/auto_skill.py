@@ -247,8 +247,8 @@ def _known_skill_keys() -> set[str]:
     try:
         skills_dir = BASE_DIR / ".opencode" / "skill"
         keys.update(p.name for p in skills_dir.iterdir() if p.is_dir())
-    except Exception:
-        pass
+    except Exception as e:
+        LOG.debug("auto_skill: elenco skill dir fallito: %s", e)
     return keys
 
 
@@ -329,7 +329,8 @@ def _available_skills() -> list[dict]:
     try:
         from CORE.chat_context import list_skills
         return list_skills()
-    except Exception:
+    except Exception as e:
+        LOG.debug("auto_skill: caricamento skill disponibili fallito: %s", e)
         return []
 
 
