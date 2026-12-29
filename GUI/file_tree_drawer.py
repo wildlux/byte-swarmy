@@ -973,11 +973,8 @@ class FileTreeDrawer(QFrame):
     # File tree: add file / add folder
     # ==================================================================
 
-    def _add_text_file(self):
-        """Crea un nuovo file di testo nella cartella corrente del progetto."""
-        from PyQt6.QtWidgets import QInputDialog
-
-        # Determina cartella di destinazione dalla selezione corrente
+    def _new_item_target_dir(self) -> str:
+        """Cartella di destinazione per un nuovo file/cartella dalla selezione."""
         sel = self.tree.selectionModel().currentIndex()
         idx0 = sel.siblingAtColumn(0) if sel.isValid() else sel
 
@@ -998,6 +995,44 @@ class FileTreeDrawer(QFrame):
             )
         if not target_dir or not os.path.isdir(target_dir):
             target_dir = str(BASE_DIR.resolve())
+        return target_dir
+
+    def _resolve_free_item_path(self, target_dir: str, name: str,
+                                is_folder: bool) -> str | None:
+        """Percorso libero in target_dir; propone un nome alternativo se esiste.
+
+        Ritorna None se l'utente rifiuta il nome suggerito.
+        """
+        new_path = os.path.join(target_dir, name)
+        if not os.path.exists(new_path):
+            return new_path
+        if is_folder:
+            base = name
+            i = 1
+            while os.path.exists(os.path.join(target_dir, f"{base} ({i})")):
+                i += 1
+            suggested = f"{base} ({i})"
+            msg = f"La cartella '{name}' esiste gia'.\nVuoi usare '{suggested}'?"
+        else:
+            base, ext = os.path.splitext(name)
+            i = 1
+            while os.path.exists(os.path.join(target_dir, f"{base} ({i}){ext}")):
+                i += 1
+            suggested = f"{base} ({i}){ext}"
+            msg = f"Il file '{name}' esiste gia'.\nVuoi usare '{suggested}'?"
+        ans = QMessageBox.question(
+            self, "Esiste gia'", msg,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if ans != QMessageBox.StandardButton.Yes:
+            return None
+        return os.path.join(target_dir, suggested)
+
+    def _add_text_file(self):
+        """Crea un nuovo file di testo nella cartella corrente del progetto."""
+        from PyQt6.QtWidgets import QInputDialog
+
+        target_dir = self._new_item_target_dir()
 
         # Chiedi nome file
         name, ok = QInputDialog.getText(
@@ -1012,22 +1047,9 @@ class FileTreeDrawer(QFrame):
                                                    ".log", ".json", ".csv")):
             name += ".txt"
 
-        new_path = os.path.join(target_dir, name)
-        if os.path.exists(new_path):
-            base, ext = os.path.splitext(name)
-            i = 1
-            while os.path.exists(os.path.join(target_dir, f"{base} ({i}){ext}")):
-                i += 1
-            suggested = f"{base} ({i}){ext}"
-            msg = f"Il file '{name}' esiste gia'.\nVuoi usare '{suggested}'?"
-            ans = QMessageBox.question(
-                self, "Esiste gia'", msg,
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            )
-            if ans != QMessageBox.StandardButton.Yes:
-                return
-            name = suggested
-            new_path = os.path.join(target_dir, name)
+        new_path = self._resolve_free_item_path(target_dir, name, is_folder=False)
+        if new_path is None:
+            return
 
         try:
             with open(new_path, "w", encoding="utf-8") as f:
@@ -1048,27 +1070,7 @@ class FileTreeDrawer(QFrame):
         """Crea una nuova cartella nella cartella corrente del progetto."""
         from PyQt6.QtWidgets import QInputDialog
 
-        # Determina cartella di destinazione (come per _add_text_file)
-        sel = self.tree.selectionModel().currentIndex()
-        idx0 = sel.siblingAtColumn(0) if sel.isValid() else sel
-
-        target_dir = ""
-        if idx0.isValid():
-            item = self.model.itemFromIndex(idx0)
-            if item is not None:
-                fp = item.data(Qt.ItemDataRole.UserRole)
-                if fp and os.path.isdir(fp):
-                    target_dir = fp
-                elif fp:
-                    target_dir = os.path.dirname(fp)
-        if not target_dir:
-            target_dir = (
-                self.model._root_path
-                if hasattr(self.model, '_root_path') and self.model._root_path
-                else str(BASE_DIR.resolve())
-            )
-        if not target_dir or not os.path.isdir(target_dir):
-            target_dir = str(BASE_DIR.resolve())
+        target_dir = self._new_item_target_dir()
 
         # Chiedi nome cartella
         name, ok = QInputDialog.getText(
@@ -1087,22 +1089,9 @@ class FileTreeDrawer(QFrame):
                                 "Inserisci un nome di cartella valido.")
             return
 
-        new_path = os.path.join(target_dir, name)
-        if os.path.exists(new_path):
-            base = name
-            i = 1
-            while os.path.exists(os.path.join(target_dir, f"{base} ({i})")):
-                i += 1
-            suggested = f"{base} ({i})"
-            msg2 = f"La cartella '{name}' esiste gia'.\nVuoi usare '{suggested}'?"
-            ans = QMessageBox.question(
-                self, "Esiste gia'", msg2,
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            )
-            if ans != QMessageBox.StandardButton.Yes:
-                return
-            name = suggested
-            new_path = os.path.join(target_dir, name)
+        new_path = self._resolve_free_item_path(target_dir, name, is_folder=True)
+        if new_path is None:
+            return
 
         try:
             os.makedirs(new_path, exist_ok=True)
