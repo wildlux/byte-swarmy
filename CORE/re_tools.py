@@ -470,6 +470,13 @@ def protocol_stats_pcap(pcap_path: str) -> str:
         return f"ERROR: {e}"
 
 
+def _run_tshark_conv(pcap_path: str, mode: str):
+    return subprocess.run(
+        ["tshark", "-r", pcap_path, "-q", mode],
+        capture_output=True, text=True, timeout=60
+    )
+
+
 def pcap_conversations(pcap_path: str) -> str:
     """List TCP/UDP conversations in pcap."""
     if not _check_tool("tshark"):
@@ -478,14 +485,8 @@ def pcap_conversations(pcap_path: str) -> str:
         return f"ERROR: file not found: {pcap_path}"
 
     try:
-        r = subprocess.run(
-            ["tshark", "-r", pcap_path, "-q", "conv,tcp"],
-            capture_output=True, text=True, timeout=60
-        )
-        udp_r = subprocess.run(
-            ["tshark", "-r", pcap_path, "-q", "conv,udp"],
-            capture_output=True, text=True, timeout=60
-        )
+        r = _run_tshark_conv(pcap_path, "conv,tcp")
+        udp_r = _run_tshark_conv(pcap_path, "conv,udp")
         return f"=== TCP conversations ===\n{r.stdout}\n\n=== UDP conversations ===\n{udp_r.stdout}"
     except Exception as e:
         return f"ERROR: {e}"
