@@ -1291,10 +1291,21 @@ class Orchestrator:
         return self.queue.next_pending()
 
     def _select_worker(self, task: dict) -> str:
-        """Seleziona il modello worker in base alle keyword."""
+        """Seleziona il modello worker in base alle keyword + escalation router."""
         text = (task.get("title", "") + " " + task.get("description", "")).lower()
         coder_kw = self.config["routing"]["direct_keywords"]["worker_coder"]
-        if any(kw in text for kw in coder_kw):
+        coder_match = any(kw in text for kw in coder_kw)
+        try:
+            from CORE.escalation_router import decide_route
+            route = decide_route(text, has_tool_hint=coder_match)
+        except Exception as e:
+            self.log.debug("orchestrator: escalation_router fallito (fallback): %s", e)
+            route = {"route": "llm_small", "reason": "router_error", "evidence": []}
+        self.log.info("escalation_router: task=%s route=%s reason=%s",
+                      task.get("id", "?"), route.get("route"), route.get("reason"))
+        if route.get("route") == "llm_large":
+            return "worker_coder"
+        if coder_match:
             return "worker_coder"
         return "worker_general"
 
