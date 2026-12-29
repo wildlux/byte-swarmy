@@ -223,6 +223,28 @@ def _cached_build_stats(cache_key: str, sig: tuple, force: bool):
 def _store_build_cache(cache_key: str, sig: tuple, stats: dict) -> None:
     if sig != (-1, -1):
         _BUILD_CACHE[cache_key] = (sig, stats, time.time())
+
+def _upsert_parsed_file(conn, rel: str, mtime: int, parsed: dict) -> None:
+    for table in ("symbols", "calls", "imports"):
+        conn.execute(f"DELETE FROM {table} WHERE file=?", (rel,))  # nosec: table name hardcoded (symbols/calls/imports/files)
+    conn.execute(
+        "INSERT OR REPLACE INTO files(path, mtime, lines, ok) "
+        "VALUES(?,?,?,?)", (rel, mtime, parsed["lines"], parsed["ok"]))
+    for s in parsed["symbols"]:
+        conn.execute(
+            "INSERT INTO symbols(file, kind, name, qualname, "
+            "signature, doc, line) VALUES(?,?,?,?,?,?,?)",
+            (rel, s["kind"], s["name"], s["qualname"],
+             s["signature"], s["doc"][:120], s["line"]))
+    for c in parsed["calls"]:
+        conn.execute(
+            "INSERT INTO calls(file, caller, callee, line) "
+            "VALUES(?,?,?,?)",
+            (rel, c["caller"], c["callee"], c["line"]))
+    for i in parsed["imports"]:
+        conn.execute(
+            "INSERT INTO imports(file, module, names) VALUES(?,?,?)",
+            (rel, i["module"], i["names"]))
 def rebuild(project_root: str | Path, *, force: bool = False) -> dict:
     """Aggiorna la mappa: solo i file cambiati (mtime) + cache di
     signature (M6). Mai solleva.
@@ -264,27 +286,7 @@ def rebuild(project_root: str | Path, *, force: bool = False) -> dict:
                                (rel,)).fetchone()
             if row and row[0] == mtime:
                 continue  # invariato: niente re-parse
-            parsed = _parse_py_file(p)
-            for table in ("symbols", "calls", "imports"):
-                conn.execute(f"DELETE FROM {table} WHERE file=?", (rel,))  # nosec: table name hardcoded (symbols/calls/imports/files)
-            conn.execute(
-                "INSERT OR REPLACE INTO files(path, mtime, lines, ok) "
-                "VALUES(?,?,?,?)", (rel, mtime, parsed["lines"], parsed["ok"]))
-            for s in parsed["symbols"]:
-                conn.execute(
-                    "INSERT INTO symbols(file, kind, name, qualname, "
-                    "signature, doc, line) VALUES(?,?,?,?,?,?,?)",
-                    (rel, s["kind"], s["name"], s["qualname"],
-                     s["signature"], s["doc"][:120], s["line"]))
-            for c in parsed["calls"]:
-                conn.execute(
-                    "INSERT INTO calls(file, caller, callee, line) "
-                    "VALUES(?,?,?,?)",
-                    (rel, c["caller"], c["callee"], c["line"]))
-            for i in parsed["imports"]:
-                conn.execute(
-                    "INSERT INTO imports(file, module, names) VALUES(?,?,?)",
-                    (rel, i["module"], i["names"]))
+            _upsert_parsed_file(conn, rel, mtime, _parse_py_file(p))
 
         # file scomparsi
         for (rel,) in conn.execute("SELECT path FROM files").fetchall():
