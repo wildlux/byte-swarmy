@@ -43,3 +43,6 @@ Nota: `avvia.sh`/`ferma.sh` deprecati; usa `byte-swarm.sh`.
 ## Regole modelli/agenti e coordinamento
 - Coding tool/JSON: `think=false`, 8k–16k, **1 parametro alla volta** + misura; offline-first, gate termico, sotto-step verificabili.
 - Handoff: `docs/LLM_BOARD.md` (DOING/DONE), `git pull --ff-only`, 1 task/1 leva; dettagli in `OPERATIONS.md` §5.
+- GUI principale: `byte_swarmy_gui_3_original.py` (desktop entry). `GUI/control_center.py` = backup/legacy.
+- Refactoring monolitici: piano in `todo.md` (sezione “Piano mirato monolitici 2026-12-29”).
+- Resoconto: seguire `AGENTS.md` (tabella 🟢/🟡/🔴 + numeri + %).

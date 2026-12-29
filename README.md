@@ -718,21 +718,21 @@ Il watchdog (`SAFETY/watchdog.py`) gestisce già il backoff escalato
 ### Avvio completo
 
 ```bash
-./avvia.sh
+./byte-swarm.sh start
 ```
 
-Lo script attiva il virtualenv, avvia l'orchestratore **sotto supervisore
-Watchdog** in background e apre la GUI. Chiudendo la GUI l'orchestratore
-continua a girare; se il processo crasha viene riavviato automaticamente.
+Avvia l'orchestratore (supervisore/watchdog) e la GUI. La GUI principale è `byte_swarmy_gui_3_original.py` (anche via `Byteswarmy.desktop`). `GUI.control_center` resta disponibile come backup.
 
-Modalità alternative:
+Comandi utili:
 
 ```bash
-./avvia.sh --gui      # Solo GUI
-./avvia.sh --orch     # Solo orchestratore in background
-./avvia.sh --status   # Mostra lo stato ed esce
-./avvia.sh --setup    # Forza setup.sh (check + install)
+./byte-swarm.sh gui       # Solo GUI
+./byte-swarm.sh status    # Stato
+./byte-swarm.sh stop      # Arresto
+./byte-swarm.sh restart   # Riavvio
 ```
+
+> Nota: `avvia.sh`/`ferma.sh` sono deprecati; usare `byte-swarm.sh`.
 
 ### Stato e arresto
 
