@@ -1,6 +1,12 @@
 """Stima rapida se un modello Ollama è adatto alla macchina (read-only)."""
 from __future__ import annotations
-import re, shutil, subprocess
+
+import logging
+import re
+import shutil
+import subprocess
+
+log = logging.getLogger("byte-swarmy")
 
 def _gpu_vram_mb():
     if not shutil.which("nvidia-smi"):
@@ -12,7 +18,8 @@ def _gpu_vram_mb():
         line = (r.stdout or "").strip().splitlines()[0]
         total, used = [int(x.strip()) for x in line.split(",")[:2]]
         return total, used
-    except Exception:
+    except Exception as e:
+        log.debug("model_fit._gpu_vram_mb fallito: %s", e)
         return None, None
 
 def _model_size_gb(name: str):
@@ -26,8 +33,8 @@ def _model_size_gb(name: str):
                     m = re.match(r"([0-9.]+)\s*GB", p, re.I)
                     if m:
                         return float(m.group(1))
-    except Exception:
-        pass
+    except Exception as e:
+        log.debug("model_fit._model_size_gb fallito per %r: %s", name, e)
     return None
 
 def assess_model(name: str, context: int | None = None) -> dict:
