@@ -3154,11 +3154,11 @@ registrare esclusioni in backlog.
 
 Ordine: piccoli->medi->grossi. 1 commit = 1 estrazione. Gate: `py_compile` + `pyflakes` + pytest mirato + `git diff --check`. No touch: eval/scoring/thermal/marker/harness. GUI sporca (`actors_panel.py`, `center_area.py`) = skip.
 
-- [ ] 1. `CORE/tool_readwrite.py` (residuo) — estrarre validazione/patch di `edit_file`/`edit_multi` in helper puri. Test: `tests/test_tool_readwrite.py`.
-- [ ] 2. `CORE/worker_prompt.py` `_build_initial_prompt` (~199) — split in 3 helper: task block, context block, rules/footer. Test: `tests/test_worker_prompt.py`.
-- [ ] 3. `CORE/external_benchmark.py` — estrarre setup/collect run_* + sezioni `generate_report`; test puro agg/summary. Gate: py_compile/pyflakes/import.
-- [ ] 4. `CORE/ollama_client.py` `call_streaming` (~171) — estrarre parse-chunk/finalize-metrics/error-wrap (no cambio timeout). Test: `tests/test_ollama_client.py`.
-- [ ] 5. `CORE/orchestrator.py` `__init__` (~117) — estrarre `_init_*` (paths/state, queue, telemetry, runtime). Gate: import smoke + py_compile/pyflakes.
-- [ ] 6. `GUI/file_tree_drawer.py` — micro-fette su menu/add/delete solo quando GUI non sporca. Test drawer esistenti + smoke offscreen.
-- [ ] 7. `byte_swarmy_gui_3_original.py` — estrarre builder pagina in mixin/file UI separati. Gate: import/smoke offscreen.
-- [ ] 8. `CORE/worker.py` `execute()` (~1201) — ultima, micro-fasi prep->loop step->tool dispatch->finalize. Test: `tests/test_worker_*.py` mirati, no live LLM.
+- [x] 1. `CORE/tool_readwrite.py` (residuo) — estratti helper `edit_file`/`edit_multi` (`_prepare_edit_replacement`, `_load_edit_multi_originals`). Test: `tests/test_tool_readwrite.py`.
+- [x] 2. `CORE/worker_prompt.py` `_build_initial_prompt` (~199) — estratti `_build_skill_and_oneshot_blocks`, `_build_code_symbols_block`, `_assemble_initial_prompt`. Test: `tests/test_worker_prompt.py`.
+- [x] 3. `CORE/external_benchmark.py` — estratti `_agg_benchmark_results`, `_bench_rate`, header/footer report, `_build_bench_task`, `_strip_md_fence`. Gate: py_compile/pyflakes.
+- [x] 4. `CORE/ollama_client.py` `call_streaming` (~171) — estratti `_prepare_chat_options`/`_build_chat_payload` e riuso in `call()`. Test: `tests/test_ollama_client.py`.
+- [x] 5. `CORE/orchestrator.py` — patch sicure applicate (0006 init helper, 0007 dispatch/tick helper). Gate: import smoke + py_compile/pyflakes.
+- [ ] 6. `GUI/file_tree_drawer.py` — SKIP (GUI sporca/conflitti patch 0001/0002/0003/0004/0005).
+- [x] 7. `byte_swarmy_gui_3_original.py` — micro-fette fatte (`_resolve_play_label_mode`, `_handle_slash_command`, `_collect_monitor_tooltip_parts`, `_make_rag_item`) + smoke offscreen.
+- [x] 8. `CORE/worker.py` `execute()` — micro-fasi fatte (`_prepare_task_runtime`, `_clarify_task_if_needed`, `_try_fast_or_direct_paths`, `_prepare_react_prompt`, `_snapshot_and_record_task_start`). `execute()` ~1108. Test: 35 passed subset worker.
