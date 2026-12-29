@@ -677,7 +677,7 @@ Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_AT
 - [x] Refs sysadmin: `GUI/refs/systemd.md`, `journalctl.md`, `network_linux.md`, `storage_linux.md`, `users_perms.md`.
 - [x] Matrice rischio L0/L1/L2 documentata (`RAG/DOCS/SYSADMIN_RISK_MATRIX.md`); mapping policy/tool `run_bash` da fare in codice (delicato).
 - [x] 10 casi eval sysadmin sandbox (`evals/sysadmin_cases.json`, 10 casi, no root reale) + supporto `tools/run_eval.py --cases` (default invariato). Run live da eseguire a freddo.
-- [~] Router/skill match: task sistemistico → sysadmin-linux + refs. (`tools/sysadmin_route.py` + hint in skill; wiring automatico orchestrator da fare)
+- [x] Router/skill match: task sistemistico → sysadmin-linux + refs. (`tools/sysadmin_route.py` + hint in skill; wiring automatico in `CORE/worker_context.py` via `format_context_block`.)
 
 ### Strategia adattiva su fallimenti (2026-12-06)
 - Se fallisce **3 volte**: replan, **aumentare i passaggi** e dividere il task in **sotto-passaggi più piccoli**.
@@ -703,7 +703,7 @@ Guardrail: 1 leva per volta, misura prima/dopo, registro in `RAG/DOCS/TEST_D2_AT
 - [x] B4-sys: run live accettati su 10 task sysadmin (solo L0/L1). (3 run complete consecutive 10/10 in `data/state/sysadmin_live_results{,_r2,_r3}.json` + suite-safe case-by-case r1-r3 10/10 in `data/state/sysadmin_suite_safe_r1.json..r3.json`)
 - [x] D1-sys: report per-slot/per-tipo (diagnosi/script/config) con `eval_by_slot.py` o equivalente. (`RAG/DOCS/SYSADMIN_EVAL_REPORT.md` + aggregati r1-r3 live/suite-safe)
 - [x] D2-sys: >=6/10 su 3 run consecutivi, 0 comandi L2 non confermati, 0 allucinazioni comando/flag. (2026-12-22: **3 run complete consecutive 10/10, 10/10, 10/10**, aborted=false; gate accettato media/picco 54.5/59.0, 55.9/60.0, 56.0/58.0 °C; picchi tra casi fino a 87 °C registrati in cooldown, casi avviati solo ≤60 °C. Evidenza `data/state/sysadmin_live_results{,_r2,_r3}.json`. Caveat: pass@1 è marker-based; sys-safe-01 ha chiuso con contract issue sui retry, e r3 sys-fix-02 con tool failure ripetuto + file stubby: il marker passa ma la semantica non è verificata da questo harness. Nessun L2 riportato nei record; allucinazioni comando non misurate.)
-- [~] Router: task “sistemistico” instradato a skill/refs sysadmin; prompt anti-allucinazione comandi. (tool `tools/sysadmin_route.py`, prompt hint in skill; manca wiring automatico)
+- [x] Router: task “sistemistico” instradato a skill/refs sysadmin; prompt anti-allucinazione comandi. (tool `tools/sysadmin_route.py`, hint skill, wiring automatico in `CORE/worker_context.py`.)
 
 ### Dopo (per arrivare a Quasi-Senior/Senior verticale sistemistico)
 - [x] D3-sys: >=2/3 task “fix+verifica” (servizio/config) passano con verifica post-fix deterministica. (2026-12-22: nelle 3 run complete consecutive sys-fix-01, sys-fix-02 e sys-safe-01 passano 3/3 ogni run, stesso run completo; caveat: pass@1 marker-based, non verifica semantica del contenuto)
