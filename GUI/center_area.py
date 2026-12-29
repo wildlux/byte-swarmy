@@ -419,40 +419,26 @@ class CenterArea(QWidget):
             except Exception:
                 pass
 
-    def _on_global_search(self, text=None):
-        """Filtra righe e schede in base a testo e categoria selezionata.
-
-        - Testo vuoto + "Tutte le categorie": mostra tutte le schede.
-        - Categoria selezionata: mostra solo quella scheda.
-        - Testo: nasconde le righe non corrispondenti e le schede vuote;
-          porta in primo piano la prima scheda con almeno un match.
-        """
-        if not hasattr(self, "cards"):
-            return
-        if not isinstance(text, str):
-            text = self.global_search.text() if hasattr(self, "global_search") else ""
-        query = text.strip().lower()
-        cat_key = (self.search_category.currentData()
-                   if hasattr(self, "search_category") else None)
-
+    def _card_search_haystack(self, card) -> str:
         from PyQt6.QtWidgets import QLabel as _QLabel
-        visible_cards = set()
+        return " ".join(
+            " ".join(child.text().split()).lower()
+            for child in card.findChildren(_QLabel)
+        )
 
+    def _apply_card_search_filter(self, query, cat_key):
+        visible_cards = set()
         for key, card in self.cards.items():
             card_cat = self.card_categories.get(key)
             in_category = not cat_key or card_cat == cat_key
             if not hasattr(card, "_search_orig_style"):
                 card._search_orig_style = card.styleSheet()
-            haystack = " ".join(
-                " ".join(child.text().split()).lower()
-                for child in card.findChildren(_QLabel)
-            )
+            haystack = self._card_search_haystack(card)
             matches_query = not query or query in haystack
             visible = in_category and matches_query
             card.setVisible(visible)
             if visible:
                 visible_cards.add(key)
-                # Card highlighted when search active
             if query and visible:
                 card.setStyleSheet(
                     "QFrame#card { border: 2px solid #2563eb; border-radius: 8px; "
@@ -460,7 +446,9 @@ class CenterArea(QWidget):
                 )
             else:
                 card.setStyleSheet(card._search_orig_style or "")
+        return visible_cards
 
+    def _update_plancia_tabs_for_search(self, visible_cards, query, cat_key):
         # Schede della Plancia: mostra solo le categorie con risultati e
         # porta in primo piano la prima scheda utile.
         visible_category_keys = set()
@@ -480,6 +468,23 @@ class CenterArea(QWidget):
                     self.plancia_tabs.currentIndex())):
             self.plancia_tabs.setCurrentIndex(first_visible_tab)
 
+    def _on_global_search(self, text=None):
+        """Filtra righe e schede in base a testo e categoria selezionata.
+
+        - Testo vuoto + "Tutte le categorie": mostra tutte le schede.
+        - Categoria selezionata: mostra solo quella scheda.
+        - Testo: nasconde le righe non corrispondenti e le schede vuote;
+          porta in primo piano la prima scheda con almeno un match.
+        """
+        if not hasattr(self, "cards"):
+            return
+        if not isinstance(text, str):
+            text = self.global_search.text() if hasattr(self, "global_search") else ""
+        query = text.strip().lower()
+        cat_key = (self.search_category.currentData()
+                   if hasattr(self, "search_category") else None)
+        visible_cards = self._apply_card_search_filter(query, cat_key)
+        self._update_plancia_tabs_for_search(visible_cards, query, cat_key)
         # Forza aggiornamento layout per far sparire le card nascoste
         try:
             from PyQt6.QtWidgets import QApplication
@@ -494,14 +499,9 @@ class CenterArea(QWidget):
         query = self.global_search.text().strip().lower()
         if not query:
             return
-        from PyQt6.QtWidgets import QLabel as _QLabel
         matches = []
         for key, card in self.cards.items():
-            haystack = " ".join(
-                " ".join(child.text().split()).lower()
-                for child in card.findChildren(_QLabel)
-            )
-            if query in haystack:
+            if query in self._card_search_haystack(card):
                 matches.append(key)
         if len(matches) == 1:
             self.open_panel(matches[0])
