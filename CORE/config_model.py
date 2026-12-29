@@ -17,11 +17,14 @@ fonte tipizzata per il nuovo codice e per la migrazione graduale.
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from CORE.constants import OLLAMA_HOST, DEFAULT_NUM_CTX
+
+log = logging.getLogger("byte-swarmy")
 
 # Python 3.11+ ha tomllib, fallback a tomli
 try:
@@ -500,7 +503,8 @@ def load_typed_config(path: str | Path = "CONFIG/config.toml") -> AppConfig:
         return config
     try:
         data = _load_toml(p)
-    except Exception:
+    except Exception as e:
+        log.warning("config_model: caricamento TOML fallito (%s): %s", p, e)
         return config
 
     config.raw = data
