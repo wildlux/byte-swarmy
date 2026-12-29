@@ -50,7 +50,7 @@ from PyQt6.QtCore import QEvent, QObject, QPointF, Qt, QTimer, QUrl
 from PyQt6.QtGui import (QColor, QDesktopServices, QIcon, QPainter, QPainterPath,
                          QPen, QPixmap, QPolygonF)
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox,
-                             QFileDialog, QFrame, QGridLayout, QHBoxLayout,
+                             QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
                              QInputDialog, QLabel, QLineEdit, QListWidget,
                              QListWidgetItem, QMainWindow, QMenu, QMessageBox,
                              QPlainTextEdit, QPushButton, QStackedWidget, QTabBar,
