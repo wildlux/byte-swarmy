@@ -173,6 +173,16 @@ class WorkerContextMixin:
         except Exception:
             hint_lines = []
         return hint_lines
+
+    def _ctx_budget_for_model(self, model_key: Optional[str] = None) -> int:
+        try:
+            _mcfg = (self.models.models_cfg.get(
+                model_key or self.model_key, {})
+                if hasattr(self.models, "models_cfg") else {})
+            _nctx = int(_mcfg.get("num_ctx", 3072) or 3072)
+        except Exception:
+            _nctx = 3072
+        return max(400, min(1200, _nctx // 4))
     def _build_ctx(self, task: dict, model_key: Optional[str] = None) -> str:
         """Unica sorgente del blocco CTX: memoria di run + persistente.
 
@@ -181,14 +191,7 @@ class WorkerContextMixin:
         contesto. Qui la sorgente è una sola e la memoria persistente è
         filtrata per `case_id`, così casi diversi non si contaminano.
         """
-        try:
-            _mcfg = (self.models.models_cfg.get(
-                model_key or self.model_key, {})
-                if hasattr(self.models, "models_cfg") else {})
-            _nctx = int(_mcfg.get("num_ctx", 3072) or 3072)
-        except Exception:
-            _nctx = 3072
-        ctx_budget = max(400, min(1200, _nctx // 4))
+        ctx_budget = self._ctx_budget_for_model(model_key)
 
         parts: list[str] = []
         try:
