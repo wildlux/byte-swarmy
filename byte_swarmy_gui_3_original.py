@@ -2584,27 +2584,31 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         if mode not in ('playstop', 'avviaferma'):
             mode = 'avviaferma'
         return mode
+
+    def _orchestrator_run_state(self) -> tuple[bool, bool]:
+        import os
+        base = str(BASE_DIR)
+        pause_file = os.path.join(base, 'state', 'pause.flag')
+        running = False
+        try:
+            if hasattr(self, '_is_orchestrator_running'):
+                running = bool(self._is_orchestrator_running())
+            else:
+                pid_file = os.path.join(base, 'state', 'orchestrator.pid')
+                if os.path.exists(pid_file):
+                    pid = int(open(pid_file).read().strip())
+                    os.kill(pid, 0)
+                    running = True
+        except Exception:
+            running = False
+        paused = os.path.exists(pause_file)
+        return running, paused
     def _refresh_play_stop_label(self):
         btn = getattr(self, 'play_btn', None)
         if btn is None:
             return
         try:
-            import os
-            base = str(BASE_DIR)
-            pause_file = os.path.join(base, 'state', 'pause.flag')
-            running = False
-            try:
-                if hasattr(self, '_is_orchestrator_running'):
-                    running = bool(self._is_orchestrator_running())
-                else:
-                    pid_file = os.path.join(base, 'state', 'orchestrator.pid')
-                    if os.path.exists(pid_file):
-                        pid = int(open(pid_file).read().strip())
-                        os.kill(pid, 0)
-                        running = True
-            except Exception:
-                running = False
-            paused = os.path.exists(pause_file)
+            running, paused = self._orchestrator_run_state()
             mode = self._resolve_play_label_mode()
             if running and not paused:
                 btn.setText("■ Stop" if mode == 'playstop' else "■ Ferma")
