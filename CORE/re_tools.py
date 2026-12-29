@@ -397,6 +397,18 @@ print("Decompiled " + str(count) + " functions")
 
 # === PCAP ANALYSIS (Wireshark/tshark) ===
 
+
+def _analyze_pcap_tshark(pcap_path: str, display_filter: Optional[str], packet_count: int) -> Optional[str]:
+    if not _check_tool("tshark"):
+        return None
+    cmd = ["tshark", "-r", pcap_path, "-c", str(packet_count)]
+    if display_filter:
+        cmd.extend(["-Y", display_filter])
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        return f"=== tshark output (first {packet_count} packets) ===\n\n{r.stdout}"
+    except Exception as e:
+        return f"ERROR tshark: {e}"
 def analyze_pcap(pcap_path: str, display_filter: Optional[str] = None,
                   packet_count: int = 20) -> str:
     """Analyze packet capture (pcap/pcapng).
@@ -433,16 +445,9 @@ def analyze_pcap(pcap_path: str, display_filter: Optional[str] = None,
         except Exception as e:
             return f"ERROR pyshark: {e}\n(falling back to tshark CLI if available)"
 
-    # Fallback: tshark CLI
-    if _check_tool("tshark"):
-        cmd = ["tshark", "-r", pcap_path, "-c", str(packet_count)]
-        if display_filter:
-            cmd.extend(["-Y", display_filter])
-        try:
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
-            return f"=== tshark output (first {packet_count} packets) ===\n\n{r.stdout}"
-        except Exception as e:
-            return f"ERROR tshark: {e}"
+    tshark_out = _analyze_pcap_tshark(pcap_path, display_filter, packet_count)
+    if tshark_out is not None:
+        return tshark_out
 
     return ("ERROR: neither pyshark nor tshark available.\n"
             "Install: sudo apt install tshark && pip install pyshark")
