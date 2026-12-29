@@ -118,6 +118,29 @@ class FileTreeDrawer(QFrame):
         self.setMinimumWidth(300)
         self.setMaximumWidth(500)
 
+        self._init_drawer_state(parent)
+
+        # === Layout principale ===
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 8, 0, 8)
+        lay.setSpacing(0)
+
+        self._build_archive_header(lay)
+        self._build_file_tree()
+        # === Splitter verticale: file tree in alto, task list in basso ===
+        self.splitter_vertical = QSplitter(Qt.Orientation.Vertical)
+        self.splitter_vertical.addWidget(self.tree)
+        self._build_task_list_panel()
+
+        self.splitter_vertical.addWidget(self.task_list_widget)
+        lay.addWidget(self.splitter_vertical)
+        self._restore_splitter_vertical_state()
+        self._setup_sidebar_animation()
+
+        # Popola la lista task con i task reali del progetto attivo
+        self._force_refresh_tasks()
+
+    def _init_drawer_state(self, parent):
         # === Riferimento al ControlCenter genitore ===
         # ``parent`` e' il ControlCenter: serve per chiamare
         # get_current_project_path(), _show_file_editor(), _refresh_coda_card()
@@ -132,17 +155,7 @@ class FileTreeDrawer(QFrame):
         # Flag anti-loop durante refresh programmato della lista task
         self._refreshing_tasks = False
 
-        # === Layout principale ===
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 8, 0, 8)
-        lay.setSpacing(0)
-
-        self._build_archive_header(lay)
-        self._build_file_tree()
-        # === Splitter verticale: file tree in alto, task list in basso ===
-        self.splitter_vertical = QSplitter(Qt.Orientation.Vertical)
-        self.splitter_vertical.addWidget(self.tree)
-
+    def _build_task_list_panel(self):
         # === Task list widget (delegato a TaskListWidget, nuovo design modulare) ===
         self.task_list_widget = TaskListWidget(
             on_select_all_toggled=self._toggle_select_all_tasks,
@@ -168,9 +181,7 @@ class FileTreeDrawer(QFrame):
         self.task_list.itemClicked.connect(self._on_task_item_clicked)
         self.task_list.itemChanged.connect(self._on_task_item_changed)
 
-        self.splitter_vertical.addWidget(self.task_list_widget)
-        lay.addWidget(self.splitter_vertical)
-
+    def _restore_splitter_vertical_state(self):
         # Carica dimensioni salvate dello splitter verticale
         state_file = BASE_DIR / "state" / "splitter_vertical_state.json"
         saved_sizes = None
@@ -188,14 +199,12 @@ class FileTreeDrawer(QFrame):
             self.splitter_vertical.setSizes([300, 300])
         self.splitter_vertical.splitterMoved.connect(self._save_splitter_vertical_state)
 
+    def _setup_sidebar_animation(self):
         # Animazione (mantenuta per compatibilita', usata da toggle())
         self._anim = QPropertyAnimation(self, b"maximumWidth")
         self._anim.setDuration(220)
         self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._open = True
-
-        # Popola la lista task con i task reali del progetto attivo
-        self._force_refresh_tasks()
 
     # ==================================================================
     # Persistenza splitter verticale
