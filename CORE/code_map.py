@@ -441,12 +441,21 @@ def decompose_module(path: str | Path) -> list[dict]:
 
 # ── C2: ordine topologico delle dipendenze ────────────────────────────
 
-def _build_file_dependency_graph(sym_rows: list[dict], call_rows: list[dict]):
-    # Mappa: nome simbodo → file che lo definisce
+def _build_definer_map(sym_rows: list[dict]) -> dict[str, str]:
+    """Build a mapper from symbol name/qualname to defining file.
+
+    Ensures each name maps to at most one file (later entries overwrite).
+    Usato da _build_file_dependency_graph e render_map_section.
+    """
     definer: dict[str, str] = {}
     for sym in sym_rows:
         definer.setdefault(sym["name"], sym["file"])
         definer.setdefault(sym["qualname"], sym["file"])
+    return definer
+
+
+def _build_file_dependency_graph(sym_rows: list[dict], call_rows: list[dict]):
+    definer = _build_definer_map(sym_rows)
 
     # Grafo file-level: F1 dipende da F2 se F1 chiama un simbodo
     # definito in F2
