@@ -651,39 +651,6 @@ class ExternalBenchmark:
     # ------------------------------------------------------------------
 
 
-
-def _strip_md_fence(response: str) -> str:
-    # Rimuovi blocchi markdown se presenti
-    if response.startswith("```"):
-        parts = response.split("```", 2)
-        if len(parts) >= 2:
-            response = parts[1]
-            if response.startswith("python"):
-                response = response[len("python"):].strip()
-    return response
-def _bench_rate(d, key):
-    v = d.get(key)
-    return f"{v:.0%}" if isinstance(v, float) else str(v)
-def _agg_benchmark_results(results):
-    real = [r for r in results if not r.get("skipped")]
-    if not real:
-        return {"count": 0}
-    first = sum(1 for r in real if r.get("success_first_try"))
-    after = sum(1 for r in real if r.get("success_after_loop"))
-    blocked = sum(1 for r in real if r.get("gate_blocks", 0) > 0)
-    errors = sum(1 for r in real if r.get("error"))
-    wall = sum(r.get("wall_seconds", 0) for r in real)
-    return {
-        "count": len(real),
-        "success_first_try": first,
-        "success_after_loop": after,
-        "first_try_rate": round(first / len(real), 3),
-        "after_loop_rate": round(after / len(real), 3),
-        "gate_blocks": blocked,
-        "errors": errors,
-        "wall_seconds_total": round(wall, 2),
-        "wall_avg_per_task": round(wall / len(real), 2),
-    }
     def _compute_summary(self, harness_results, naked_results) -> dict:
         return {
             "harness": _agg_benchmark_results(harness_results),
@@ -800,6 +767,40 @@ def _agg_benchmark_results(results):
             return f"{sign}{delta:.0f}%"
         except Exception:
             return "n.c."
+
+
+def _strip_md_fence(response: str) -> str:
+    # Rimuovi blocchi markdown se presenti
+    if response.startswith("```"):
+        parts = response.split("```", 2)
+        if len(parts) >= 2:
+            response = parts[1]
+            if response.startswith("python"):
+                response = response[len("python"):].strip()
+    return response
+def _bench_rate(d, key):
+    v = d.get(key)
+    return f"{v:.0%}" if isinstance(v, float) else str(v)
+def _agg_benchmark_results(results):
+    real = [r for r in results if not r.get("skipped")]
+    if not real:
+        return {"count": 0}
+    first = sum(1 for r in real if r.get("success_first_try"))
+    after = sum(1 for r in real if r.get("success_after_loop"))
+    blocked = sum(1 for r in real if r.get("gate_blocks", 0) > 0)
+    errors = sum(1 for r in real if r.get("error"))
+    wall = sum(r.get("wall_seconds", 0) for r in real)
+    return {
+        "count": len(real),
+        "success_first_try": first,
+        "success_after_loop": after,
+        "first_try_rate": round(first / len(real), 3),
+        "after_loop_rate": round(after / len(real), 3),
+        "gate_blocks": blocked,
+        "errors": errors,
+        "wall_seconds_total": round(wall, 2),
+        "wall_avg_per_task": round(wall / len(real), 2),
+    }
 
 
 # ====================================================================
