@@ -417,6 +417,7 @@ class ChatPanel(QWidget):
         self.output = QTextBrowser()
         self.output.setOpenExternalLinks(True)
         self.output.setPlaceholderText("La conversazione apparirà qui...")
+        self.output.setStyleSheet("QTextBrowser{background:#0b1220;color:#e5e7eb;border:1px solid #1f2937;border-radius:10px;padding:6px;}")
         outer.addWidget(self.output, stretch=1)
         self._attachments = []
         self._last_prompt = ""
@@ -935,12 +936,20 @@ class ChatPanel(QWidget):
         elif low.startswith("="):
             expr = t[1:].strip()
         else:
-            # solo se sembra una espressione matematica
-            if not re.fullmatch(r"[0-9\s\+\-\*\/\%\(\)\.\,\^eEpiPIa-zA-Z_]+", t):
-                return None
-            if not any(c.isdigit() for c in t):
-                return None
-            if any(k in low for k in ["perche", "perché", "spiega", "scrivi", "codice", "come", "what", "why", "how"]):
+            # accetta "1+1?" / "quanto fa 1+1" / espressioni semplici
+            cleaned = re.sub(r"[=?！!。\s]+$", "", t).strip()
+            cleaned_low = cleaned.lower()
+            for prefix in ("quanto fa ", "quanto e ", "quanto è ", "calcola ", "risultato di "):
+                if cleaned_low.startswith(prefix):
+                    cleaned = cleaned[len(prefix):].strip()
+                    cleaned_low = cleaned.lower()
+                    break
+            if re.fullmatch(r"[0-9\s\+\-\*\/\%\(\)\.\,\^eEpiPIa-zA-Z_]+", cleaned) and any(c.isdigit() for c in cleaned):
+                if not any(k in cleaned_low for k in ["perche", "perché", "spiega", "scrivi", "codice", "come", "what", "why", "how"]):
+                    expr = cleaned
+                else:
+                    return None
+            else:
                 return None
         try:
             import ast, math
