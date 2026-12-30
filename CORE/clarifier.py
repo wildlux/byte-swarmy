@@ -324,6 +324,13 @@ def clarify_loop(task_title: str, task_description: str = "",
 
     if ask_fn is None:
         try:
+            import sys
+            if not sys.stdin or not sys.stdin.isatty():
+                log.debug("clarifier: stdin non interattivo (fail-open)")
+                return ClarificationResult(
+                    questions=questions, is_clear=False, cancelled=False,
+                    enriched_title=task_title,
+                    enriched_description=task_description)
             ask_fn = lambda text: input(text)
         except Exception as e:
             log.debug("clarifier: input non disponibile (fail-open): %s", e)

@@ -108,6 +108,7 @@ class WorkerRoutingMixin:
           "" (fail-open: procede senza chiarimento).
         """
         import sys as _sys
+        import os as _os
 
         if _sys.stdin is not None and getattr(_sys.stdin, "isatty", lambda: False)():
             def _cli(text):
@@ -116,6 +117,10 @@ class WorkerRoutingMixin:
                 except (EOFError, KeyboardInterrupt):
                     return ""
             return _cli
+
+        # Test: fail-open (niente polling bloccante).
+        if _os.environ.get("PYTEST_CURRENT_TEST"):
+            return None
 
         def _file(text):
             try:
