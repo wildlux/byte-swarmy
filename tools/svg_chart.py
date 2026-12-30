@@ -33,7 +33,7 @@ def render_chart_svg(spec: dict, width: int = 720, height: int = 360) -> str:
 
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
-        '<rect width="100%" height="100%" fill="#0f172a" rx="12"/>',
+        f'<rect x="0" y="0" width="{width}" height="{height}" fill="#0f172a" rx="12"/>',
         f'<text x="{width/2}" y="30" text-anchor="middle" fill="#e5eefb" font-size="18" font-family="Arial">{_esc(title)}</text>',
         f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t+ih}" stroke="#64748b"/>',
         f'<line x1="{pad_l}" y1="{pad_t+ih}" x2="{pad_l+iw}" y2="{pad_t+ih}" stroke="#64748b"/>',
