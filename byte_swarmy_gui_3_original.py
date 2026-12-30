@@ -8,7 +8,7 @@ import os
 import sys
 import shutil
 import subprocess
-from PyQt6.QtWidgets import QProgressBar, QCompleter, QDialog
+from PyQt6.QtWidgets import QProgressBar, QCompleter
 from pathlib import Path
 
 _THIS = Path(__file__).resolve()
@@ -1565,17 +1565,10 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         return mode
 
     def _open_text_integrated(self, path: Path):
-        # Preferisci overlay editor originale se disponibile
-        if hasattr(self, '_show_file_editor'):
-            try:
-                self._show_file_editor(str(path))
-                return
-            except Exception:
-                pass
-        dlg = QDialog(self)
-        dlg.setWindowTitle(f"File — {path.name}")
-        dlg.resize(980, 700)
-        lay = QVBoxLayout(dlg)
+        # Integrato dentro ByteSwarmy (no nuova finestra)
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.setContentsMargins(8, 8, 8, 8)
         info = QLabel(str(path))
         info.setStyleSheet("color:#6b7280; font-size:11px;")
         info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -1600,9 +1593,15 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
                 self._status(f"Salvato: {path.name}")
             except Exception as e:
                 self._status(f"Errore salvataggio: {e}")
+        def _close():
+            # torna a Lavoro
+            try:
+                self.stack.setCurrentIndex(0)
+            except Exception:
+                pass
         save_btn.clicked.connect(_save)
-        close_btn.clicked.connect(dlg.close)
-        dlg.exec()
+        close_btn.clicked.connect(_close)
+        self._show_tool_widget(f"File — {path.name}", w)
 
     def _open_selected_file(self, item=None, _col=None):
         if isinstance(item, int):
@@ -1616,9 +1615,13 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         if not path.exists():
             self._status("File non trovato")
             return
-        # chiedi una sola volta per file di testo
+        # file testo: apri integrato dentro ByteSwarmy (no nuova finestra)
         text_exts = {'.txt','.md','.py','.json','.toml','.yaml','.yml','.ini','.cfg','.log','.sh','.qss','.xml','.csv','.rst'}
         if path.suffix.lower() in text_exts:
+            # .txt sempre integrato; altri usano preferenza ma default integrato
+            if path.suffix.lower() == '.txt':
+                self._open_text_integrated(path)
+                return
             mode = self._file_open_mode()
             if mode == 'cancel':
                 return
