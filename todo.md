@@ -19,6 +19,17 @@
 
 **Se fossi capo eng (Google/MS/NVIDIA-like):** interessante come laboratorio interno; non lo metterei in produzione né lo affiderei a team esterni senza 2-3 mesi di hardening con metriche.
 
+## Autonomia vera (manca / da implementare)
+- [~] **1) Affidabilità base**: crash/hang triage, marker GUI, crasher refactoring_live isolato, ci_quick.sh; manca CI verde completa e fix 16 fail non-GUI + 3 routing.
+- [~] **2) Verifica oggettiva**: gate py_compile/pyflakes/pytest/smoke usati a fette; manca loop unico task->test->fix->report automatico.
+- [~] **3) Procedure-first deterministico**: `CORE/escalation_router.py` + wiring orchestrator/worker (direct_command esplicito). Manca registry procedure note e skip LLM più ampio.
+- [ ] **4) Memoria che cambia comportamento**: failure/success reuse verificato, non solo eventi.
+- [ ] **5) Recupero autonomo**: resume crash, retry strategy, timeout/stallo, rollback sicuro.
+- [~] **6) Osservabilità**: slice logging multiple fatte; manca logging strutturato/trace task-id/error taxonomy completo.
+- [ ] **7) Sicurezza/governance**: audit subprocess/file/network completo, allowlist centrale, secret scanning CI.
+- [ ] **8) Autonomia progetto**: multi-file planning+patch+test+commit affidabile con evidence.
+- [ ] **9) Valutazione reale**: D4/benchmark 3+ run a freddo, evidence pack, no synthetic pass.
+
 ## Piano (priorità enterprise)
 - [ ] **P0 Stabilità/CI:** separare test core/gui; fix/crash triage; CI verde ripetibile (`lint+type+unit+smoke+gui-offscreen`); zero hang.
 - [ ] **P0 Contratto qualità:** definire SLO (pass rate, crash rate, tempo task, riproducibilità); ogni claim con evidence pack.
@@ -112,7 +123,7 @@ Obiettivo: ridurre monoliti in modo sicuro (1 leva per volta, py_compile + test 
 - [~] `CORE/orchestrator.py` `__init__` (234) / `validate_config` (83) / dispatch residuo in `_tick` — micro-fasi (validate_config + queue runtime estratti, 2026-12-28; residuo __init__/dispatch).
 - [x] `CORE/orchestrator.py`: estrai JSONLFormatter in classe modulare (`473feed`) — nessun comportamento cambiato, py_compile+pyflakes 0, test `tests/test_config_alignment.py` 3 passed.
 - [~] `CORE/worker.py` `execute` (1092) — **alto rischio**; micro-fasi parziali pregresse (`_prepare_task_runtime`, `_clarify_task_if_needed`, `_try_fast_or_direct_paths`, `_prepare_react_prompt`, `_snapshot_and_record_task_start`), nessuna nuova estrazione su `execute` il 2026-12-29 (salta `worker.py` per rischio).
-- [~] CORE medi: fatti il 2026-12-29 (Iceman): `code_map` (`b6e3450`, `2e8e02b`, `5a735fa`, `5b6cfe6` cache helpers in rebuild), `re_tools` (`35c554b`, `9f6a7db` + `tests/test_re_tools_refactor.py` 3 passed), `tool_contract` (`8acaf9a`), `plugins` (`dd8f1df`), `model_selector` (`51256d2`, `8830bd0`, `fd5f64f`), `skill_executor` (`ebe20fc` + `tests/test_skill_executor_runtime_refactor.py`). Già fatti in precedenza: `worker_prompt`, `context_budget`, `ollama_client`, `tool_readwrite`, `skill_proposer`, `thermal_manager`, `external_benchmark`. Residui solo strutturali/alto rischio (campagna dedicata 1 modulo/commit + QA): `worker.execute` (~1108) split loop/finalize, `code_map.rebuild` (resto), `skill_executor.verify_runtime` (solo `_clean_ansi` estratto), split moduli GUI3/control_center, `config_model`, `security`, `task_queue`.
+- [~] CORE medi: fatti il 2026-12-29 (Iceman): `code_map` (`b6e3450`, `2e8e02b`, `5a735fa`, `5b6cfe6` cache helpers in rebuild), `re_tools` (`35c554b`, `9f6a7db` + `tests/test_re_tools_refactor.py` 3 passed), `tool_contract` (`8acaf9a`), `plugins` (`dd8f1df`), `model_selector` (`51256d2`, `8830bd0`, `fd5f64f`), `skill_executor` (`ebe20fc` + `tests/test_skill_executor_runtime_refactor.py`). Già fatti in precedenza: `worker_prompt`, `context_budget`, `ollama_client`, `tool_readwrite`, `skill_proposer`, `thermal_manager`, `external_benchmark`. Residui solo strutturali/alto rischio (campagna dedicata 1 modulo/commit + QA): `worker.execute` (~1108) split loop/finalize, `code_map.rebuild` (resto - `_handle_task_cancellation` gia estratto in `97093be`), `skill_executor.verify_runtime` (_clean_ansi gia estratto, `_format_oracle_error` estratto in `dcddfad` - nuova micro-fetta, `_handle_subprocess_result` estratto in `b36c5dc` - nuova micro-fetta per gestione subprocess/timeout, `_safe_evaluate` estratto in `15adae9` - nuova micro-fetta per valutazione codice sandbox), `_project_signature` gia estratto in `code_map.py` - funzione standalone, `_check_pause_flag` estratto in `61babaf` (nuova micro-fetta), split moduli GUI3/control_center, `aa5b46b` (worker: aggiunto logging debug a except Exception silenziosi in worker.py, rilevamento fall-open per eccezioni JSON streaming). Micro-fetta P0 completata., `_is_file_unchanged` estratto in `code_map.py` - nuovo helper per rilevamento file invariato., `config_model`, `security`, `task_queue`.
 - [ ] Tools/test grandi: solo se necessario.
 
 ### Analisi senior (da non dimenticare)
