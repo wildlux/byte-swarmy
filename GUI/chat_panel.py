@@ -342,14 +342,16 @@ class ChatPanel(QWidget):
         self.model_combo = QComboBox()
         self.model_combo.currentIndexChanged.connect(self._update_model_info)
         row.addWidget(self.model_combo, stretch=2)
+        self.refresh_btn = make_button(
+            "🔄 Ricarica",
+            tooltip="Forza il rilevamento dei modelli (es. nuovi modelli Ollama) senza riavviare",
+            callback=self._reload_models)
+        row.addWidget(self.refresh_btn)
         outer.addLayout(row)
 
     def _build_model_row(self, outer):
         row = QHBoxLayout()
         row.setSpacing(8)
-        self.refresh_btn = make_button(
-            "🔄 Ricarica", tooltip="Ricarica l'elenco modelli", callback=self._reload_models)
-        row.addWidget(self.refresh_btn)
         self.context_toggle_btn = QPushButton("🧰")
         self.context_toggle_btn.setCheckable(True)
         self.context_toggle_btn.setChecked(False)
@@ -671,8 +673,10 @@ class ChatPanel(QWidget):
         row = QHBoxLayout()
         row.setSpacing(8)
         self.input_field = QLineEdit()
-        self.input_field.setPlaceholderText(
-            "Prompt (Enter). Zero-token: 2+2, /ts, /uuid, /hash, /b64e, /b64d, /json, /len, /upper, /lower, /slug, /lorem, /regex, /unit")
+        self.input_field.setPlaceholderText("Scrivi un messaggio alla chat...")
+        self.input_field.setToolTip(
+            "Scrivi un messaggio per la chat (Enter per inviare). "
+            "Comandi rapidi zero-token: 2+2, /ts, /uuid, /hash, /json...")
         self.input_field.returnPressed.connect(self._send)
         self.input_field.textChanged.connect(self._update_auto_previews)
         row.addWidget(self.input_field, stretch=1)
