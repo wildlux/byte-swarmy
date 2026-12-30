@@ -35,8 +35,23 @@ def match_known_procedure(task: str) -> dict[str, Any] | None:
     return None
 
 
+def record_route_trace(result: dict[str, Any], *, task: str = "", source: str = "") -> None:
+    """Append JSONL trace (fail-open) per osservabilità."""
+    try:
+        from pathlib import Path
+        import json
+        import time
+        p = Path("state/route_trace.jsonl")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        row = {"ts": time.time(), "source": source, "task": (task or "")[:200], **result}
+        with p.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    except Exception as e:
+        log.debug("escalation_router: trace write fallito (fail-open): %s", e)
+
+
 def decide_route(task: str, *, known_procedure: bool = False, has_tool_hint: bool = False,
-                 complexity: str | None = None) -> dict[str, Any]:
+                 complexity: str | None = None, source: str = "") -> dict[str, Any]:
     """Decide percorso deterministico.
 
     route:
@@ -91,4 +106,5 @@ def decide_route(task: str, *, known_procedure: bool = False, has_tool_hint: boo
 
     result = {"route": route, "reason": reason, "evidence": evidence}
     log.info("escalation_router: route=%s reason=%s evidence=%s", route, reason, evidence)
+    record_route_trace(result, task=task, source=source)
     return result
