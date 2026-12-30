@@ -249,9 +249,29 @@ class ExternalBenchmark:
         per distinguere "errore" da "fallimento intenzionale".
         """
         try:
-            namespace = {"content": content}
-            compiled = compile(check_code, "<bench-check>", "eval")  # nosec: benchmark check code, sandboxed eval
-            fn = eval(compiled, {"__builtins__": {}}, namespace)  # nosec: builtins vuoti
+            check_code = str(check_code or "")[:500]
+            import ast as _ast
+            node = _ast.parse(check_code, "<bench-check>", "eval")
+            allowed_nodes = (
+                _ast.Expression, _ast.Lambda, _ast.arguments, _ast.arg,
+                _ast.BoolOp, _ast.BinOp, _ast.UnaryOp,
+                _ast.Compare, _ast.Call, _ast.Name, _ast.Load, _ast.Constant,
+                _ast.Attribute, _ast.Subscript, _ast.Slice, _ast.List, _ast.Tuple, _ast.Dict,
+                _ast.And, _ast.Or, _ast.Not, _ast.In, _ast.NotIn, _ast.Eq, _ast.NotEq,
+                _ast.Lt, _ast.LtE, _ast.Gt, _ast.GtE, _ast.Is, _ast.IsNot,
+                _ast.Add, _ast.Sub, _ast.Mult, _ast.Mod,
+            )
+            allowed_names = {"content", "len", "any", "all", "True", "False", "None", "str", "int", "float", "bool"}
+            for n in _ast.walk(node):
+                if not isinstance(n, allowed_nodes):
+                    raise ValueError(f"node non consentito: {type(n).__name__}")
+                if isinstance(n, _ast.Call):
+                    if not isinstance(n.func, _ast.Name) or n.func.id not in allowed_names:
+                        raise ValueError("call non consentita")
+                if isinstance(n, _ast.Name) and n.id not in allowed_names:
+                    raise ValueError(f"name non consentito: {n.id}")
+            safe = {"content": content, "len": len, "any": any, "all": all, "str": str, "int": int, "float": float, "bool": bool, "True": True, "False": False, "None": None}
+            fn = eval(compile(node, "<bench-check>", "eval"), {"__builtins__": {}, **safe}, safe)  # nosec: sandboxed by AST allowlist
             return bool(fn(content))
         except Exception as e:
             if self.log:
