@@ -24,20 +24,22 @@
   <em>"The swarm works. You think elsewhere."</em>
 </p>
 
----
+## In breve
 
-> **Nessun cloud, nessuna dipendenza da servizi esterni:**
-> solo Ollama, Python e SQLite/JSON. I worker eseguono task di programmazione,
-> test e documentazione sotto il controllo di un orchestratore deterministico,
-> con streaming token in tempo reale, selezione intelligente dei modelli e
-> ottimizzazione termica adattiva (Timestral LLM Tuner).
+- **Cosa fa:** prende un task (testo) e prova a risolverlo in locale con agenti + tool.
+- **Come lavora:** scompone il lavoro, usa modelli Ollama, verifica il risultato con gate/test.
+- **Cosa serve:** Linux + Python + Ollama (niente cloud).
+- **Hardware testato:** Ubuntu 26.04 LTS · i7-7700HQ · 32 GB RAM · GTX 1050 Mobile 4 GB VRAM.
 
-**Versione:** 0.3.34 · **Licenza:** MIT · **Piattaforma:** Linux (Ubuntu 26.04 LTS) · **Macchina test:** i7-7700HQ · 32 GB RAM · NVIDIA GTX 1050 Mobile 4 GB VRAM + Intel HD 630
+> **Niente cloud.** Tutto gira in locale: Ollama + Python + SQLite/JSON.
+
+**Versione:** 0.3.34 · **Licenza:** MIT
 
 ---
 
 ## Indice
 
+- [In breve](#in-breve)
 - [Panoramica](#panoramica)
 - [Screenshot](#screenshot-gui)
 - [Stato progetto](#stato-progetto-semplice)
@@ -51,20 +53,23 @@
 - [Limiti noti e troubleshooting](#limiti-noti-e-troubleshooting)
 - [Compatibilità, contribuire e licenza](#compatibilità-contribuire-e-licenza)
 
-📄 **Documenti chiave**: [`RAG/DOCS/MIGLIORAMENTI.md`](RAG/DOCS/MIGLIORAMENTI.md)
-(grafico + registro dei miglioramenti Cycle 70→86) ·
-[`RAG/DOCS/IMPLEMENTED.md`](RAG/DOCS/IMPLEMENTED.md) (log completo dei cicli) ·
-[`RAG/DOCS/BENCH.md`](RAG/DOCS/BENCH.md) (benchmark) ·
-[`RAG/DOCS/WEIGHT_LAB.md`](RAG/DOCS/WEIGHT_LAB.md) (Weight Lab QLoRA/GGUF)
+**Documenti utili**
+- [`RAG/DOCS/MIGLIORAMENTI.md`](RAG/DOCS/MIGLIORAMENTI.md) — miglioramenti / roadmap tecnica
+- [`RAG/DOCS/IMPLEMENTED.md`](RAG/DOCS/IMPLEMENTED.md) — log cicli implementati
+- [`RAG/DOCS/BENCH.md`](RAG/DOCS/BENCH.md) — benchmark
+- [`RAG/DOCS/WEIGHT_LAB.md`](RAG/DOCS/WEIGHT_LAB.md) — Weight Lab (QLoRA/GGUF)
 
 ---
 
 ## Panoramica
 
-BYTE-SWARMY è un sistema multi-agente che gira interamente in locale. Riceve un task in linguaggio naturale
-(IT/EN/ZH), lo classifica, lo scompone se necessario e lo esegue con worker
-specializzati. Lo stato è persistito su SQLite, quindi il lavoro può riprendere
-dopo un riavvio.
+BYTE-SWARMY è un sistema multi-agente locale.
+
+1. **Riceve** un task in linguaggio naturale (IT/EN/ZH).
+2. **Capisce** cosa fare (routing/classificazione).
+3. **Esegue** con worker e tool (codice, test, documenti).
+4. **Verifica** il risultato (gate/audit).
+5. **Salva** stato su SQLite/JSON (può riprendere dopo riavvio).
 
 ### Screenshot (GUI)
 
