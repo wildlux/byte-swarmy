@@ -654,17 +654,22 @@ def show_info_logs_dialog(parent, base_dir):
     view.setStyleSheet("font-family:monospace; font-size:12px;")
     lay.addWidget(view, 1)
 
+    def _clean_ansi(s: str) -> str:
+        import re
+        return re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", s)
+
     def load():
         idx = cat.currentIndex()
         name, rel = categories[idx] if 0 <= idx < len(categories) else ("", "")
         path = base_dir / rel
         lines = []
+        note = ""
         if path.exists():
             try:
                 raw = path.read_text(encoding="utf-8", errors="replace").splitlines()
             except Exception as e:
                 raw = [f"Errore lettura log: {e}"]
-            raw = raw[-800:]
+            raw = [_clean_ansi(x) for x in raw[-800:]]
             if only_err.isChecked():
                 keys = ("error", "errore", "warning", "warn", "traceback", "exception", "failed", "critical")
                 for ln in raw:
@@ -675,9 +680,14 @@ def show_info_logs_dialog(parent, base_dir):
                     lines = ["(nessun errore/warning trovato nelle ultime righe)"]
             else:
                 lines = raw
+            # nota utile per security log: molti CRITICAL/WARNING sono blocchi attesi
+            if rel.endswith("security.log"):
+                blocked = sum(1 for ln in lines if "blocked_" in ln.lower() or "approval_required" in ln.lower() or "unknown_tool" in ln.lower())
+                if blocked:
+                    note = f"\nNota: {blocked} righe sono eventi sicurezza/blocchi (spesso attesi: test o azioni non consentite).\n"
         else:
             lines = [f"(file non trovato: {path})"]
-        view.setPlainText(f"[{name}] {path}\n\n" + "\n".join(lines[-500:]))
+        view.setPlainText(f"[{name}] {path}\n{note}\n" + "\n".join(lines[-500:]))
         view.verticalScrollBar().setValue(view.verticalScrollBar().maximum())
 
     cat.currentIndexChanged.connect(load)
