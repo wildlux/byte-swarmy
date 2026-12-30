@@ -26,13 +26,12 @@
 
 ## In breve
 
-- **Cosa fa:** prende un task (testo) e prova a risolverlo in locale con agenti + tool.
-- **Come lavora:** scompone il lavoro, usa modelli Ollama, verifica il risultato con gate/test.
-- **Cosa serve:** Linux + Python + Ollama (niente cloud).
-- **Hardware testato:** Ubuntu 26.04 LTS · i7-7700HQ · 32 GB RAM · GTX 1050 Mobile 4 GB VRAM.
+- Prendi un task in testo.
+- ByteSwarmy lo capisce, lo divide e prova a farlo in locale.
+- Usa **Ollama + Python** (niente cloud).
+- Controlla il risultato con test/gate.
 
-> **Niente cloud.** Tutto gira in locale: Ollama + Python + SQLite/JSON.
-
+**Testato su:** Ubuntu 26.04 LTS · i7-7700HQ · 32 GB RAM · GTX 1050 Mobile 4 GB VRAM
 **Versione:** 0.3.34 · **Licenza:** MIT
 
 ---
@@ -40,10 +39,11 @@
 ## Indice
 
 - [In breve](#in-breve)
-- [Panoramica](#panoramica)
+- [Come funziona](#come-funziona-semplice)
+- [Avvio rapido](#avvio-rapido)
 - [Screenshot](#screenshot-gui)
 - [Stato progetto](#stato-progetto-semplice)
-- [Architettura e come funziona](#architettura-e-come-funziona)
+- [Dettagli tecnici](#architettura-e-come-funziona)
 - [Requisiti e installazione](#requisiti-e-installazione)
 - [Utilizzo](#utilizzo)
 - [Weight Lab (LLM locali)](#weight-lab-llm-locali)
@@ -53,23 +53,30 @@
 - [Limiti noti e troubleshooting](#limiti-noti-e-troubleshooting)
 - [Compatibilità, contribuire e licenza](#compatibilità-contribuire-e-licenza)
 
-**Documenti utili**
-- [`RAG/DOCS/MIGLIORAMENTI.md`](RAG/DOCS/MIGLIORAMENTI.md) — miglioramenti / roadmap tecnica
-- [`RAG/DOCS/IMPLEMENTED.md`](RAG/DOCS/IMPLEMENTED.md) — log cicli implementati
-- [`RAG/DOCS/BENCH.md`](RAG/DOCS/BENCH.md) — benchmark
-- [`RAG/DOCS/WEIGHT_LAB.md`](RAG/DOCS/WEIGHT_LAB.md) — Weight Lab (QLoRA/GGUF)
+**Documenti utili:** [Miglioramenti](RAG/DOCS/MIGLIORAMENTI.md) · [Implementato](RAG/DOCS/IMPLEMENTED.md) · [Benchmark](RAG/DOCS/BENCH.md) · [Weight Lab](RAG/DOCS/WEIGHT_LAB.md)
 
 ---
 
-## Panoramica
+## Come funziona (semplice)
 
-BYTE-SWARMY è un sistema multi-agente locale.
+1. Scrivi un task.
+2. Il sistema sceglie come farlo.
+3. Un worker esegue il lavoro.
+4. I controlli verificano il risultato.
+5. Lo stato viene salvato (può riprendere dopo).
 
-1. **Riceve** un task in linguaggio naturale (IT/EN/ZH).
-2. **Capisce** cosa fare (routing/classificazione).
-3. **Esegue** con worker e tool (codice, test, documenti).
-4. **Verifica** il risultato (gate/audit).
-5. **Salva** stato su SQLite/JSON (può riprendere dopo riavvio).
+## Avvio rapido
+
+```bash
+# 1) installa dipendenze Python
+pip install -r requirements.txt
+
+# 2) avvia Ollama (in un altro terminale)
+ollama serve
+
+# 3) avvia la GUI
+python3 byte_swarmy_gui_3_original.py
+```
 
 ### Screenshot (GUI)
 
@@ -97,29 +104,14 @@ BYTE-SWARMY è un sistema multi-agente locale.
 | Logging e fix incrementali (micro-fix con test) | Audit sicurezza più completo (subprocess/file/rete/segreti) |
 | Screenshot e README aggiornati con hardware reale | Valutazione reale ripetibile (3+ run benchmark/eval con evidenze) |
 
-### Enterprise Grade Quality Assurance
+### Cosa c'è già (in pratica)
 
-| Feature | Descrizione | Vantaggio |
-|---|---|---|
-| **Audit Worker** | Secondo agente (Reviewer) che controlla ogni modifica prima dell'approvazione. | Blocca bug e vulnerabilità prima che entrino nel progetto. |
-| **Refactor-Loop** | Protocollo: Mappatura → Analisi → Intervento → Validazione. | Riduce le regressioni e mantiene il codice modulare. |
-| **JSONL Logging** | Log strutturati e immutabili per ogni azione del sistema. | Audit completo e tracciabilità enterprise. |
-| **Sandbox Bwrap** | Isolamento completo dei processi worker via bubblewrap (no rete, no home, escape `/etc` bloccato). | Previene l'esecuzione di codice malevolo sul sistema host. |
-| **AST Scanner** | Gate deterministico che blocca codice Python pericoloso in `write_file`. | Ferma `eval`, `exec`, `pickle` prima del sandbox. |
-| **Anti-escape Guardrail** | Rileva artefatti di escape (`\"`, `//`, righe duplicate) nei file generati. | Previene il bug più costoso del progetto alla radice. |
-| **Pre-Flight Validation** | `CORE/decision_feedback.py`: gate deterministico + SQLite feedback + decision model opzionale. | Zero token sprecati per parametri formalmente errati. |
-| **Post-Execution Correction** | `CORE/correction.py`: prompt di correzione con path anonimizzati, max 5 frame. | Retry ≤ 3 con prompt sovrascritto, 4° fallimento → `failed_definitively`. |
-| **Thermal Gatekeeper** | `TimestralGatekeeper` con isteresi (pause ≥ 75/80, resume < 65). | Protezione termica senza falsi riavvii. |
-| **Event Sourcing** | Memoria worker come log immutabile su SQLite. | Crash recovery e audit completo delle decisioni. |
-| **State Recovery** | Ripristino contesto worker dall'event store al riavvio. | Minimizza la perdita di contesto tra crash e restart. |
-| **Exception Hardening** | Policy centralizzata per classificazione errori LLM/tool. | Retry intelligente con backoff, analisi degli errori. |
-| **Persistent Memory** | Memoria cross-task: file esistenti, errori comuni, task recenti, preferenze utente. | Il worker non ricrea file già esistenti, evita errori noti. |
-| **USB Analysis** | Tool di ispezione passiva del traffico USB via `usbmon`. | Reverse engineering hardware in modo sicuro e read-only. |
-| **Disk Quota** | Limite 500 MB su `project/` per prevenire saturazione disco. | Protezione contro attacchi di tipo `dd` o loop di scritture. |
-| **Subagent 1-livello** | `CORE/subagent.py`: figli con identità/memoria e ruoli modello esistenti, profondità ≤1, max 4, zero LLM in `spawn()`, cap wall-clock e gate termico. | Delega verificabile con report sempre leggibile; policy in `RAG/DOCS/SUBAGENTS.md`, 8 test offline. |
-| **Inventario regex** | `tests/test_regex_inventory.py`: scansione AST di registro e `re.*` in `CORE/`/`GUI/`/`tools/`, stampa con `pytest -q -s`. | 24 pattern + 130 usages, 0 invalidi/duplicati; report in `RAG/DOCS/REGEX_INVENTORY.md`. |
-| **Circuit Lab** | `tools/circuit_solver.py` (Ohm/Kirchhoff, DC serie) + `tools/circuit_svg.py` + pannello GUI; skill `circuit-lab`. | Circuiti piccoli funzionanti, calcolo deterministico e export SVG apribile da “Lavori e compiti”. |
-| **RAG documenti locale** | `CORE/rag_store.py` (ingest/list/read/search TF-IDF, stdlib) + `tools/rag_docs.py` + pannello GUI + skill `rag-docs`. | Documenti locali indicizzati in `RAG/ingested/` e ricercabili da tool/skill/LLM. |
+- **Sicurezza:** sandbox, controlli AST, limiti su file/comandi.
+- **Qualità:** audit/review, retry/correzione, gate e test.
+- **Affidabilità:** log, memoria persistente, recovery stato, pausa termica.
+- **Funzioni utili:** GUI, RAG documenti locale, Circuit Lab, subagent 1-livello.
+
+> Dettagli tecnici completi: più sotto nel README e nei file in `RAG/DOCS/`.
 
 ### Principi di progettazione
 
