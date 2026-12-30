@@ -20,7 +20,7 @@
 **Se fossi capo eng (Google/MS/NVIDIA-like):** interessante come laboratorio interno; non lo metterei in produzione né lo affiderei a team esterni senza 2-3 mesi di hardening con metriche.
 
 ## Autonomia vera (manca / da implementare)
-- [~] **Voice input (ASR locale, TinyASR WASM)**: menu GUI apre demo locale `PATCH_chiedere/tinyasr/web/index.html` se presente, fallback demo online/HF (`https://huggingface.co/TelegramMessenger/TinyASR`). Integrazione completa in GUI (dettatura task/chat) da fare.
+- [~] **Voice input (ASR locale, TinyASR WASM)**: dialog GUI integrato (`GUI/voice_input_dialog.py`) da menu 🎙️: apre demo TinyASR locale/fallback, incolla trascrizione e crea task. Cattura automatica STT dentro GUI resta da fare (serve WebEngine/ponte).
 Ordine facilità (consigliato):
 1. [~] 🟢 **Skip-LLM procedure note** (incrementale, basso rischio) — base fatta (router+registry+wiring worker/orchestrator), ampliare a piccoli passi.
 2. [x] 🟡 **Osservabilità strutturata (base operativa)** — trace JSONL router (`state/route_trace.jsonl`) con `kind/route/reason/evidence/task_id/source/ts` + slice logging fail-open nei punti critici.
