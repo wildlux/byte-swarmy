@@ -27,3 +27,8 @@ def test_llm_large_for_hard_task():
 def test_hard_overrides_direct_hint_when_not_known():
     r = decide_route("fai refactor con list_files", has_tool_hint=False)
     assert r["route"] == "llm_large"
+
+def test_known_procedure_registry_direct():
+    r = decide_route("git status")
+    assert r["route"] == "direct"
+    assert any(e.startswith("known_procedure:") for e in r["evidence"])

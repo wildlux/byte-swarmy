@@ -8,12 +8,29 @@ log = logging.getLogger("byte-swarmy")
 
 # Segnali semplici/deterministici (no LLM)
 _DIRECT_HINTS = ("list_files", "read_file", "git_status", "git_diff", "ls", "pwd", "whoami")
+# Procedure note (nome procedura -> esecuzione diretta/tool, no LLM)
+KNOWN_PROCEDURES = {
+    "git status": {"route": "direct", "tool": "git_status"},
+    "git diff": {"route": "direct", "tool": "git_diff"},
+    "list files": {"route": "direct", "tool": "list_files"},
+    "ls": {"route": "direct", "tool": "list_files"},
+    "pwd": {"route": "direct", "tool": "run_bash"},
+    "whoami": {"route": "direct", "tool": "run_bash"},
+}
 _HARD_HINTS = (
     "refactor", "migrazione", "migration", "architettura", "race condition",
     "deadlock", "performance", "ottimizza", "debug complesso", "multi-file",
     "sicurezza", "security audit", "benchmark", "d4", "eval",
 )
 _AMBIGUOUS_HINTS = ("non chiaro", "ambigua", "ambiguo", "forse", "come faccio", "quale", "scegli")
+
+
+def match_known_procedure(task: str) -> dict[str, Any] | None:
+    t = (task or "").strip().lower()
+    for key, spec in KNOWN_PROCEDURES.items():
+        if t == key or t.startswith(key + " ") or t.startswith(key + ":"):
+            return {"name": key, **spec}
+    return None
 
 
 def decide_route(task: str, *, known_procedure: bool = False, has_tool_hint: bool = False,
@@ -29,6 +46,10 @@ def decide_route(task: str, *, known_procedure: bool = False, has_tool_hint: boo
     evidence: list[str] = []
     route = "llm_small"
     reason = "default: richiesta da interpretare"
+    proc = match_known_procedure(task)
+    if proc:
+        known_procedure = True
+        evidence.append("known_procedure:" + proc["name"])
 
     if known_procedure or has_tool_hint:
         route = "direct"
