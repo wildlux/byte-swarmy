@@ -470,7 +470,7 @@ class ChatPanel(QWidget):
         self.output = QTextBrowser()
         self.output.setOpenExternalLinks(True)
         self.output.setPlaceholderText("La conversazione apparirà qui...")
-        self.output.setStyleSheet("QTextBrowser{background:#2b3445;color:#f3f4f6;border:1px solid #475569;border-radius:10px;padding:8px;}")
+        self.output.setStyleSheet("QTextBrowser{background:transparent;border:1px solid palette(mid);border-radius:10px;padding:8px;}")
         outer.addWidget(self.output, stretch=1)
         self._attachments = []
         self._last_prompt = ""
@@ -864,15 +864,15 @@ class ChatPanel(QWidget):
         safe = self._esc_html(text).replace("\n", "<br>")
         meta_html = self._esc_html(meta)
         if role == "user":
-            bg, border, align = "#334155", "#64748b", "margin-left:18%;"
-            who = "#bfdbfe"
+            bg, border, align = "rgba(100,116,139,0.18)", "rgba(100,116,139,0.35)", "margin-left:18%;"
+            who = "#60a5fa"
         else:
-            bg, border, align = "#1f2937", "#4b5563", "margin-right:18%;"
-            who = "#bbf7d0"
+            bg, border, align = "rgba(148,163,184,0.12)", "rgba(148,163,184,0.30)", "margin-right:18%;"
+            who = "#22c55e"
         html = f"""
 <div style="{align}margin-top:8px;margin-bottom:8px;padding:10px 12px;background:{bg};border:1px solid {border};border-radius:12px;">
   <div style="color:{who};font-size:12px;font-weight:700;margin-bottom:6px;">{meta_html}</div>
-  <div style="color:#e5e7eb;font-size:13px;white-space:normal;">{safe}</div>
+  <div style="font-size:13px;white-space:normal;">{safe}</div>
 </div>"""
         self.output.append(html)
 
