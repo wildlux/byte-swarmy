@@ -7,6 +7,9 @@ Un solo modello caricato in RAM alla volta (vincolo 4GB).
 from __future__ import annotations
 
 import json
+import logging
+
+log = logging.getLogger("byte-swarmy")
 import time
 import urllib.request
 import urllib.error
@@ -347,8 +350,8 @@ class ModelClient:
         """
         try:
             resp.fp.raw._sock.settimeout(timeout)
-        except Exception:
-            pass
+        except Exception as e:
+            log.debug("ollama: ripristino socket timeout fallito (fail-safe): %s", e)
 
     def _save_streaming_metrics(self, model_key, model_name, metrics,
                                 start_time, first_token_time):
