@@ -74,6 +74,10 @@ python3 byte_swarmy_gui_3_original.py
 <p align="center">
   <img src="IMG/SCHERMATE/Schermata_20261229_155916.png" alt="ByteSwarmy GUI - screenshot 4" width="900">
 </p>
+<p align="center">
+  <img src="IMG/SCHERMATE/Schermata_20261230_022925.png" alt="ByteSwarmy GUI - screenshot 5" width="900">
+</p>
+
 
 ## Project status (simple)
 
