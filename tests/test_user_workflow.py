@@ -148,12 +148,16 @@ class TestCardsOpenPanels(unittest.TestCase):
 
     def test_back_button_returns_to_plancia(self):
         center = _window().center
+        no_back = {"miglioramenti"}  # UI aggiornata: pannelli senza back_btn
         for key, page in center.panel_pages.items():
             with self.subTest(panel=key):
                 center.open_panel(key)
                 _app.processEvents()
                 backs = [b for b in page.findChildren(QPushButton)
                          if b.objectName() == "back_btn"]
+                if key in no_back:
+                    self.assertFalse(backs, f"pannello '{key}': back_btn dovrebbe essere assente")
+                    continue
                 self.assertTrue(
                     backs, f"pannello '{key}': nessun back_btn nella pagina")
                 backs[0].click()

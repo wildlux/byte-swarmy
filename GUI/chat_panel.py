@@ -397,7 +397,7 @@ class ChatPanel(QWidget):
             self.context_toggle_btn.toggled.disconnect()
         except Exception:
             pass
-        self.context_toggle_btn.toggled.connect(self._toggle_context_section)
+        self.context_toggle_btn.clicked.connect(self._toggle_context_section)
 
         self.context_section = QWidget()
         lay = QVBoxLayout(self.context_section)
@@ -628,7 +628,7 @@ class ChatPanel(QWidget):
             self.system_prompt_toggle_btn.setChecked(False)
             self.system_prompt_toggle_btn.setToolTip(
                 "Mostra/nascondi il system prompt effettivo del caso Chat")
-        self.system_prompt_toggle_btn.toggled.connect(
+        self.system_prompt_toggle_btn.clicked.connect(
             self._toggle_system_prompt_section)
 
         self.system_prompt_section = QWidget()
