@@ -916,11 +916,10 @@ class ChatPanel(QWidget):
         if not model:
             self.output.append("⚠️ Nessun modello disponibile.")
             return
-        label = self.model_combo.currentText()
         self.input_field.clear()
         self._last_prompt = prompt
         self._last_response = ""
-        self._append_card("user", prompt, meta=f"Tu · {label}")
+        self._append_card("user", prompt, meta=f"Tu · {time.strftime('%H:%M')}")
         self._history.append({"role":"user","text":prompt,"ts":time.time(),"model":str(model)})
 
         direct = self._try_direct_answer(prompt)
@@ -1014,24 +1013,39 @@ class ChatPanel(QWidget):
             f'<a href="act:down:{role}">👎</a>'
         )
         if role == "user":
-            # bolla utente a destra
             table_align = "right"
-            who = "#60a5fa"
-            name = "Tu"
+            who = "#2563eb"
             pad = "padding:10px 16px 10px 16px;"
+            # meta tipo "Tu · modello"
+            left_h = "Tu"
+            right_h = ""
+            if "·" in meta_html:
+                parts = meta_html.split("·", 1)
+                left_h = parts[0].strip() or "Tu"
+                right_h = parts[1].strip()
+            elif meta_html:
+                left_h = meta_html
         else:
-            # bolla risposta a sinistra
             table_align = "left"
-            who = "#22c55e"
-            name = meta_html or "Assistente"
+            who = "#16a34a"
             pad = "padding:10px 16px 10px 18px;"
-        header = meta_html if meta_html else name
+            left_h = meta_html
+            right_h = ""
+            if "·" in meta_html:
+                parts = meta_html.split("·", 1)
+                left_h = parts[0].strip()
+                right_h = "·".join(p.strip() for p in parts[1:]).strip()
         html = f"""
 <table width="78%" align="{table_align}" cellspacing="0" cellpadding="0" style="margin-top:8px;margin-bottom:8px;">
   <tr><td>
     <div style="{pad}">
-      <div style="color:{who};font-size:12px;font-weight:700;margin-bottom:6px;">{header}</div>
-      <div style="font-size:13px;line-height:1.45;white-space:normal;">{inner_html}</div>
+      <table width="100%" cellspacing="0" cellpadding="0">
+        <tr>
+          <td style="color:{who};font-size:12px;font-weight:700;">{left_h}</td>
+          <td style="color:#6b7280;font-size:11px;text-align:right;">{right_h}</td>
+        </tr>
+      </table>
+      <div style="margin-top:8px;font-size:14px;line-height:1.45;white-space:normal;">{inner_html}</div>
       <div style="margin-top:8px;font-size:11px;color:#94a3b8;text-align:{ta};">{actions}</div>
     </div>
   </td></tr>
