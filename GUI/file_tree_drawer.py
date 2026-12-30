@@ -760,7 +760,7 @@ class FileTreeDrawer(QFrame):
         nel costruttore ma i click reali non lo emettono se disabilitato.
         """
         if logicalIndex == 3:
-            if not self._name_sort_clicked or self.model._sort_mode != "name":
+            if not getattr(self, "_name_sort_clicked", False) or self.model._sort_mode != "name":
                 self.model._sort_mode = "name"
                 self.model._sort_desc = False
             else:
@@ -893,6 +893,7 @@ class FileTreeDrawer(QFrame):
         self.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.tree.header().setStretchLastSection(False)
         self.tree.header().setSectionsClickable(True)
+        self.tree.header().sectionClicked.connect(self._on_header_section_clicked)
         self._apply_header_layout()
         self.tree.setIndentation(16)
         self.tree.setStyleSheet(
