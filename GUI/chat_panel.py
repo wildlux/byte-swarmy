@@ -290,23 +290,23 @@ class ChatPanel(QWidget):
             self.source_combo.addItem(label, key)
         self.source_combo.currentIndexChanged.connect(self._on_source_changed)
         row.addWidget(self.source_combo, stretch=1)
-        self.key_btn = QPushButton("🔑 Incolla chiave API")
+        self.key_btn = QPushButton("🔑 API")
         self.key_btn.setToolTip("Serve solo per provider cloud (non per Ollama locale)")
         self.key_btn.clicked.connect(self._set_key)
         self.key_btn.setVisible(False)  # nascosto per Ollama (default)
         row.addWidget(self.key_btn)
-        self.refresh_btn = make_button(
-            "🔄", tooltip="Ricarica l'elenco modelli", callback=self._reload_models)
-        row.addWidget(self.refresh_btn)
+        row.addWidget(QLabel("Modello:"))
+        self.model_combo = QComboBox()
+        self.model_combo.currentIndexChanged.connect(self._update_model_info)
+        row.addWidget(self.model_combo, stretch=2)
         outer.addLayout(row)
 
     def _build_model_row(self, outer):
         row = QHBoxLayout()
         row.setSpacing(8)
-        row.addWidget(QLabel("Modello:"))
-        self.model_combo = QComboBox()
-        self.model_combo.currentIndexChanged.connect(self._update_model_info)
-        row.addWidget(self.model_combo, stretch=1)
+        self.refresh_btn = make_button(
+            "🔄 Ricarica", tooltip="Ricarica l'elenco modelli", callback=self._reload_models)
+        row.addWidget(self.refresh_btn)
         self.context_toggle_btn = QPushButton("🧰")
         self.context_toggle_btn.setCheckable(True)
         self.context_toggle_btn.setChecked(False)
@@ -327,6 +327,7 @@ class ChatPanel(QWidget):
         self.rag_test_btn.setToolTip("Testa ricerca RAG (query/score/chunk)")
         self.rag_test_btn.clicked.connect(self._rag_test)
         row.addWidget(self.rag_test_btn)
+        row.addStretch()
         outer.addLayout(row)
 
     def _build_context_section(self, outer):
