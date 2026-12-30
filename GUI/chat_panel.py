@@ -443,6 +443,11 @@ class ChatPanel(QWidget):
         self.send_btn.setObjectName("primary_btn")
         self.send_btn.clicked.connect(self._send)
         row.addWidget(self.send_btn)
+        self.stop_btn = QPushButton("⏹ Stop")
+        self.stop_btn.setToolTip("Ferma generazione in corso")
+        self.stop_btn.clicked.connect(self._stop_generation)
+        self.stop_btn.setEnabled(False)
+        row.addWidget(self.stop_btn)
         self.thumb_up_btn = QPushButton("👍")
         self.thumb_up_btn.setToolTip("Segna risposta come corretta/utile")
         self.thumb_up_btn.clicked.connect(lambda: self._rate_last("up"))
@@ -732,6 +737,8 @@ class ChatPanel(QWidget):
             return
 
         self.send_btn.setEnabled(False)
+        if hasattr(self, "stop_btn"):
+            self.stop_btn.setEnabled(True)
         self._append_status("⏳ Generazione in corso...")
         system = self.system_input.text().strip()
         tools = list(self._selected_tools())
@@ -768,6 +775,9 @@ class ChatPanel(QWidget):
 
     def _on_finished(self, response: str, elapsed: float):
         self.send_btn.setEnabled(True)
+        if hasattr(self, "stop_btn"):
+            self.stop_btn.setEnabled(False)
+        self._worker = None
         self._last_response = response
         model = str(self.model_combo.currentText() or self.model_combo.currentData() or "")
         meta = f"🤖 {model} · {elapsed:.2f}s"
@@ -1050,6 +1060,9 @@ class ChatPanel(QWidget):
 
     def _on_error(self, err: str):
         self.send_btn.setEnabled(True)
+        if hasattr(self, "stop_btn"):
+            self.stop_btn.setEnabled(False)
+        self._worker = None
         self._append_card("ai", f"Errore: {err}", meta="❌ Errore")
 
     def _rate_last(self, vote: str):
@@ -1108,6 +1121,24 @@ class ChatPanel(QWidget):
             chunk = str(h.get("chunk") or h.get("text") or "")[:220].replace("\n"," ")
             lines.append(f"{i}. {name} | score={score}\n   {chunk}")
         self.output.append("\n".join(lines))
+
+    def _stop_generation(self):
+        w = getattr(self, "_worker", None)
+        if w is None:
+            self.stop_btn.setEnabled(False)
+            return
+        try:
+            w.requestInterruption()
+        except Exception:
+            pass
+        try:
+            w.terminate()
+        except Exception:
+            pass
+        self._worker = None
+        self.send_btn.setEnabled(True)
+        self.stop_btn.setEnabled(False)
+        self._append_status("⏹ Generazione fermata.")
 
     def _export_history(self):
         from PyQt6.QtWidgets import QMessageBox, QFileDialog
