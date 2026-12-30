@@ -18,7 +18,7 @@ import urllib.request
 from pathlib import Path
 
 from PyQt6.QtCore import Qt, QThread, pyqtSignal, QRectF, QPointF
-from PyQt6.QtGui import QPainter, QColor
+from PyQt6.QtGui import QPainter, QColor, QTextCursor
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QPushButton, QTextBrowser, QVBoxLayout,
@@ -101,8 +101,18 @@ class ChatBubbleBrowser(QTextBrowser):
         block = doc.findBlock(start_pos)
         if not block.isValid():
             block = doc.lastBlock()
+        view_w = max(300, self.viewport().width())
+        left_margin = view_w * 0.22 if role == "user" else 8.0
+        right_margin = 8.0 if role == "user" else view_w * 0.22
         while block.isValid():
             block.setUserState(state)
+            fmt = block.blockFormat()
+            fmt.setLeftMargin(left_margin)
+            fmt.setRightMargin(right_margin)
+            fmt.setTopMargin(2)
+            fmt.setBottomMargin(2)
+            cursor = QTextCursor(block)
+            cursor.setBlockFormat(fmt)
             block = block.next()
         self.viewport().update()
 
@@ -1013,10 +1023,8 @@ class ChatPanel(QWidget):
             f'<a href="act:down:{role}">👎</a>'
         )
         if role == "user":
-            table_align = "right"
             who = "#2563eb"
             pad = "padding:10px 16px 10px 16px;"
-            # meta tipo "Tu · modello"
             left_h = "Tu"
             right_h = ""
             if "·" in meta_html:
@@ -1026,7 +1034,6 @@ class ChatPanel(QWidget):
             elif meta_html:
                 left_h = meta_html
         else:
-            table_align = "left"
             who = "#16a34a"
             pad = "padding:10px 16px 10px 18px;"
             left_h = meta_html
@@ -1036,20 +1043,16 @@ class ChatPanel(QWidget):
                 left_h = parts[0].strip()
                 right_h = "·".join(p.strip() for p in parts[1:]).strip()
         html = f"""
-<table width="78%" align="{table_align}" cellspacing="0" cellpadding="0" style="margin-top:8px;margin-bottom:8px;">
-  <tr><td>
-    <div style="{pad}">
-      <table width="100%" cellspacing="0" cellpadding="0">
-        <tr>
-          <td style="color:{who};font-size:12px;font-weight:700;">{left_h}</td>
-          <td style="color:#6b7280;font-size:11px;text-align:right;">{right_h}</td>
-        </tr>
-      </table>
-      <div style="margin-top:8px;font-size:14px;line-height:1.45;white-space:normal;">{inner_html}</div>
-      <div style="margin-top:8px;font-size:11px;color:#94a3b8;text-align:{ta};">{actions}</div>
-    </div>
-  </td></tr>
-</table>"""
+<div style="{pad}">
+  <table width="100%" cellspacing="0" cellpadding="0">
+    <tr>
+      <td style="color:{who};font-size:12px;font-weight:700;">{left_h}</td>
+      <td style="color:#6b7280;font-size:11px;text-align:right;">{right_h}</td>
+    </tr>
+  </table>
+  <div style="margin-top:8px;font-size:14px;line-height:1.45;white-space:normal;">{inner_html}</div>
+  <div style="margin-top:8px;font-size:11px;color:#94a3b8;text-align:{ta};">{actions}</div>
+</div>"""
         start_pos = self.output.document().characterCount()
         self.output.append(html)
         if hasattr(self.output, "mark_blocks_from"):
