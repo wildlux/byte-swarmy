@@ -1,3 +1,4 @@
+"""Dialog voice input (TinyASR) integrato nella GUI."""
 from __future__ import annotations
 
 from pathlib import Path
