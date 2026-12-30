@@ -238,6 +238,16 @@ class ExternalBenchmark:
     # ------------------------------------------------------------------
     def _evaluate_check(self, check_code: str, content: str) -> bool:
         """Esegue il criterio di successo (lambda content -> bool)."""
+        result = self._safe_evaluate(check_code, content)
+        return result if result is not None else False
+
+    def _safe_evaluate(self, check_code: str, content: str) -> bool | None:
+        """Evalua il check code in sandbox, restituisce None in caso di errore.
+
+        Separa la logica di eval dal metodo _evaluate_check per riutilizzo
+        e chiarezza. Fail-open: restituisce None (non False) in caso di errore
+        per distinguere "errore" da "fallimento intenzionale".
+        """
         try:
             namespace = {"content": content}
             compiled = compile(check_code, "<bench-check>", "eval")  # nosec: benchmark check code, sandboxed eval
@@ -246,7 +256,7 @@ class ExternalBenchmark:
         except Exception as e:
             if self.log:
                 self.log.warning(f"check evaluation failed: {e}")
-            return False
+            return None
 
     # ------------------------------------------------------------------
     # ------------------------------------------------------------------
