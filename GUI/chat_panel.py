@@ -558,9 +558,13 @@ class ChatPanel(QWidget):
                 try:
                     from CORE.rag_store import ingest
                     meta = ingest(self._audio_file)
-                    self.output.append(f"📚 Registrazione inviata al RAG: {meta.name}")
+                    msg = f"Registrazione salvata: {meta.name}"
+                    self._append_status(f"📚 {msg}")
+                    # scrivi anche nel campo input come testo (richiesta utente)
+                    if hasattr(self, "input_field") and not self.input_field.text().strip():
+                        self.input_field.setText(msg)
                 except Exception as e:
-                    self.output.append(f"⚠️ Ingest RAG registrazione: {e}")
+                    self._append_status(f"⚠️ Ingest RAG registrazione: {e}")
         except Exception as e:
             self.output.append(f"\n⚠️ Stop registrazione: {e}")
         self._recording = False
