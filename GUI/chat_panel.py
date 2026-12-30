@@ -682,10 +682,10 @@ class ChatPanel(QWidget):
         label = self.model_combo.currentText()
         self.send_btn.setEnabled(False)
         self.input_field.clear()
-        self.output.append(f"\n👤 [{label}] {prompt}")
-        self.output.append("⏳ Generazione in corso...")
         self._last_prompt = prompt
         self._last_response = ""
+        self._append_card("user", prompt, meta=f"Tu · {label}")
+        self._append_status("⏳ Generazione in corso...")
         system = self.system_input.text().strip()
         tools = list(self._selected_tools())
         skills = list(self._selected_skills())
@@ -722,10 +722,33 @@ class ChatPanel(QWidget):
     def _on_finished(self, response: str, elapsed: float):
         self.send_btn.setEnabled(True)
         self._last_response = response
-        self.output.append(f"🤖 {response}")
+        model = str(self.model_combo.currentText() or self.model_combo.currentData() or "")
+        meta = f"🤖 {model} · {elapsed:.2f}s"
+        self._append_card("ai", response, meta=meta)
         self._render_chart_blocks(response)
-        self.output.append(f"⏱️ {elapsed:.2f}s")
-        self.output.append("─" * 40)
+
+    def _append_status(self, text: str):
+        safe = self._esc_html(text)
+        self.output.append(f'<div style="color:#64748b;margin:6px 0;">{safe}</div>')
+
+    def _append_card(self, role: str, text: str, meta: str = ""):
+        safe = self._esc_html(text).replace("\n", "<br>")
+        meta_html = self._esc_html(meta)
+        if role == "user":
+            bg, border, align = "#1e293b", "#334155", "margin-left:18%;"
+            who = "#93c5fd"
+        else:
+            bg, border, align = "#111827", "#2d3748", "margin-right:18%;"
+            who = "#86efac"
+        html = f"""
+<div style="{align}margin-top:8px;margin-bottom:8px;padding:10px 12px;background:{bg};border:1px solid {border};border-radius:12px;">
+  <div style="color:{who};font-size:12px;font-weight:700;margin-bottom:6px;">{meta_html}</div>
+  <div style="color:#e5e7eb;font-size:13px;white-space:normal;">{safe}</div>
+</div>"""
+        self.output.append(html)
+
+    def _esc_html(self, s: str) -> str:
+        return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
     def _render_chart_blocks(self, text: str):
         """MVP Prismalux-like: renderizza blocchi ```chart``` JSON in SVG."""
@@ -752,7 +775,7 @@ class ChatPanel(QWidget):
 
     def _on_error(self, err: str):
         self.send_btn.setEnabled(True)
-        self.output.append(f"❌ Errore: {err}")
+        self._append_card("ai", f"Errore: {err}", meta="❌ Errore")
 
     def _rate_last(self, vote: str):
         """Salva feedback utente (👍/👎) sull'ultima risposta per migliorare memoria."""
