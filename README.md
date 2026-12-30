@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>Sistema multi-agente autonomo, interamente locale, per macchine con 4 GB di RAM.</strong>
+  <strong>Sistema multi-agente autonomo, interamente locale. Testato su laptop con 32 GB RAM e GPU NVIDIA GTX 1050 Mobile (4 GB VRAM).</strong>
 </p>
 
 <p align="center">
@@ -13,7 +13,8 @@
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
   <img alt="Python" src="https://img.shields.io/badge/python-3.11%2B-yellow">
   <img alt="Ollama" src="https://img.shields.io/badge/Ollama-required-orange">
-  <img alt="RAM" src="https://img.shields.io/badge/RAM-4%20GB%20min-red">
+  <img alt="RAM" src="https://img.shields.io/badge/RAM-32%20GB%20(testato)-blue">
+  <img alt="VRAM" src="https://img.shields.io/badge/VRAM-4%20GB%20GTX%201050-red">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Linux-lightgrey">
   <img alt="Cloud" src="https://img.shields.io/badge/cloud-NOT%20needed-success">
   <img alt="Tests" src="https://img.shields.io/badge/tests-888%20passed-brightgreen">
@@ -31,13 +32,15 @@
 > con streaming token in tempo reale, selezione intelligente dei modelli e
 > ottimizzazione termica adattiva (Timestral LLM Tuner).
 
-**Versione:** 0.3.34 · **Licenza:** MIT · **Piattaforma:** Linux
+**Versione:** 0.3.34 · **Licenza:** MIT · **Piattaforma:** Linux (Ubuntu 26.04 LTS) · **Macchina test:** i7-7700HQ · 32 GB RAM · NVIDIA GTX 1050 Mobile 4 GB VRAM + Intel HD 630
 
 ---
 
 ## Indice
 
 - [Panoramica](#panoramica)
+- [Screenshot](#screenshot-gui)
+- [Stato progetto](#stato-progetto-semplice)
 - [Architettura e come funziona](#architettura-e-come-funziona)
 - [Requisiti e installazione](#requisiti-e-installazione)
 - [Utilizzo](#utilizzo)
@@ -58,11 +61,36 @@
 
 ## Panoramica
 
-BYTE-SWARMY è un sistema multi-agente che gira interamente in locale su hardware
-modesto (4 GB di RAM, GPU opzionale). Riceve un task in linguaggio naturale
+BYTE-SWARMY è un sistema multi-agente che gira interamente in locale. Riceve un task in linguaggio naturale
 (IT/EN/ZH), lo classifica, lo scompone se necessario e lo esegue con worker
 specializzati. Lo stato è persistito su SQLite, quindi il lavoro può riprendere
 dopo un riavvio.
+
+### Screenshot (GUI)
+
+<p align="center">
+  <img src="IMG/SCHERMATE/Schermata_20261227_011351.png" alt="ByteSwarmy GUI - screenshot 1" width="900">
+</p>
+<p align="center">
+  <img src="IMG/SCHERMATE/Schermata_20261227_015707.png" alt="ByteSwarmy GUI - screenshot 2" width="900">
+</p>
+<p align="center">
+  <img src="IMG/SCHERMATE/Schermata_20261227_022411.png" alt="ByteSwarmy GUI - screenshot 3" width="900">
+</p>
+<p align="center">
+  <img src="IMG/SCHERMATE/Schermata_20261229_155916.png" alt="ByteSwarmy GUI - screenshot 4" width="900">
+</p>
+
+### Stato progetto (semplice)
+
+| Fatto ✅ | Da fare ⏳ |
+|---|---|
+| Sistema multi-agente locale (Ollama + Python + SQLite/JSON) | Rendere il sistema più autonomo (meno intervento manuale) |
+| GUI desktop con pannelli, log e controlli | CI/test più stabile su tutti i casi (oggi alcuni test sono ancora da sistemare) |
+| Worker con tool, gate di sicurezza, sandbox e controlli AST | Osservabilità più chiara (tracce/log strutturati per ogni task) |
+| Routing modelli + router escalation (procedura nota → diretto, ambigua → LLM piccolo, hard → LLM grande) | Recovery automatico dopo errori/crash (resume/retry più robusto) |
+| Logging e fix incrementali (micro-fix con test) | Audit sicurezza più completo (subprocess/file/rete/segreti) |
+| Screenshot e README aggiornati con hardware reale | Valutazione reale ripetibile (3+ run benchmark/eval con evidenze) |
 
 ### Enterprise Grade Quality Assurance
 
@@ -122,7 +150,7 @@ dopo un riavvio.
 |---|---|
 | Compri una GPU da €2000 | Usa il tuo laptop del 2015 (GPU opzionale) |
 | Dipendi da API cloud a consumo | Tutto in locale, gratis per sempre |
-| 8 GB di RAM come minimo | 4 GB di RAM bastano |
+| Dipendenza cloud/VRAM enorme | Progettato per hardware locale (testato su 32 GB RAM + 4 GB VRAM) |
 | Codice nel cloud di terze parti | Codice tuo, sempre, ovunque |
 | Coda task persa se chiudi il terminale | Stato persistito in SQLite |
 | L'LLM decide cosa eseguire | Orchestratore deterministico + Intent Router |
@@ -150,7 +178,7 @@ Cosa puoi vedere:
 
 BYTE-SWARMY nasce da una domanda concreta: **con un modello piccolo (1.5B–4B), un buon system prompt e delle skill, si può arrivare a un livello di autonomia accettabile per lo sviluppo software?**
 
-La risposta, basata su dati misurati su questa macchina (4 GB RAM / 4 GB VRAM), è: **sì, ma con un'architettura che compensa l'intelligenza del modello con la verifica del risultato.**
+La risposta, basata su dati misurati su questa macchina (32 GB RAM / 4 GB VRAM, GTX 1050 Mobile), è: **sì, ma con un'architettura che compensa l'intelligenza del modello con la verifica del risultato.**
 
 ### Cosa funziona bene (90%+ di successo)
 
@@ -191,7 +219,7 @@ Il 3B da solo vale poco. Ma il **sistema** (skill + gate + routing + correction 
 | Task concreti e ben specificati | **95%+ affidabile** | Skill presente + gate attivo |
 | Trasformazioni sintattiche (rename, typehints) | **90%+ affidabile** | Skill concreta + template |
 | Refactoring multi-file | **70-80% affidabile** | ReAct + tool multipli + gate |
-| Architettura/design | **Non affidabile** | Serve modello 30B+ (impossibile su 4 GB) |
+| Architettura/design | **Non affidabile** | Serve modello 30B+ (impossibile su 4 GB VRAM) |
 | Task completamente nuovi (no skill) | **Fallisce onestamente** | Il gate lo dice, non mente |
 
 ### La risposta alla tua domanda
@@ -260,7 +288,7 @@ Model     (phi3:mini)
 | Motivo | Dettaglio |
 |---|---|
 | **Specializzazione** | Un modello da 0.5B (Timestral) è veloce e leggero per il monitoraggio; un 3B (worker) è capace per il codice; un 4B (decision) è sufficiente per la decomposizione. |
-| **Rotazione VRAM** | Un solo modello alla volta in VRAM (4 GB). I 3 LLM si alternano: Timestral sempre in RAM, worker e decision model si caricano/scaricano. |
+| **Rotazione VRAM** | Un solo modello alla volta in VRAM (4 GB, GTX 1050 Mobile). I 3 LLM si alternano: Timestral resta leggero in RAM/CPU, worker e decision model si caricano/scaricano. |
 | **Separazione dei ruoli** | Il decision model scompone, il worker esegue, il Timestral monitora. Nessuno fa il lavoro dell'altro. |
 | **Fail-open** | Se un LLM non è disponibile, il sistema degrada (es. routing OFF, fallback al base). |
 
@@ -583,8 +611,8 @@ event store on restart, minimizing context loss after crashes.
 - Linux (testato su Kubuntu/Ubuntu; qualsiasi distro con Python 3.11+)
 - Python 3.11+ (per `tomllib` nella standard library)
 - Ollama installato e funzionante
-- 4 GB di RAM minimo (8 GB consigliati)
-- GPU NVIDIA opzionale (per accelerazione LLM, es. GTX 1050 4 GB)
+- 8 GB di RAM minimo consigliato (testato su 32 GB RAM)
+- GPU NVIDIA opzionale (testato su GTX 1050 Mobile 4 GB VRAM) per accelerazione LLM
 - PyQt6 (opzionale, solo per la GUI)
 - bubblewrap ≥ 0.11 (per il sandbox)
 - git (backup e sincronizzazione)
@@ -621,7 +649,7 @@ ollama pull nomic-embed-text
 ollama pull tev1:4b
 ```
 
-> Con 4 GB di RAM e 4 GB di VRAM, la regola è: il modello deve occupare **non più di circa 2,5 GB**, perché servono memoria per il contesto (KV cache) e per il sistema. Il modello `qwen2.5-coder:3b` in Q4_K_M pesa circa 2 GB e sta nei limiti.
+> Con 4 GB di VRAM (GPU) la regola è: il modello deve occupare **non più di circa 2,5 GB** in VRAM, perché servono memoria per il contesto (KV cache) e overhead. Sulla macchina di test (32 GB RAM / GTX 1050 Mobile 4 GB VRAM) il modello `qwen2.5-coder:3b` in Q4_K_M pesa circa 2 GB e sta nei limiti.
 >
 > Per far convivere il modello leggero (RAM) e il pesante (GPU), `byte-swarm.sh` imposta:
 > - `OLLAMA_MAX_LOADED_MODELS=1` — un solo modello in memoria alla volta
@@ -1161,7 +1189,7 @@ python -m CORE.benchmark --model qwen2.5-coder:1.5b  # solo uno
 
 ## Limiti noti e troubleshooting
 
-- **Un solo modello caricato alla volta**: rotation è esplicita (vincolo 4 GB VRAM).
+- **Un solo modello caricato alla volta**: rotation è esplicita (vincolo 4 GB VRAM su GTX 1050 Mobile).
 - **Worker sequenziali**: nessun parallelismo, un task alla volta.
 - **Contesto limitato** (3072 token, ridotto a 1536 quando caldo): i task grandi vengono scomposti.
 - **Output LLM limitato** (512 token/step, 6 step max, ridotti quando caldo): file grandi richiedono più task.
@@ -1193,8 +1221,8 @@ python -m CORE.benchmark --model qwen2.5-coder:1.5b  # solo uno
 
 - **OS:** Linux (testato su Kubuntu/Ubuntu). Su Windows/macOS disattiva Timestral.
 - **Python:** 3.11+ per `tomllib`; su 3.10 installa `tomli`.
-- **RAM:** 4 GB minimo, 8 GB consigliati.
-- **GPU:** NVIDIA opzionale (per LLM acceleration, es. GTX 1050 4 GB).
+- **RAM:** 8 GB minimo consigliato (testato su 32 GB).
+- **GPU:** NVIDIA opzionale (testata GTX 1050 Mobile 4 GB VRAM).
 - **Ollama:** qualsiasi versione recente.
 - **bubblewrap:** ≥ 0.11 (per `--disable-userns`).
 - **GUI:** PyQt6 con wheel disponibili per Python 3.14.
@@ -1208,7 +1236,7 @@ Il progetto è pensato per essere esteso. Le aree più aperte (vedi `todo.md`):
 - unificazione coda GUI→SQLite (FM14).
 
 Prima di proporre una modifica, verifica che rispetti il vincolo del progetto:
-*"gira su 4 GB di RAM senza cloud?"*
+*"gira in locale senza cloud, anche su hardware limitato?"*
 
 Per modifiche che toccano la sicurezza, aggiorna anche `SECURITY.md` e la suite
 `tests/test_security.py`.
