@@ -695,7 +695,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
 
     def _build_page_chat(self):
         # Chat integrata (come pagina)
-        w, box = page("Chat", "Prova un modello direttamente (senza agente/task)")
+        w, box = page("Chat", "🔍 Cerca menu...")
         self._chat_page_panel = None
         if HAVE_SWARM:
             try:
@@ -709,6 +709,45 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             box.addWidget(label("Chat disponibile solo nel progetto completo.", 12))
         self.stack.addWidget(w)
         self._chat_page_index = self.stack.count() - 1
+        # ricerca menu interna
+        try:
+            edit = getattr(w, "search_edit", None)
+            if edit is not None:
+                edit.setPlaceholderText("🔍 Cerca menu...")
+                edit.setMaximumWidth(260)
+                edit.setToolTip("Cerca menu/sezione e vai")
+                from PyQt6.QtWidgets import QCompleter
+                from PyQt6.QtCore import QStringListModel
+                items = []
+                def add(name, fn):
+                    items.append((name, fn))
+                add("Lavoro", lambda: self.stack.setCurrentIndex(0))
+                add("Plancia", lambda: self.stack.setCurrentIndex(1))
+                add("Chat", lambda: self._open_chat_panel())
+                add("Documenti RAG", lambda: self.stack.setCurrentIndex(2))
+                add("Piani salvati", lambda: self.stack.setCurrentIndex(getattr(self, '_plans_page_index', 0)))
+                add("Impostazioni", lambda: self.stack.setCurrentIndex(getattr(self, '_settings_page_index', 0)))
+                add("Log errori", lambda: self._open_log_tab())
+                add("Info", lambda: self._open_info_tab())
+                add("Agente (cassetto)", lambda: self._toggle_agent_drawer())
+                names = [n for n,_ in items]
+                model = QStringListModel(names)
+                comp = QCompleter(model, edit)
+                comp.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+                comp.setFilterMode(Qt.MatchFlag.MatchContains)
+                edit.setCompleter(comp)
+                def _go(text):
+                    t = str(text).strip().lower()
+                    for n, fn in items:
+                        if n.lower() == t or t in n.lower():
+                            fn()
+                            edit.clear()
+                            edit.clearFocus()
+                            return
+                comp.activated.connect(_go)
+                edit.returnPressed.connect(lambda: _go(edit.text()))
+        except Exception:
+            pass
 
     # --- helper messaggi di stato ------------------------------------------
 

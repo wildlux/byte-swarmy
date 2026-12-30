@@ -583,14 +583,14 @@ def page(title, search=None):
     name.setCursor(Qt.CursorShape.PointingHandCursor)
     name.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
     head.addWidget(name)
+    head.addStretch()
     w.search_edit = None
     if search:
         edit = QLineEdit()
         edit.setPlaceholderText(search)
-        head.addWidget(edit, 1)
+        edit.setMaximumWidth(320)
+        head.addWidget(edit)
         w.search_edit = edit
-    else:
-        head.addStretch()
     box.addLayout(head)
     return w, box
 
