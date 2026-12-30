@@ -27,7 +27,7 @@ Ordine facilità (consigliato):
 4. [ ] 🟠 **Security audit** (medio/grande: serve copertura completa).
 5. [ ] 🔴 **Eval reale 3+ run** (semplice da lanciare, ma costa tempo/termico/modelli e serve ambiente pronto).
 
-- [~] **1) Affidabilità base**: crash/hang triage, marker GUI, crasher refactoring_live isolato, ci_quick.sh; manca CI verde completa e fix 16 fail non-GUI + 3 routing.
+- [~] **1) Affidabilità base**: crash/hang triage, marker GUI, crasher refactoring_live isolato, ci_quick.sh, routing tests 39 passed (fail-open stub fix). Manca CI verde completa e fix fail non-GUI residui + flake Qt.
 - [~] **2) Verifica oggettiva**: gate py_compile/pyflakes/pytest/smoke usati a fette; manca loop unico task->test->fix->report automatico.
 - [~] **3) Procedure-first deterministico**: `CORE/escalation_router.py` + wiring orchestrator/worker (direct_command esplicito). Manca registry procedure note e skip LLM più ampio.
 - [ ] **4) Memoria che cambia comportamento**: failure/success reuse verificato, non solo eventi.
