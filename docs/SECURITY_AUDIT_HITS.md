@@ -3,17 +3,17 @@
 Generato con: `python scripts/security_audit_report.py`
 
 ## Totale
-- TOTAL_HITS=206
+- TOTAL_HITS=204 (dopo filtro falso positivo `requests`)
 
 ## Per categoria
 | Categoria | Hit |
 |---|---:|
-| subprocess | 157 |
+| subprocess | 159 |
 | eval_exec | 26 |
 | socket | 7 |
 | shell_true | 6 |
-| requests | 2 |
 | os_system | 2 |
+| requests | 0 |
 
 ## Nota
 - Scan read-only (pattern grep/regex), **non** è prova di vulnerabilità.
@@ -27,3 +27,9 @@ Generato con: `python scripts/security_audit_report.py`
 | `tools/ollama_low_vram_check.py` | basso rischio (locale) | comandi diagnostici fissi; migliorabile a argv ma non critico |
 | `tools/security_scan.py` | falso positivo (scanner) | pattern/testi dello scanner stesso |
 | `tools/internal_security_audit.py` | falso positivo (scanner) | pattern regex di audit |
+
+## Triage rapido requests/os_system
+| Pattern | Classificazione | Nota |
+|---|---|---|
+| `requests` (2 ex-hit) | falso positivo | parole "requests" nel testo, non libreria HTTP; pattern audit stretto |
+| `os_system` (2 hit) | falso positivo (scanner) | pattern negli scanner stessi |

@@ -12,7 +12,7 @@ PATTERNS = {
     "shell_true": re.compile(r"shell\s*=\s*True"),
     "eval_exec": re.compile(r"\b(eval|exec)\("),
     "socket": re.compile(r"\bsocket\."),
-    "requests": re.compile(r"\brequests\."),
+    "requests": re.compile(r"\brequests\.(get|post|put|delete|patch|head|request|Session)\("),
 }
 INCLUDE = ["CORE", "GUI", "tools", "scripts"]
 
