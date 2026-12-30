@@ -1318,8 +1318,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
             # T19: cache the result for deduplication
             try:
                 self._last_tool_result = tool_result
-            except Exception:
-                pass
+            except Exception as e:
+                self.log.debug("worker: cache tool_result fallito (fail-open): %s", e)
 
             # Write-first: conta le AZIONI read-only eseguite (anche fallite:
             # un file assente letto 3 volte è comunque tempo sprecato).
@@ -1477,15 +1477,15 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                             attempts=streak,
                             context={"tool": canonical_tool, "args": args,
                                      "read_only": is_read_only})
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        self.log.debug("worker: record_failure repeated_tool_failure fallito (fail-open): %s", e)
                     try:
                         if getattr(self, "task_plan", None) is not None:
                             self.task_plan.replan(
                                 f"tool {canonical_tool} failed {streak}x: "
                                 "change tool/approach")
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        self.log.debug("worker: task_plan.replan repeated failure fallito (fail-open): %s", e)
                     self.memory.add_event({
                         "type": "repeated_tool_failure",
                         "content": reason,
@@ -1509,8 +1509,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                                 agent_id=getattr(self, "agent_id", None),
                                 attempts=forced_pivots,
                                 context={"tool": canonical_tool})
-                        except Exception:
-                            pass
+                        except Exception as e:
+                            self.log.debug("worker: record_failure stop_after_repeated_failure fallito (fail-open): %s", e)
                         return _breaker_outcome(stop_reason)
             else:
                 tool_fail_streak.pop(canonical_tool, None)
@@ -1532,7 +1532,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                             tools_list = list(tools_list)
                         extra = ("\nAvailable tools: " + ", ".join(str(t) for t in tools_list) +
                                  "\nUse ONLY these tool names.\n")
-                    except Exception:
+                    except Exception as e:
+                        self.log.debug("worker: list_tools fallback fallito (fail-open): %s", e)
                         extra = ""
                 if (canonical_tool in {"patch_code", "edit_file"}
                         and "missing args" in tool_result.lower()):
