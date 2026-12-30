@@ -22,7 +22,7 @@
 ## Autonomia vera (manca / da implementare)
 Ordine facilità (consigliato):
 1. [~] 🟢 **Skip-LLM procedure note** (incrementale, basso rischio) — base fatta (router+registry+wiring worker/orchestrator), ampliare a piccoli passi.
-2. [ ] 🟡 **Osservabilità strutturata** (facile ma “larga”: tanti punti).
+2. [~] 🟡 **Osservabilità strutturata** (facile ma “larga”: tanti punti) — trace JSONL router (`state/route_trace.jsonl`) + slice logging fail-open.
 3. [ ] 🟡 **Recovery/resume** (medio: stato/casi bordo).
 4. [ ] 🟠 **Security audit** (medio/grande: serve copertura completa).
 5. [ ] 🔴 **Eval reale 3+ run** (semplice da lanciare, ma costa tempo/termico/modelli e serve ambiente pronto).
