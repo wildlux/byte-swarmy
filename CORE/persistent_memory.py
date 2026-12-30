@@ -190,8 +190,8 @@ def record_preference(key: str, value: str) -> None:
             oldest = list(prefs.keys())[0]
             del prefs[oldest]
         save_memory(mem)
-    except Exception:
-        pass
+    except Exception as e:
+        log.debug("persistent_memory: save_clarification_preference fallito: %s", e)
 
 
 def get_preferences() -> dict:
@@ -199,7 +199,8 @@ def get_preferences() -> dict:
     try:
         mem = load_memory()
         return mem.get("user_profile", {}).get("clarification_preferences", {})
-    except Exception:
+    except Exception as e:
+        log.debug("persistent_memory: get_preferences fallito: %s", e)
         return {}
 
 
