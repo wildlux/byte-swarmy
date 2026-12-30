@@ -307,6 +307,11 @@ class ChatPanel(QWidget):
         self.model_combo = QComboBox()
         self.model_combo.currentIndexChanged.connect(self._update_model_info)
         row.addWidget(self.model_combo, stretch=1)
+        self.context_toggle_btn = QPushButton("🧰")
+        self.context_toggle_btn.setCheckable(True)
+        self.context_toggle_btn.setChecked(False)
+        self.context_toggle_btn.setToolTip("Mostra/nascondi Tools e Skill")
+        row.addWidget(self.context_toggle_btn)
         self.clear_btn = QPushButton("🧹 Pulisci")
         self.clear_btn.clicked.connect(self._clear)
         row.addWidget(self.clear_btn)
@@ -326,15 +331,16 @@ class ChatPanel(QWidget):
 
     def _build_context_section(self, outer):
         # pulsante unico compatto (apri solo quando serve)
-        toggle_row = QHBoxLayout()
-        self.context_toggle_btn = QPushButton("🧰 Tools/Skill")
-        self.context_toggle_btn.setCheckable(True)
-        self.context_toggle_btn.setChecked(False)
-        self.context_toggle_btn.setToolTip("Mostra/nascondi selezione Tools e Skill")
+        if not hasattr(self, "context_toggle_btn"):
+            self.context_toggle_btn = QPushButton("🧰")
+            self.context_toggle_btn.setCheckable(True)
+            self.context_toggle_btn.setChecked(False)
+            self.context_toggle_btn.setToolTip("Mostra/nascondi Tools e Skill")
+        try:
+            self.context_toggle_btn.toggled.disconnect()
+        except Exception:
+            pass
         self.context_toggle_btn.toggled.connect(self._toggle_context_section)
-        toggle_row.addWidget(self.context_toggle_btn)
-        toggle_row.addStretch()
-        outer.addLayout(toggle_row)
 
         self.context_section = QWidget()
         lay = QVBoxLayout(self.context_section)
