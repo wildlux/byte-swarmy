@@ -1573,14 +1573,28 @@ class ChatPanel(QWidget):
         if u.startswith("act:read:"):
             role = u.split(":")[-1]
             txt = (self._last_prompt if role == "user" else self._last_response) or ""
+            txt = txt.strip()
             if not txt:
+                self._append_status("⚠️ Nessun testo da leggere.")
                 return
-            # prova TTS Qt, fallback: mostra testo
+            # prova TTS locale (Linux), poi Qt, poi fallback
+            try:
+                import shutil, subprocess
+                if shutil.which("spd-say"):
+                    subprocess.Popen(["spd-say", txt[:4000]])
+                    self._append_status("🔊 Lettura...")
+                    return
+                if shutil.which("espeak-ng"):
+                    subprocess.Popen(["espeak-ng", txt[:4000]])
+                    self._append_status("🔊 Lettura...")
+                    return
+            except Exception:
+                pass
             try:
                 from PyQt6.QtTextToSpeech import QTextToSpeech
                 if not hasattr(self, "_tts") or self._tts is None:
                     self._tts = QTextToSpeech(self)
-                self._tts.say(txt)
+                self._tts.say(txt[:4000])
                 self._append_status("🔊 Lettura...")
             except Exception:
                 try:
