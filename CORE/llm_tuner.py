@@ -153,7 +153,8 @@ class TimestralLLMTuner:
         try:
             advice = self.timestral.get_advice()
             return advice.action
-        except Exception:
+        except Exception as e:
+            log.debug("llm_tuner: get_action fallito (fail-open normal): %s", e)
             return "normal"
 
     def get_profile(self) -> LLMProfile:
