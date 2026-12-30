@@ -13,7 +13,7 @@ from pathlib import Path
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtSvgWidgets import QSvgWidget
 from PyQt6.QtWidgets import (
-    QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QHBoxLayout, QWidget,
+    QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 from GUI.panel_kit import make_button
 
@@ -95,23 +95,9 @@ class ImprovementsPanel(QWidget):
             tooltip="Rigenera Reality Check SVG con tools/gen_grafici.py (deterministico, zero LLM)",
             callback=self._regenerate,
         )
-        head = QHBoxLayout()
-        head.setSpacing(10)
-        head.addWidget(QLabel("<b style='font-size:18px;'>Miglioramenti · Reality Check</b>"))
-        head.addStretch()
-        head.addWidget(self._status)
-        head.addWidget(self.btn_regen)
-        layout.addLayout(head)
-        # Strip onesto: non suggerire che documentati=verificati o test=D2.
+        # header/verdetto/bottone rigenera rimossi su richiesta UI
         self._params = QLabel("")
-        self._params.setWordWrap(True)
-        self._params.setMinimumWidth(0)
-        self._params.setStyleSheet(
-            "color: #7c2d12; font-size: 14px; padding: 8px 10px; "
-            "background: #fff7ed; border: 1px solid #fed7aa; "
-            "border-radius: 8px;")
-        layout.addWidget(self._params)
-        self._refresh_params()
+        self._params.setVisible(False)
         self._scroll = QScrollArea()
         self._scroll.setWidgetResizable(True)
         self._scroll.setMinimumWidth(0)
