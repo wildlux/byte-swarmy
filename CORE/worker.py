@@ -381,6 +381,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                         len(_qs), [q.id for q in _qs])
         except Exception as _e:
             self.log.debug("[clarifier] fail-open: %s", _e)
+            self.log.info("[clarifier] fail-open triggered: task=%s reason=%s", task.get("title", "?"), _e)
 
         return task, None
 

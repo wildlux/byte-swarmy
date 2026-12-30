@@ -115,6 +115,7 @@ class ToolSet(ToolWebMixin, ToolPlanMixin, ToolBashMixin, ToolGitMixin, ToolFsMi
                 'config="[security] enabled=false" action="ignored"',
                 "CRITICAL",
             )
+            log.warning("tools: security disabled via config, policy ignored")
         log.debug(
             "tools: ToolSet ready project=%s max_output=%s max_write=%s max_project_mb=%s test_gen=%s",
             self.project_root, self.max_output, self.max_write_bytes, self.max_project_mb, self.test_generation_enabled,
