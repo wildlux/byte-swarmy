@@ -18,6 +18,8 @@ KNOWN_PROCEDURES = {
     "ls": {"route": "direct", "tool": "list_files"},
     "pwd": {"route": "direct", "tool": "run_bash"},
     "whoami": {"route": "direct", "tool": "run_bash"},
+    "date": {"route": "direct", "tool": "run_bash"},
+    "uname -a": {"route": "direct", "tool": "run_bash"},
 }
 _HARD_HINTS = (
     "refactor", "migrazione", "migration", "architettura", "race condition",
