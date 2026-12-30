@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from PyQt6.QtWidgets import QApplication  # noqa: E402
+from PyQt6.QtWidgets import QApplication, QHBoxLayout  # noqa: E402
 
 import GUI.chat_panel as chat_panel_mod  # noqa: E402
 from CORE import chat_context  # noqa: E402
@@ -58,6 +58,13 @@ def test_pulsante_system_prompt_nascosto_e_toggle_mostra_contenuto(monkeypatch):
         assert btn.text() == "📝 System prompt"
         assert btn.isCheckable()
         assert not btn.isChecked()
+        outer = p.rag_test_btn.parentWidget().layout()
+        row = next(
+            outer.itemAt(i).layout() for i in range(outer.count())
+            if isinstance(outer.itemAt(i).layout(), QHBoxLayout)
+            and outer.itemAt(i).layout().indexOf(p.rag_test_btn) >= 0)
+        assert row.indexOf(btn) == row.indexOf(p.rag_test_btn) + 1
+        assert btn.geometry().x() > p.rag_test_btn.geometry().x()
         assert p.system_prompt_section.isHidden()
         assert p.system_prompt_preview.isReadOnly()
         assert not p.system_input.isVisible()

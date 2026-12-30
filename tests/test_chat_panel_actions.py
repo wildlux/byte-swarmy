@@ -11,6 +11,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from PyQt6.QtCore import Qt, QUrl  # noqa: E402
+from PyQt6.QtGui import QTextCursor  # noqa: E402
+from PyQt6.QtTest import QTest  # noqa: E402
 from PyQt6.QtTextToSpeech import QTextToSpeech  # noqa: E402
 from PyQt6.QtWidgets import QApplication  # noqa: E402
 
@@ -159,5 +161,43 @@ def test_azioni_isolate_per_bolla_e_allineamento_preservato(monkeypatch):
             align = p._chat_cards[card_id]["block"].blockFormat().alignment()
             assert align & Qt.AlignmentFlag.AlignRight
         p.grab()
+    finally:
+        _cleanup(p)
+
+
+def test_click_stop_reale_non_svuota_la_chat(monkeypatch):
+    p, _fake = _make_panel(monkeypatch)
+    try:
+        assert p.output.openLinks() is False
+        card_id = list(p._chat_cards)[-1]
+        p._on_chat_anchor(QUrl(f"act:read:ai:{card_id}"))
+        QApplication.instance().processEvents()
+        doc = p.output.document()
+        stop_pos = None
+        block = doc.begin()
+        while block.isValid():
+            it = block.begin()
+            while not it.atEnd():
+                href = it.fragment().charFormat().anchorHref()
+                if href.startswith("act:stop:ai:"):
+                    stop_pos = it.fragment().position() + 1
+                it += 1
+            block = block.next()
+        assert stop_pos is not None
+        cursor = QTextCursor(doc)
+        cursor.setPosition(stop_pos)
+        p.output.ensureCursorVisible()
+        QApplication.instance().processEvents()
+        rect = p.output.cursorRect(cursor)
+        QTest.mouseClick(
+            p.output.viewport(), Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier, rect.center())
+        QApplication.instance().processEvents()
+
+        assert not doc.isEmpty()
+        plain = p.output.toPlainText()
+        assert "Domanda utente" in plain
+        assert "Risposta AI" in plain
+        assert "Leggi" in plain
     finally:
         _cleanup(p)

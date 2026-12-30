@@ -96,6 +96,7 @@ class ChatBubbleBrowser(QTextBrowser):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setOpenExternalLinks(False)
+        self.setOpenLinks(False)
         self._bubble_roles = {}  # frame start position -> role
         # Le tabelle Qt con align="right" usano il bordo del documento:
         # senza margine documento le bolle restano simmetriche a 4px dal bordo.
@@ -369,6 +370,12 @@ class ChatPanel(QWidget):
         self.rag_test_btn.setToolTip("Testa ricerca RAG (query/score/chunk)")
         self.rag_test_btn.clicked.connect(self._rag_test)
         row.addWidget(self.rag_test_btn)
+        self.system_prompt_toggle_btn = QPushButton("📝 System prompt")
+        self.system_prompt_toggle_btn.setCheckable(True)
+        self.system_prompt_toggle_btn.setChecked(False)
+        self.system_prompt_toggle_btn.setToolTip(
+            "Mostra/nascondi il system prompt effettivo del caso Chat")
+        row.addWidget(self.system_prompt_toggle_btn)
         row.addStretch()
         outer.addLayout(row)
 
@@ -598,14 +605,14 @@ class ChatPanel(QWidget):
                 self._update_system_prompt_preview()
 
     def _build_chat_area(self, outer):
-        self.system_prompt_toggle_btn = QPushButton("📝 System prompt")
-        self.system_prompt_toggle_btn.setCheckable(True)
-        self.system_prompt_toggle_btn.setChecked(False)
-        self.system_prompt_toggle_btn.setToolTip(
-            "Mostra/nascondi il system prompt effettivo del caso Chat")
+        if not hasattr(self, "system_prompt_toggle_btn"):
+            self.system_prompt_toggle_btn = QPushButton("📝 System prompt")
+            self.system_prompt_toggle_btn.setCheckable(True)
+            self.system_prompt_toggle_btn.setChecked(False)
+            self.system_prompt_toggle_btn.setToolTip(
+                "Mostra/nascondi il system prompt effettivo del caso Chat")
         self.system_prompt_toggle_btn.toggled.connect(
             self._toggle_system_prompt_section)
-        outer.addWidget(self.system_prompt_toggle_btn)
 
         self.system_prompt_section = QWidget()
         sp_lay = QVBoxLayout(self.system_prompt_section)
@@ -631,6 +638,7 @@ class ChatPanel(QWidget):
 
         self.output = ChatBubbleBrowser()
         self.output.setOpenExternalLinks(False)
+        self.output.setOpenLinks(False)
         self.output.anchorClicked.connect(self._on_chat_anchor)
         self.output.setPlaceholderText("La conversazione apparirà qui...")
         self.output.setStyleSheet(
