@@ -23,8 +23,8 @@ Generato con: `python scripts/security_audit_report.py`
 ## Triage rapido shell=True (6 hit)
 | File | Classificazione | Nota |
 |---|---|---|
-| `tools/sysadmin_verify.py` | accettato (controllato) | esegue `verify_command` da casi eval interni; serve shell per pipe/&& |
-| `tools/ollama_low_vram_check.py` | basso rischio (locale) | comandi diagnostici fissi; migliorabile a argv ma non critico |
+| `tools/sysadmin_verify.py` | accettato (controllato) | esegue `verify_command` da casi eval interni; serve shell per pipe/&&; timeout presente |
+| `tools/ollama_low_vram_check.py` | ✅ fixato (`bf5c0fd`) | argv + `shell=False`, no pipe shell |
 | `tools/security_scan.py` | falso positivo (scanner) | pattern/testi dello scanner stesso |
 | `tools/internal_security_audit.py` | falso positivo (scanner) | pattern regex di audit |
 
@@ -37,7 +37,7 @@ Generato con: `python scripts/security_audit_report.py`
 ## Triage eval_exec (2026-12-30, evidence)
 | File | Classificazione | Nota |
 |---|---|---|
-| `CORE/external_benchmark.py:254` | rischio controllato | `eval(compiled, {"__builtins__":{}}, namespace)` per benchmark; input non utente, ma da confinare/revisionare |
+| `CORE/external_benchmark.py` | ✅ hardening (`615854f`) | eval sandboxata con AST allowlist + builtins vuoti; blocca call/name non consentiti |
 | `CORE/worker_prompt.py:44/84` | falso positivo | stringhe esempio prompt con `app.exec()` Qt |
 | `CORE/auditor.py:42` | falso positivo | testo policy |
 | `CORE/ast_scanner.py:34/35/137` | falso positivo | commenti/scanner |
@@ -46,5 +46,5 @@ Generato con: `python scripts/security_audit_report.py`
 | `GUI/chat_panel.py:1863,1917` | rischio controllato | eval AST-whitelist + builtins vuoti (calc/chart) |
 
 ## Stato
-- shell_true/os_system: triage iniziale fatto (nessun fix cieco).
-- eval_exec: triage iniziale fatto; 3 hit reali ma vincolati (AST whitelist + no builtins). Da ridurre solo con refactor mirato+test.
+- shell_true/os_system: triage iniziale fatto; `ollama_low_vram_check.py` fixato.
+- eval_exec: triage aggiornato; `external_benchmark.py` hardenato. Residui reali vincolati: 3 eval in `GUI/chat_panel.py` (AST whitelist + no builtins) e `sysadmin_verify.py` shell=True controllato.
