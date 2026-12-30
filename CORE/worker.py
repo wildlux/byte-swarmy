@@ -1163,8 +1163,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                                        agent_id=getattr(self, "agent_id", None),
                                        attempts=attempt,
                                        context={"tool": canonical_tool})
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        self.log.debug("worker: record_failure breaker fallito (fail-open): %s", e)
                     return _breaker_outcome(reason)
                 self.memory.add_event({
                     "type": "circuit_breaker_blocked_retry",
@@ -1172,11 +1172,12 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 try:
                     if getattr(self, "task_plan", None) is not None:
                         self.task_plan.replan("tool blocked: choose a different approach")
-                except Exception:
-                    pass
+                except Exception as e:
+                    self.log.debug("worker: task_plan.replan fallito (fail-open): %s", e)
                 try:
                     _all = list(self.tools.allowed_tools()) if hasattr(self.tools, "allowed_tools") else []
-                except Exception:
+                except Exception as e:
+                    self.log.debug("worker: allowed_tools breaker fallback: %s", e)
                     _all = []
                 # Hint concreto/generico: se il task chiede una docstring,
                 # suggerisce add_docstring con esempio JSON (evita loop su
