@@ -184,6 +184,7 @@ class ChatPanel(QWidget):
         self.setObjectName("chat_panel")
         self._worker = None
         self._models_worker = None
+        self.setAcceptDrops(True)
         self._build_ui()
 
     def _build_ui(self):
@@ -233,6 +234,14 @@ class ChatPanel(QWidget):
         self.plan_btn.setToolTip("Mostra il piano/todo agente (state/agent_plan.json)")
         self.plan_btn.clicked.connect(self._show_plan)
         row.addWidget(self.plan_btn)
+        self.export_btn = QPushButton("💾 Export")
+        self.export_btn.setToolTip("Esporta cronologia chat (MD/JSON)")
+        self.export_btn.clicked.connect(self._export_history)
+        row.addWidget(self.export_btn)
+        self.rag_test_btn = QPushButton("🔎 RAG test")
+        self.rag_test_btn.setToolTip("Testa ricerca RAG (query/score/chunk)")
+        self.rag_test_btn.clicked.connect(self._rag_test)
+        row.addWidget(self.rag_test_btn)
         outer.addLayout(row)
 
     def _build_context_section(self, outer):
@@ -413,6 +422,7 @@ class ChatPanel(QWidget):
         self._attachments = []
         self._last_prompt = ""
         self._last_response = ""
+        self._history = []
         row = QHBoxLayout()
         row.setSpacing(8)
         self.input_field = QLineEdit()
@@ -468,6 +478,9 @@ class ChatPanel(QWidget):
             "Documenti (*.pdf *.md *.txt *.docx *.odt *.csv *.json *.xml)")
         if not files:
             return
+        self._attach_paths(files)
+
+    def _attach_paths(self, files):
         ok = []
         errs = []
         for f in files:
@@ -484,6 +497,25 @@ class ChatPanel(QWidget):
         if errs:
             self.output.append("⚠️ RAG ingest errori: " + " | ".join(errs))
         self._update_attachments_label()
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+        else:
+            super().dragEnterEvent(event)
+
+    def dropEvent(self, event):
+        if event.mimeData().hasUrls():
+            files = []
+            for u in event.mimeData().urls():
+                p = u.toLocalFile()
+                if p:
+                    files.append(p)
+            if files:
+                self._attach_paths(files)
+                event.acceptProposedAction()
+                return
+        super().dropEvent(event)
 
     def _toggle_record(self):
         if self._recording:
@@ -685,11 +717,13 @@ class ChatPanel(QWidget):
         self._last_prompt = prompt
         self._last_response = ""
         self._append_card("user", prompt, meta=f"Tu · {label}")
+        self._history.append({"role":"user","text":prompt,"ts":time.time(),"model":str(model)})
 
         direct = self._try_direct_answer(prompt)
         if direct is not None:
             self._last_response = direct
             self._append_card("ai", direct, meta="🧮 Calcolo diretto · 0 token")
+            self._history.append({"role":"assistant","text":direct,"ts":time.time(),"model":"direct","elapsed_s":0})
             self.output.append("─" * 40)
             return
 
@@ -735,6 +769,7 @@ class ChatPanel(QWidget):
         meta = f"🤖 {model} · {elapsed:.2f}s"
         self._append_card("ai", response, meta=meta)
         self._render_chart_blocks(response)
+        self._history.append({"role":"assistant","text":response,"ts":time.time(),"model":model,"elapsed_s":round(elapsed,3)})
 
     def _append_status(self, text: str):
         safe = self._esc_html(text)
@@ -866,13 +901,34 @@ class ChatPanel(QWidget):
                 return f"{val:g} {src} = {out:g} {dst}"
             if src not in units or dst not in units:
                 return "Unità non supportata."
-            # same dimension? simple heuristic
             len_u={"mm","cm","m","km","mi"}; mass_u={"g","kg","lb"}; time_u={"ms","s","min","h"}
             dim = [len_u,mass_u,time_u]
             if not any(src in d and dst in d for d in dim):
                 return "Unità incompatibili."
             out = val * units[src] / units[dst]
             return f"{val:g} {src} = {out:g} {dst}"
+        if low.startswith("/hashfile "):
+            import hashlib
+            pth = Path(t[10:].strip().strip('"').strip("'"))
+            if not pth.exists() or not pth.is_file():
+                return f"File non trovato: {pth}"
+            h = hashlib.sha256()
+            with pth.open('rb') as f:
+                for chunk in iter(lambda: f.read(1024*1024), b''):
+                    h.update(chunk)
+            return f"SHA256 ({pth.name}): {h.hexdigest()}"
+        if low == "/help":
+            return (
+                "Zero-token commands:\n"
+                "2+2 | calc 2*(3+4) | =sqrt(9)\n"
+                "/uuid | /now | /ts 1710000000\n"
+                "/hash testo | /hashfile /path/file\n"
+                "/b64e testo | /b64d base64\n"
+                "/json {\"a\":1} | /len testo\n"
+                "/upper testo | /lower testo | /slug testo\n"
+                "/lorem 30 | /regex pattern ::: testo\n"
+                "/unit 10 km to mi"
+            )
 
         expr = t
         if low.startswith("calc "):
@@ -910,20 +966,68 @@ class ChatPanel(QWidget):
             return None
 
     def _render_chart_blocks(self, text: str):
-        """MVP Prismalux-like: renderizza blocchi ```chart``` JSON in SVG."""
-        import re, json, time
+        """MVP Prismalux-like: renderizza blocchi chart (JSON / CSV punti)."""
+        import re, json, time, math, ast
         try:
             from tools.svg_chart import render_chart_svg
         except Exception:
             return
-        blocks = re.findall(r"```chart\s*(\{.*?\})\s*```", text or "", flags=re.DOTALL)
-        if not blocks:
+        src = text or ""
+        specs = []
+        # JSON chart blocks
+        for raw in re.findall(r"```chart\s*(\{.*?\})\s*```", src, flags=re.DOTALL):
+            try:
+                specs.append(json.loads(raw))
+            except Exception:
+                pass
+        # CSV/points blocks: ```chart\n1,2\n2,4\n```
+        for raw in re.findall(r"```chart\s*([\s\S]*?)```", src, flags=re.DOTALL):
+            raw = raw.strip()
+            if raw.startswith("{"):
+                continue
+            labels, values = [], []
+            for line in raw.splitlines():
+                line = line.strip()
+                if not line or line.lower().startswith("x,y"):
+                    continue
+                parts = [p.strip() for p in line.split(",")]
+                if len(parts) >= 2:
+                    try:
+                        labels.append(parts[0])
+                        values.append(float(parts[1]))
+                    except Exception:
+                        continue
+            if values:
+                specs.append({"type":"line","title":"Chart","labels":labels,"values":values})
+        # simple formula y=...
+        m = re.search(r"```chart\s*y\s*=\s*([^\n`]+)```", src, flags=re.IGNORECASE)
+        if m:
+            expr = m.group(1).strip()
+            try:
+                labels, values = [], []
+                for i in range(-10, 11):
+                    x = float(i)
+                    allowed = {k:getattr(math,k) for k in dir(math) if not k.startswith("_")}
+                    allowed.update({"x":x,"pi":math.pi,"e":math.e})
+                    node = ast.parse(expr.replace("^","**"), mode="eval")
+                    ok = True
+                    for n in ast.walk(node):
+                        if isinstance(n, ast.Call) and (not isinstance(n.func, ast.Name) or n.func.id not in allowed):
+                            ok=False; break
+                        if isinstance(n, ast.Name) and n.id not in allowed:
+                            ok=False; break
+                    if not ok: raise ValueError("formula non consentita")
+                    y = eval(compile(node,"<chart>","eval"),{"__builtins__":{}},allowed)
+                    labels.append(str(i)); values.append(float(y))
+                specs.append({"type":"line","title":f"y={expr}","labels":labels,"values":values})
+            except Exception:
+                pass
+        if not specs:
             return
         out_dir = Path(__file__).resolve().parent.parent / "state" / "charts"
         out_dir.mkdir(parents=True, exist_ok=True)
-        for i, raw in enumerate(blocks, 1):
+        for i, spec in enumerate(specs, 1):
             try:
-                spec = json.loads(raw)
                 svg = render_chart_svg(spec)
                 out = out_dir / f"chat_chart_{int(time.time())}_{i}.svg"
                 out.write_text(svg, encoding="utf-8")
@@ -970,8 +1074,62 @@ class ChatPanel(QWidget):
         icon = "👍" if vote == "up" else "👎"
         self.output.append(f"{icon} Feedback salvato.")
 
+    def _rag_test(self):
+        from PyQt6.QtWidgets import QInputDialog, QMessageBox
+        q, ok = QInputDialog.getText(self, "RAG test", "Query da cercare nei documenti indicizzati:")
+        q = (q or "").strip()
+        if not ok or not q:
+            return
+        try:
+            from CORE.rag_store import search
+            hits = search(q, k=5)
+        except Exception as e:
+            QMessageBox.warning(self, "RAG test", f"Errore ricerca: {e}")
+            return
+        if not hits:
+            self.output.append(f"🔎 RAG test: nessun risultato per '{q}'")
+            return
+        lines = [f"🔎 RAG test: '{q}' (top {len(hits)})"]
+        for i, h in enumerate(hits, 1):
+            name = str(h.get("doc_name") or h.get("name") or "?")
+            score = h.get("score")
+            chunk = str(h.get("chunk") or h.get("text") or "")[:220].replace("\n"," ")
+            lines.append(f"{i}. {name} | score={score}\n   {chunk}")
+        self.output.append("\n".join(lines))
+
+    def _export_history(self):
+        from PyQt6.QtWidgets import QMessageBox, QFileDialog
+        if not getattr(self, "_history", None):
+            QMessageBox.information(self, "Export chat", "Nessuna cronologia da esportare.")
+            return
+        path, _ = QFileDialog.getSaveFileName(self, "Esporta cronologia chat", "chat_export.md", "Markdown (*.md);;JSON (*.json)")
+        if not path:
+            return
+        try:
+            p = Path(path)
+            if p.suffix.lower() == ".json":
+                p.write_text(json.dumps(self._history, indent=2, ensure_ascii=False), encoding="utf-8")
+            else:
+                lines = ["# Chat export", ""]
+                for m in self._history:
+                    role = "User" if m.get("role") == "user" else "Assistant"
+                    ts = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(m.get("ts", time.time())))
+                    model = m.get("model", "")
+                    lines.append(f"## {role} ({ts}) {model}")
+                    lines.append("")
+                    lines.append(str(m.get("text", "")))
+                    lines.append("")
+                p.write_text("\n".join(lines), encoding="utf-8")
+            self.output.append(f"💾 Cronologia esportata: {p}")
+        except Exception as e:
+            from PyQt6.QtWidgets import QMessageBox
+            QMessageBox.warning(self, "Export chat", f"Errore export: {e}")
+
     def _clear(self):
         self.output.clear()
+        self._history = []
+        self._last_prompt = ""
+        self._last_response = ""
 
     def _show_plan(self):
         try:
