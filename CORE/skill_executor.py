@@ -379,7 +379,7 @@ def verify_runtime(code: str, out_path: Path,
     # Ogni check è una stringa; se manca → reject con messaggio mirato.
     missing_check = _missing_oracle_check(oracle_checks or [], stdout)
     if missing_check is not None:
-        return _format_oracle_error(missing_check, stdout, code)
+        return _format_oracle_error(missing_check, stdout, code), stdout
     return None, stdout
 
 def _handle_subprocess_result(proc, is_gui: bool, timeout: int) -> tuple[Optional[str], str]:
