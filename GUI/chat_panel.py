@@ -1009,15 +1009,17 @@ class ChatPanel(QWidget):
         self._history.append({"role":"assistant","text":response,"ts":time.time(),"model":model,"elapsed_s":round(elapsed,3)})
         self._save_current_session()
 
-    def _append_status(self, text: str):
+    def _append_status(self, text: str, role: str = ""):
         safe = self._esc_html(text)
-        # prova a inserirlo dentro l'ultima bolla
+        # prova a inserirlo dentro l'ultima bolla (o ultima bolla del ruolo cliccato)
         try:
+            want = 1 if role == "user" else (2 if role == "ai" else None)
             doc = self.output.document()
             block = doc.lastBlock()
             target = None
             while block.isValid():
-                if block.userState() in (1, 2):
+                st = block.userState()
+                if st in (1, 2) and (want is None or st == want):
                     target = block
                     break
                 block = block.previous()
@@ -1615,18 +1617,19 @@ class ChatPanel(QWidget):
         except Exception:
             u = str(url)
         if u.startswith("act:read:"):
+            role = u.split(":")[-1]
             # toggle: se sta leggendo, ferma
             if getattr(self, "_tts_playing", False):
-                self._stop_tts()
+                self._stop_tts(role=getattr(self, "_tts_role", role))
                 return
-            role = u.split(":")[-1]
             txt = (self._last_prompt if role == "user" else self._last_response) or ""
             txt = txt.strip()
             if not txt:
-                self._append_status("⚠️ Nessun testo da leggere.")
+                self._append_status("⚠️ Nessun testo da leggere.", role=role)
                 return
-            self._append_status("🔊 Lettura in corso... (clicca Leggi/Ferma per fermare)")
+            self._append_status("🔊 Lettura in corso... (clicca Leggi/Ferma per fermare)", role=role)
             self._tts_playing = True
+            self._tts_role = role
             try:
                 import shutil, subprocess
                 if shutil.which("spd-say"):
@@ -1644,16 +1647,16 @@ class ChatPanel(QWidget):
                 self._tts.say(txt[:4000])
             except Exception:
                 self._tts_playing = False
-                self._append_status("⚠️ Sintesi vocale non disponibile.")
+                self._append_status("⚠️ Sintesi vocale non disponibile.", role=role)
             return
         if u.startswith("act:copy:"):
             role = u.split(":")[-1]
             txt = (self._last_prompt if role == "user" else self._last_response) or ""
             txt = txt.strip()
             if not txt:
-                self._append_status("⚠️ Nessun testo da copiare.")
+                self._append_status("⚠️ Nessun testo da copiare.", role=role)
                 return
-            self._append_status("📋 Copia in corso...")
+            self._append_status("📋 Copia in corso...", role=role)
             ok = False
             try:
                 from PyQt6.QtWidgets import QApplication
@@ -1678,7 +1681,7 @@ class ChatPanel(QWidget):
                         ok = True
                 except Exception:
                     pass
-            self._append_status("📋 Testo copiato negli appunti." if ok else "⚠️ Copia fallita.")
+            self._append_status("📋 Testo copiato negli appunti." if ok else "⚠️ Copia fallita.", role=role)
             return
         if u.startswith("act:up:"):
             self._rate_last("up")
@@ -1693,7 +1696,7 @@ class ChatPanel(QWidget):
         except Exception:
             pass
 
-    def _stop_tts(self):
+    def _stop_tts(self, role: str = ""):
         self._tts_playing = False
         try:
             p = getattr(self, "_tts_proc", None)
@@ -1714,7 +1717,7 @@ class ChatPanel(QWidget):
                 subprocess.run(["spd-say", "-S"], check=False)
         except Exception:
             pass
-        self._append_status("🔇 Lettura vocale fermata.")
+        self._append_status("🔇 Lettura vocale fermata.", role=role)
 
     def _clear(self):
         self.output.clear()
