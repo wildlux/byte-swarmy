@@ -20,6 +20,7 @@
 **Se fossi capo eng (Google/MS/NVIDIA-like):** interessante come laboratorio interno; non lo metterei in produzione né lo affiderei a team esterni senza 2-3 mesi di hardening con metriche.
 
 ## Autonomia vera (manca / da implementare)
+- [~] **Voice input (ASR locale, TinyASR WASM)**: menu GUI apre demo locale `PATCH_chiedere/tinyasr/web/index.html` se presente, fallback demo online/HF (`https://huggingface.co/TelegramMessenger/TinyASR`). Integrazione completa in GUI (dettatura task/chat) da fare.
 Ordine facilità (consigliato):
 1. [~] 🟢 **Skip-LLM procedure note** (incrementale, basso rischio) — base fatta (router+registry+wiring worker/orchestrator), ampliare a piccoli passi.
 2. [~] 🟡 **Osservabilità strutturata** (facile ma “larga”: tanti punti) — trace JSONL router (`state/route_trace.jsonl`) + slice logging fail-open.

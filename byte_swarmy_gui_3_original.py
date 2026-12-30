@@ -214,6 +214,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         menu.addAction("🧭 Code Explorer", self._open_code_explorer)
         menu.addAction("🧊 3D Design", lambda _=False: self.stack.setCurrentIndex(3))
         menu.addAction("🪽 Hermes", self._open_hermes_panel)
+        menu.addAction("🎙️ Voice input (TinyASR)", self._open_voice_input)
         menu.addAction("⚙️ Impostazioni", lambda _=False: self.stack.setCurrentIndex(5))
         menu.addAction("📁 Apri cartella Progetto", self._open_project_folder)
         menu.addAction("📜 Apri cartella log", self._open_logs_folder)
@@ -1849,6 +1850,16 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             self._status("Chat aperta (test modello diretto)")
         except Exception as e:
             self._status(f"Chat non disponibile: {e}")
+
+    def _open_voice_input(self):
+        """Apre demo TinyASR locale (se presente) o link upstream (fallback)."""
+        local = Path(__file__).resolve().parent / "PATCH_chiedere" / "tinyasr" / "web" / "index.html"
+        if local.exists():
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(local)))
+            self._status("Voice input: demo TinyASR locale aperta")
+            return
+        QDesktopServices.openUrl(QUrl("https://dkaraush.github.io/tinyasr/web/"))
+        self._status("Voice input: aperta demo TinyASR online (fallback)")
 
     def _open_project_folder(self):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._project_root())))
