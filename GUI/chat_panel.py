@@ -326,6 +326,10 @@ class ChatPanel(QWidget):
 
         self._chat_session_id = ""
         self._bubble_actions_align = self._load_bubble_actions_align()
+        self._send_indicator = self._load_send_indicator()
+        self._send_anim_timer = QTimer(self)
+        self._send_anim_timer.timeout.connect(self._tick_send_animation)
+        self._send_anim_tick = 0
         self._reload_models()
         self._refresh_history_list()
 
@@ -426,6 +430,16 @@ class ChatPanel(QWidget):
         self.bubble_actions_combo.currentIndexChanged.connect(
             lambda _i: self._save_bubble_actions_align(str(self.bubble_actions_combo.currentData())))
         top.addWidget(self.bubble_actions_combo)
+        top.addWidget(QLabel("Invio:"))
+        self.send_indicator_combo = QComboBox()
+        self.send_indicator_combo.addItem("⏳ Clessidra", "hourglass")
+        self.send_indicator_combo.addItem("🤔 Pensa", "thinking")
+        ix2 = self.send_indicator_combo.findData(getattr(self, "_send_indicator", "hourglass"))
+        if ix2 >= 0:
+            self.send_indicator_combo.setCurrentIndex(ix2)
+        self.send_indicator_combo.currentIndexChanged.connect(
+            lambda _i: self._save_send_indicator(str(self.send_indicator_combo.currentData())))
+        top.addWidget(self.send_indicator_combo)
         lay.addLayout(top)
 
         self.auto_preview = QLabel("")
@@ -971,6 +985,32 @@ class ChatPanel(QWidget):
 
     # ── invio ────────────────────────────────────────────────────────
 
+    def _tick_send_animation(self):
+        self._send_anim_tick += 1
+        if getattr(self, "_send_indicator", "hourglass") == "thinking":
+            frames = ["🤔", "🧠", "💭", "🤔"]
+            txt = frames[self._send_anim_tick % len(frames)] + " Sto pensando..."
+        else:
+            frames = ["⏳", "⌛"]
+            txt = frames[self._send_anim_tick % len(frames)] + " Attendi..."
+        self.send_btn.setText(txt)
+
+    def _start_send_animation(self):
+        self._send_anim_tick = 0
+        self.send_btn.setEnabled(False)
+        if hasattr(self, "stop_btn"):
+            self.stop_btn.setEnabled(True)
+        self._tick_send_animation()
+        self._send_anim_timer.start(450)
+
+    def _stop_send_animation(self):
+        if hasattr(self, "_send_anim_timer"):
+            self._send_anim_timer.stop()
+        self.send_btn.setText("📤 Invia")
+        self.send_btn.setEnabled(True)
+        if hasattr(self, "stop_btn"):
+            self.stop_btn.setEnabled(False)
+
     def _send(self):
         prompt = self.input_field.text().strip()
         if not prompt and not self._attachments:
@@ -1008,9 +1048,7 @@ class ChatPanel(QWidget):
             self._save_current_session()
             return
 
-        self.send_btn.setEnabled(False)
-        if hasattr(self, "stop_btn"):
-            self.stop_btn.setEnabled(True)
+        self._start_send_animation()
         self._append_status("⏳ Generazione in corso...")
         tools, skills, auto_tools, auto_skills = self._chat_context_lists(
             prompt)
@@ -1036,9 +1074,7 @@ class ChatPanel(QWidget):
         worker.start()
 
     def _on_finished(self, response: str, elapsed: float):
-        self.send_btn.setEnabled(True)
-        if hasattr(self, "stop_btn"):
-            self.stop_btn.setEnabled(False)
+        self._stop_send_animation()
         self._worker = None
         self._last_response = response
         model = str(self.model_combo.currentText() or self.model_combo.currentData() or "")
@@ -1501,9 +1537,7 @@ class ChatPanel(QWidget):
             self.output.append(html)
 
     def _on_error(self, err: str):
-        self.send_btn.setEnabled(True)
-        if hasattr(self, "stop_btn"):
-            self.stop_btn.setEnabled(False)
+        self._stop_send_animation()
         self._worker = None
         self._append_card("ai", f"Errore: {err}", meta="❌ Errore")
 
@@ -1554,13 +1588,28 @@ class ChatPanel(QWidget):
 
     def _save_bubble_actions_align(self, value: str):
         self._bubble_actions_align = "left" if value == "left" else "right"
+        self._save_chat_ui({"bubble_actions_align": self._bubble_actions_align})
+
+    def _load_send_indicator(self) -> str:
+        try:
+            data = json.loads(self._bubble_ui_path().read_text(encoding="utf-8"))
+            v = str(data.get("send_indicator", "hourglass"))
+            return "thinking" if v == "thinking" else "hourglass"
+        except Exception:
+            return "hourglass"
+
+    def _save_send_indicator(self, value: str):
+        self._send_indicator = "thinking" if value == "thinking" else "hourglass"
+        self._save_chat_ui({"send_indicator": self._send_indicator})
+
+    def _save_chat_ui(self, patch: dict):
         p = self._bubble_ui_path()
         try:
             p.parent.mkdir(parents=True, exist_ok=True)
             data = {}
             if p.exists():
                 data = json.loads(p.read_text(encoding="utf-8"))
-            data["bubble_actions_align"] = self._bubble_actions_align
+            data.update(patch or {})
             p.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         except Exception:
             pass
@@ -1713,8 +1762,7 @@ class ChatPanel(QWidget):
         except Exception:
             pass
         self._worker = None
-        self.send_btn.setEnabled(True)
-        self.stop_btn.setEnabled(False)
+        self._stop_send_animation()
         self._append_status("⏹ Generazione fermata.")
 
     def _export_history(self):
