@@ -37,8 +37,25 @@ class WorkerToolCallMixin:
         AttributeError 'bool' object has no attribute 'startswith'
         (misurato: eval-arch-01).
         """
-        raw = self._call_tool_impl(name, args)
-        return raw if isinstance(raw, str) else str(raw)
+        import time as _time
+        t0 = _time.monotonic()
+        try:
+            raw = self._call_tool_impl(name, args)
+        except Exception as e:
+            dt = _time.monotonic() - t0
+            try:
+                self.log.warning("[%s] tool=%s crash dt=%.2fs err=%s", self.agent_id, name, dt, e)
+            except Exception:
+                pass
+            return f"ERROR: tool crash {name}: {e}"
+        dt = _time.monotonic() - t0
+        out = raw if isinstance(raw, str) else str(raw)
+        try:
+            if dt >= 2.0 or out.startswith("ERROR"):
+                self.log.info("[%s] tool=%s dt=%.2fs err=%s", self.agent_id, name, dt, out.startswith("ERROR"))
+        except Exception:
+            pass
+        return out
 
     def _call_tool_impl(self, name: str, args: list) -> str:
         # USB tools: disabilitati di default, abilitabili da GUI (settings_store)
