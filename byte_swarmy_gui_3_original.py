@@ -210,6 +210,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         menu = QMenu(self)
         menu.addAction("🛠️ Lavoro", lambda _=False: self.stack.setCurrentIndex(0))
         menu.addAction("🗂️ Plancia", lambda _=False: self.stack.setCurrentIndex(1))
+        menu.addAction("💬 Chat", lambda _=False: self._open_chat_panel())
         menu.addAction("📚 Documenti RAG", lambda _=False: self.stack.setCurrentIndex(2))
         menu.addAction("🧭 Code Explorer", self._open_code_explorer)
         menu.addAction("🧊 3D Design", lambda _=False: self.stack.setCurrentIndex(3))
