@@ -247,41 +247,9 @@ unico modello che fa tutto, ma tre ruoli distinti che collaborano:
 
 ### Come si dividono i compiti
 
-```
-Task in ingresso
-       ↓
-Intent Router (zero LLM, fuzzy matching)
-       ↓
-┌─────────────────────────────────────────────┐
-│  Orchestratore (qwen2.5:0.5b — Timestral)  │
-│  • Tick ogni 30s (modulato da Timestral)   │
-│  • Monitora RAM, disco, temperatura         │
-│  • Decide: swarm cmd? execute? generic?     │
-└─────────────────────────────────────────────┘
-       ↓
-   ┌───┴───┐
-   │       │
-   ↓       ↓
-Generic?  Complex?
-   ↓       ↓
-Decision  Planner
-Model     (phi3:mini)
-(tev1:4b) (decomposizione
-   ↓       2-5 subtask)
-   ↓       ↓
-   └───┬───┘
-       ↓
-   Worker (qwen2.5-coder:3b o granite4)
-   • Genera codice (direct mode o ReAct)
-   • Routing per complessità: keyword + impatto dal grafo
-   • Skill injection + gate statico/runtime
-   • Correction loop (≤3 retry)
-       ↓
-   Audit Worker (review)
-       ↓
-   APPROVE → git commit + memoria persistente
-   REJECT → retry con feedback
-```
+<p align="center">
+  <img src="IMG/come_si_dividono_i_compiti.svg" alt="Come si dividono i compiti - schema ByteSwarmy" width="980">
+</p>
 
 ### Perché 3 LLM e non 1?
 

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" role="img" aria-label="Come si dividono i compiti">
+  <defs>
+    <style>
+      .bg{fill:#0f172a}
+      .title{font:700 22px Arial, sans-serif; fill:#e5eefb}
+      .lbl{font:600 15px Arial, sans-serif; fill:#0f172a}
+      .small{font:13px Arial, sans-serif; fill:#1f2937}
+      .white{font:600 14px Arial, sans-serif; fill:#f8fafc}
+      .muted{font:12px Arial, sans-serif; fill:#334155}
+      .arrow{stroke:#64748b; stroke-width:2.5; fill:none; marker-end:url(#ah)}
+    </style>
+    <marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L9,3 L0,6 Z" fill="#64748b" />
+    </marker>
+  </defs>
+  <rect class="bg" x="0" y="0" width="980" height="640" rx="18"/>
+  <text class="title" x="40" y="42">Come si dividono i compiti</text>
+
+  <rect x="390" y="70" width="200" height="52" rx="12" fill="#a7f3d0" stroke="#34d399"/>
+  <text class="lbl" x="490" y="102" text-anchor="middle">Task in ingresso</text>
+  <path class="arrow" d="M490 122 L490 152"/>
+
+  <rect x="330" y="152" width="320" height="52" rx="12" fill="#fde68a" stroke="#f59e0b"/>
+  <text class="lbl" x="490" y="183" text-anchor="middle">Intent Router (zero LLM, fuzzy matching)</text>
+  <path class="arrow" d="M490 204 L490 234"/>
+
+  <rect x="220" y="234" width="540" height="110" rx="16" fill="#bfdbfe" stroke="#60a5fa"/>
+  <text class="lbl" x="490" y="262" text-anchor="middle">Orchestratore (qwen2.5:0.5b — Timestral)</text>
+  <text class="small" x="490" y="286" text-anchor="middle">• Tick ogni 30s (modulato da Timestral)  • Monitora RAM, disco, temperatura</text>
+  <text class="small" x="490" y="308" text-anchor="middle">• Decide: swarm cmd? execute? generic?  • Safety/thermal gate</text>
+  <path class="arrow" d="M490 344 L490 374"/>
+
+  <rect x="410" y="374" width="160" height="44" rx="10" fill="#e9d5ff" stroke="#c084fc"/>
+  <text class="lbl" x="490" y="402" text-anchor="middle">Classificazione</text>
+  <path class="arrow" d="M410 396 L260 430"/>
+  <path class="arrow" d="M570 396 L720 430"/>
+
+  <rect x="130" y="430" width="260" height="84" rx="14" fill="#c7d2fe" stroke="#818cf8"/>
+  <text class="lbl" x="260" y="458" text-anchor="middle">Generic / semplice</text>
+  <text class="small" x="260" y="480" text-anchor="middle">Decision Model (tev1:4b)</text>
+  <text class="muted" x="260" y="500" text-anchor="middle">risposta/azione diretta</text>
+
+  <rect x="590" y="430" width="260" height="84" rx="14" fill="#fbcfe8" stroke="#f472b6"/>
+  <text class="lbl" x="720" y="458" text-anchor="middle">Complesso</text>
+  <text class="small" x="720" y="480" text-anchor="middle">Planner (phi3:mini)</text>
+  <text class="muted" x="720" y="500" text-anchor="middle">decomposizione 2-5 subtask</text>
+
+  <path class="arrow" d="M260 514 L430 554"/>
+  <path class="arrow" d="M720 514 L550 554"/>
+
+  <rect x="340" y="548" width="300" height="72" rx="14" fill="#bbf7d0" stroke="#4ade80"/>
+  <text class="lbl" x="490" y="574" text-anchor="middle">Worker (coder / granite)</text>
+  <text class="small" x="490" y="596" text-anchor="middle">genera codice • gate • retry/correzione</text>
+
+  <rect x="700" y="548" width="220" height="72" rx="14" fill="#fed7aa" stroke="#fb923c"/>
+  <text class="lbl" x="810" y="574" text-anchor="middle">Audit / Review</text>
+  <text class="small" x="810" y="596" text-anchor="middle">APPROVE o REJECT</text>
+  <path class="arrow" d="M640 584 L700 584"/>
+
+  <rect x="40" y="548" width="220" height="72" rx="14" fill="#99f6e4" stroke="#2dd4bf"/>
+  <text class="lbl" x="150" y="574" text-anchor="middle">Memoria / Git</text>
+  <text class="small" x="150" y="596" text-anchor="middle">commit + stato persistente</text>
+  <path class="arrow" d="M340 584 L260 584"/>
+</svg>
