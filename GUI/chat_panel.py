@@ -417,10 +417,6 @@ class ChatPanel(QWidget):
         self.rag_test_btn.setToolTip("Testa ricerca RAG (query/score/chunk)")
         self.rag_test_btn.clicked.connect(self._rag_test)
         row.addWidget(self.rag_test_btn)
-        self.stop_tts_btn = QPushButton("🔇 Stop voce")
-        self.stop_tts_btn.setToolTip("Ferma lettura vocale")
-        self.stop_tts_btn.clicked.connect(self._stop_tts)
-        row.addWidget(self.stop_tts_btn)
         row.addStretch()
         outer.addLayout(row)
 
@@ -1026,7 +1022,7 @@ class ChatPanel(QWidget):
         align_btns = getattr(self, "_bubble_actions_align", "right")
         ta = "right" if align_btns == "right" else "left"
         actions = (
-            f'<a href="act:read:{role}">Leggi</a> · '
+            f'<a href="act:read:{role}">Leggi/Ferma</a> · '
             f'<a href="act:copy:{role}">Copia</a> · '
             f'<a href="act:up:{role}">👍</a> · '
             f'<a href="act:down:{role}">👎</a>'
@@ -1602,13 +1598,18 @@ class ChatPanel(QWidget):
         except Exception:
             u = str(url)
         if u.startswith("act:read:"):
+            # toggle: se sta leggendo, ferma
+            if getattr(self, "_tts_playing", False):
+                self._stop_tts()
+                return
             role = u.split(":")[-1]
             txt = (self._last_prompt if role == "user" else self._last_response) or ""
             txt = txt.strip()
             if not txt:
                 self._append_status("⚠️ Nessun testo da leggere.")
                 return
-            self._append_status("🔊 Lettura in corso... (puoi premere 🔇 Stop voce)")
+            self._append_status("🔊 Lettura in corso... (clicca Leggi/Ferma per fermare)")
+            self._tts_playing = True
             try:
                 import shutil, subprocess
                 if shutil.which("spd-say"):
@@ -1625,6 +1626,7 @@ class ChatPanel(QWidget):
                     self._tts = QTextToSpeech(self)
                 self._tts.say(txt[:4000])
             except Exception:
+                self._tts_playing = False
                 self._append_status("⚠️ Sintesi vocale non disponibile.")
             return
         if u.startswith("act:copy:"):
@@ -1675,6 +1677,7 @@ class ChatPanel(QWidget):
             pass
 
     def _stop_tts(self):
+        self._tts_playing = False
         try:
             p = getattr(self, "_tts_proc", None)
             if p is not None:
