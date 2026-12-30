@@ -410,6 +410,10 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                         return task, str(self.tools.git_branch())
                     if title in {"list files", "ls"} and hasattr(self.tools, "list_files"):
                         return task, str(self.tools.list_files("."))
+                    if title == "pwd" and hasattr(self.tools, "run_bash"):
+                        return task, str(self.tools.run_bash("pwd"))
+                    if title == "whoami" and hasattr(self.tools, "run_bash"):
+                        return task, str(self.tools.run_bash("whoami"))
         except Exception as e:
             self.log.debug("escalation_router(worker): fail-open: %s", e)
         if fl_target:
