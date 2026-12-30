@@ -417,7 +417,7 @@ class ChatPanel(QWidget):
         row.setSpacing(8)
         self.input_field = QLineEdit()
         self.input_field.setPlaceholderText(
-            "Scrivi un prompt e premi Invia (o Enter)")
+            "Scrivi prompt (Enter). Zero-token: 2+2, calc ..., /uuid, /ts, /hash, /b64e, /b64d, /json")
         self.input_field.returnPressed.connect(self._send)
         self.input_field.textChanged.connect(self._update_auto_previews)
         row.addWidget(self.input_field, stretch=1)
@@ -765,6 +765,36 @@ class ChatPanel(QWidget):
         if not t:
             return None
         low = t.lower()
+
+        # Utility zero-token
+        if low == "/uuid":
+            import uuid
+            return f"UUID: {uuid.uuid4()}"
+        if low.startswith("/ts"):
+            import datetime
+            now = datetime.datetime.now().astimezone()
+            return f"Timestamp: {int(now.timestamp())}\nISO: {now.isoformat()}"
+        if low.startswith("/hash "):
+            import hashlib
+            payload = t[6:].encode("utf-8", "ignore")
+            return "SHA256: " + hashlib.sha256(payload).hexdigest() + "\nMD5: " + hashlib.md5(payload).hexdigest()
+        if low.startswith("/b64e "):
+            import base64
+            return "Base64: " + base64.b64encode(t[6:].encode("utf-8", "ignore")).decode("ascii")
+        if low.startswith("/b64d "):
+            import base64
+            try:
+                return "Decoded: " + base64.b64decode(t[6:].strip().encode("ascii"), validate=False).decode("utf-8", "replace")
+            except Exception as e:
+                return f"Errore base64 decode: {e}"
+        if low.startswith("/json "):
+            payload = t[6:].strip()
+            try:
+                obj = json.loads(payload)
+                return json.dumps(obj, indent=2, ensure_ascii=False)
+            except Exception as e:
+                return f"JSON non valido: {e}"
+
         expr = t
         if low.startswith("calc "):
             expr = t[5:].strip()
