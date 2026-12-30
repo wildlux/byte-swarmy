@@ -20,7 +20,7 @@ from pathlib import Path
 from PyQt6.QtCore import Qt, QThread, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QPushButton, QTextEdit, QVBoxLayout,
+    QListWidget, QListWidgetItem, QPushButton, QTextBrowser, QVBoxLayout,
     QWidget,
 )
 
@@ -414,10 +414,9 @@ class ChatPanel(QWidget):
         self.system_input = QLineEdit()
         self.system_input.setPlaceholderText("System prompt (opzionale)")
         outer.addWidget(self.system_input)
-        self.output = QTextEdit()
-        self.output.setReadOnly(True)
-        self.output.setPlaceholderText("La conversazione apparirà qui...")
+        self.output = QTextBrowser()
         self.output.setOpenExternalLinks(True)
+        self.output.setPlaceholderText("La conversazione apparirà qui...")
         outer.addWidget(self.output, stretch=1)
         self._attachments = []
         self._last_prompt = ""
