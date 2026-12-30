@@ -417,7 +417,7 @@ class ChatPanel(QWidget):
         row.setSpacing(8)
         self.input_field = QLineEdit()
         self.input_field.setPlaceholderText(
-            "Scrivi prompt (Enter). Zero-token: 2+2, calc ..., /uuid, /ts, /hash, /b64e, /b64d, /json")
+            "Prompt (Enter). Zero-token: 2+2, /ts, /uuid, /hash, /b64e, /b64d, /json, /len, /upper, /lower, /slug, /lorem, /regex, /unit")
         self.input_field.returnPressed.connect(self._send)
         self.input_field.textChanged.connect(self._update_auto_previews)
         row.addWidget(self.input_field, stretch=1)
@@ -770,10 +770,19 @@ class ChatPanel(QWidget):
         if low == "/uuid":
             import uuid
             return f"UUID: {uuid.uuid4()}"
-        if low.startswith("/ts"):
+        if low in {"/ts", "/now"}:
             import datetime
             now = datetime.datetime.now().astimezone()
-            return f"Timestamp: {int(now.timestamp())}\nISO: {now.isoformat()}"
+            return f"Timestamp: {int(now.timestamp())}\nISO: {now.isoformat()}\nLocal: {now.strftime('%Y-%m-%d %H:%M:%S %Z')}"
+        if low.startswith("/ts "):
+            import datetime
+            raw = t[4:].strip()
+            try:
+                ts = int(float(raw))
+                dt = datetime.datetime.fromtimestamp(ts).astimezone()
+                return f"Timestamp: {ts}\nISO: {dt.isoformat()}\nLocal: {dt.strftime('%Y-%m-%d %H:%M:%S %Z')}"
+            except Exception as e:
+                return f"Timestamp non valido: {e}"
         if low.startswith("/hash "):
             import hashlib
             payload = t[6:].encode("utf-8", "ignore")
@@ -794,6 +803,76 @@ class ChatPanel(QWidget):
                 return json.dumps(obj, indent=2, ensure_ascii=False)
             except Exception as e:
                 return f"JSON non valido: {e}"
+        if low.startswith("/len "):
+            s = t[5:]
+            return f"Chars: {len(s)}\nWords: {len(s.split())}\nLines: {len(s.splitlines()) or 1}"
+        if low.startswith("/upper "):
+            return t[7:].upper()
+        if low.startswith("/lower "):
+            return t[7:].lower()
+        if low.startswith("/slug "):
+            import re as _re
+            s = t[6:].strip().lower()
+            s = _re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+            return s or "(empty)"
+        if low.startswith("/lorem"):
+            n = 30
+            parts = t.split()
+            if len(parts) > 1:
+                try: n = max(1, min(200, int(parts[1])))
+                except Exception: n = 30
+            words = ("lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua").split()
+            out = []
+            while len(out) < n:
+                out.extend(words)
+            return " ".join(out[:n])
+        if low.startswith("/regex "):
+            # formato: /regex <pattern> ::: <testo>
+            payload = t[7:]
+            if ":::" not in payload:
+                return "Uso: /regex <pattern> ::: <testo>"
+            pat, text = payload.split(":::", 1)
+            pat = pat.strip()
+            text = text.lstrip()
+            try:
+                matches = re.findall(pat, text)
+                return f"Matches ({len(matches)}):\n" + "\n".join(str(m) for m in matches[:50])
+            except Exception as e:
+                return f"Regex errore: {e}"
+        if low.startswith("/unit "):
+            # /unit 10 km to mi
+            m = re.match(r"^/unit\s+([+-]?\d+(?:\.\d+)?)\s*([a-zA-Z]+)\s+(?:to|in)\s+([a-zA-Z]+)\s*$", t)
+            if not m:
+                return "Uso: /unit 10 km to mi (supporta: km,mi,m,cm,mm,kg,lb,g,ms,s,min,h,c,f,k)"
+            val = float(m.group(1)); src = m.group(2).lower(); dst = m.group(3).lower()
+            units = {
+                "mm":0.001,"cm":0.01,"m":1.0,"km":1000.0,"mi":1609.344,
+                "g":0.001,"kg":1.0,"lb":0.45359237,
+                "ms":0.001,"s":1.0,"min":60.0,"h":3600.0,
+            }
+            def conv_temp(v,a,b):
+                if a==b: return v
+                if a=="c": c=v
+                elif a=="f": c=(v-32)*5/9
+                elif a=="k": c=v-273.15
+                else: return None
+                if b=="c": return c
+                if b=="f": return c*9/5+32
+                if b=="k": return c+273.15
+                return None
+            if src in {"c","f","k"} or dst in {"c","f","k"}:
+                out = conv_temp(val, src, dst)
+                if out is None: return "Conversione temperatura non supportata."
+                return f"{val:g} {src} = {out:g} {dst}"
+            if src not in units or dst not in units:
+                return "Unità non supportata."
+            # same dimension? simple heuristic
+            len_u={"mm","cm","m","km","mi"}; mass_u={"g","kg","lb"}; time_u={"ms","s","min","h"}
+            dim = [len_u,mass_u,time_u]
+            if not any(src in d and dst in d for d in dim):
+                return "Unità incompatibili."
+            out = val * units[src] / units[dst]
+            return f"{val:g} {src} = {out:g} {dst}"
 
         expr = t
         if low.startswith("calc "):
