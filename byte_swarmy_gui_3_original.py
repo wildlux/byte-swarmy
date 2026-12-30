@@ -1852,14 +1852,32 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             self._status(f"Chat non disponibile: {e}")
 
     def _open_voice_input(self):
-        """Apre demo TinyASR locale (se presente) o link upstream (fallback)."""
-        local = Path(__file__).resolve().parent / "PATCH_chiedere" / "tinyasr" / "web" / "index.html"
-        if local.exists():
-            QDesktopServices.openUrl(QUrl.fromLocalFile(str(local)))
-            self._status("Voice input: demo TinyASR locale aperta")
+        """Dialog integrazione voice input (TinyASR demo + trascrizione -> task)."""
+        try:
+            from GUI.voice_input_dialog import VoiceInputDialog
+        except Exception as e:
+            self._status(f"Voice input non disponibile: {e}")
             return
-        QDesktopServices.openUrl(QUrl("https://dkaraush.github.io/tinyasr/web/"))
-        self._status("Voice input: aperta demo TinyASR online (fallback)")
+
+        def _create_task_from_voice(text: str):
+            if not HAVE_SWARM:
+                self._status("Funzione disponibile solo nel progetto completo")
+                return
+            title = (text or "").strip().splitlines()[0][:120].strip()
+            desc = (text or "").strip()
+            if not title:
+                return
+            try:
+                add_task(title, desc, "", "code", self._current_project_path or None)
+            except Exception as e:
+                self._status(f"Errore creazione task da voce: {e}")
+                return
+            self._status("Task creato da trascrizione vocale")
+            self._refresh_tasks()
+            self._refresh_work_page()
+
+        dlg = VoiceInputDialog(self, on_create_task=_create_task_from_voice)
+        dlg.exec()
 
     def _open_project_folder(self):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._project_root())))
