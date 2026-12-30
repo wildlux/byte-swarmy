@@ -21,8 +21,8 @@ from PyQt6.QtCore import Qt, QTimer, QThread, pyqtSignal, QPointF
 from PyQt6.QtGui import QPainter, QColor, QTextCursor, QTextTable
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QTextBrowser,
-    QVBoxLayout, QWidget, QSplitter, QFrame,
+    QListWidget, QListWidgetItem, QMenu, QPlainTextEdit, QPushButton,
+    QTextBrowser, QVBoxLayout, QWidget, QSplitter, QFrame,
 )
 
 from CORE import auto_skill
@@ -285,20 +285,25 @@ class ChatPanel(QWidget):
         left_layout = QVBoxLayout(left)
         left_layout.setContentsMargins(4, 4, 4, 4)
         left_layout.setSpacing(6)
+        header = QHBoxLayout()
         title = QLabel("Cronologia chat")
         title.setStyleSheet("font-weight:700;")
-        left_layout.addWidget(title)
+        header.addWidget(title)
+        header.addStretch()
+        self.new_chat_btn = QPushButton("Nuova")
+        self.new_chat_btn.setToolTip("Apri una nuova chat")
+        self.new_chat_btn.clicked.connect(self._new_chat)
+        header.addWidget(self.new_chat_btn)
+        left_layout.addLayout(header)
         self.history_list = QListWidget()
         self.history_list.itemClicked.connect(self._load_selected_history)
+        self.history_list.setContextMenuPolicy(
+            Qt.ContextMenuPolicy.CustomContextMenu)
+        self.history_list.customContextMenuRequested.connect(
+            self._show_history_context_menu)
+        self.history_list.setToolTip(
+            "Clic destro su una chat per eliminarla")
         left_layout.addWidget(self.history_list, 1)
-        hrow = QHBoxLayout()
-        self.new_chat_btn = QPushButton("Nuova")
-        self.new_chat_btn.clicked.connect(self._new_chat)
-        hrow.addWidget(self.new_chat_btn)
-        self.del_chat_btn = QPushButton("Elimina")
-        self.del_chat_btn.clicked.connect(self._delete_selected_history)
-        hrow.addWidget(self.del_chat_btn)
-        left_layout.addLayout(hrow)
 
         right = QFrame()
         outer = QVBoxLayout(right)
@@ -1567,6 +1572,9 @@ class ChatPanel(QWidget):
 
     def _new_chat(self):
         self._save_current_session()
+        self._clear_chat_state()
+
+    def _clear_chat_state(self):
         self._chat_session_id = ""
         self._history = []
         self._last_prompt = ""
@@ -1644,9 +1652,18 @@ class ChatPanel(QWidget):
                     self._append_card("ai", text, meta=meta)
         self._refresh_history_list()
 
-    def _delete_selected_history(self):
-        item = self.history_list.currentItem() if hasattr(self, "history_list") else None
-        if not item:
+    def _show_history_context_menu(self, pos):
+        item = self.history_list.itemAt(pos) if hasattr(self, "history_list") else None
+        if item is None:
+            return
+        menu = QMenu(self)
+        delete_action = menu.addAction("🗑️ Elimina chat")
+        delete_action.triggered.connect(
+            lambda _checked=False, it=item: self._delete_history_item(it))
+        menu.exec(self.history_list.viewport().mapToGlobal(pos))
+
+    def _delete_history_item(self, item):
+        if item is None:
             return
         p = Path(str(item.data(Qt.ItemDataRole.UserRole) or ""))
         try:
@@ -1655,7 +1672,7 @@ class ChatPanel(QWidget):
         except Exception:
             return
         if p.stem == getattr(self, "_chat_session_id", ""):
-            self._new_chat()
+            self._clear_chat_state()
         else:
             self._refresh_history_list()
 
