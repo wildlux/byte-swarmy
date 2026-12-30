@@ -10,7 +10,10 @@ Nessun tool viene ESEGUITO: il contesto serve a guidare la risposta.
 """
 
 import json
+import logging
 from pathlib import Path
+
+log = logging.getLogger("byte-swarmy")
 
 BASE_DIR = Path(__file__).parent.parent.resolve()
 SKILLS_DIR = BASE_DIR / ".opencode" / "skill"
@@ -25,7 +28,8 @@ def list_tool_names() -> list[str]:
     try:
         from CORE.tools import TOOL_SIGNATURES
         return sorted(TOOL_SIGNATURES)
-    except Exception:
+    except Exception as e:
+        log.debug("chat_context: list_tool_names fallito (fail-open): %s", e)
         return []
 
 
@@ -33,7 +37,8 @@ def tool_signature(name: str) -> str:
     try:
         from CORE.tools import TOOL_SIGNATURES
         return TOOL_SIGNATURES.get(name, "")
-    except Exception:
+    except Exception as e:
+        log.debug("chat_context: tool_signature fallito per %s (fail-open): %s", name, e)
         return ""
 
 
