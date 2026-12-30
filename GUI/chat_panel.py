@@ -86,6 +86,25 @@ def _source_choices() -> list[tuple[str, str]]:
     return out
 
 
+class _TranscribeWorker(QThread):
+    done = pyqtSignal(str)
+    error = pyqtSignal(str)
+
+    def __init__(self, path: str):
+        super().__init__()
+        self.path = path
+
+    def run(self):
+        try:
+            from faster_whisper import WhisperModel
+            model = WhisperModel("tiny", device="cpu", compute_type="int8")
+            segments, _info = model.transcribe(self.path, beam_size=1)
+            text = " ".join((seg.text or "").strip() for seg in segments).strip()
+            self.done.emit(text)
+        except Exception as e:
+            self.error.emit(str(e))
+
+
 class _ChatWorker(QThread):
     """Thread per la chiamata Ollama (non blocca la GUI)."""
     finished = pyqtSignal(str, float)
@@ -587,6 +606,25 @@ class ChatPanel(QWidget):
             self.output.append(f"\n⚠️ Errore registrazione: {e}")
             self._recording = False
 
+    def _transcribe_audio(self, path: str):
+        w = _TranscribeWorker(path)
+        w.done.connect(self._on_transcribed)
+        w.error.connect(self._on_transcribe_error)
+        self._transcribe_worker = w
+        w.start()
+
+    def _on_transcribed(self, text: str):
+        txt = (text or "").strip()
+        if not txt:
+            self._append_status("⚠️ Trascrizione vuota.")
+            return
+        if hasattr(self, "input_field"):
+            self.input_field.setText(txt)
+        self._append_status("✅ Trascrizione pronta (inserita nel campo testo).")
+
+    def _on_transcribe_error(self, err: str):
+        self._append_status(f"⚠️ Trascrizione fallita: {err}")
+
     def _stop_record(self):
         try:
             if self._recorder is not None:
@@ -596,14 +634,11 @@ class ChatPanel(QWidget):
             if self._audio_file:
                 try:
                     from CORE.rag_store import ingest
-                    meta = ingest(self._audio_file)
-                    msg = f"Registrazione salvata: {meta.name}"
-                    self._append_status(f"📚 {msg}")
-                    # scrivi anche nel campo input come testo (richiesta utente)
-                    if hasattr(self, "input_field") and not self.input_field.text().strip():
-                        self.input_field.setText(msg)
-                except Exception as e:
-                    self._append_status(f"⚠️ Ingest RAG registrazione: {e}")
+                    ingest(self._audio_file)
+                except Exception:
+                    pass
+                self._append_status("🎙️ Registrazione salvata, trascrizione in corso...")
+                self._transcribe_audio(self._audio_file)
         except Exception as e:
             self.output.append(f"\n⚠️ Stop registrazione: {e}")
         self._recording = False
