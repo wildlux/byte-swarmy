@@ -66,7 +66,8 @@ def list_skills() -> list[dict]:
     for path in sorted(SKILLS_DIR.glob("*/SKILL.md")):
         try:
             text = path.read_text(encoding="utf-8")
-        except Exception:
+        except Exception as e:
+            log.debug("chat_context: lettura skill fallita %s: %s", path, e)
             continue
         meta, _body = _parse_frontmatter(text)
         out.append({
@@ -84,7 +85,8 @@ def skill_body(name: str, max_chars: int = MAX_SKILL_CHARS) -> str:
         return ""
     try:
         text = Path(entry["path"]).read_text(encoding="utf-8")
-    except Exception:
+    except Exception as e:
+        log.debug("chat_context: lettura body skill fallita %s: %s", name, e)
         return ""
     _meta, body = _parse_frontmatter(text)
     body = body.strip()
@@ -100,7 +102,8 @@ def _read_raw() -> dict:
     try:
         data = json.loads(SELECTION_FILE.read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {}
-    except Exception:
+    except Exception as e:
+        log.debug("chat_context: lettura selezione fallita: %s", e)
         return {}
 
 
