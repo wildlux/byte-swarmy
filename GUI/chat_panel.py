@@ -410,6 +410,8 @@ class ChatPanel(QWidget):
         self.output.setOpenExternalLinks(True)
         outer.addWidget(self.output, stretch=1)
         self._attachments = []
+        self._last_prompt = ""
+        self._last_response = ""
         row = QHBoxLayout()
         row.setSpacing(8)
         self.input_field = QLineEdit()
@@ -430,6 +432,14 @@ class ChatPanel(QWidget):
         self.send_btn.setObjectName("primary_btn")
         self.send_btn.clicked.connect(self._send)
         row.addWidget(self.send_btn)
+        self.thumb_up_btn = QPushButton("👍")
+        self.thumb_up_btn.setToolTip("Segna risposta come corretta/utile")
+        self.thumb_up_btn.clicked.connect(lambda: self._rate_last("up"))
+        row.addWidget(self.thumb_up_btn)
+        self.thumb_down_btn = QPushButton("👎")
+        self.thumb_down_btn.setToolTip("Segna risposta come sbagliata")
+        self.thumb_down_btn.clicked.connect(lambda: self._rate_last("down"))
+        row.addWidget(self.thumb_down_btn)
         outer.addLayout(row)
         self._attachments_label = QLabel("")
         self._attachments_label.setStyleSheet("color: #64748b; font-size: 11px;")
@@ -674,6 +684,8 @@ class ChatPanel(QWidget):
         self.input_field.clear()
         self.output.append(f"\n👤 [{label}] {prompt}")
         self.output.append("⏳ Generazione in corso...")
+        self._last_prompt = prompt
+        self._last_response = ""
         system = self.system_input.text().strip()
         tools = list(self._selected_tools())
         skills = list(self._selected_skills())
@@ -709,6 +721,7 @@ class ChatPanel(QWidget):
 
     def _on_finished(self, response: str, elapsed: float):
         self.send_btn.setEnabled(True)
+        self._last_response = response
         self.output.append(f"🤖 {response}")
         self._render_chart_blocks(response)
         self.output.append(f"⏱️ {elapsed:.2f}s")
@@ -740,6 +753,40 @@ class ChatPanel(QWidget):
     def _on_error(self, err: str):
         self.send_btn.setEnabled(True)
         self.output.append(f"❌ Errore: {err}")
+
+    def _rate_last(self, vote: str):
+        """Salva feedback utente (👍/👎) sull'ultima risposta per migliorare memoria."""
+        prompt = (getattr(self, "_last_prompt", "") or "").strip()
+        response = (getattr(self, "_last_response", "") or "").strip()
+        if not response:
+            self.output.append("⚠️ Nessuna risposta da valutare.")
+            return
+        rec = {
+            "ts": time.time(),
+            "vote": vote,
+            "prompt": prompt[:2000],
+            "response": response[:4000],
+            "model": str(self.model_combo.currentData() or ""),
+            "provider": self._provider(),
+        }
+        try:
+            fb = Path(__file__).resolve().parent.parent / "state" / "chat_feedback.jsonl"
+            fb.parent.mkdir(parents=True, exist_ok=True)
+            with fb.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except Exception as e:
+            self.output.append(f"⚠️ Salvataggio feedback fallito: {e}")
+            return
+        # Best-effort: salva anche nelle preferenze/memoria del progetto
+        try:
+            from CORE.persistent_memory import record_preference
+            key = f"chat_feedback_{vote}"
+            val = prompt[:120]
+            record_preference(key, val)
+        except Exception:
+            pass
+        icon = "👍" if vote == "up" else "👎"
+        self.output.append(f"{icon} Feedback salvato.")
 
     def _clear(self):
         self.output.clear()
