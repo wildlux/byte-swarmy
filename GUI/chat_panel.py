@@ -841,6 +841,15 @@ class ChatPanel(QWidget):
             self._save_current_session()
             return
 
+        chart = self._try_direct_chart(prompt)
+        if chart is not None:
+            self._last_response = chart["text"]
+            self._append_card("ai", chart["text"], meta="📈 Grafico diretto · 0 token · 0.00s")
+            self._render_chart_blocks(chart["block"])
+            self._history.append({"role":"assistant","text":chart["text"] + "\n" + chart["block"],"ts":time.time(),"model":"direct-chart","elapsed_s":0})
+            self._save_current_session()
+            return
+
         self.send_btn.setEnabled(False)
         if hasattr(self, "stop_btn"):
             self.stop_btn.setEnabled(True)
@@ -919,6 +928,39 @@ class ChatPanel(QWidget):
 
     def _esc_html(self, s: str) -> str:
         return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+
+    def _try_direct_chart(self, prompt: str):
+        t = (prompt or "").strip().lower()
+        if not t:
+            return None
+        if not any(k in t for k in ["grafico", "chart", "plot"]):
+            return None
+        # Fibonacci
+        if "fibonacci" in t:
+            n = 12
+            m = re.search(r"(\d+)", t)
+            if m:
+                try:
+                    n = max(3, min(30, int(m.group(1))))
+                except Exception:
+                    n = 12
+            fib = [0, 1]
+            while len(fib) < n:
+                fib.append(fib[-1] + fib[-2])
+            fib = fib[:n]
+            labels = [str(i) for i in range(n)]
+            spec = {"type":"line","title":"Fibonacci","labels":labels,"values":[float(x) for x in fib]}
+            block = "```chart\n" + json.dumps(spec, ensure_ascii=False) + "\n```"
+            return {"text": f"Grafico cartesiano Fibonacci (n={n}).", "block": block}
+        # formula y=...
+        m = re.search(r"y\s*=\s*([0-9xX\+\-\*\/\^\(\)\.\s,a-zA-Z]+)", (prompt or ""))
+        if m:
+            expr = m.group(1).strip()
+            spec = {"type":"line","title":f"y={expr}","labels":[],"values":[]}
+            # render via y= block supported by _render_chart_blocks
+            block = "```chart\ny=" + expr + "\n```"
+            return {"text": f"Grafico cartesiano di y={expr}.", "block": block}
+        return None
 
     def _try_direct_answer(self, prompt: str):
         """Risposte deterministiche locali (0 token)."""
