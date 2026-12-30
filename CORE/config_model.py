@@ -499,6 +499,15 @@ def _parse_models_section(m: dict) -> ModelsConfig:
     return models_cfg
 
 
+
+def _apply_typed_sections(config: AppConfig, get_section) -> None:
+    """Popola le sezioni tipizzate principali (fail-open per sezione)."""
+    config.ollama = _parse_ollama_section(get_section("ollama"), config.ollama)
+    config.models = _parse_models_section(get_section("models"))
+    config.thermal = _parse_thermal_section(get_section("thermal"))
+    config.timing = _parse_timing_section(get_section("timing"))
+    config.safety = _parse_safety_section(get_section("safety"))
+    config.security = _parse_security_section(get_section("security"))
 def load_typed_config(path: str | Path = "CONFIG/config.toml") -> AppConfig:
     """Carica ``config.toml`` e popola le dataclass tipizzate.
 
@@ -520,21 +529,7 @@ def load_typed_config(path: str | Path = "CONFIG/config.toml") -> AppConfig:
     def _get(section: str, default: dict = None) -> dict:
         return data.get(section, default or {})
 
-    # ollama
-    config.ollama = _parse_ollama_section(_get("ollama"), config.ollama)
-
-    # models
-    config.models = _parse_models_section(_get("models"))
-
-    # thermal
-    config.thermal = _parse_thermal_section(_get("thermal"))
-
-    # timing
-    config.timing = _parse_timing_section(_get("timing"))
-    # safety
-    config.safety = _parse_safety_section(_get("safety"))
-    # security
-    config.security = _parse_security_section(_get("security"))
+    _apply_typed_sections(config, _get)
 
     # routing
     config.routing = _parse_routing_section(_get("routing"))
