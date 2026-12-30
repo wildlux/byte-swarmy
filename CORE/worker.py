@@ -1148,6 +1148,10 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
             # Esegui il tool
             tool_name = action.get("action")
             args = action.get("args", [])
+            try:
+                self.log.debug("[%s] dispatch tool=%s args_n=%s", self.agent_id, tool_name, len(args) if isinstance(args, list) else 0)
+            except Exception:
+                pass
 
             # Envelope "tool(...)": alcuni modelli copiano il vecchio template
             # del prompt e mettono il nome del tool reale in args[0].
