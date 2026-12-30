@@ -703,6 +703,10 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
     def execute(self, task: dict, _allow_think_retry: bool = True) -> str:
         """Esegue un task. Ritorna il risultato testuale."""
         task = self._prepare_task_runtime(task)
+        try:
+            self.log.debug("worker %s: execute start task_id=%s title=%r", self.agent_id, task.get('id'), str(task.get('title',''))[:80])
+        except Exception:
+            pass
 
         task, _cancel = self._clarify_task_if_needed(task)
         if _cancel:
