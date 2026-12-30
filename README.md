@@ -111,7 +111,7 @@ python3 byte_swarmy_gui_3_original.py
 | Fix incrementali con gate + commit atomici | Hardening sicurezza residuo mirato (subprocess/file/rete/segreti) |
 | Screenshot e README aggiornati con hardware reale | Smoke e2e autonomia reale + eval ripetibili (3+ run con evidenze) |
 
-> **Stato rapido (2026-12-30):** `ci_quick.sh` PASS ✅ · batch non-GUI 222 pass / 0 hang · autonomia lavoro stimata ~68% (e2e runtime da provare).
+> **Stato rapido (2026-12-30):** `ci_quick.sh` PASS ✅ · batch non-GUI 222 pass / 0 hang · autonomia lavoro stimata ~68% (meccanico 85% ✅ / rischio ridotto 65% 🛡️ / e2e runtime mancante 45% ⏳; e2e fatto ~55%).
 
 ### Cosa c'è già (in pratica)
 
