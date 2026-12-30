@@ -407,6 +407,7 @@ class ChatPanel(QWidget):
         self.output = QTextEdit()
         self.output.setReadOnly(True)
         self.output.setPlaceholderText("La conversazione apparirà qui...")
+        self.output.setOpenExternalLinks(True)
         outer.addWidget(self.output, stretch=1)
         self._attachments = []
         row = QHBoxLayout()
@@ -709,8 +710,32 @@ class ChatPanel(QWidget):
     def _on_finished(self, response: str, elapsed: float):
         self.send_btn.setEnabled(True)
         self.output.append(f"🤖 {response}")
+        self._render_chart_blocks(response)
         self.output.append(f"⏱️ {elapsed:.2f}s")
         self.output.append("─" * 40)
+
+    def _render_chart_blocks(self, text: str):
+        """MVP Prismalux-like: renderizza blocchi ```chart``` JSON in SVG."""
+        import re, json, time
+        try:
+            from tools.svg_chart import render_chart_svg
+        except Exception:
+            return
+        blocks = re.findall(r"```chart\s*(\{.*?\})\s*```", text or "", flags=re.DOTALL)
+        if not blocks:
+            return
+        out_dir = Path(__file__).resolve().parent.parent / "state" / "charts"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for i, raw in enumerate(blocks, 1):
+            try:
+                spec = json.loads(raw)
+                svg = render_chart_svg(spec)
+                out = out_dir / f"chat_chart_{int(time.time())}_{i}.svg"
+                out.write_text(svg, encoding="utf-8")
+                self.output.append(f"📈 Grafico salvato: {out}")
+                self.output.append(f'<a href="{out.as_uri()}">Apri grafico SVG</a>')
+            except Exception as e:
+                self.output.append(f"⚠️ Errore grafico: {e}")
 
     def _on_error(self, err: str):
         self.send_btn.setEnabled(True)
