@@ -285,8 +285,8 @@ def clarify(task_title: str, task_description: str = "",
             record_preference(key, ans)
             set_pref(None, key, ans, category="clarification",
                      db_path=_Path(_pm.MEMORY_FILE).parent / "preferences.db")
-        except Exception:
-            pass
+        except Exception as e:
+            log.debug("clarifier: salvataggio preferenza fallito (fail-open): %s", e)
 
     result.enriched_title = task_title
     result.enriched_description = "\n".join(enriched_parts)
@@ -325,7 +325,8 @@ def clarify_loop(task_title: str, task_description: str = "",
     if ask_fn is None:
         try:
             ask_fn = lambda text: input(text)
-        except Exception:
+        except Exception as e:
+            log.debug("clarifier: input non disponibile (fail-open): %s", e)
             return _clear_result(task_title, task_description)
 
     try:
