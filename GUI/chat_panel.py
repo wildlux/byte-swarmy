@@ -28,7 +28,6 @@ from CORE import auto_skill
 from CORE import auto_tool
 from CORE import chat_context as chat_ctx
 from CORE import cloud_client as cc
-from GUI.collapsible_section import CollapsibleSection
 from GUI.panel_kit import make_button
 
 SOURCE_OLLAMA = "ollama"
@@ -268,6 +267,7 @@ class ChatPanel(QWidget):
         self.model_info = QLabel("")
         self.model_info.setObjectName("chat_model_info")
         self.model_info.setWordWrap(True)
+        self.model_info.setVisible(False)
         outer.addWidget(self.model_info)
         self._build_context_section(outer)
         self._build_chat_area(outer)
@@ -325,26 +325,30 @@ class ChatPanel(QWidget):
         outer.addLayout(row)
 
     def _build_context_section(self, outer):
-        self.context_section = CollapsibleSection("Tools e Skill", icon="🧰")
-        box = QWidget()
-        lay = QVBoxLayout(box)
+        # pulsante unico compatto (apri solo quando serve)
+        toggle_row = QHBoxLayout()
+        self.context_toggle_btn = QPushButton("🧰 Tools/Skill")
+        self.context_toggle_btn.setCheckable(True)
+        self.context_toggle_btn.setChecked(False)
+        self.context_toggle_btn.setToolTip("Mostra/nascondi selezione Tools e Skill")
+        self.context_toggle_btn.toggled.connect(self._toggle_context_section)
+        toggle_row.addWidget(self.context_toggle_btn)
+        toggle_row.addStretch()
+        outer.addLayout(toggle_row)
+
+        self.context_section = QWidget()
+        lay = QVBoxLayout(self.context_section)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
 
         top = QHBoxLayout()
-        self.auto_skill_cb = QCheckBox("🧠 Auto-skill per parole chiave")
-        self.auto_skill_cb.setToolTip(
-            "Se attivo, le skill pertinenti al prompt vengono aggiunte "
-            "automaticamente al contesto (max 4). Parole chiave extra in "
-            "state/auto_skill_keywords.json")
+        self.auto_skill_cb = QCheckBox("🧠 Auto-skill")
+        self.auto_skill_cb.setToolTip("Aggiunge skill pertinenti al prompt (max 4).")
         self.auto_skill_cb.setChecked(chat_ctx.load_auto_skill())
         self.auto_skill_cb.toggled.connect(self._on_auto_toggled)
         top.addWidget(self.auto_skill_cb)
-        self.auto_tool_cb = QCheckBox("🛠️ Auto-tool per parole chiave")
-        self.auto_tool_cb.setToolTip(
-            "Se attivo, le firme dei tool pertinenti al prompt vengono "
-            "aggiunte da sole al contesto (max 4). Parole chiave extra in "
-            "state/auto_tool_keywords.json")
+        self.auto_tool_cb = QCheckBox("🛠️ Auto-tool")
+        self.auto_tool_cb.setToolTip("Aggiunge tool pertinenti al prompt (max 4).")
         self.auto_tool_cb.setChecked(chat_ctx.load_auto_tool())
         self.auto_tool_cb.toggled.connect(self._on_auto_toggled)
         top.addWidget(self.auto_tool_cb)
@@ -366,11 +370,14 @@ class ChatPanel(QWidget):
         cols.addWidget(self._build_picker("Skill", "skills"))
         lay.addLayout(cols)
 
-        self.context_section.add_widget(box)
-        self.context_section.set_expanded(False)
+        self.context_section.setVisible(False)
         outer.addWidget(self.context_section)
         self._fill_context_lists()
         self._update_auto_previews()
+
+    def _toggle_context_section(self, checked: bool):
+        if hasattr(self, "context_section"):
+            self.context_section.setVisible(bool(checked))
 
     def _build_picker(self, title, kind):
         wrap = QWidget()
@@ -484,11 +491,9 @@ class ChatPanel(QWidget):
     def _refresh_context_title(self) -> None:
         nt, tt = len(self._selected_tools()), self._tools_list.count()
         ns, ts = len(self._selected_skills()), self._skills_list.count()
-        sk = "ON" if self.auto_skill_cb.isChecked() else "OFF"
-        tl = "ON" if self.auto_tool_cb.isChecked() else "OFF"
-        self.context_section.title_lbl.setText(
-            f"🧰 Tools e Skill ({nt}/{tt} tool · {ns}/{ts} skill · "
-            f"auto skill {sk} / tool {tl})")
+        txt = f"🧰 Tools/Skill ({nt}/{tt}·{ns}/{ts})"
+        if hasattr(self, "context_toggle_btn"):
+            self.context_toggle_btn.setText(txt)
 
     def _build_chat_area(self, outer):
         self.system_input = QLineEdit()
@@ -734,7 +739,7 @@ class ChatPanel(QWidget):
             for name in models:
                 self.model_combo.addItem(name, name)
             if models:
-                self.model_info.setText(f"Ollama locale · {len(models)} modelli disponibili")
+                self.model_info.setText("")
             return
         models = _list_ollama_models() or OLLAMA_MODELS
         for label, name in sorted_model_choices(models):
@@ -743,8 +748,7 @@ class ChatPanel(QWidget):
             self.model_combo.setItemData(
                 idx, _model_tooltip(name), Qt.ItemDataRole.ToolTipRole)
         if hasattr(self, "model_info") and self.model_info:
-            src = "installati" if _list_ollama_models() else "configurati"
-            self.model_info.setText(f"Ollama locale · {len(models)} modelli {src}")
+            self.model_info.setText("")
 
     def _on_models_loaded(self, provider: str, models: list) -> None:
         if provider != self._provider():
@@ -774,12 +778,11 @@ class ChatPanel(QWidget):
         name = self.model_combo.currentData()
         if not name:
             self.model_info.setText("")
+            self.model_info.setVisible(False)
             return
         if provider == SOURCE_OLLAMA:
-            tip = _model_tooltip(name)
-            count = self.model_combo.count()
-            extra = f"Ollama locale · {count} modelli disponibili"
-            self.model_info.setText(f"{extra}\n{tip}" if tip else extra)
+            self.model_info.setText("")
+            self.model_info.setVisible(False)
             return
         info = cc.provider_info(provider)
         key_state = "chiave ok" if cc.has_api_key(provider) else "no chiave"
