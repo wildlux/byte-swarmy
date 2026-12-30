@@ -27,7 +27,10 @@ Fail-open ovunque: se il rilevamento fallisce, il task procede normalmente.
 """
 from __future__ import annotations
 
+import logging
 import re
+
+log = logging.getLogger("byte-swarmy")
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -163,7 +166,8 @@ def detect_ambiguity(task_title: str, task_description: str = "") -> list[Questi
                                  "Altro (specifica)"],
                     ))
         return questions
-    except Exception:
+    except Exception as e:
+        log.debug("clarifier: detect_ambiguity fallito (fail-open): %s", e)
         return []
 
 
