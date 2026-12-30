@@ -404,6 +404,10 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                         return task, str(self.tools.git_status())
                     if title == "git diff" and hasattr(self.tools, "git_diff"):
                         return task, str(self.tools.git_diff())
+                    if title == "git log" and hasattr(self.tools, "git_log"):
+                        return task, str(self.tools.git_log())
+                    if title == "git branch" and hasattr(self.tools, "git_branch"):
+                        return task, str(self.tools.git_branch())
                     if title in {"list files", "ls"} and hasattr(self.tools, "list_files"):
                         return task, str(self.tools.list_files("."))
         except Exception as e:

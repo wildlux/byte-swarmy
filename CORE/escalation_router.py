@@ -12,6 +12,8 @@ _DIRECT_HINTS = ("list_files", "read_file", "git_status", "git_diff", "ls", "pwd
 KNOWN_PROCEDURES = {
     "git status": {"route": "direct", "tool": "git_status"},
     "git diff": {"route": "direct", "tool": "git_diff"},
+    "git log": {"route": "direct", "tool": "git_log"},
+    "git branch": {"route": "direct", "tool": "git_branch"},
     "list files": {"route": "direct", "tool": "list_files"},
     "ls": {"route": "direct", "tool": "list_files"},
     "pwd": {"route": "direct", "tool": "run_bash"},

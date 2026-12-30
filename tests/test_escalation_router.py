@@ -32,3 +32,7 @@ def test_known_procedure_registry_direct():
     r = decide_route("git status")
     assert r["route"] == "direct"
     assert any(e.startswith("known_procedure:") for e in r["evidence"])
+def test_known_procedure_registry_git_log():
+    r = decide_route("git log")
+    assert r["route"] == "direct"
+    assert any("git log" in e for e in r["evidence"])
