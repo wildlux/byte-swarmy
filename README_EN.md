@@ -84,11 +84,13 @@ python3 byte_swarmy_gui_3_original.py
 | Done ✅ | To do ⏳ |
 |---|---|
 | Local multi-agent system (Ollama + Python + SQLite/JSON) | More real autonomy (less manual intervention) |
-| Desktop GUI with panels/logs/controls | More stable CI/tests (some cases still need fixes) |
-| Worker with tools, security gates, sandbox, AST checks | Better observability (structured task traces/logs) |
+| Desktop GUI with panels/logs/controls | Stabilize full Qt/headless suite (non-GUI batch is now more stable) |
+| Worker with tools, security gates, sandbox, AST checks | Deeper observability (dispatch/recovery/error tracing) |
 | Model routing + escalation router (known procedure → direct, ambiguous → small LLM, hard → large LLM) | Automatic recovery after errors/crashes (resume/retry) |
-| Incremental logging/fixes with tests | More complete security audit (subprocess/file/network/secrets) |
-| Updated screenshots/README with real hardware | Repeatable real evals (3+ benchmark/eval runs with evidence) |
+| Incremental fixes with gates + atomic commits | Targeted remaining security hardening (subprocess/file/network/secrets) |
+| Updated screenshots/README with real hardware | Real agent end-to-end smoke + repeatable evals (3+ runs with evidence) |
+
+> **Quick status (2026-12-30):** `ci_quick.sh` PASS ✅ · non-GUI batch 222 pass / 0 hang · estimated work autonomy ~68% (runtime e2e still to prove).
 
 ## Useful docs
 
