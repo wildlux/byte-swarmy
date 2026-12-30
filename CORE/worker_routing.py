@@ -67,7 +67,15 @@ class WorkerRoutingMixin:
             from CORE import model_knowledge as mk
             cfg = getattr(self.models, "config", None) or getattr(
                 self.models, "models_cfg", {})
-            cfg = self._load_routing_config(cfg)
+            loader = getattr(self, "_load_routing_config", None)
+            if callable(loader):
+                cfg = loader(cfg)
+            else:
+                try:
+                    from CORE.orchestrator import load_config
+                    cfg = load_config()
+                except Exception:
+                    pass
             installed = mk.installed_names()
             # exclude_files: il file target del task (rumore per il
             # code_map). Default "main.py" come in run_direct.
