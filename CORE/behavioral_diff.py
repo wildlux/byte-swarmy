@@ -27,11 +27,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import subprocess
 import sys
 import time
 from pathlib import Path
 from typing import Optional
+
+log = logging.getLogger("byte-swarmy")
 
 SNAPSHOTS_DIR = Path("state") / "snapshots"
 RUNTIME_TIMEOUT_S = 15
@@ -92,8 +95,8 @@ def save_snapshot(target: str | Path, snap: dict) -> None:
         p = _snapshot_path(Path(target))
         p.write_text(json.dumps(snap, indent=2, ensure_ascii=False),
                      encoding="utf-8")
-    except Exception:
-        pass
+    except Exception as e:
+        log.debug("behavioral_diff: save_snapshot fallito (best-effort): %s", e)
 
 
 def load_snapshot(target: str | Path) -> Optional[dict]:
@@ -102,8 +105,8 @@ def load_snapshot(target: str | Path) -> Optional[dict]:
         p = _snapshot_path(Path(target))
         if p.exists():
             return json.loads(p.read_text(encoding="utf-8"))
-    except Exception:
-        pass
+    except Exception as e:
+        log.debug("behavioral_diff: load_snapshot fallito (fail-open): %s", e)
     return None
 
 
