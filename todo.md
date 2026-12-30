@@ -34,7 +34,7 @@ Ordine facilità (consigliato):
 - [ ] **4) Memoria che cambia comportamento**: failure/success reuse verificato, non solo eventi.
 - [ ] **5) Recupero autonomo**: resume crash, retry strategy, timeout/stallo, rollback sicuro.
 - [x] **6) Osservabilità (base)**: slice logging multiple + trace router strutturato con task_id/source/kind/evidence (JSONL). Tassonomia completa estesa resta migliorabile.
-- [~] **7) Sicurezza/governance**: aggiunto `scripts/security_audit_report.py` (scan read-only pattern sensibili). Mancano allowlist centrale, secret scanning CI, revisione hit per hit.
+- [~] **7) Sicurezza/governance**: aggiunto `scripts/security_audit_report.py` + `docs/SECURITY_AUDIT_HITS.md` (TOTAL_HITS=206: subprocess 157, eval_exec 26, socket 7, shell_true 6, requests 2, os_system 2). Mancano allowlist centrale, secret scanning CI, triage hit-per-hit.
 - [ ] **8) Autonomia progetto**: multi-file planning+patch+test+commit affidabile con evidence.
 - [ ] **9) Valutazione reale**: D4/benchmark 3+ run a freddo, evidence pack, no synthetic pass.
 
