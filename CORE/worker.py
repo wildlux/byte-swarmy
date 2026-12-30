@@ -384,6 +384,30 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         # anche per modelli no_tools (non usa il protocollo tool-call).
         fl_cfg = self._fast_lane_cfg()
         fl_target = self._fast_lane_target(task, fl_cfg) if fl_cfg.enabled else None
+        try:
+            from CORE.escalation_router import decide_route
+            route = decide_route((task.get("title", "") + " " + task.get("description", "")),
+                                 known_procedure=bool(task.get("known_procedure")),
+                                 has_tool_hint=bool(fl_target))
+            self._last_route = route
+            self.log.info("escalation_router(worker): task=%s route=%s reason=%s",
+                          task.get("id", "?"), route.get("route"), route.get("reason"))
+            if route.get("route") == "direct":
+                direct_cmd = str(task.get("direct_command") or "").strip()
+                if direct_cmd and not fl_target:
+                    result = self.tools.run_bash(direct_cmd)
+                    return task, (result or "OK")[:10000]
+                title = str(task.get("title") or "").strip().lower()
+                desc = str(task.get("description") or "").strip()
+                if not fl_target and not desc:
+                    if title == "git status" and hasattr(self.tools, "git_status"):
+                        return task, str(self.tools.git_status())
+                    if title == "git diff" and hasattr(self.tools, "git_diff"):
+                        return task, str(self.tools.git_diff())
+                    if title in {"list files", "ls"} and hasattr(self.tools, "list_files"):
+                        return task, str(self.tools.list_files("."))
+        except Exception as e:
+            self.log.debug("escalation_router(worker): fail-open: %s", e)
         if fl_target:
             return task, self._execute_fast_lane(task, fl_target, fl_cfg)
 
@@ -478,7 +502,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                             _json.loads(_acc)
                             self.log.debug(f"[{self.agent_id}] early stop at {token_count} tokens (JSON complete)")
                             break
-                        except Exception:
+                        except Exception as e:
+                            self.log.debug("worker: exception silencioso catturato durante streaming JSON: %s", e)
                             pass
                 # Log ogni 50 token
                 if token_count % 50 == 0:
