@@ -1369,6 +1369,11 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 continue
 
             tool_result = self._call_tool(tool_name, args)
+            try:
+                _tr = str(tool_result)
+                self.log.debug("[%s] tool=%s result_len=%s err=%s", self.agent_id, tool_name, len(_tr), _tr.startswith("ERROR"))
+            except Exception:
+                pass
             # T19: cache the result for deduplication
             try:
                 self._last_tool_result = tool_result
