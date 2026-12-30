@@ -22,6 +22,13 @@ SELECTION_FILE = BASE_DIR / "state" / "chat_tools_skills.json"
 MAX_SKILL_CHARS = 2500
 MAX_TOTAL_CHARS = 12000
 
+CHAT_SYSTEM_PROMPT = (
+    "Sei l'assistente della modalità Chat di BYTE-SWARMY. Rispondi in modo "
+    "chiaro e accurato nella lingua dell'utente. Se il contesto elenca "
+    "strumenti o skill, usali come riferimento senza inventare risultati "
+    "di esecuzioni non avvenute."
+)
+
 
 def list_tool_names() -> list[str]:
     """Nomi dei tool disponibili (dalle firme di CORE.tools)."""
@@ -174,3 +181,16 @@ def build_context(tools: list[str], skills: list[str]) -> str:
     if len(text) > MAX_TOTAL_CHARS:
         text = text[:MAX_TOTAL_CHARS].rstrip() + "\n…(contesto troncato)"
     return text
+
+
+def compose_system_prompt(custom_prompt: str, tools: list[str],
+                          skills: list[str]) -> str:
+    """System prompt effettivo del caso Chat: base + custom + contesto."""
+    parts = [CHAT_SYSTEM_PROMPT]
+    custom = (custom_prompt or "").strip()
+    if custom:
+        parts.append(custom)
+    context = build_context(tools, skills)
+    if context:
+        parts.append(context)
+    return "\n\n".join(parts)

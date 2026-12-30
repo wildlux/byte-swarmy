@@ -21,8 +21,8 @@ from PyQt6.QtCore import Qt, QTimer, QThread, pyqtSignal, QPointF
 from PyQt6.QtGui import QPainter, QColor, QTextCursor, QTextTable
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QPushButton, QTextBrowser, QVBoxLayout,
-    QWidget, QSplitter, QFrame,
+    QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QTextBrowser,
+    QVBoxLayout, QWidget, QSplitter, QFrame,
 )
 
 from CORE import auto_skill
@@ -554,6 +554,7 @@ class ChatPanel(QWidget):
             auto_skill=self.auto_skill_cb.isChecked(),
             auto_tool=self.auto_tool_cb.isChecked())
         self._refresh_context_title()
+        self._update_system_prompt_preview()
 
     def _on_auto_toggled(self, checked: bool) -> None:
         self._on_context_changed()
@@ -572,6 +573,7 @@ class ChatPanel(QWidget):
             self.tool_preview, self.auto_tool_cb.isChecked(),
             auto_tool.detect(text) if text else [],
             "tool", "🛠️", bool(text))
+        self._update_system_prompt_preview()
 
     @staticmethod
     def _fill_auto_preview(label, enabled: bool, matches: list[dict],
@@ -599,10 +601,79 @@ class ChatPanel(QWidget):
         if hasattr(self, "context_toggle_btn"):
             self.context_toggle_btn.setText(txt)
 
+    def _chat_context_lists(self, prompt_text: str):
+        """Tool/skill selezionati + eventuali auto-rilevati per il prompt."""
+        tools = list(self._selected_tools())
+        skills = list(self._selected_skills())
+        auto_tools = []
+        auto_skills = []
+        if self.auto_skill_cb.isChecked():
+            auto_skills = [n for n in auto_skill.detect_names(prompt_text)
+                           if n not in skills]
+            skills.extend(auto_skills)
+        if self.auto_tool_cb.isChecked():
+            auto_tools = [n for n in auto_tool.detect_names(prompt_text)
+                          if n not in tools]
+            tools.extend(auto_tools)
+        return tools, skills, auto_tools, auto_skills
+
+    def _system_prompt_for(self, prompt_text: str = "") -> str:
+        """System prompt effettivo del caso Chat (base + custom + contesto)."""
+        tools, skills, _at, _as = self._chat_context_lists(prompt_text)
+        custom = (self.system_input.text().strip()
+                  if hasattr(self, "system_input") else "")
+        return chat_ctx.compose_system_prompt(custom, tools, skills)
+
+    def _update_system_prompt_preview(self) -> None:
+        if not hasattr(self, "system_prompt_preview"):
+            return
+        text = ""
+        if hasattr(self, "input_field"):
+            text = self.input_field.text().strip()
+        try:
+            self.system_prompt_preview.setPlainText(
+                self._system_prompt_for(text))
+        except Exception:
+            pass
+
+    def _toggle_system_prompt_section(self, checked: bool) -> None:
+        if hasattr(self, "system_prompt_section"):
+            self.system_prompt_section.setVisible(bool(checked))
+            if checked:
+                self._update_system_prompt_preview()
+
     def _build_chat_area(self, outer):
+        self.system_prompt_toggle_btn = QPushButton("📝 System prompt")
+        self.system_prompt_toggle_btn.setCheckable(True)
+        self.system_prompt_toggle_btn.setChecked(False)
+        self.system_prompt_toggle_btn.setToolTip(
+            "Mostra/nascondi il system prompt effettivo del caso Chat")
+        self.system_prompt_toggle_btn.toggled.connect(
+            self._toggle_system_prompt_section)
+        outer.addWidget(self.system_prompt_toggle_btn)
+
+        self.system_prompt_section = QWidget()
+        sp_lay = QVBoxLayout(self.system_prompt_section)
+        sp_lay.setContentsMargins(0, 0, 0, 0)
+        sp_lay.setSpacing(4)
+        custom_row = QHBoxLayout()
+        custom_row.addWidget(QLabel("Personalizzato:"))
         self.system_input = QLineEdit()
-        self.system_input.setPlaceholderText("System prompt (opzionale)")
-        outer.addWidget(self.system_input)
+        self.system_input.setPlaceholderText(
+            "Aggiunta al system prompt (opzionale)")
+        self.system_input.textChanged.connect(
+            lambda _t: self._update_system_prompt_preview())
+        custom_row.addWidget(self.system_input, 1)
+        sp_lay.addLayout(custom_row)
+        sp_lay.addWidget(QLabel("System prompt effettivo (caso Chat):"))
+        self.system_prompt_preview = QPlainTextEdit()
+        self.system_prompt_preview.setObjectName("chat_system_prompt_preview")
+        self.system_prompt_preview.setReadOnly(True)
+        self.system_prompt_preview.setMaximumHeight(150)
+        sp_lay.addWidget(self.system_prompt_preview)
+        self.system_prompt_section.setVisible(False)
+        outer.addWidget(self.system_prompt_section)
+
         self.output = ChatBubbleBrowser()
         self.output.setOpenExternalLinks(False)
         self.output.anchorClicked.connect(self._on_chat_anchor)
@@ -668,6 +739,7 @@ class ChatPanel(QWidget):
         self._recorder = None
         self._recording = False
         self._update_auto_previews()
+        self._update_system_prompt_preview()
 
     def _update_attachments_label(self):
         if not self._attachments:
@@ -967,28 +1039,18 @@ class ChatPanel(QWidget):
         if hasattr(self, "stop_btn"):
             self.stop_btn.setEnabled(True)
         self._append_status("⏳ Generazione in corso...")
-        system = self.system_input.text().strip()
-        tools = list(self._selected_tools())
-        skills = list(self._selected_skills())
-        if self.auto_skill_cb.isChecked():
-            auto_names = [n for n in auto_skill.detect_names(prompt)
-                          if n not in skills]
-            if auto_names:
-                skills.extend(auto_names)
-                self.output.append(
-                    "🧠 Auto-skill: " + ", ".join(auto_names))
-        if self.auto_tool_cb.isChecked():
-            auto_names = [n for n in auto_tool.detect_names(prompt)
-                          if n not in tools]
-            if auto_names:
-                tools.extend(auto_names)
-                self.output.append(
-                    "🛠️ Auto-tool: " + ", ".join(auto_names))
+        tools, skills, auto_tools, auto_skills = self._chat_context_lists(
+            prompt)
+        if auto_skills:
+            self.output.append("🧠 Auto-skill: " + ", ".join(auto_skills))
+        if auto_tools:
+            self.output.append("🛠️ Auto-tool: " + ", ".join(auto_tools))
         context = chat_ctx.build_context(tools, skills)
         if context:
-            system = f"{system}\n\n{context}".strip() if system else context
             self.output.append(
                 f"🧰 Contesto: {len(tools)} tool · {len(skills)} skill")
+        system = chat_ctx.compose_system_prompt(
+            self.system_input.text().strip(), tools, skills)
         if provider == SOURCE_OLLAMA:
             worker = _ChatWorker(model, prompt, system)
         else:
