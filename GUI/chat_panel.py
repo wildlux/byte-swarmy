@@ -10,6 +10,7 @@ Sorgenti:
 """
 
 import json
+import re
 import subprocess
 import time
 import urllib.error
@@ -680,11 +681,19 @@ class ChatPanel(QWidget):
             self.output.append("⚠️ Nessun modello disponibile.")
             return
         label = self.model_combo.currentText()
-        self.send_btn.setEnabled(False)
         self.input_field.clear()
         self._last_prompt = prompt
         self._last_response = ""
         self._append_card("user", prompt, meta=f"Tu · {label}")
+
+        direct = self._try_direct_answer(prompt)
+        if direct is not None:
+            self._last_response = direct
+            self._append_card("ai", direct, meta="🧮 Calcolo diretto · 0 token")
+            self.output.append("─" * 40)
+            return
+
+        self.send_btn.setEnabled(False)
         self._append_status("⏳ Generazione in corso...")
         system = self.system_input.text().strip()
         tools = list(self._selected_tools())
@@ -749,6 +758,47 @@ class ChatPanel(QWidget):
 
     def _esc_html(self, s: str) -> str:
         return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+
+    def _try_direct_answer(self, prompt: str):
+        """Risposte deterministiche locali (0 token)."""
+        t = (prompt or "").strip()
+        if not t:
+            return None
+        low = t.lower()
+        expr = t
+        if low.startswith("calc "):
+            expr = t[5:].strip()
+        elif low.startswith("="):
+            expr = t[1:].strip()
+        else:
+            # solo se sembra una espressione matematica
+            if not re.fullmatch(r"[0-9\s\+\-\*\/\%\(\)\.\,\^eEpiPIa-zA-Z_]+", t):
+                return None
+            if not any(c.isdigit() for c in t):
+                return None
+            if any(k in low for k in ["perche", "perché", "spiega", "scrivi", "codice", "come", "what", "why", "how"]):
+                return None
+        try:
+            import ast, math
+            allowed = {k: getattr(math, k) for k in dir(math) if not k.startswith("_")}
+            allowed.update({"pi": math.pi, "e": math.e, "abs": abs, "round": round, "min": min, "max": max})
+            node = ast.parse(expr.replace("^", "**"), mode="eval")
+            allowed_nodes = (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Constant,
+                             ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Mod, ast.Pow,
+                             ast.USub, ast.UAdd, ast.FloorDiv, ast.Call, ast.Name, ast.Load,
+                             ast.Tuple, ast.List)
+            for n in ast.walk(node):
+                if not isinstance(n, allowed_nodes):
+                    return None
+                if isinstance(n, ast.Call):
+                    if not isinstance(n.func, ast.Name) or n.func.id not in allowed:
+                        return None
+                if isinstance(n, ast.Name) and n.id not in allowed:
+                    return None
+            val = eval(compile(node, "<chat-calc>", "eval"), {"__builtins__": {}}, allowed)
+            return f"{expr} = {val}"
+        except Exception:
+            return None
 
     def _render_chart_blocks(self, text: str):
         """MVP Prismalux-like: renderizza blocchi ```chart``` JSON in SVG."""
