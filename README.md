@@ -14,12 +14,13 @@
   <img alt="Version" src="https://img.shields.io/badge/version-0.3.34-blue">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
   <img alt="Python" src="https://img.shields.io/badge/python-3.11%2B-yellow">
-  <img alt="Ollama" src="https://img.shields.io/badge/Ollama-required-orange">
+  <img alt="Ollama" src="https://img.shields.io/badge/Ollama-local-orange">
+  <img alt="GUI" src="https://img.shields.io/badge/GUI-PyQt6-41b883">
   <img alt="RAM" src="https://img.shields.io/badge/RAM-32%20GB%20(testato)-blue">
   <img alt="VRAM" src="https://img.shields.io/badge/VRAM-4%20GB%20GTX%201050-red">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Linux-lightgrey">
-  <img alt="Cloud" src="https://img.shields.io/badge/cloud-NOT%20needed-success">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-888%20passed-brightgreen">
+  <img alt="Cloud" src="https://img.shields.io/badge/cloud-no-success">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-pytest-informational">
 </p>
 
 <p align="center">
