@@ -17,7 +17,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, QThread, pyqtSignal, QPointF
+from PyQt6.QtCore import Qt, QTimer, QThread, pyqtSignal, QPointF
 from PyQt6.QtGui import QPainter, QColor, QTextCursor, QTextTable
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
@@ -32,6 +32,7 @@ from CORE import cloud_client as cc
 from GUI.panel_kit import make_button
 
 SOURCE_OLLAMA = "ollama"
+COPY_FEEDBACK_MS = 5000
 
 
 def _list_ollama_models() -> list[str]:
@@ -615,6 +616,24 @@ class ChatPanel(QWidget):
         self._last_prompt = ""
         self._last_response = ""
         self._history = []
+        self._chat_cards = {}
+        self._chat_card_seq = 0
+        self._copied_cards = set()
+        self._copy_timers = {}
+        self._tts_state = "idle"
+        self._tts_card_id = ""
+        self._tts_role = ""
+        self._tts_backend = ""
+        self._tts_text = ""
+        self._tts_proc = None
+        self._tts = None
+        self._tts_qt_went_active = False
+        self._tts_qt_pause_pending = False
+        self._tts_qt_pause_sent = False
+        self._tts_qt_resume_pending = False
+        self._tts_monitor = QTimer(self)
+        self._tts_monitor.setInterval(250)
+        self._tts_monitor.timeout.connect(self._poll_tts)
         row = QHBoxLayout()
         row.setSpacing(8)
         self.input_field = QLineEdit()
@@ -938,7 +957,8 @@ class ChatPanel(QWidget):
             self._last_response = chart["text"]
             img_html = self._chart_block_html(chart["block"])
             content = self._esc_html(chart["text"]) + ("<br><br>" + img_html if img_html else "")
-            self._append_card_html("ai", content, meta="📈 Grafico diretto · 0 token · 0.00s")
+            self._append_card_html("ai", content, meta="📈 Grafico diretto · 0 token · 0.00s",
+                                   plain_text=chart["text"])
             self._history.append({"role":"assistant","text":chart["text"] + "\n" + chart["block"],"ts":time.time(),"model":"direct-chart","elapsed_s":0})
             self._save_current_session()
             return
@@ -991,7 +1011,7 @@ class ChatPanel(QWidget):
         chart_html = self._chart_block_html(response)
         if chart_html:
             inner = self._esc_html(response).replace("\n", "<br>") + "<br>" + chart_html
-            self._append_card_html("ai", inner, meta=meta)
+            self._append_card_html("ai", inner, meta=meta, plain_text=response)
         else:
             self._append_card("ai", response, meta=meta)
         self._history.append({"role":"assistant","text":response,"ts":time.time(),"model":model,"elapsed_s":round(elapsed,3)})
@@ -1034,21 +1054,76 @@ class ChatPanel(QWidget):
             pass
         self.output.append(f'<div style="color:#64748b;margin:6px 0;">{safe}</div>')
 
+    def _actions_html(self, role: str, card_id: str) -> str:
+        base = (
+            f'<a href="act:up:{role}:{card_id}">👍</a> · '
+            f'<a href="act:down:{role}:{card_id}">👎</a> · '
+        )
+        active = (
+            card_id
+            and card_id == getattr(self, "_tts_card_id", "")
+            and getattr(self, "_tts_state", "idle") in ("playing", "paused")
+        )
+        if active:
+            toggle = "Riprendi" if self._tts_state == "paused" else "Pausa"
+            read = (
+                f'<a href="act:pause:{role}:{card_id}">{toggle}</a> · '
+                f'<a href="act:stop:{role}:{card_id}">Stop</a>'
+            )
+        else:
+            read = f'<a href="act:read:{role}:{card_id}">Leggi</a>'
+        copied = card_id in getattr(self, "_copied_cards", set())
+        copy_label = "Copiato" if copied else "Copia"
+        return base + read + f' · <a href="act:copy:{role}:{card_id}">{copy_label}</a>'
+
+    def _render_card_actions(self, card_id: str) -> None:
+        card = getattr(self, "_chat_cards", {}).get(card_id)
+        if not card:
+            return
+        block = card.get("block")
+        if block is None or not block.isValid():
+            return
+        role = card.get("role", "ai")
+        actions = self._actions_html(role, card_id)
+        cursor = QTextCursor(block)
+        cursor.movePosition(QTextCursor.MoveOperation.StartOfBlock)
+        cursor.movePosition(QTextCursor.MoveOperation.EndOfBlock,
+                            QTextCursor.MoveMode.KeepAnchor)
+        cursor.insertHtml(
+            f'<span style="font-size:11px;color:#94a3b8;">{actions}</span>')
+        align_btns = getattr(self, "_bubble_actions_align", "right")
+        fmt = block.blockFormat()
+        fmt.setAlignment(Qt.AlignmentFlag.AlignRight if align_btns == "right"
+                         else Qt.AlignmentFlag.AlignLeft)
+        QTextCursor(block).setBlockFormat(fmt)
+        self.output.viewport().update()
+
+    def _find_action_block(self, card_id: str):
+        doc = self.output.document()
+        block = doc.lastBlock()
+        while block.isValid():
+            it = block.begin()
+            while not it.atEnd():
+                href = it.fragment().charFormat().anchorHref()
+                if (href.startswith("act:copy:")
+                        and href.endswith(f":{card_id}")):
+                    return block
+                it += 1
+            block = block.previous()
+        return None
+
     def _append_card(self, role: str, text: str, meta: str = ""):
         safe = self._esc_html(text).replace("\n", "<br>")
-        self._append_card_html(role, safe, meta=meta)
+        self._append_card_html(role, safe, meta=meta, plain_text=text)
 
-    def _append_card_html(self, role: str, inner_html: str, meta: str = ""):
+    def _append_card_html(self, role: str, inner_html: str, meta: str = "",
+                          plain_text: str | None = None):
         meta_html = self._esc_html(meta)
         align_btns = getattr(self, "_bubble_actions_align", "right")
         ta = "right" if align_btns == "right" else "left"
-        read_label = "Ferma" if getattr(self, "_tts_playing", False) else "Leggi"
-        actions = (
-            f'<a href="act:up:{role}">👍</a> · '
-            f'<a href="act:down:{role}">👎</a> · '
-            f'<a href="act:read:{role}">{read_label}</a> · '
-            f'<a href="act:copy:{role}">Copia</a>'
-        )
+        card_id = str(getattr(self, "_chat_card_seq", 0))
+        self._chat_card_seq = int(card_id) + 1
+        actions = self._actions_html(role, card_id)
         if role == "user":
             who = "#2563eb"
             left_h = "Tu"
@@ -1088,6 +1163,11 @@ class ChatPanel(QWidget):
         self.output.append(html)
         if hasattr(self.output, "mark_blocks_from"):
             self.output.mark_blocks_from(max(0, start_pos - 1), role)
+        self._chat_cards[card_id] = {
+            "role": role,
+            "block": self._find_action_block(card_id),
+            "text": plain_text if plain_text is not None else "",
+        }
 
     def _esc_html(self, s: str) -> str:
         return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
@@ -1461,6 +1541,7 @@ class ChatPanel(QWidget):
         self._history = []
         self._last_prompt = ""
         self._last_response = ""
+        self._reset_chat_cards()
         self.output.clear()
         self._refresh_history_list()
 
@@ -1510,6 +1591,7 @@ class ChatPanel(QWidget):
         self._save_current_session()
         self._chat_session_id = str(data.get("id") or p.stem)
         self._history = list(data.get("messages") or [])
+        self._reset_chat_cards()
         self.output.clear()
         self._last_prompt = ""
         self._last_response = ""
@@ -1527,7 +1609,7 @@ class ChatPanel(QWidget):
                 chart_html = self._chart_block_html(text)
                 if chart_html:
                     inner = self._esc_html(text).replace("\n", "<br>") + "<br>" + chart_html
-                    self._append_card_html("ai", inner, meta=meta)
+                    self._append_card_html("ai", inner, meta=meta, plain_text=text)
                 else:
                     self._append_card("ai", text, meta=meta)
         self._refresh_history_list()
@@ -1616,83 +1698,115 @@ class ChatPanel(QWidget):
             from PyQt6.QtWidgets import QMessageBox
             QMessageBox.warning(self, "Export chat", f"Errore export: {e}")
 
+    def _resolve_card(self, role: str, card_id: str = ""):
+        cards = getattr(self, "_chat_cards", {})
+        if card_id and card_id in cards:
+            return cards[card_id], card_id
+        for cid in reversed(list(cards)):
+            if cards[cid].get("role") == role:
+                return cards[cid], cid
+        return None, card_id
+
+    def _card_text(self, role: str, card_id: str) -> str:
+        card = getattr(self, "_chat_cards", {}).get(card_id) if card_id else None
+        if card is not None:
+            return str(card.get("text", ""))
+        return (self._last_prompt if role == "user" else self._last_response) or ""
+
+    def _copy_to_clipboard(self, txt: str) -> bool:
+        ok = False
+        try:
+            from PyQt6.QtWidgets import QApplication
+            cb = QApplication.clipboard()
+            cb.setText(txt)
+            try:
+                from PyQt6.QtGui import QClipboard
+                if cb.supportsSelection():
+                    cb.setText(txt, QClipboard.Mode.Selection)
+            except Exception:
+                pass
+            ok = True
+        except Exception:
+            pass
+        if not ok:
+            try:
+                import subprocess, shutil
+                if shutil.which("wl-copy"):
+                    subprocess.run(["wl-copy"], input=txt.encode("utf-8"), check=False)
+                    ok = True
+                elif shutil.which("xclip"):
+                    subprocess.run(["xclip", "-selection", "clipboard"], input=txt.encode("utf-8"), check=False)
+                    ok = True
+            except Exception:
+                pass
+        return ok
+
+    def _show_copied_state(self, card_id: str) -> None:
+        self._copied_cards.add(card_id)
+        self._render_card_actions(card_id)
+        old = self._copy_timers.pop(card_id, None)
+        if old is not None:
+            old.stop()
+            old.deleteLater()
+        timer = QTimer(self)
+        timer.setSingleShot(True)
+        timer.setInterval(COPY_FEEDBACK_MS)
+        timer.timeout.connect(lambda cid=card_id: self._reset_copied_label(cid))
+        self._copy_timers[card_id] = timer
+        timer.start()
+
+    def _reset_copied_label(self, card_id: str) -> None:
+        self._copied_cards.discard(card_id)
+        timer = self._copy_timers.pop(card_id, None)
+        if timer is not None:
+            timer.stop()
+            timer.deleteLater()
+        self._render_card_actions(card_id)
+
     def _on_chat_anchor(self, url):
         try:
             u = url.toString()
         except Exception:
             u = str(url)
-        if u.startswith("act:read:"):
-            role = u.split(":")[-1]
-            # toggle: se sta leggendo, ferma
-            if getattr(self, "_tts_playing", False):
-                self._stop_tts(role=getattr(self, "_tts_role", role))
-                return
-            txt = (self._last_prompt if role == "user" else self._last_response) or ""
-            txt = txt.strip()
-            if not txt:
-                self._append_status("⚠️ Nessun testo da leggere.", role=role)
-                return
-            self._append_status("🔊 Lettura in corso... (clicca Ferma per interrompere)", role=role)
-            self._tts_playing = True
-            self._tts_role = role
-            try:
-                import shutil, subprocess
-                if shutil.which("spd-say"):
-                    self._tts_proc = subprocess.Popen(["spd-say", txt[:4000]])
+        if u.startswith("act:"):
+            parts = u.split(":")
+            action = parts[1] if len(parts) > 1 else ""
+            role = parts[2] if len(parts) > 2 else ""
+            card_id = parts[3] if len(parts) > 3 else ""
+            if action == "read":
+                _card, resolved_id = self._resolve_card(role, card_id)
+                card_id = resolved_id or card_id
+                txt = self._card_text(role, card_id).strip()
+                if not txt:
+                    self._append_status("⚠️ Nessun testo da leggere.", role=role)
                     return
-                if shutil.which("espeak-ng"):
-                    self._tts_proc = subprocess.Popen(["espeak-ng", txt[:4000]])
-                    return
-            except Exception:
-                pass
-            try:
-                from PyQt6.QtTextToSpeech import QTextToSpeech
-                if not hasattr(self, "_tts") or self._tts is None:
-                    self._tts = QTextToSpeech(self)
-                self._tts.say(txt[:4000])
-            except Exception:
-                self._tts_playing = False
-                self._append_status("⚠️ Sintesi vocale non disponibile.", role=role)
-            return
-        if u.startswith("act:copy:"):
-            role = u.split(":")[-1]
-            txt = (self._last_prompt if role == "user" else self._last_response) or ""
-            txt = txt.strip()
-            if not txt:
-                self._append_status("⚠️ Nessun testo da copiare.", role=role)
+                self._start_tts(card_id, role, txt)
                 return
-            self._append_status("📋 Copia in corso...", role=role)
-            ok = False
-            try:
-                from PyQt6.QtWidgets import QApplication
-                cb = QApplication.clipboard()
-                cb.setText(txt)
-                try:
-                    from PyQt6.QtGui import QClipboard
-                    cb.setText(txt, QClipboard.Mode.Selection)
-                except Exception:
-                    pass
-                ok = True
-            except Exception:
-                pass
-            if not ok:
-                try:
-                    import subprocess, shutil
-                    if shutil.which("wl-copy"):
-                        subprocess.run(["wl-copy"], input=txt.encode("utf-8"), check=False)
-                        ok = True
-                    elif shutil.which("xclip"):
-                        subprocess.run(["xclip", "-selection", "clipboard"], input=txt.encode("utf-8"), check=False)
-                        ok = True
-                except Exception:
-                    pass
-            self._append_status("📋 Testo copiato negli appunti." if ok else "⚠️ Copia fallita.", role=role)
-            return
-        if u.startswith("act:up:"):
-            self._rate_last("up")
-            return
-        if u.startswith("act:down:"):
-            self._rate_last("down")
+            if action == "pause":
+                self._toggle_tts_pause(card_id)
+                return
+            if action == "stop":
+                self._stop_tts()
+                return
+            if action == "copy":
+                _card, resolved_id = self._resolve_card(role, card_id)
+                card_id = resolved_id or card_id
+                txt = self._card_text(role, card_id).strip()
+                if not txt:
+                    self._append_status("⚠️ Nessun testo da copiare.", role=role)
+                    return
+                if not self._copy_to_clipboard(txt):
+                    self._append_status("⚠️ Copia fallita.", role=role)
+                    return
+                if card_id:
+                    self._show_copied_state(card_id)
+                return
+            if action == "up":
+                self._rate_last("up")
+                return
+            if action == "down":
+                self._rate_last("down")
+                return
             return
         # link esterni/file (es. SVG)
         try:
@@ -1701,30 +1815,328 @@ class ChatPanel(QWidget):
         except Exception:
             pass
 
-    def _stop_tts(self, role: str = ""):
-        self._tts_playing = False
+    def _get_qt_tts(self):
+        tts = getattr(self, "_tts", None)
+        if tts is not None:
+            return tts
         try:
-            p = getattr(self, "_tts_proc", None)
-            if p is not None:
+            from PyQt6.QtTextToSpeech import QTextToSpeech
+            engines = QTextToSpeech.availableEngines()
+            if not engines:
+                return None
+            if "speechd" in engines:
+                tts = QTextToSpeech("speechd", self)
+            else:
+                real = [e for e in engines if e.lower() != "mock"]
+                if not real:
+                    return None
+                tts = QTextToSpeech(real[0], self)
+            tts.stateChanged.connect(self._on_qt_tts_state_changed)
+            self._tts = tts
+            return tts
+        except Exception:
+            return None
+
+    def _start_cli_tts(self, text: str) -> bool:
+        try:
+            import shutil, subprocess
+            if shutil.which("espeak-ng"):
+                self._tts_proc = subprocess.Popen(["espeak-ng", text[:4000]])
+                self._tts_backend = "proc"
+                return True
+            if shutil.which("spd-say"):
+                self._tts_proc = subprocess.Popen(["spd-say", "-w", text[:4000]])
+                self._tts_backend = "spd"
+                return True
+        except Exception:
+            self._tts_proc = None
+            self._tts_backend = ""
+        return False
+
+    def _start_tts(self, card_id: str, role: str, text: str):
+        if getattr(self, "_tts_card_id", ""):
+            self._stop_tts()
+        self._tts_card_id = card_id
+        self._tts_role = role
+        self._tts_text = text
+        self._tts_state = "playing"
+        self._tts_backend = ""
+        self._tts_qt_went_active = False
+        self._tts_qt_pause_pending = False
+        self._tts_qt_pause_sent = False
+        self._tts_qt_resume_pending = False
+        started = False
+        tts = self._get_qt_tts()
+        if tts is not None:
+            self._tts = tts
+            try:
+                from PyQt6.QtTextToSpeech import QTextToSpeech
+                self._tts_backend = "qt"
+                tts.say(text[:4000])
+                if tts.state() == QTextToSpeech.State.Error:
+                    raise RuntimeError("tts error")
+                if tts.state() in (QTextToSpeech.State.Speaking,
+                                   QTextToSpeech.State.Synthesizing,
+                                   QTextToSpeech.State.Paused):
+                    self._tts_qt_went_active = True
+                started = True
+            except Exception:
+                self._tts_backend = ""
+                started = False
+        if not started:
+            self._tts_card_id = card_id
+            self._tts_role = role
+            self._tts_text = text
+            self._tts_state = "playing"
+            self._tts_qt_went_active = False
+            started = self._start_cli_tts(text)
+        if not started:
+            self._tts_card_id = ""
+            self._tts_role = ""
+            self._tts_text = ""
+            self._tts_state = "idle"
+            self._append_status("⚠️ Sintesi vocale non disponibile.", role=role)
+            return
+        self._tts_monitor.start()
+        if card_id:
+            self._render_card_actions(card_id)
+
+    def _poll_tts(self):
+        if (getattr(self, "_tts_state", "idle") == "idle"
+                or not getattr(self, "_tts_card_id", "")):
+            timer = getattr(self, "_tts_monitor", None)
+            if timer is not None:
+                timer.stop()
+            return
+        if getattr(self, "_tts_state", "") == "paused":
+            return
+        if getattr(self, "_tts_backend", "") in ("proc", "spd"):
+            proc = getattr(self, "_tts_proc", None)
+            if proc is None or proc.poll() is not None:
+                self._finish_tts_session()
+
+    def _on_qt_tts_state_changed(self, state):
+        try:
+            from PyQt6.QtTextToSpeech import QTextToSpeech
+        except Exception:
+            return
+        if (getattr(self, "_tts_backend", "") != "qt"
+                or not getattr(self, "_tts_card_id", "")):
+            return
+        if state == QTextToSpeech.State.Error:
+            role = getattr(self, "_tts_role", "")
+            self._finish_tts_session()
+            self._append_status("⚠️ Sintesi vocale non disponibile.", role=role)
+            return
+        if state in (QTextToSpeech.State.Speaking,
+                     QTextToSpeech.State.Synthesizing):
+            self._tts_qt_went_active = True
+            if (self._tts_state == "paused"
+                    and self._tts_qt_pause_pending):
+                self._tts_qt_pause_pending = False
+                self._tts_qt_pause_sent = True
+                try:
+                    self._tts.pause()
+                except Exception:
+                    pass
+            elif (self._tts_state == "playing"
+                    and not self._tts_qt_pause_sent):
+                self._tts_qt_resume_pending = False
+            return
+        if state == QTextToSpeech.State.Paused:
+            self._tts_qt_went_active = True
+            self._tts_qt_pause_sent = False
+            if (self._tts_state == "playing"
+                    and self._tts_qt_resume_pending):
+                self._tts_qt_resume_pending = False
+                try:
+                    self._tts.resume()
+                except Exception:
+                    pass
+            return
+        if (state == QTextToSpeech.State.Ready
+                and self._tts_qt_went_active):
+            self._finish_tts_session()
+
+    def _toggle_tts_pause(self, card_id: str = ""):
+        if not getattr(self, "_tts_card_id", ""):
+            return
+        if card_id and card_id != self._tts_card_id:
+            return
+        state = getattr(self, "_tts_state", "idle")
+        backend = getattr(self, "_tts_backend", "")
+        if state == "playing":
+            self._tts_state = "paused"
+            self._tts_qt_pause_pending = False
+            self._tts_qt_pause_sent = False
+            self._tts_qt_resume_pending = False
+            if backend == "qt":
+                tts = getattr(self, "_tts", None)
+                try:
+                    from PyQt6.QtTextToSpeech import QTextToSpeech
+                    if tts is not None and tts.state() in (
+                            QTextToSpeech.State.Speaking,
+                            QTextToSpeech.State.Synthesizing):
+                        tts.pause()
+                        self._tts_qt_pause_sent = True
+                    elif (tts is not None
+                          and tts.state() != QTextToSpeech.State.Paused):
+                        self._tts_qt_pause_pending = True
+                except Exception:
+                    pass
+            elif backend == "proc":
+                proc = getattr(self, "_tts_proc", None)
+                try:
+                    import os, signal
+                    if proc is not None and proc.poll() is None:
+                        os.kill(proc.pid, signal.SIGSTOP)
+                except Exception:
+                    pass
+            elif backend == "spd":
+                self._stop_spd_say()
+        elif state == "paused":
+            self._tts_state = "playing"
+            self._tts_qt_pause_pending = False
+            self._tts_qt_resume_pending = False
+            if backend == "qt":
+                tts = getattr(self, "_tts", None)
+                try:
+                    from PyQt6.QtTextToSpeech import QTextToSpeech
+                    if (tts is not None
+                            and tts.state() == QTextToSpeech.State.Paused):
+                        tts.resume()
+                        self._tts_qt_pause_sent = False
+                    elif (tts is not None and (
+                            tts.state() not in (
+                                QTextToSpeech.State.Speaking,
+                                QTextToSpeech.State.Synthesizing)
+                            or self._tts_qt_pause_sent)):
+                        self._tts_qt_resume_pending = True
+                except Exception:
+                    pass
+            elif backend == "proc":
+                proc = getattr(self, "_tts_proc", None)
+                try:
+                    import os, signal
+                    if proc is not None and proc.poll() is None:
+                        os.kill(proc.pid, signal.SIGCONT)
+                except Exception:
+                    pass
+            elif backend == "spd":
+                self._resume_spd_say()
+        else:
+            return
+        if self._tts_card_id:
+            self._render_card_actions(self._tts_card_id)
+
+    def _finish_tts_session(self):
+        card_id = getattr(self, "_tts_card_id", "")
+        timer = getattr(self, "_tts_monitor", None)
+        if timer is not None:
+            timer.stop()
+        self._tts_state = "idle"
+        self._tts_card_id = ""
+        self._tts_role = ""
+        self._tts_backend = ""
+        self._tts_text = ""
+        self._tts_proc = None
+        self._tts_qt_went_active = False
+        self._tts_qt_pause_pending = False
+        self._tts_qt_pause_sent = False
+        self._tts_qt_resume_pending = False
+        if card_id:
+            self._render_card_actions(card_id)
+
+    def _stop_spd_say(self):
+        p = getattr(self, "_tts_proc", None)
+        if p is not None:
+            try:
                 p.terminate()
-                self._tts_proc = None
-        except Exception:
-            pass
+            except Exception:
+                pass
+            self._tts_proc = None
         try:
-            tts = getattr(self, "_tts", None)
-            if tts is not None:
-                tts.stop()
-        except Exception:
-            pass
-        try:
-            import subprocess, shutil
+            import shutil, subprocess
             if shutil.which("spd-say"):
                 subprocess.run(["spd-say", "-S"], check=False)
         except Exception:
             pass
-        self._append_status("🔇 Lettura vocale fermata.", role=role)
+
+    def _resume_spd_say(self):
+        text = getattr(self, "_tts_text", "")
+        try:
+            import shutil, subprocess
+            if not text or not shutil.which("spd-say"):
+                self._finish_tts_session()
+                return
+            self._tts_proc = subprocess.Popen(["spd-say", "-w", text[:4000]])
+        except Exception:
+            self._finish_tts_session()
+
+    def _stop_tts(self, role: str = ""):
+        active_card = getattr(self, "_tts_card_id", "")
+        backend = getattr(self, "_tts_backend", "")
+        timer = getattr(self, "_tts_monitor", None)
+        if timer is not None:
+            timer.stop()
+        paused = getattr(self, "_tts_state", "") == "paused"
+        self._tts_state = "idle"
+        self._tts_card_id = ""
+        self._tts_role = ""
+        self._tts_backend = ""
+        self._tts_text = ""
+        self._tts_qt_went_active = False
+        self._tts_qt_pause_pending = False
+        self._tts_qt_pause_sent = False
+        self._tts_qt_resume_pending = False
+        try:
+            p = getattr(self, "_tts_proc", None)
+            if p is not None:
+                if paused:
+                    try:
+                        import os, signal
+                        os.kill(p.pid, signal.SIGCONT)
+                    except Exception:
+                        pass
+                try:
+                    p.terminate()
+                    try:
+                        p.wait(timeout=0.2)
+                    except Exception:
+                        pass
+                except Exception:
+                    pass
+                self._tts_proc = None
+        except Exception:
+            self._tts_proc = None
+        if backend == "qt":
+            try:
+                tts = getattr(self, "_tts", None)
+                if tts is not None:
+                    tts.stop()
+            except Exception:
+                pass
+        try:
+            import shutil, subprocess
+            if shutil.which("spd-say"):
+                subprocess.run(["spd-say", "-S"], check=False)
+        except Exception:
+            pass
+        if active_card:
+            self._render_card_actions(active_card)
+
+    def _reset_chat_cards(self):
+        self._stop_tts()
+        for timer in list(getattr(self, "_copy_timers", {}).values()):
+            timer.stop()
+            timer.deleteLater()
+        self._copy_timers = {}
+        self._copied_cards = set()
+        self._chat_cards = {}
+        self._chat_card_seq = 0
 
     def _clear(self):
+        self._reset_chat_cards()
         self.output.clear()
         self._history = []
         self._last_prompt = ""
