@@ -1464,12 +1464,16 @@ class ChatPanel(QWidget):
         self._chat_session_id = str(data.get("id") or p.stem)
         self._history = list(data.get("messages") or [])
         self.output.clear()
+        self._last_prompt = ""
+        self._last_response = ""
         for m in self._history:
             role = m.get("role")
             text = str(m.get("text", ""))
             if role == "user":
+                self._last_prompt = text
                 self._append_card("user", text, meta="Tu")
             else:
+                self._last_response = text
                 model = str(m.get("model") or "assistant")
                 elapsed = m.get("elapsed_s")
                 meta = f"🤖 {model}" + (f" · {elapsed:.2f}s" if isinstance(elapsed, (int,float)) and elapsed else "")
