@@ -54,6 +54,16 @@ def reset_rebuild_cache() -> None:
     _BUILD_CACHE.clear()
 
 
+def _is_file_unchanged(current_mtime: int, existing_mtime: int) -> bool:
+    """Restituisce True se il file non è cambiato (mtime invariato).
+
+    Usato da rebuild per determinare se saltare la re-parsatura di un file.
+    Fail-open: se existing_mtime è None (file inedito), restituisce False
+    per forzare la re-parsatura.
+    """
+    return existing_mtime is not None and current_mtime == existing_mtime
+
+
 def _project_signature(root: Path) -> tuple[int, int]:
     """(file_count, max_mtime_ns) — lettura leggera, niente parsing.
 
@@ -284,7 +294,7 @@ def rebuild(project_root: str | Path, *, force: bool = False) -> dict:
             seen[rel] = mtime
             row = conn.execute("SELECT mtime FROM files WHERE path=?",
                                (rel,)).fetchone()
-            if row and row[0] == mtime:
+            if _is_file_unchanged(mtime, row[0] if row else None):
                 continue  # invariato: niente re-parse
             _upsert_parsed_file(conn, rel, mtime, _parse_py_file(p))
 
