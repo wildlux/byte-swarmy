@@ -1,5 +1,7 @@
 # BYTE-SWARMY
 
+<p align="center"><a href="README_EN.md">English</a> · <a href="README.md">Italiano</a></p>
+
 <p align="center">
   <img src="IMG/documentazione.jpeg" alt="BYTE-SWARMY — Swarm autonomo locale" width="720">
 </p>
