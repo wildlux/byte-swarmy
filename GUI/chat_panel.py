@@ -897,9 +897,9 @@ class ChatPanel(QWidget):
             bg, border, align = "rgba(148,163,184,0.12)", "rgba(148,163,184,0.30)", "margin-right:18%;"
             who = "#22c55e"
         html = f"""
-<div style="{align}margin-top:8px;margin-bottom:8px;padding:10px 12px;background:{bg};border:1px solid {border};border-radius:12px;">
+<div style="{align}margin-top:10px;margin-bottom:10px;padding:12px 14px;background:{bg};border:1px solid {border};border-radius:18px;">
   <div style="color:{who};font-size:12px;font-weight:700;margin-bottom:6px;">{meta_html}</div>
-  <div style="font-size:13px;white-space:normal;">{safe}</div>
+  <div style="font-size:13px;line-height:1.4;white-space:normal;">{safe}</div>
 </div>"""
         self.output.append(html)
 
