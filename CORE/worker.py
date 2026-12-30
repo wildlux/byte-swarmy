@@ -1221,8 +1221,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                                 agent_id=getattr(self, "agent_id", None),
                                 attempts=write_first_blocks,
                                 context={"tool": canonical_tool})
-                        except Exception:
-                            pass
+                        except Exception as e:
+                            self.log.debug("worker: record_failure write_first fallito (fail-open): %s", e)
                         return _breaker_outcome(reason)
                     self.memory.add_event({
                         "type": "write_first_block",
