@@ -139,14 +139,20 @@ class ChatBubbleBrowser(QTextBrowser):
         if cur_role is not None and cur_rect is not None:
             groups.append((cur_role, cur_rect))
 
+        view_w = float(self.viewport().width())
         for role, rect in groups:
-            rect = rect.adjusted(6, 2, -6, -2)
+            # allinea rettangolo come la bolla (utente destra, AI sinistra)
             if role == self.ROLE_USER:
+                left = max(6.0, view_w * 0.20)
+                right = view_w - 6.0
                 bg = QColor(59, 130, 246, 22)
                 border = QColor(59, 130, 246, 80)
             else:
+                left = 6.0
+                right = min(view_w - 6.0, view_w * 0.80)
                 bg = QColor(148, 163, 184, 18)
                 border = QColor(148, 163, 184, 75)
+            rect = QRectF(left, rect.top() + 2.0, max(40.0, right - left), max(20.0, rect.height() - 4.0))
             painter.setPen(border)
             painter.setBrush(bg)
             painter.drawRoundedRect(rect, 12, 12)
@@ -1003,7 +1009,7 @@ class ChatPanel(QWidget):
         html = f"""
 <table width="100%" cellspacing="0" cellpadding="0" style="margin-top:8px;margin-bottom:8px;">
   <tr><td style="{align}">
-    <div style="padding:10px 14px;">
+    <div style="padding:10px 18px;margin-left:2px;margin-right:2px;">
       <div style="color:{who};font-size:12px;font-weight:700;margin-bottom:6px;">{meta_html}</div>
       <div style="font-size:13px;line-height:1.45;white-space:normal;">{inner_html}</div>
       <div style="margin-top:8px;font-size:11px;color:#94a3b8;">{actions}</div>
