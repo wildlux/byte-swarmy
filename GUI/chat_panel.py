@@ -143,13 +143,13 @@ class ChatBubbleBrowser(QTextBrowser):
         for role, rect in groups:
             # allinea rettangolo come la bolla (utente destra, AI sinistra)
             if role == self.ROLE_USER:
-                left = max(6.0, view_w * 0.20)
+                left = max(6.0, view_w * 0.22)
                 right = view_w - 6.0
                 bg = QColor(59, 130, 246, 22)
                 border = QColor(59, 130, 246, 80)
             else:
                 left = 6.0
-                right = min(view_w - 6.0, view_w * 0.80)
+                right = min(view_w - 6.0, view_w * 0.78)
                 bg = QColor(148, 163, 184, 18)
                 border = QColor(148, 163, 184, 75)
             rect = QRectF(left, rect.top() + 2.0, max(40.0, right - left), max(20.0, rect.height() - 4.0))
@@ -352,6 +352,7 @@ class ChatPanel(QWidget):
         root.addWidget(split)
 
         self._chat_session_id = ""
+        self._bubble_actions_align = self._load_bubble_actions_align()
         self._reload_models()
         self._refresh_history_list()
 
@@ -434,6 +435,16 @@ class ChatPanel(QWidget):
         self.auto_tool_cb.toggled.connect(self._on_auto_toggled)
         top.addWidget(self.auto_tool_cb)
         top.addStretch()
+        top.addWidget(QLabel("Pulsanti bolla:"))
+        self.bubble_actions_combo = QComboBox()
+        self.bubble_actions_combo.addItem("Basso a destra", "right")
+        self.bubble_actions_combo.addItem("Basso a sinistra", "left")
+        ix = self.bubble_actions_combo.findData(getattr(self, "_bubble_actions_align", "right"))
+        if ix >= 0:
+            self.bubble_actions_combo.setCurrentIndex(ix)
+        self.bubble_actions_combo.currentIndexChanged.connect(
+            lambda _i: self._save_bubble_actions_align(str(self.bubble_actions_combo.currentData())))
+        top.addWidget(self.bubble_actions_combo)
         lay.addLayout(top)
 
         self.auto_preview = QLabel("")
@@ -994,6 +1005,8 @@ class ChatPanel(QWidget):
 
     def _append_card_html(self, role: str, inner_html: str, meta: str = ""):
         meta_html = self._esc_html(meta)
+        align_btns = getattr(self, "_bubble_actions_align", "right")
+        ta = "right" if align_btns == "right" else "left"
         actions = (
             f'<a href="act:read:{role}">Leggi</a> · '
             f'<a href="act:copy:{role}">Copia</a> · '
@@ -1001,25 +1014,31 @@ class ChatPanel(QWidget):
             f'<a href="act:down:{role}">👎</a>'
         )
         if role == "user":
-            align = "margin-left:20%;margin-right:2%;"
+            # bolla utente a destra
+            align = "margin-left:22%;margin-right:2%;"
             who = "#60a5fa"
+            name = "Tu"
+            pad = "padding:10px 16px 10px 16px;"
         else:
-            align = "margin-right:20%;margin-left:2%;"
+            # bolla risposta a sinistra
+            align = "margin-right:22%;margin-left:2%;"
             who = "#22c55e"
+            name = meta_html or "Assistente"
+            pad = "padding:10px 16px 10px 18px;"
+        header = meta_html if meta_html else name
         html = f"""
-<table width="100%" cellspacing="0" cellpadding="0" style="margin-top:8px;margin-bottom:8px;">
-  <tr><td style="{align}">
-    <div style="padding:10px 18px;margin-left:2px;margin-right:2px;">
-      <div style="color:{who};font-size:12px;font-weight:700;margin-bottom:6px;">{meta_html}</div>
-      <div style="font-size:13px;line-height:1.45;white-space:normal;">{inner_html}</div>
-      <div style="margin-top:8px;font-size:11px;color:#94a3b8;">{actions}</div>
-    </div>
-  </td></tr>
-</table>"""
+<div style="{align}margin-top:10px;margin-bottom:10px;">
+  <div style="{pad}">
+    <div style="color:{who};font-size:12px;font-weight:700;margin-bottom:6px;">{header}</div>
+    <div style="font-size:13px;line-height:1.45;white-space:normal;">{inner_html}</div>
+    <div style="margin-top:8px;font-size:11px;color:#94a3b8;text-align:{ta};">{actions}</div>
+  </div>
+</div>"""
         start_pos = self.output.document().characterCount()
         self.output.append(html)
         if hasattr(self.output, "mark_blocks_from"):
             self.output.mark_blocks_from(max(0, start_pos - 1), role)
+        self.output.append("")
 
     def _esc_html(self, s: str) -> str:
         return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
@@ -1357,6 +1376,30 @@ class ChatPanel(QWidget):
             pass
         icon = "👍" if vote == "up" else "👎"
         self.output.append(f"{icon} Feedback salvato.")
+
+    def _bubble_ui_path(self) -> Path:
+        return Path(__file__).resolve().parent.parent / "state" / "chat_ui.json"
+
+    def _load_bubble_actions_align(self) -> str:
+        try:
+            data = json.loads(self._bubble_ui_path().read_text(encoding="utf-8"))
+            v = str(data.get("bubble_actions_align", "right"))
+            return "left" if v == "left" else "right"
+        except Exception:
+            return "right"
+
+    def _save_bubble_actions_align(self, value: str):
+        self._bubble_actions_align = "left" if value == "left" else "right"
+        p = self._bubble_ui_path()
+        try:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            data = {}
+            if p.exists():
+                data = json.loads(p.read_text(encoding="utf-8"))
+            data["bubble_actions_align"] = self._bubble_actions_align
+            p.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
 
     def _history_dir(self) -> Path:
         d = Path(__file__).resolve().parent.parent / "state" / "chat_history"
