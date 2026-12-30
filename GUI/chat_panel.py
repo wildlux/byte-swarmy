@@ -1621,6 +1621,89 @@ class ChatPanel(QWidget):
         if m:
             n=_num(m.group(1))
             if n is not None: return f"N = n·Na = {_fmt(n*6.02214076e23)} particelle"
+        m = re.search(r"\b(?:concentrazione|molarita|molarità)\s+([+-]?\d+(?:[\.,]\d+)?)\s*g\s+([+-]?\d+(?:[\.,]\d+)?)\s*g/?mol\s+([+-]?\d+(?:[\.,]\d+)?)\s*(l|ml)\b", low)
+        if m:
+            mass=_num(m.group(1)); mm=_num(m.group(2)); vol=_num(m.group(3)); unit=m.group(4)
+            if mass is not None and mm and vol:
+                if unit=="ml": vol/=1000.0
+                return f"c = m/(M·V) = {_fmt((mass/mm)/vol)} mol/L"
+        m = re.search(r"\bph\s+da\s+([+-]?\d+(?:[\.,]\d+)?)\b", low)
+        if m:
+            ph=_num(m.group(1))
+            if ph is not None:
+                return f"[H+] = 10^-pH = {_fmt(10**(-ph))} mol/L"
+
+        # Elettronica (solo calcolo; per schemi/circuiti usa sezione Design 3D)
+        note_circ = " (per schemi/circuiti: sezione Design 3D)"
+        m = re.search(r"\bresistori\s+serie\s+(.+)$", low)
+        if m:
+            nums=[_num(x) for x in re.findall(r"[+-]?\d+(?:[\.,]\d+)?", m.group(1))]
+            nums=[x for x in nums if x is not None]
+            if len(nums)>=2: return f"R_serie = {_fmt(sum(nums))} Ω{note_circ}"
+        m = re.search(r"\bresistori\s+parallelo\s+(.+)$", low)
+        if m:
+            nums=[_num(x) for x in re.findall(r"[+-]?\d+(?:[\.,]\d+)?", m.group(1))]
+            nums=[x for x in nums if x]
+            if len(nums)>=2: return f"R_parallelo = {_fmt(1/sum(1/x for x in nums))} Ω{note_circ}"
+        m = re.search(r"\brc\s+([+-]?\d+(?:[\.,]\d+)?)\s*ohm\s+([+-]?\d+(?:[\.,]\d+)?)\s*(u?f|mf)\b", low)
+        if m:
+            r=_num(m.group(1)); c=_num(m.group(2)); u=m.group(3)
+            if r is not None and c is not None:
+                cfar = c*1e-6 if u=="uf" else c*1e-3 if u=="mf" else c
+                return f"τ = R·C = {_fmt(r*cfar)} s{note_circ}"
+        m = re.search(r"\brl\s+([+-]?\d+(?:[\.,]\d+)?)\s*ohm\s+([+-]?\d+(?:[\.,]\d+)?)\s*(mh|h)\b", low)
+        if m:
+            r=_num(m.group(1)); l=_num(m.group(2)); u=m.group(3)
+            if r and l is not None:
+                lhen = l*1e-3 if u=="mh" else l
+                return f"τ = L/R = {_fmt(lhen/r)} s{note_circ}"
+        m = re.search(r"\breattanza\s+induttiva\s+([+-]?\d+(?:[\.,]\d+)?)\s*hz\s+([+-]?\d+(?:[\.,]\d+)?)\s*(mh|h)\b", low)
+        if m:
+            f=_num(m.group(1)); l=_num(m.group(2)); u=m.group(3)
+            if f is not None and l is not None:
+                lhen=l*1e-3 if u=="mh" else l
+                return f"XL = 2πfL = {_fmt(2*math.pi*f*lhen)} Ω{note_circ}"
+        m = re.search(r"\breattanza\s+capacitiva\s+([+-]?\d+(?:[\.,]\d+)?)\s*hz\s+([+-]?\d+(?:[\.,]\d+)?)\s*(uf|nf|f)\b", low)
+        if m:
+            f=_num(m.group(1)); c=_num(m.group(2)); u=m.group(3)
+            if f and c:
+                cfar=c*1e-6 if u=="uf" else c*1e-9 if u=="nf" else c
+                return f"XC = 1/(2πfC) = {_fmt(1/(2*math.pi*f*cfar))} Ω{note_circ}"
+        m = re.search(r"\btrasformatore\s+([+-]?\d+(?:[\.,]\d+)?)\s*v\s+([+-]?\d+(?:[\.,]\d+)?)\s+([+-]?\d+(?:[\.,]\d+)?)\b", low)
+        if m:
+            vp=_num(m.group(1)); np=_num(m.group(2)); ns=_num(m.group(3))
+            if vp is not None and np and ns is not None:
+                return f"Vs = Vp·Ns/Np = {_fmt(vp*ns/np)} V{note_circ}"
+
+        # Fisica extra (semplici)
+        m = re.search(r"\bdensit[aà]\s+([+-]?\d+(?:[\.,]\d+)?)\s*(?:kg)?\s+([+-]?\d+(?:[\.,]\d+)?)\s*(?:m3|m\^3|l|litri)\b", low)
+        if m:
+            mass=_num(m.group(1)); vol=_num(m.group(2))
+            if mass is not None and vol:
+                if "l" in m.group(0).split()[-1] or m.group(0).endswith("litri"): vol=vol/1000.0
+                return f"ρ = m/V = {_fmt(mass/vol)} kg/m³"
+        m = re.search(r"\b(?:velocita onda|velocità onda|v=f lambda)\s+([+-]?\d+(?:[\.,]\d+)?)\s*hz\s+([+-]?\d+(?:[\.,]\d+)?)\s*m\b", low)
+        if m:
+            f=_num(m.group(1)); lam=_num(m.group(2))
+            if f is not None and lam is not None: return f"v = f·λ = {_fmt(f*lam)} m/s"
+        m = re.search(r"\b(?:potenza elettrica|potenza)\s+([+-]?\d+(?:[\.,]\d+)?)\s*v\s+([+-]?\d+(?:[\.,]\d+)?)\s*a\b", low)
+        if m:
+            v=_num(m.group(1)); i=_num(m.group(2))
+            if v is not None and i is not None: return f"P = V·I = {_fmt(v*i)} W"
+        m = re.search(r"\b(?:energia)\s+([+-]?\d+(?:[\.,]\d+)?)\s*w\s+([+-]?\d+(?:[\.,]\d+)?)\s*(s|h)\b", low)
+        if m and "cinetica" not in low and "potenziale" not in low:
+            p=_num(m.group(1)); t=_num(m.group(2)); u=m.group(3)
+            if p is not None and t is not None:
+                sec = t*3600 if u=="h" else t
+                return f"E = P·t = {_fmt(p*sec)} J ({_fmt(p*sec/3600000)} kWh)"
+        m = re.search(r"\b([+-]?\d+(?:[\.,]\d+)?)\s*(ua|au)\s+(?:in|to|a)\s+km\b", low)
+        if m:
+            n=_num(m.group(1))
+            if n is not None: return f"{_fmt(n)} AU = {_fmt(n*149597870.7)} km"
+        m = re.search(r"\b([+-]?\d+(?:[\.,]\d+)?)\s*(anni luce|ly)\s+(?:in|to|a)\s+km\b", low)
+        if m:
+            n=_num(m.group(1))
+            if n is not None: return f"{_fmt(n)} ly = {_fmt(n*9.4607304725808e12)} km"
 
         # Finanza
         m = re.search(r"\b(?:interesse semplice)\s+([+-]?\d+(?:[\.,]\d+)?)\s+([+-]?\d+(?:[\.,]\d+)?)%?\s+([+-]?\d+(?:[\.,]\d+)?)\b", low)
