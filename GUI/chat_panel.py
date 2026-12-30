@@ -836,9 +836,8 @@ class ChatPanel(QWidget):
         direct = self._try_direct_answer(prompt)
         if direct is not None:
             self._last_response = direct
-            self._append_card("ai", direct, meta="🧮 Calcolo diretto · 0 token")
+            self._append_card("ai", direct, meta="🧮 Diretto · 0 token · 0.00s")
             self._history.append({"role":"assistant","text":direct,"ts":time.time(),"model":"direct","elapsed_s":0})
-            self.output.append("─" * 40)
             self._save_current_session()
             return
 
