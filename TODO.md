@@ -15,7 +15,8 @@
 ### 1) Stabilità test (priorità alta) — Nemotron + OpenCode
 - [ ] N1 (Nemotron): riprodurre e isolare 7 hang (timeout 45s): `tests/test_crud_file_manager.py`, `tests/test_distill_task.py`, `tests/test_keys.py`, `tests/test_plancia_tabs.py`, `tests/test_security_hardcore.py`, `tests/test_user_workflow.py`, `tests/test_worker_breaker_fallback.py` (comando, stack/ultimo test, causa probabile).
 - [ ] O1 (OpenCode): fix hang uno per volta (solo con riproduzione), aggiungere timeout/skip mirato solo se giustificato.
-- [ ] N2 (Nemotron): riprodurre 5 file fail reali residui: `test_diagnosis.py`, `test_gen_grafici_charts.py`, `test_gen_grafici_data.py`, `test_labels_delete_sort.py`, `test_oracle_gate.py`.
+- [x] O2 parziale (OpenCode): fixati `test_diagnosis.py`, `test_oracle_gate.py` (bug tuple verify_runtime), `test_gen_grafici_data.py`+`test_gen_grafici_charts.py` (docstring modulo mancante).
+- [ ] N2/O2 residuo: `test_labels_delete_sort.py` (1 fail, header sort toggle) + 7 hang da riprodurre.
 - [ ] O2 (OpenCode): fix fail reali uno per volta, test prima/dopo.
 
 ### 2) Osservabilità/affidabilità runtime — OpenCode
@@ -25,7 +26,7 @@
 
 ### 3) Sicurezza (evidence-driven) — Nemotron + OpenCode
 - [ ] N3 (Nemotron): mappare i 3 eval reali (`GUI/chat_panel.py` 3 hit) + `CORE/external_benchmark.py` con input/contesto/rischio.
-- [ ] O6: hardening minimo eval (guardie/limiti) solo se testato.
+- [x] O6 parziale: limite lunghezza input eval chart/calc in `GUI/chat_panel.py` (py_compile+pyflakes).
 - [ ] N4 (Nemotron): classificare subprocess/shell_true rimanenti ad alto rischio (non scanner).
 - [ ] O7: sostituire shell/path rischiosi con API/argv sicure dove facile (1 leva).
 
