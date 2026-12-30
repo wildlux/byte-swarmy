@@ -1064,6 +1064,18 @@ class ChatPanel(QWidget):
             self._save_current_session()
             return
 
+        chart3d = self._try_direct_chart3d(prompt)
+        if chart3d is not None:
+            self._last_response = chart3d["text"]
+            meta = "🧊 Grafico 3D · 0 token · 0.00s"
+            extra = f"\n[3D interattivo: {chart3d.get('path','')}]" if chart3d.get('path') else ""
+            self._append_card("ai", chart3d["text"] + extra, meta=meta)
+            if chart3d.get("path"):
+                self._open_chart3d(chart3d["path"])
+            self._history.append({"role":"assistant","text":chart3d["text"],"ts":time.time(),"model":"direct-chart3d","elapsed_s":0})
+            self._save_current_session()
+            return
+
         self._start_send_animation()
         self._pending_model = str(model)
         self._append_pending_bubble(str(model))
@@ -1260,6 +1272,88 @@ class ChatPanel(QWidget):
 
     def _esc_html(self, s: str) -> str:
         return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+
+    def _open_chart3d(self, path: str):
+        try:
+            from PyQt6.QtWebEngineWidgets import QWebEngineView
+            from PyQt6.QtCore import QUrl
+            view = QWebEngineView()
+            view.setUrl(QUrl.fromLocalFile(path))
+            win = self.window()
+            if hasattr(win, "_show_tool_widget"):
+                win._show_tool_widget("Grafico 3D interattivo", view)
+            else:
+                # fallback: mostra path
+                self._append_status(f"3D salvato: {path}")
+        except Exception as e:
+            self._append_status(f"⚠️ Viewer 3D non disponibile: {e} (file: {path})")
+
+    def _try_direct_chart3d(self, prompt: str):
+        t = (prompt or "").strip()
+        low = t.lower()
+        if not any(k in low for k in ["3d", "tridimensionale"]):
+            return None
+        if not any(k in low for k in ["grafico", "chart", "plot", "superficie", "surface", "scatter"]):
+            # allow explicit chart3d block
+            if "```chart3d" not in low:
+                return None
+        import math, json as _json
+        spec = None
+        m = re.search(r"```chart3d\s*(\{.*?\})\s*```", t, re.S)
+        if m:
+            try: spec = _json.loads(m.group(1))
+            except Exception: spec = None
+        # simple surface z = f(x,y)
+        m2 = re.search(r"z\s*=\s*([0-9xyXY\+\-\*\/\^\(\)\.\,\s a-zA-Z_]+)$", t)
+        if spec is None and m2:
+            expr = m2.group(1).strip()
+            spec = {"type":"surface","expr":expr, "title":f"z = {expr}"}
+        # simple 3d scatter points: points: (1,2,3),(2,3,4)
+        if spec is None:
+            pts = re.findall(r"\(([+-]?\d+(?:[\.,]\d+)?),\s*([+-]?\d+(?:[\.,]\d+)?),\s*([+-]?\d+(?:[\.,]\d+)?)\)", t)
+            if len(pts) >= 2:
+                xs=[float(a.replace(',','.')) for a,b,c in pts]
+                ys=[float(b.replace(',','.')) for a,b,c in pts]
+                zs=[float(c.replace(',','.')) for a,b,c in pts]
+                spec = {"type":"scatter3d","x":xs,"y":ys,"z":zs,"title":"Scatter 3D"}
+        if spec is None:
+            return None
+        try:
+            import plotly.graph_objects as go
+            kind = str(spec.get("type","surface")).lower()
+            title = str(spec.get("title","Grafico 3D"))
+            fig = None
+            if kind in {"surface","mesh3d-surface"}:
+                expr = str(spec.get("expr","x**2+y**2"))
+                expr_py = expr.replace("^","**")
+                xs = [i/5 for i in range(-25,26)]
+                ys = [i/5 for i in range(-25,26)]
+                import ast as _ast
+                allowed = {k:getattr(math,k) for k in dir(math) if not k.startswith('_')}
+                allowed.update({"x":0,"y":0,"abs":abs})
+                def fxy(xv,yv):
+                    local=dict(allowed); local["x"]=xv; local["y"]=yv
+                    node=_ast.parse(expr_py, mode='eval')
+                    for n in _ast.walk(node):
+                        if not isinstance(n, (_ast.Expression,_ast.BinOp,_ast.UnaryOp,_ast.Constant,_ast.Add,_ast.Sub,_ast.Mult,_ast.Div,_ast.Mod,_ast.Pow,_ast.USub,_ast.UAdd,_ast.FloorDiv,_ast.Call,_ast.Name,_ast.Load,_ast.Compare,_ast.Gt,_ast.Lt,_ast.GtE,_ast.LtE,_ast.Eq)):
+                            raise ValueError("expr non sicura")
+                    return float(eval(compile(node,'<e>','eval'), {"__builtins__":{}}, local))
+                Z=[[fxy(xv,yv) for xv in xs] for yv in ys]
+                fig = go.Figure(data=[go.Surface(x=xs,y=ys,z=Z, colorscale='Viridis')])
+            elif kind == "scatter3d":
+                fig = go.Figure(data=[go.Scatter3d(x=spec.get("x",[]),y=spec.get("y",[]),z=spec.get("z",[]),mode='markers+lines',marker=dict(size=4,color=spec.get("z",[]),colorscale='Viridis'))])
+            elif kind == "bar3d":
+                # approx as 3d scatter with markers
+                fig = go.Figure(data=[go.Scatter3d(x=spec.get("x",[]),y=spec.get("y",[]),z=spec.get("z",[]),mode='markers',marker=dict(size=6,color=spec.get("z",[]),colorscale='Plasma'))])
+            else:
+                return None
+            fig.update_layout(title=title, template='plotly_dark', margin=dict(l=0,r=0,b=0,t=40))
+            out = Path("/tmp/opencode/byteswarmy_chart3d.html")
+            out.parent.mkdir(parents=True, exist_ok=True)
+            fig.write_html(str(out), include_plotlyjs="cdn", full_html=True)
+            return {"text": f"Grafico 3D interattivo: {title}", "path": str(out)}
+        except Exception as e:
+            return {"text": f"Errore grafico 3D: {e}", "path": ""}
 
     def _try_direct_chart(self, prompt: str):
         t = (prompt or "").strip().lower()
