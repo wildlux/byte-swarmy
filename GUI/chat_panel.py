@@ -1011,6 +1011,17 @@ class ChatPanel(QWidget):
 
     def _append_status(self, text: str, role: str = ""):
         safe = self._esc_html(text)
+        # replace: rimuovi ultimo status inserito
+        try:
+            rng = getattr(self, "_last_status_range", None)
+            if rng:
+                c = QTextCursor(self.output.document())
+                c.setPosition(rng[0])
+                c.setPosition(rng[1], QTextCursor.MoveMode.KeepAnchor)
+                c.removeSelectedText()
+                self._last_status_range = None
+        except Exception:
+            self._last_status_range = None
         # prova a inserirlo dentro l'ultima bolla (o ultima bolla del ruolo cliccato)
         try:
             want = 1 if role == "user" else (2 if role == "ai" else None)
@@ -1026,7 +1037,10 @@ class ChatPanel(QWidget):
             if target is not None:
                 cursor = QTextCursor(target)
                 cursor.movePosition(QTextCursor.MoveOperation.EndOfBlock)
+                start = cursor.position()
                 cursor.insertHtml(f"<br><span style='color:#64748b;font-size:11px;'>{safe}</span>")
+                end = cursor.position()
+                self._last_status_range = (start, end)
                 return
         except Exception:
             pass
