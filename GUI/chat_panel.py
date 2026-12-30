@@ -1024,7 +1024,6 @@ class ChatPanel(QWidget):
         )
         if role == "user":
             who = "#2563eb"
-            pad = "padding:10px 16px 10px 16px;"
             left_h = "Tu"
             right_h = ""
             if "·" in meta_html:
@@ -1035,24 +1034,26 @@ class ChatPanel(QWidget):
                 left_h = meta_html
         else:
             who = "#16a34a"
-            pad = "padding:10px 16px 10px 18px;"
             left_h = meta_html
             right_h = ""
             if "·" in meta_html:
                 parts = meta_html.split("·", 1)
                 left_h = parts[0].strip()
                 right_h = "·".join(p.strip() for p in parts[1:]).strip()
+        act_align = "right" if ta == "right" else "left"
         html = f"""
-<div style="{pad}">
-  <table width="100%" cellspacing="0" cellpadding="0">
-    <tr>
-      <td style="color:{who};font-size:12px;font-weight:700;">{left_h}</td>
-      <td style="color:#6b7280;font-size:11px;text-align:right;">{right_h}</td>
-    </tr>
-  </table>
-  <div style="margin-top:8px;font-size:14px;line-height:1.45;white-space:normal;">{inner_html}</div>
-  <div style="margin-top:8px;font-size:11px;color:#94a3b8;text-align:{ta};">{actions}</div>
-</div>"""
+<table width="100%" cellspacing="0" cellpadding="10">
+  <tr><td>
+    <table width="100%" cellspacing="0" cellpadding="0">
+      <tr>
+        <td align="left"><span style="color:{who};font-size:13px;font-weight:700;">{left_h}</span></td>
+        <td align="right"><span style="color:#6b7280;font-size:11px;">{right_h}</span></td>
+      </tr>
+    </table>
+    <div style="margin-top:8px;font-size:15px;line-height:1.5;">{inner_html}</div>
+    <div style="margin-top:8px;font-size:11px;color:#94a3b8;text-align:{act_align};">{actions}</div>
+  </td></tr>
+</table>"""
         start_pos = self.output.document().characterCount()
         self.output.append(html)
         if hasattr(self.output, "mark_blocks_from"):
