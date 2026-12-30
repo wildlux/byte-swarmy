@@ -748,6 +748,7 @@ class Orchestrator:
             self._backup()
             self.last_backup = time.time()
 
+    @staticmethod
     def _check_pause_flag() -> bool:
         """Verifica se l'orchestrator è in pausa tramite file state/pause.flag.
 
@@ -762,7 +763,7 @@ class Orchestrator:
 
     def _tick_prechecks(self) -> bool:
         # Check pause.flag (GUI pausa) - se presente, salta TUTTI i tick
-        if _check_pause_flag():
+        if self._check_pause_flag():
             return False  # Orchestratore in pausa - non processa nessun task
 
         # 0. Gatekeeper termico (T3) PRIMA di avviare qualsiasi LLM
@@ -1307,7 +1308,7 @@ class Orchestrator:
         coder_match = any(kw in text for kw in coder_kw)
         try:
             from CORE.escalation_router import decide_route
-            route = decide_route(text, has_tool_hint=coder_match)
+            route = decide_route(text, has_tool_hint=coder_match, source="orchestrator")
         except Exception as e:
             self.log.debug("orchestrator: escalation_router fallito (fallback): %s", e)
             route = {"route": "llm_small", "reason": "router_error", "evidence": []}
