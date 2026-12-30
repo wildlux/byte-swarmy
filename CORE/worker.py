@@ -401,26 +401,23 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 title = str(task.get("title") or "").strip().lower()
                 desc = str(task.get("description") or "").strip()
                 if not fl_target and not desc:
-                    if title == "git status" and hasattr(self.tools, "git_status"):
-                        return task, str(self.tools.git_status())
-                    if title == "git diff" and hasattr(self.tools, "git_diff"):
-                        return task, str(self.tools.git_diff())
-                    if title == "git log" and hasattr(self.tools, "git_log"):
-                        return task, str(self.tools.git_log())
-                    if title == "git branch" and hasattr(self.tools, "git_branch"):
-                        return task, str(self.tools.git_branch())
-                    if title in {"list files", "ls"} and hasattr(self.tools, "list_files"):
-                        return task, str(self.tools.list_files("."))
-                    if title == "pwd" and hasattr(self.tools, "run_bash"):
-                        return task, str(self.tools.run_bash("pwd"))
-                    if title == "whoami" and hasattr(self.tools, "run_bash"):
-                        return task, str(self.tools.run_bash("whoami"))
-                    if title == "date" and hasattr(self.tools, "run_bash"):
-                        return task, str(self.tools.run_bash("date"))
-                    if title == "uname -a" and hasattr(self.tools, "run_bash"):
-                        return task, str(self.tools.run_bash("uname -a"))
-                    if title == "hostname" and hasattr(self.tools, "run_bash"):
-                        return task, str(self.tools.run_bash("hostname"))
+                    from CORE.escalation_router import match_known_procedure
+                    proc = match_known_procedure(title)
+                    if proc:
+                        tool = proc.get("tool")
+                        name = proc.get("name")
+                        if tool == "git_status" and hasattr(self.tools, "git_status"):
+                            return task, str(self.tools.git_status())
+                        if tool == "git_diff" and hasattr(self.tools, "git_diff"):
+                            return task, str(self.tools.git_diff())
+                        if tool == "git_log" and hasattr(self.tools, "git_log"):
+                            return task, str(self.tools.git_log())
+                        if tool == "git_branch" and hasattr(self.tools, "git_branch"):
+                            return task, str(self.tools.git_branch())
+                        if tool == "list_files" and hasattr(self.tools, "list_files"):
+                            return task, str(self.tools.list_files("."))
+                        if tool == "run_bash" and hasattr(self.tools, "run_bash") and name in {"pwd", "whoami", "date", "uname -a", "hostname"}:
+                            return task, str(self.tools.run_bash(name))
         except Exception as e:
             self.log.debug("escalation_router(worker): fail-open: %s", e)
         if fl_target:
