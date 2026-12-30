@@ -12,6 +12,7 @@ Installazione: ollama pull nomic-embed-text
 from __future__ import annotations
 
 import json
+import logging
 import math
 import urllib.request
 import urllib.error
@@ -19,6 +20,8 @@ from typing import Optional
 
 DEFAULT_MODEL = "nomic-embed-text"
 DEFAULT_HOST = "http://localhost:11434"
+
+log = logging.getLogger("byte-swarmy")
 
 
 def embed_text(text: str, model: str = DEFAULT_MODEL,
@@ -34,7 +37,8 @@ def embed_text(text: str, model: str = DEFAULT_MODEL,
         emb = obj.get("embedding")
         if isinstance(emb, list) and emb:
             return [float(x) for x in emb]
-    except Exception:
+    except Exception as e:
+        log.debug("embedding_retrieval: embed_text fallito (fail-open): %s", e)
         return None
     return None
 
@@ -110,5 +114,6 @@ def hybrid_retrieve(query: str, items: list[tuple[str, str]],
         r.build()
         res = r.retrieve(query, k)
         return [(tid, sc, sol) for tid, sc, sol in res]
-    except Exception:
+    except Exception as e:
+        log.debug("embedding_retrieval: TF-IDF fallback fallito (fail-open): %s", e)
         return []
