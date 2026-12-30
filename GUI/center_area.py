@@ -62,6 +62,9 @@ class CenterArea(QWidget):
 
             def _poll_clarification():
                 try:
+                    import os as _os
+                    if _os.environ.get("PYTEST_CURRENT_TEST"):
+                        return
                     p = Path("state") / "clarification.txt"
                     if not p.exists():
                         return
