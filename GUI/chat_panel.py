@@ -18,7 +18,7 @@ import urllib.request
 from pathlib import Path
 
 from PyQt6.QtCore import Qt, QThread, pyqtSignal, QPointF
-from PyQt6.QtGui import QPainter, QColor, QTextCursor
+from PyQt6.QtGui import QPainter, QColor, QTextCursor, QTextTable
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QPushButton, QTextBrowser, QVBoxLayout,
@@ -95,6 +95,9 @@ class ChatBubbleBrowser(QTextBrowser):
         super().__init__(parent)
         self.setOpenExternalLinks(False)
         self._bubble_roles = {}  # frame start position -> role
+        # Le tabelle Qt con align="right" usano il bordo del documento:
+        # senza margine documento le bolle restano simmetriche a 4px dal bordo.
+        self.document().setDocumentMargin(0)
 
     def mark_blocks_from(self, start_pos: int, role: str):
         state = self.ROLE_USER if role == "user" else self.ROLE_AI
@@ -120,12 +123,7 @@ class ChatBubbleBrowser(QTextBrowser):
                     return "user"
                 if st == self.ROLE_AI:
                     return "ai"
-            # potrebbe esserci frame annidato
-            it = b
-            b = it + 1
-            # sicurezza: evita loop infinito
-            if not it.atEnd() and b == it:
-                break
+            b += 1
         # fallback: nearest recorded start pos
         pos = frame.firstPosition()
         best = None
@@ -146,10 +144,15 @@ class ChatBubbleBrowser(QTextBrowser):
         child = root.begin()
         while not child.atEnd():
             frame = child.currentFrame()
-            child = child + 1
+            child += 1
             if frame is None or frame == root:
                 continue
             rect = layout.frameBoundingRect(frame).translated(offset)
+            if isinstance(frame, QTextTable):
+                # Qt riporta frameBoundingRect con offset cellPadding (x/y)
+                # mentre il rendering reale della tabella parte da (0,0).
+                pad = float(frame.format().cellPadding())
+                rect = rect.translated(-pad, -pad)
             if not rect.isValid() or rect.width() <= 0 or rect.height() <= 0:
                 continue
             role = self._role_for_frame(frame)
@@ -1080,12 +1083,11 @@ class ChatPanel(QWidget):
     <div style="margin-top:8px;font-size:11px;color:#94a3b8;text-align:{act_align};">{actions}</div>
   </td></tr>
 </table>
-<p></p>"""
+<div style="font-size:4px;margin:0;">&nbsp;</div>"""
         start_pos = self.output.document().characterCount()
         self.output.append(html)
         if hasattr(self.output, "mark_blocks_from"):
             self.output.mark_blocks_from(max(0, start_pos - 1), role)
-        self.output.append("")
 
     def _esc_html(self, s: str) -> str:
         return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
