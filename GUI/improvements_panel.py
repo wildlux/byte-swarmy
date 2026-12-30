@@ -13,9 +13,9 @@ from pathlib import Path
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtSvgWidgets import QSvgWidget
 from PyQt6.QtWidgets import (
-    QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
+    QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QHBoxLayout, QWidget,
 )
-from GUI.panel_kit import make_button, panel_header
+from GUI.panel_kit import make_button
 
 
 class SvgChartWidget(QSvgWidget):
@@ -85,7 +85,7 @@ class ImprovementsPanel(QWidget):
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
         self._status = QLabel("")
-        self._status.setStyleSheet("color: #64748b; font-size: 11px;")
+        self._status.setStyleSheet("color: #64748b; font-size: 13px;")
         self._status.setWordWrap(True)
         self._status.setMinimumWidth(0)
         self._status.setSizePolicy(QSizePolicy.Policy.Ignored,
@@ -95,15 +95,19 @@ class ImprovementsPanel(QWidget):
             tooltip="Rigenera Reality Check SVG con tools/gen_grafici.py (deterministico, zero LLM)",
             callback=self._regenerate,
         )
-        layout.addLayout(
-            panel_header("Miglioramenti · Reality Check", self._back_to_main,
-                         right=[self._status, self.btn_regen]))
+        head = QHBoxLayout()
+        head.setSpacing(10)
+        head.addWidget(QLabel("<b style='font-size:18px;'>Miglioramenti · Reality Check</b>"))
+        head.addStretch()
+        head.addWidget(self._status)
+        head.addWidget(self.btn_regen)
+        layout.addLayout(head)
         # Strip onesto: non suggerire che documentati=verificati o test=D2.
         self._params = QLabel("")
         self._params.setWordWrap(True)
         self._params.setMinimumWidth(0)
         self._params.setStyleSheet(
-            "color: #7c2d12; font-size: 12px; padding: 7px 9px; "
+            "color: #7c2d12; font-size: 14px; padding: 8px 10px; "
             "background: #fff7ed; border: 1px solid #fed7aa; "
             "border-radius: 8px;")
         layout.addWidget(self._params)

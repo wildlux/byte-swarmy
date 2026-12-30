@@ -559,10 +559,10 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             except Exception:
                 real_improvements = None
         if real_improvements is not None:
-            row.addWidget(real_improvements, 1)
+            row.addWidget(real_improvements, 2)
         else:
             row.addLayout(grid([card(v, n) for v, n in (("3/3", "D2/D4"), ("9/10", "Sysadmin S6"), ("9/10", "Planner C5"),
-                                                        ("1749", "Test superati"), ("53", "Skill"), ("64", "Tool"))], 2), 1)
+                                                        ("1749", "Test superati"), ("53", "Skill"), ("64", "Tool"))], 2), 2)
         box.addLayout(row, 1)
         self.stack.addWidget(w)
 
