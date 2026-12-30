@@ -310,6 +310,10 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
     def cancel(self) -> None:
         """Cancellazione cooperativa: il loop si ferma al prossimo step."""
         self.cancel_event.set()
+        try:
+            self.log.debug("worker %s: cancel requested", self.agent_id)
+        except Exception:
+            pass
 
 
     def _prepare_task_runtime(self, task: dict) -> dict:
@@ -336,6 +340,10 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         self._reset_task_memory()
         # 🆕 Auto-tool: rileva tool pertinenti al task (keyword) e li
         # aggiunge al contesto come suggerimento. Fail-open.
+        try:
+            self.log.debug("worker %s: prepare task id=%s title=%r", self.agent_id, task.get('id'), str(task.get('title',''))[:80])
+        except Exception:
+            pass
         return self._suggest_auto_tools(task)
     def _clarify_task_if_needed(self, task: dict) -> tuple[dict, str | None]:
         # 🆕 Q6 — Chiarimento interattivo (Fase 9): se il task è ambiguo,
