@@ -3,7 +3,7 @@
 Generato con: `python scripts/security_audit_report.py`
 
 ## Totale
-- TOTAL_HITS=204 (dopo filtro falso positivo `requests`)
+- TOTAL_HITS=219 (scan 2026-12-30, include nuovi file; vedi triage sotto)
 
 ## Per categoria
 | Categoria | Hit |
@@ -33,3 +33,18 @@ Generato con: `python scripts/security_audit_report.py`
 |---|---|---|
 | `requests` (2 ex-hit) | falso positivo | parole "requests" nel testo, non libreria HTTP; pattern audit stretto |
 | `os_system` (2 hit) | falso positivo (scanner) | pattern negli scanner stessi |
+
+## Triage eval_exec (2026-12-30, evidence)
+| File | Classificazione | Nota |
+|---|---|---|
+| `CORE/external_benchmark.py:254` | rischio controllato | `eval(compiled, {"__builtins__":{}}, namespace)` per benchmark; input non utente, ma da confinare/revisionare |
+| `CORE/worker_prompt.py:44/84` | falso positivo | stringhe esempio prompt con `app.exec()` Qt |
+| `CORE/auditor.py:42` | falso positivo | testo policy |
+| `CORE/ast_scanner.py:34/35/137` | falso positivo | commenti/scanner |
+| `GUI/*.py` (`exec()`) | falso positivo | Qt `QDialog.exec()/QMenu.exec()/app.exec()` (event loop), non Python `eval/exec` |
+| `GUI/chat_panel.py:1340` | rischio controllato | eval AST-whitelist + builtins vuoti (grafico 3D) |
+| `GUI/chat_panel.py:1863,1917` | rischio controllato | eval AST-whitelist + builtins vuoti (calc/chart) |
+
+## Stato
+- shell_true/os_system: triage iniziale fatto (nessun fix cieco).
+- eval_exec: triage iniziale fatto; 3 hit reali ma vincolati (AST whitelist + no builtins). Da ridurre solo con refactor mirato+test.
