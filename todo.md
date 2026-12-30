@@ -20,6 +20,13 @@
 **Se fossi capo eng (Google/MS/NVIDIA-like):** interessante come laboratorio interno; non lo metterei in produzione né lo affiderei a team esterni senza 2-3 mesi di hardening con metriche.
 
 ## Autonomia vera (manca / da implementare)
+Ordine facilità (consigliato):
+1. [~] 🟢 **Skip-LLM procedure note** (incrementale, basso rischio) — base fatta (router+registry+wiring worker/orchestrator), ampliare a piccoli passi.
+2. [ ] 🟡 **Osservabilità strutturata** (facile ma “larga”: tanti punti).
+3. [ ] 🟡 **Recovery/resume** (medio: stato/casi bordo).
+4. [ ] 🟠 **Security audit** (medio/grande: serve copertura completa).
+5. [ ] 🔴 **Eval reale 3+ run** (semplice da lanciare, ma costa tempo/termico/modelli e serve ambiente pronto).
+
 - [~] **1) Affidabilità base**: crash/hang triage, marker GUI, crasher refactoring_live isolato, ci_quick.sh; manca CI verde completa e fix 16 fail non-GUI + 3 routing.
 - [~] **2) Verifica oggettiva**: gate py_compile/pyflakes/pytest/smoke usati a fette; manca loop unico task->test->fix->report automatico.
 - [~] **3) Procedure-first deterministico**: `CORE/escalation_router.py` + wiring orchestrator/worker (direct_command esplicito). Manca registry procedure note e skip LLM più ampio.
