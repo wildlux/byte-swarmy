@@ -1324,7 +1324,7 @@ class ChatPanel(QWidget):
             title = str(spec.get("title","Grafico 3D"))
             fig = None
             if kind in {"surface","mesh3d-surface"}:
-                expr = str(spec.get("expr","x**2+y**2"))
+                expr = str(spec.get("expr","x**2+y**2"))[:120]
                 expr_py = expr.replace("^","**")
                 xs = [i/5 for i in range(-25,26)]
                 ys = [i/5 for i in range(-25,26)]
@@ -1845,6 +1845,7 @@ class ChatPanel(QWidget):
                 return None
         try:
             import ast, math
+            expr = str(expr)[:200]
             allowed = {k: getattr(math, k) for k in dir(math) if not k.startswith("_")}
             allowed.update({"pi": math.pi, "e": math.e, "abs": abs, "round": round, "min": min, "max": max})
             node = ast.parse(expr.replace("^", "**"), mode="eval")
@@ -1906,7 +1907,8 @@ class ChatPanel(QWidget):
                     x = float(i)
                     allowed = {k:getattr(math,k) for k in dir(math) if not k.startswith("_")}
                     allowed.update({"x":x,"pi":math.pi,"e":math.e})
-                    node = ast.parse(expr.replace("^","**"), mode="eval")
+                    expr2 = str(expr)[:120]
+                    node = ast.parse(expr2.replace("^","**"), mode="eval")
                     ok = True
                     for n in ast.walk(node):
                         if isinstance(n, ast.Call) and (not isinstance(n.func, ast.Name) or n.func.id not in allowed):
