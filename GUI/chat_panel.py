@@ -17,7 +17,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, QThread, pyqtSignal, QRectF, QPointF
+from PyQt6.QtCore import Qt, QThread, pyqtSignal, QPointF
 from PyQt6.QtGui import QPainter, QColor, QTextCursor
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
@@ -94,6 +94,7 @@ class ChatBubbleBrowser(QTextBrowser):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setOpenExternalLinks(False)
+        self._bubble_roles = {}  # frame start position -> role
 
     def mark_blocks_from(self, start_pos: int, role: str):
         state = self.ROLE_USER if role == "user" else self.ROLE_AI
@@ -101,25 +102,37 @@ class ChatBubbleBrowser(QTextBrowser):
         block = doc.findBlock(start_pos)
         if not block.isValid():
             block = doc.lastBlock()
-        view_w = max(300, self.viewport().width())
-        # bolle stile WhatsApp: non a tutta larghezza
-        if role == "user":
-            left_margin = view_w * 0.35
-            right_margin = 10.0
-        else:
-            left_margin = 10.0
-            right_margin = view_w * 0.35
+        # registra ruolo per frame/table in questa zona
+        self._bubble_roles[start_pos] = role
         while block.isValid():
             block.setUserState(state)
-            fmt = block.blockFormat()
-            fmt.setLeftMargin(left_margin)
-            fmt.setRightMargin(right_margin)
-            fmt.setTopMargin(2)
-            fmt.setBottomMargin(2)
-            cursor = QTextCursor(block)
-            cursor.setBlockFormat(fmt)
             block = block.next()
         self.viewport().update()
+
+    def _role_for_frame(self, frame):
+        # trova ruolo dal blocco interno o posizione più vicina
+        b = frame.begin()
+        while not b.atEnd():
+            bl = b.currentBlock()
+            if bl.isValid():
+                st = bl.userState()
+                if st == self.ROLE_USER:
+                    return "user"
+                if st == self.ROLE_AI:
+                    return "ai"
+            # potrebbe esserci frame annidato
+            it = b
+            b = it + 1
+            # sicurezza: evita loop infinito
+            if not it.atEnd() and b == it:
+                break
+        # fallback: nearest recorded start pos
+        pos = frame.firstPosition()
+        best = None
+        for p, r in self._bubble_roles.items():
+            if p <= pos + 2 and (best is None or p > best[0]):
+                best = (p, r)
+        return best[1] if best else "ai"
 
     def paintEvent(self, event):
         super().paintEvent(event)
@@ -127,50 +140,30 @@ class ChatBubbleBrowser(QTextBrowser):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         layout = self.document().documentLayout()
         offset = QPointF(0, -float(self.verticalScrollBar().value()))
-        doc = self.document()
-        block = doc.begin()
-        groups = []
-        cur_role = None
-        cur_rect = None
-        while block.isValid():
-            role = block.userState()
-            if role in (self.ROLE_USER, self.ROLE_AI):
-                br = layout.blockBoundingRect(block).translated(offset)
-                if block.isVisible() and br.isValid() and br.width() > 0:
-                    fr = QRectF(br)
-                    if cur_role == role and cur_rect is not None:
-                        cur_rect = cur_rect.united(fr)
-                    else:
-                        if cur_role is not None and cur_rect is not None:
-                            groups.append((cur_role, cur_rect))
-                        cur_role = role
-                        cur_rect = QRectF(fr)
-            else:
-                if cur_role is not None and cur_rect is not None:
-                    groups.append((cur_role, cur_rect))
-                cur_role = None
-                cur_rect = None
-            block = block.next()
-        if cur_role is not None and cur_rect is not None:
-            groups.append((cur_role, cur_rect))
+        root = self.document().rootFrame()
 
-        view_w = float(self.viewport().width())
-        for role, rect in groups:
-            # usa il rettangolo reale del contenuto, con piccolo margine
-            left = max(4.0, rect.left() - 4.0)
-            right = min(view_w - 4.0, rect.right() + 4.0)
-            top = rect.top() + 1.0
-            bottom = rect.bottom() - 1.0
-            draw_rect = QRectF(left, top, max(40.0, right - left), max(20.0, bottom - top))
-            if role == self.ROLE_USER:
-                bg = QColor(59, 130, 246, 22)
-                border = QColor(59, 130, 246, 80)
+        # disegna bordi/fill bolle sopra sfondo ma con alpha per non coprire testo
+        child = root.begin()
+        while not child.atEnd():
+            frame = child.currentFrame()
+            child = child + 1
+            if frame is None or frame == root:
+                continue
+            rect = layout.frameBoundingRect(frame).translated(offset)
+            if not rect.isValid() or rect.width() <= 0 or rect.height() <= 0:
+                continue
+            role = self._role_for_frame(frame)
+            rect = rect.adjusted(4, 2, -4, -2)
+            if role == "user":
+                bg = QColor(59, 130, 246, 30)
+                border = QColor(96, 150, 240, 180)
             else:
-                bg = QColor(148, 163, 184, 18)
-                border = QColor(148, 163, 184, 75)
+                bg = QColor(34, 197, 94, 28)
+                border = QColor(94, 217, 144, 180)
             painter.setPen(border)
             painter.setBrush(bg)
-            painter.drawRoundedRect(draw_rect, 12, 12)
+            painter.drawRoundedRect(rect, 16, 16)
+
         painter.end()
 
 
@@ -1072,8 +1065,10 @@ class ChatPanel(QWidget):
                 left_h = parts[0].strip()
                 right_h = "·".join(p.strip() for p in parts[1:]).strip()
         act_align = "right" if ta == "right" else "left"
+        tbl_align = "right" if role == "user" else "left"
+        tbl_width = "58%"
         html = f"""
-<table width="100%" cellspacing="0" cellpadding="10">
+<table width="{tbl_width}" align="{tbl_align}" cellspacing="0" cellpadding="12">
   <tr><td>
     <table width="100%" cellspacing="0" cellpadding="0">
       <tr>
@@ -1084,7 +1079,8 @@ class ChatPanel(QWidget):
     <div style="margin-top:8px;font-size:15px;line-height:1.5;">{inner_html}</div>
     <div style="margin-top:8px;font-size:11px;color:#94a3b8;text-align:{act_align};">{actions}</div>
   </td></tr>
-</table>"""
+</table>
+<p></p>"""
         start_pos = self.output.document().characterCount()
         self.output.append(html)
         if hasattr(self.output, "mark_blocks_from"):
