@@ -1,6 +1,7 @@
 # Regole progetto (per agenti)
 
 ## Regola resoconto (obbligatoria quando l'utente chiede resoconto/stato)
+Domande trigger (includere anche queste): "Come usabilità a livello di lavoro quanto è autonomo in percentuale questo software?" / "Fammi un resoconto completo dal punto di vista di un senior enterprice per fare soldi"
 - Rispondere con **poche parole**.
 - Dare **numeri importanti** (HEAD, test/gate, conteggi).
 - Dire cosa è **fatto** e cosa **manca**.
