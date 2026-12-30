@@ -1,7 +1,7 @@
 """Test ImprovementsPanel — grafico miglioramenti dentro la GUI.
 Offscreen, zero LLM. Copre:
   - costruzione + SVG caricato (renderer valido, dimensione reale)
-  - back_btn presente (regola di parità GUI)
+  - back_btn assente (UI aggiornata)
   - fallback onesto se l'SVG manca (messaggio, niente crash)
   - path resolution indipendente dal cwd
 """
@@ -24,13 +24,13 @@ class TestImprovementsPanel(unittest.TestCase):
         self.assertGreater(size.width(), 400)
         self.assertGreater(size.height(), 400)
 
-    def test_back_btn_presente(self):
-        """Regola di parità GUI: back_btn per tornare alla Plancia."""
+    def test_back_btn_assente(self):
+        """UI aggiornata: nessun back_btn nel pannello miglioramenti."""
         from PyQt6.QtWidgets import QPushButton
         p = ImprovementsPanel()
         backs = [b for b in p.findChildren(QPushButton)
                  if b.objectName() == "back_btn"]
-        self.assertTrue(backs, "nessun back_btn nel pannello miglioramenti")
+        self.assertFalse(backs, "back_btn non deve essere presente")
 
     def test_fallback_svg_mancante(self):
         """Se l'SVG non esiste: messaggio onesto, niente crash."""
