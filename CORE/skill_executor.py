@@ -382,6 +382,21 @@ def verify_runtime(code: str, out_path: Path,
         return _format_oracle_error(missing_check, stdout, code)
     return None, stdout
 
+def _handle_subprocess_result(proc, is_gui: bool, timeout: int) -> tuple[Optional[str], str]:
+    """Gestisce l'output di un subprocess.run: pulizia ANSI, controllo returncode.
+
+    Restituisce (error, stdout) compatibili con il formato di verify_runtime.
+    Fail-open: in caso di errori restituisce messaggio compatto <= 400 char.
+    """
+    stdout = _clean_ansi(proc.stdout or "")
+    stderr = _clean_ansi(proc.stderr or "")
+    if proc.returncode != 0 or "Traceback (most recent call last)" in stderr:
+        tail = [ln for ln in stderr.splitlines() if ln.strip()][-3:]
+        return (f"RUNTIME ERROR exit={proc.returncode}: "
+                f"{' | '.join(tail)[:400]}"), stdout
+    return None, stdout
+
+
 
 def _build_direct_prompt(title: str, description: str,
                          skill_block: str, map_section: str = "") -> str:
