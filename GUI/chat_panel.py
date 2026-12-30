@@ -17,7 +17,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, QThread, pyqtSignal
+from PyQt6.QtCore import Qt, QThread, pyqtSignal, QRectF, QPointF
+from PyQt6.QtGui import QPainter, QColor
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QPushButton, QTextBrowser, QVBoxLayout,
@@ -83,6 +84,73 @@ def _source_choices() -> list[tuple[str, str]]:
     for key, info in cc.PROVIDERS.items():
         out.append((f"{info['icon']} {info['label']} (gratis)", key))
     return out
+
+
+class ChatBubbleBrowser(QTextBrowser):
+    """QTextBrowser che disegna bolle arrotondate (Qt rich text non supporta border-radius)."""
+    ROLE_USER = 1
+    ROLE_AI = 2
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setOpenExternalLinks(False)
+
+    def mark_blocks_from(self, start_pos: int, role: str):
+        state = self.ROLE_USER if role == "user" else self.ROLE_AI
+        doc = self.document()
+        block = doc.findBlock(start_pos)
+        if not block.isValid():
+            block = doc.lastBlock()
+        while block.isValid():
+            block.setUserState(state)
+            block = block.next()
+        self.viewport().update()
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        painter = QPainter(self.viewport())
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        layout = self.document().documentLayout()
+        offset = QPointF(0, -float(self.verticalScrollBar().value()))
+        doc = self.document()
+        block = doc.begin()
+        groups = []
+        cur_role = None
+        cur_rect = None
+        while block.isValid():
+            role = block.userState()
+            if role in (self.ROLE_USER, self.ROLE_AI):
+                br = layout.blockBoundingRect(block).translated(offset)
+                if block.isVisible() and br.isValid() and br.width() > 0:
+                    fr = QRectF(br)
+                    if cur_role == role and cur_rect is not None:
+                        cur_rect = cur_rect.united(fr)
+                    else:
+                        if cur_role is not None and cur_rect is not None:
+                            groups.append((cur_role, cur_rect))
+                        cur_role = role
+                        cur_rect = QRectF(fr)
+            else:
+                if cur_role is not None and cur_rect is not None:
+                    groups.append((cur_role, cur_rect))
+                cur_role = None
+                cur_rect = None
+            block = block.next()
+        if cur_role is not None and cur_rect is not None:
+            groups.append((cur_role, cur_rect))
+
+        for role, rect in groups:
+            rect = rect.adjusted(6, 2, -6, -2)
+            if role == self.ROLE_USER:
+                bg = QColor(59, 130, 246, 22)
+                border = QColor(59, 130, 246, 80)
+            else:
+                bg = QColor(148, 163, 184, 18)
+                border = QColor(148, 163, 184, 75)
+            painter.setPen(border)
+            painter.setBrush(bg)
+            painter.drawRoundedRect(rect, 12, 12)
+        painter.end()
 
 
 class _TranscribeWorker(QThread):
@@ -506,8 +574,9 @@ class ChatPanel(QWidget):
         self.system_input = QLineEdit()
         self.system_input.setPlaceholderText("System prompt (opzionale)")
         outer.addWidget(self.system_input)
-        self.output = QTextBrowser()
-        self.output.setOpenExternalLinks(True)
+        self.output = ChatBubbleBrowser()
+        self.output.setOpenExternalLinks(False)
+        self.output.anchorClicked.connect(self._on_chat_anchor)
         self.output.setPlaceholderText("La conversazione apparirà qui...")
         self.output.setStyleSheet(
             "QTextBrowser{background:palette(base);color:palette(text);"
@@ -919,24 +988,32 @@ class ChatPanel(QWidget):
 
     def _append_card_html(self, role: str, inner_html: str, meta: str = ""):
         meta_html = self._esc_html(meta)
+        actions = (
+            f'<a href="act:read:{role}">Leggi</a> · '
+            f'<a href="act:copy:{role}">Copia</a> · '
+            f'<a href="act:up:{role}">👍</a> · '
+            f'<a href="act:down:{role}">👎</a>'
+        )
         if role == "user":
-            bg, border, align = "rgba(59,130,246,0.18)", "rgba(59,130,246,0.35)", "margin-left:20%;margin-right:2%;"
-            who = "#93c5fd"
-            radius = "18px 18px 6px 18px"
+            align = "margin-left:20%;margin-right:2%;"
+            who = "#60a5fa"
         else:
-            bg, border, align = "rgba(148,163,184,0.14)", "rgba(148,163,184,0.28)", "margin-right:20%;margin-left:2%;"
-            who = "#86efac"
-            radius = "18px 18px 18px 6px"
+            align = "margin-right:20%;margin-left:2%;"
+            who = "#22c55e"
         html = f"""
 <table width="100%" cellspacing="0" cellpadding="0" style="margin-top:8px;margin-bottom:8px;">
   <tr><td style="{align}">
-    <div style="padding:10px 14px;background:{bg};border:1px solid {border};border-radius:{radius};">
+    <div style="padding:10px 14px;">
       <div style="color:{who};font-size:12px;font-weight:700;margin-bottom:6px;">{meta_html}</div>
       <div style="font-size:13px;line-height:1.45;white-space:normal;">{inner_html}</div>
+      <div style="margin-top:8px;font-size:11px;color:#94a3b8;">{actions}</div>
     </div>
   </td></tr>
 </table>"""
+        start_pos = self.output.document().characterCount()
         self.output.append(html)
+        if hasattr(self.output, "mark_blocks_from"):
+            self.output.mark_blocks_from(max(0, start_pos - 1), role)
 
     def _esc_html(self, s: str) -> str:
         return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
@@ -1436,6 +1513,53 @@ class ChatPanel(QWidget):
         except Exception as e:
             from PyQt6.QtWidgets import QMessageBox
             QMessageBox.warning(self, "Export chat", f"Errore export: {e}")
+
+    def _on_chat_anchor(self, url):
+        try:
+            u = url.toString()
+        except Exception:
+            u = str(url)
+        if u.startswith("act:read:"):
+            role = u.split(":")[-1]
+            txt = (self._last_prompt if role == "user" else self._last_response) or ""
+            if not txt:
+                return
+            # prova TTS Qt, fallback: mostra testo
+            try:
+                from PyQt6.QtTextToSpeech import QTextToSpeech
+                if not hasattr(self, "_tts") or self._tts is None:
+                    self._tts = QTextToSpeech(self)
+                self._tts.say(txt)
+                self._append_status("🔊 Lettura...")
+            except Exception:
+                try:
+                    from PyQt6.QtWidgets import QMessageBox
+                    QMessageBox.information(self, "Contenuto", txt[:4000])
+                except Exception:
+                    pass
+            return
+        if u.startswith("act:copy:"):
+            role = u.split(":")[-1]
+            txt = (self._last_prompt if role == "user" else self._last_response) or ""
+            try:
+                from PyQt6.QtWidgets import QApplication
+                QApplication.clipboard().setText(txt)
+                self._append_status("📋 Testo copiato.")
+            except Exception:
+                pass
+            return
+        if u.startswith("act:up:"):
+            self._rate_last("up")
+            return
+        if u.startswith("act:down:"):
+            self._rate_last("down")
+            return
+        # link esterni/file (es. SVG)
+        try:
+            from PyQt6.QtGui import QDesktopServices
+            QDesktopServices.openUrl(url)
+        except Exception:
+            pass
 
     def _clear(self):
         self.output.clear()
