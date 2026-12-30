@@ -19,7 +19,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import pytest  # noqa: E402
 import GUI.test_suite_panel as tsp  # noqa: E402
+
+pytestmark = pytest.mark.gui
 
 
 class TestDiscovery(unittest.TestCase):
