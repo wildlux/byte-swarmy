@@ -177,3 +177,22 @@ def test_parse_broken_python_string_concat_in_json():
     assert data["action"] == "write_file"
     assert data["args"][0] == "main.py"
     assert "service" in data["args"][1]
+
+
+def test_parse_action_non_solleva_su_escape_artifact():
+    """Il vecchio crash-loop (backslash/quote nel JSON) ora è gestito.
+
+    parse_action non deve mai propagare SyntaxError/ValueError: restituisce None
+    o un dict valido, mai exception.
+    """
+    rotti = [
+        '\\"ERRORE: la risposta non era JSON valido. \\"',
+        '{"action":"read_file","args":["a.py\\',
+        '{"action":"write_file","args":["main.py","systemctl daemon-reload\\n"]}',
+    ]
+    for raw in rotti:
+        result = tc.parse_action(raw)
+        # Non deve mai sollevare exception
+        assert not isinstance(result, Exception), f"parse_action ha sollevato {result}"
+        # Può restituire None (input non valido) oppure un dict parsato
+        assert result is None or isinstance(result, dict)

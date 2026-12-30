@@ -35,6 +35,76 @@ class TestBackoffPure(unittest.TestCase):
         self.assertEqual(wd.BACKOFF_CAP_SEC, 60)
 
 
+class TestFiltroRigheOrchestratore(unittest.TestCase):
+    def test_ignora_errori_dei_tool_e_warning(self):
+        righe = [
+            "2026-12-26 00:27:12,422 [INFO] byte-swarmy: "
+            "[worker-worker_coder] tool read_file(['hello.py']) -> "
+            "ERROR: file not found: hello.py",
+            "2026-12-26 00:27:15,890 [INFO] byte-swarmy: "
+            "[worker-worker_coder] tool list_files(['hello.py']) -> "
+            "ERROR: directory not found: hello.py",
+            "2026-12-26 00:27:22,802 [WARNING] byte-swarmy: "
+            "[worker-worker_coder] test generation non bloccante: "
+            "ERROR: regression test failed for test_hello_regression.py:",
+            "[worker-worker_coder] tool read_file(['hello.py']) -> "
+            "ERROR: file not found: hello.py",
+            "2026-12-26 00:27:22,802 [DEBUG] byte-swarmy: ERROR finto",
+        ]
+        for riga in righe:
+            with self.subTest(riga=riga):
+                self.assertFalse(wd.is_orchestrator_error_line(riga))
+
+    def test_rileva_errori_reali(self):
+        righe = [
+            "2026-12-26 00:27:12,422 [ERROR] byte-swarmy: boom",
+            "2026-12-26 00:27:12,422 [CRITICAL] byte-swarmy: grave",
+            "Traceback (most recent call last):",
+            "SyntaxError: invalid syntax",
+            "\x1b[1;35mSyntaxError\x1b[0m: unexpected character",
+            "ValueError: test crash",
+            "ERROR: serve Python 3.11+",
+        ]
+        for riga in righe:
+            with self.subTest(riga=riga):
+                self.assertTrue(wd.is_orchestrator_error_line(riga))
+
+    def test_run_orchestrator_logga_solo_errori_reali(self):
+        class FakeProc:
+            def __init__(self):
+                self.stdout = io.StringIO(
+                    "2026-12-26 00:27:12,422 [INFO] byte-swarmy: "
+                    "[worker-worker_coder] tool read_file(['hello.py']) -> "
+                    "ERROR: file not found: hello.py\n"
+                    "2026-12-26 00:27:12,423 [ERROR] byte-swarmy: boom\n"
+                )
+                self.returncode = 0
+
+            def poll(self):
+                return None
+
+            def wait(self):
+                return 0
+
+            def terminate(self):
+                pass
+
+            def kill(self):
+                pass
+
+        with mock.patch("SAFETY.watchdog.subprocess.Popen",
+                        return_value=FakeProc()), \
+                mock.patch.object(wd.logger, "error") as log_error, \
+                mock.patch.object(wd.logger, "info"), \
+                mock.patch("SAFETY.watchdog.sys.exit",
+                           side_effect=SystemExit):
+            with self.assertRaises(SystemExit):
+                wd.run_orchestrator()
+
+        self.assertEqual(log_error.call_count, 1)
+        self.assertIn("boom", str(log_error.call_args))
+
+
 class TestCrashSimulato(unittest.TestCase):
     def setUp(self):
         self.sleeps = []

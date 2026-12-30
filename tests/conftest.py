@@ -11,9 +11,13 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# I test non devono scrivere nel log di sicurezza reale (logs/security.log).
+os.environ.setdefault(
+    "BYTE_SWARM_SECURITY_LOG_DIR", tempfile.mkdtemp(prefix="bswarm-pytest-sec-"))
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:

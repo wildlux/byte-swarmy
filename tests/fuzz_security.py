@@ -20,6 +20,7 @@ Eseguibile senza Ollama e senza root:
 from __future__ import annotations
 
 import json
+import os
 import random
 import sys
 import tempfile
@@ -30,6 +31,9 @@ from typing import Any, List
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+os.environ.setdefault(
+    "BYTE_SWARM_SECURITY_LOG_DIR", tempfile.mkdtemp(prefix="bswarm-fuzz-sec-"))
 
 from SAFETY.security import validate_bash_command
 from CORE.tools import ToolSet

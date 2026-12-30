@@ -19,7 +19,9 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import sys
+import tempfile
 import time
 import traceback
 import unittest
@@ -29,6 +31,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+# I test lanciati dalla GUI non devono inquinare logs/security.log.
+os.environ.setdefault(
+    "BYTE_SWARM_SECURITY_LOG_DIR", tempfile.mkdtemp(prefix="bswarm-runner-sec-"))
 
 from CORE import sandbox  # noqa: E402
 

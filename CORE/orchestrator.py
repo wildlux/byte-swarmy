@@ -110,6 +110,7 @@ def setup_logger(config) -> logging.Logger:
     fmt = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
     logger = logging.getLogger("byte-swarmy")
     logger.setLevel(level)
+    logger.propagate = False
     logger.handlers.clear()
 
     fh = logging.handlers.RotatingFileHandler(

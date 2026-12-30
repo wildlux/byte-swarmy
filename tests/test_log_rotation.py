@@ -27,6 +27,7 @@ class TestLogRotation(unittest.TestCase):
             for h in rotating:
                 self.assertEqual(h.maxBytes, 10 * 1024 * 1024)
                 self.assertEqual(h.backupCount, 5)
+            self.assertFalse(logger.propagate)
 
 
 if __name__ == "__main__":

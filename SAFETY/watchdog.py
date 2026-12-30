@@ -5,6 +5,7 @@ dopo 5 riavvii consecutivi. (Robustezza #1)
 """
 
 from __future__ import annotations
+import re
 import signal
 import subprocess
 import time
@@ -16,7 +17,6 @@ from pathlib import Path
 # Configurazione minima
 ORCHESTRATOR_CMD = [sys.executable, "-m", "CORE.orchestrator"]
 LOG_FILE = Path("logs/watchdog.log")
-LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
 
 # Orchestratore figlio corrente: serve al gestore SIGTERM per non
 # lasciarlo ORFANO quando il lanciatore ferma il watchdog.
@@ -69,16 +69,60 @@ def _handle_term(signum, frame) -> None:
 
 signal.signal(signal.SIGTERM, _handle_term)
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [WATCHDOG] %(levelname)s: %(message)s",
-    handlers=[
-        logging.handlers.RotatingFileHandler(
-            LOG_FILE, maxBytes=10 * 1024 * 1024, backupCount=5),
-        logging.StreamHandler(sys.stdout)
-    ]
-)
 logger = logging.getLogger("watchdog")
+
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+_LEVEL_LINE_RE = re.compile(
+    r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}[,.]\d{3}\s+\[([A-Z]+)\]\s+"
+)
+_EXC_LINE_RE = re.compile(r"^[A-Za-z_][\w.]*(?:Error|Exception):")
+
+
+def configure_logging(log_file: Path | str | None = None) -> logging.Logger:
+    """Configura il logger del watchdog su file rotante + console.
+
+    Chiamata solo dall'entrypoint per evitare side effect su `logs/` quando
+    il modulo viene importato (es. test o strumenti diagnostici).
+    """
+    target = Path(log_file) if log_file is not None else LOG_FILE
+    target.parent.mkdir(parents=True, exist_ok=True)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    for handler in list(logger.handlers):
+        logger.removeHandler(handler)
+        try:
+            handler.close()
+        except Exception:
+            pass
+    fmt = logging.Formatter("%(asctime)s [WATCHDOG] %(levelname)s: %(message)s")
+    fh = logging.handlers.RotatingFileHandler(
+        target, maxBytes=10 * 1024 * 1024, backupCount=5)
+    fh.setFormatter(fmt)
+    logger.addHandler(fh)
+    sh = logging.StreamHandler(sys.stdout)
+    sh.setFormatter(fmt)
+    logger.addHandler(sh)
+    return logger
+
+
+def is_orchestrator_error_line(line: str) -> bool:
+    """True solo per errori/eccezioni reali dell'orchestratore.
+
+    Un tool del worker che risponde `ERROR: file not found` viene loggato a
+    livello INFO/WARNING: non è un errore dell'orchestratore e non deve
+    finire come ERROR nel log del watchdog.
+    """
+    clean = _ANSI_RE.sub("", str(line or "")).strip()
+    if not clean:
+        return False
+    level = _LEVEL_LINE_RE.match(clean)
+    if level:
+        return level.group(1) in ("ERROR", "CRITICAL")
+    if clean.startswith("Traceback (most recent call last)"):
+        return True
+    if clean.startswith(("ERROR:", "CRITICAL:")):
+        return True
+    return bool(_EXC_LINE_RE.match(clean))
 
 
 def run_orchestrator():
@@ -105,7 +149,7 @@ def run_orchestrator():
                 line = process.stdout.readline()
                 if not line:
                     break
-                if "ERROR" in line or "Exception" in line or "SyntaxError" in line:
+                if is_orchestrator_error_line(line):
                     logger.error(f"Rilevato errore nell'orchestratore: {line.strip()}")
 
             return_code = process.wait()
@@ -146,10 +190,15 @@ def run_orchestrator():
             time.sleep(delay)
             last_start = time.time()
 
-if __name__ == "__main__":
+def main():
+    configure_logging()
     logger.info("=== BYTE-SWARMY System Watchdog Attivo ===")
     try:
         run_orchestrator()
     except KeyboardInterrupt:
         logger.info("Watchdog fermato dall'utente.")
         sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()
