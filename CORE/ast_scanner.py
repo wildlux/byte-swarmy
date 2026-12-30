@@ -6,7 +6,10 @@ Blocca l'uso di funzioni pericolose indipendentemente dall'offuscamento del codi
 
 from __future__ import annotations
 import ast
+import logging
 import re
+
+log = logging.getLogger("byte-swarmy")
 from typing import Tuple, List
 
 # Firma degli artefatti di escape la causa i crash loops del 27/10/2026:
@@ -70,7 +73,8 @@ class ASTSecurityScanner:
                     lines = code.splitlines()
                     if 1 <= e.lineno <= len(lines):
                         line = lines[e.lineno - 1].strip()
-            except Exception:
+            except Exception as ex:
+                log.debug("ast_scanner: estrazione linea syntax error fallita: %s", ex)
                 line = ''
             line_hint = f" (`{line}`)" if line else ""
             return False, (
