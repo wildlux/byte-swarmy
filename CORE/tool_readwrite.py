@@ -121,7 +121,8 @@ class ToolReadWriteMixin:
 
     # ----- api_lookup: introspezione runtime di un pacchetto installato -----
 
-    def _resolve_api_symbol(self, mod, module: str, sym: str, blocked):
+    @staticmethod
+    def _resolve_api_symbol(mod, module: str, sym: str, blocked):
         # Supporta "module.sub" o "Class.method"
         obj = mod
         for part in sym.split("."):
@@ -168,7 +169,7 @@ class ToolReadWriteMixin:
                     ("\n... (truncated)" if len(names) > 80 else ""))
 
         sym = str(symbol).strip()
-        obj, err = self._resolve_api_symbol(mod, module, sym, blocked)
+        obj, err = ToolReadWriteMixin._resolve_api_symbol(mod, module, sym, blocked)
         if err:
             return err
 

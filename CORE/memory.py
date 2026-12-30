@@ -127,6 +127,36 @@ class AgentMemory:
         ctx = "\n\n".join(result_parts)
         return ctx
 
+    def _append_long_term_section(self, parts: list) -> None:
+        if self.long_term:
+            recent_summary = self.long_term[-3:]
+            parts.append("## PAST SUMMARY\n" + "\n".join(
+                f"- {e.get('summary', str(e))}" for e in recent_summary
+            ))
+
+    def _append_working_section(self, parts: list) -> None:
+        if self.working:
+            seen = set()
+            deduped = []
+            for e in reversed(self.working):
+                key = (e.get('type', '?'), (e.get('content', '') or '')[:120])
+                if key in seen:
+                    continue
+                seen.add(key)
+                deduped.insert(0, e)
+            recent = deduped[-10:]
+            parts.append("## RECENT SESSION EVENTS\n" + "\n".join(
+                f"- [{e.get('ts', 0):.0f}] {e.get('type', '?')}: {e.get('content', '')[:200]}"
+                for e in recent
+            ))
+
+    def _append_short_term_section(self, parts: list) -> None:
+        if self.short_term:
+            parts.append("## CURRENT TASK CONTEXT\n" + "\n".join(
+                f"- {e.get('type', '?')}: {e.get('content', '')[:300]}"
+                for e in self.short_term
+            ))
+
     def compact(self) -> None:
         """Compatta la memoria working in un riassunto che va in long_term.
         Usa l'LLM orchestratore (modello piccolo, economico)."""
