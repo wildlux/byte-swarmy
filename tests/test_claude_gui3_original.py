@@ -125,6 +125,40 @@ def test_zoom_persistente(gui3, win):
     assert settings_store.get_zoom_level() == 100
 
 
+def test_regressioni_da_log_gui3(gui3, win, monkeypatch, qapp):
+    """I casi del log GUI3 restano risolti: QDialog, Code Explorer e Chat."""
+    from GUI.chat_panel import ChatPanel
+    from GUI.code_explorer import CodeExplorer
+
+    p = win._chat_page_panel
+    assert isinstance(p, ChatPanel)
+
+    # Dialog Info/Log: QDialog deve essere importato e utilizzabile.
+    monkeypatch.setattr(gui3.QDialog, "exec", lambda self: 0)
+    win._show_info_logs()
+
+    # Code Explorer: usa la classe reale CodeExplorer (non CodeExplorerWindow).
+    before = len(win._open_windows)
+    win._open_code_explorer()
+    qapp.processEvents()
+    assert len(win._open_windows) == before + 1
+    explorer = win._open_windows[-1]
+    try:
+        assert explorer.windowTitle() == "Code Explorer"
+        assert isinstance(explorer.centralWidget(), CodeExplorer)
+    finally:
+        explorer.close()
+
+    # Chat: costruzione, bolle e paintEvent senza TypeError/QTextEdit.
+    p.output.clear()
+    p._append_card("user", "Domanda", meta="Tu · 12:00")
+    p._append_card("ai", "Risposta", meta="🤖 modello · 1.0s")
+    qapp.processEvents()
+    p.output.viewport().repaint()
+    p.grab()
+    assert len(p._chat_cards) == 2
+
+
 def test_zoom_riscala_qss_app_e_stili_inline(gui3, win, qapp):
     """A 150% il QSS app-level e gli stili inline devono crescere davvero."""
     prima_qss = qapp.styleSheet()
