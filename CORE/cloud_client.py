@@ -63,7 +63,8 @@ def _load_keys() -> dict:
     try:
         data = json.loads(KEYS_FILE.read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {}
-    except Exception:
+    except Exception as e:
+        log.debug("cloud_client: lettura KEYS_FILE fallita (fail-open): %s", e)
         return {}
 
 
