@@ -388,7 +388,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
             from CORE.escalation_router import decide_route
             route = decide_route((task.get("title", "") + " " + task.get("description", "")),
                                  known_procedure=bool(task.get("known_procedure")),
-                                 has_tool_hint=bool(fl_target), source="worker")
+                                 has_tool_hint=bool(fl_target), source="worker",
+                                 task_id=str(task.get("id", "")))
             self._last_route = route
             self.log.info("escalation_router(worker): task=%s route=%s reason=%s",
                           task.get("id", "?"), route.get("route"), route.get("reason"))

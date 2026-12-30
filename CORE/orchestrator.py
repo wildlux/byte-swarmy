@@ -1308,7 +1308,8 @@ class Orchestrator:
         coder_match = any(kw in text for kw in coder_kw)
         try:
             from CORE.escalation_router import decide_route
-            route = decide_route(text, has_tool_hint=coder_match, source="orchestrator")
+            route = decide_route(text, has_tool_hint=coder_match, source="orchestrator",
+                                 task_id=str(task.get("id", "")))
         except Exception as e:
             self.log.debug("orchestrator: escalation_router fallito (fallback): %s", e)
             route = {"route": "llm_small", "reason": "router_error", "evidence": []}
