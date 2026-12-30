@@ -1046,11 +1046,12 @@ class ChatPanel(QWidget):
         meta_html = self._esc_html(meta)
         align_btns = getattr(self, "_bubble_actions_align", "right")
         ta = "right" if align_btns == "right" else "left"
+        read_label = "Ferma" if getattr(self, "_tts_playing", False) else "Leggi"
         actions = (
-            f'<a href="act:read:{role}">Leggi/Ferma</a> · '
-            f'<a href="act:copy:{role}">Copia</a> · '
             f'<a href="act:up:{role}">👍</a> · '
-            f'<a href="act:down:{role}">👎</a>'
+            f'<a href="act:down:{role}">👎</a> · '
+            f'<a href="act:read:{role}">{read_label}</a> · '
+            f'<a href="act:copy:{role}">Copia</a>'
         )
         if role == "user":
             who = "#2563eb"
@@ -1633,7 +1634,7 @@ class ChatPanel(QWidget):
             if not txt:
                 self._append_status("⚠️ Nessun testo da leggere.", role=role)
                 return
-            self._append_status("🔊 Lettura in corso... (clicca Leggi/Ferma per fermare)", role=role)
+            self._append_status("🔊 Lettura in corso... (clicca Ferma per interrompere)", role=role)
             self._tts_playing = True
             self._tts_role = role
             try:
