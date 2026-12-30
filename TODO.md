@@ -16,7 +16,8 @@
 - [ ] N1 (Nemotron): riprodurre e isolare 7 hang (timeout 45s): `tests/test_crud_file_manager.py`, `tests/test_distill_task.py`, `tests/test_keys.py`, `tests/test_plancia_tabs.py`, `tests/test_security_hardcore.py`, `tests/test_user_workflow.py`, `tests/test_worker_breaker_fallback.py` (comando, stack/ultimo test, causa probabile).
 - [ ] O1 (OpenCode): fix hang uno per volta (solo con riproduzione), aggiungere timeout/skip mirato solo se giustificato.
 - [x] O2 (OpenCode): fixati `test_diagnosis.py`, `test_oracle_gate.py` (bug tuple verify_runtime), `test_gen_grafici_data.py`+`test_gen_grafici_charts.py` (docstring modulo mancante), `test_labels_delete_sort.py` (header click non collegato).
-- [ ] N1/O1 residuo: 7 hang da riprodurre/fixare.
+- [x] N1/O1 parziale: riclassificati hang. Lenti-pass: `test_keys.py`, `test_security_hardcore.py`, `test_user_workflow.py`. Hang reali (timeout): `test_distill_task.py`, `test_worker_breaker_fallback.py`, `test_crud_file_manager.py`; `test_plancia_tabs.py` in verifica.
+- [ ] Fix hang reali 1-per-1 (riproduzione + causa + patch).
 - [ ] O2 (OpenCode): fix fail reali uno per volta, test prima/dopo.
 
 ### 2) Osservabilità/affidabilità runtime — OpenCode
