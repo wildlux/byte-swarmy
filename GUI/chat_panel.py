@@ -102,8 +102,13 @@ class ChatBubbleBrowser(QTextBrowser):
         if not block.isValid():
             block = doc.lastBlock()
         view_w = max(300, self.viewport().width())
-        left_margin = view_w * 0.22 if role == "user" else 8.0
-        right_margin = 8.0 if role == "user" else view_w * 0.22
+        # bolle stile WhatsApp: non a tutta larghezza
+        if role == "user":
+            left_margin = view_w * 0.35
+            right_margin = 10.0
+        else:
+            left_margin = 10.0
+            right_margin = view_w * 0.35
         while block.isValid():
             block.setUserState(state)
             fmt = block.blockFormat()
@@ -1341,9 +1346,9 @@ class ChatPanel(QWidget):
                 out.write_text(svg, encoding="utf-8")
                 uri = out.as_uri()
                 parts.append(
-                    f'<div style="margin-top:8px;">'
-                    f'<img src="{uri}" width="560" style="max-width:100%;border-radius:8px;"/>'
-                    f'<div style="font-size:11px;"><a href="{uri}">Apri SVG</a></div>'
+                    f'<div style="margin-top:8px;text-align:center;">'
+                    f'<img src="{uri}" width="420" />'
+                    f'<div style="font-size:11px;text-align:center;"><a href="{uri}">Apri SVG</a></div>'
                     f'</div>'
                 )
             except Exception as e:
