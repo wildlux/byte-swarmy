@@ -1927,7 +1927,8 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             self._status("Campo orchestratore non disponibile")
 
         dlg = VoiceInputDialog(self, on_send_chat=_send_voice_to_chat, on_send_orchestrator=_send_voice_to_orchestrator)
-        dlg.exec()
+        dlg.setWindowFlags(Qt.WindowType.Widget)
+        self._show_tool_widget("Voice input (TinyASR)", dlg)
 
     def _open_project_folder(self):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._project_root())))
@@ -2614,8 +2615,13 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
 
     def _open_hermes_panel(self):
         """Pannello collegamento Hermes Agent (Telegram/WhatsApp/Email su PC specifico)."""
-        from GUI.gui3_ui import open_hermes_panel
-        open_hermes_panel(self, BASE_DIR, status_cb=self._status)
+        try:
+            from GUI.gui3_ui import open_hermes_panel
+            w = open_hermes_panel(self, BASE_DIR, status_cb=self._status, embedded=True)
+            if w is not None:
+                self._show_tool_widget("Hermes Agent", w)
+        except Exception as e:
+            self._status(f"Hermes non disponibile: {e}")
 
     def _pick_design_file(self):
         path, _ = QFileDialog.getOpenFileName(self, "Seleziona file 3D/PCB", str(BASE_DIR), "3D/PCB (*.step *.stp *.stl *.obj *.gltf *.glb *.fbx *.kicad_pcb *.kicad_sch *.FCStd *.blend);;Tutti (*)")
@@ -3048,18 +3054,40 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         pth.mkdir(parents=True, exist_ok=True)
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(pth)))
 
+    def _ensure_tool_page(self):
+        if hasattr(self, "_tool_page_index"):
+            return self._tool_page_index
+        w = QWidget()
+        self._tool_page_box = QVBoxLayout(w)
+        self._tool_page_box.setContentsMargins(0, 0, 0, 0)
+        self._tool_page_title = QLabel("")
+        self._tool_page_title.setStyleSheet("font-size:18px;font-weight:700;padding:8px;")
+        self._tool_page_box.addWidget(self._tool_page_title)
+        self._tool_page_holder = QWidget()
+        self._tool_page_holder_layout = QVBoxLayout(self._tool_page_holder)
+        self._tool_page_holder_layout.setContentsMargins(0,0,0,0)
+        self._tool_page_box.addWidget(self._tool_page_holder, 1)
+        self.stack.addWidget(w)
+        self._tool_page_index = self.stack.count() - 1
+        return self._tool_page_index
+
+    def _show_tool_widget(self, title: str, widget):
+        idx = self._ensure_tool_page()
+        self._tool_page_title.setText(title)
+        lay = self._tool_page_holder_layout
+        while lay.count():
+            item = lay.takeAt(0)
+            w = item.widget()
+            if w is not None:
+                w.setParent(None)
+        lay.addWidget(widget, 1)
+        self.stack.setCurrentIndex(idx)
+
     def _open_code_explorer(self):
         try:
             from GUI.code_explorer import CodeExplorer
-            w = QMainWindow(self)
-            w.setWindowTitle("Code Explorer")
-            w.setCentralWidget(CodeExplorer())
-            w.resize(1100, 700)
-            w.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
-            w.show()
-            if not hasattr(self, '_open_windows'):
-                self._open_windows = []
-            self._open_windows.append(w)
+            w = CodeExplorer()
+            self._show_tool_widget("Code Explorer", w)
         except Exception as e:
             self._status(f"Code Explorer non disponibile: {e}")
 

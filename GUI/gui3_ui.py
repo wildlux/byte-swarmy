@@ -697,7 +697,7 @@ def show_info_logs_dialog(parent, base_dir):
     dlg.exec()
 
 
-def open_hermes_panel(parent, base_dir, status_cb=None):
+def open_hermes_panel(parent, base_dir, status_cb=None, embedded=False):
     # Pannello collegamento Hermes Agent (Telegram/WhatsApp/Email su PC specifico).
     dlg = QDialog(parent)
     dlg.setWindowTitle("ByteSwarmY · Hermes Agent")
@@ -772,4 +772,8 @@ def open_hermes_panel(parent, base_dir, status_cb=None):
     hint.setStyleSheet("color:#6b7280; font-size:11px;")
     lay.addWidget(hint)
     lay.addStretch()
+    if embedded:
+        dlg.setWindowFlags(Qt.WindowType.Widget)
+        return dlg
     dlg.exec()
+    return None
