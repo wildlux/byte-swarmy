@@ -262,7 +262,8 @@ def load_gate_status(project_path: str | Path) -> Optional[GateResult]:
             findings=data.get("findings", []),
             error=data.get("error"),
         )
-    except Exception:
+    except Exception as e:
+        log.debug("audit_gate: caricamento ultimo report fallito (fail-open): %s", e)
         return None
 
 
