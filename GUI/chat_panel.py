@@ -1011,6 +1011,26 @@ class ChatPanel(QWidget):
         if hasattr(self, "stop_btn"):
             self.stop_btn.setEnabled(False)
 
+    def _append_pending_bubble(self, model: str):
+        meta = f"🤖 {model} · in corso..."
+        start = self.output.document().characterCount()
+        self._append_card("ai", "⏳ Generazione in corso...", meta=meta)
+        end = self.output.document().characterCount()
+        self._pending_bubble_range = (max(0, start - 1), end)
+
+    def _remove_pending_bubble(self):
+        rng = getattr(self, "_pending_bubble_range", None)
+        if not rng:
+            return
+        try:
+            c = QTextCursor(self.output.document())
+            c.setPosition(max(0, rng[0]))
+            c.setPosition(min(self.output.document().characterCount(), rng[1]), QTextCursor.MoveMode.KeepAnchor)
+            c.removeSelectedText()
+        except Exception:
+            pass
+        self._pending_bubble_range = None
+
     def _send(self):
         prompt = self.input_field.text().strip()
         if not prompt and not self._attachments:
@@ -1049,7 +1069,8 @@ class ChatPanel(QWidget):
             return
 
         self._start_send_animation()
-        self._append_status("⏳ Generazione in corso...")
+        self._pending_model = str(model)
+        self._append_pending_bubble(str(model))
         tools, skills, auto_tools, auto_skills = self._chat_context_lists(
             prompt)
         if auto_skills:
@@ -1077,8 +1098,9 @@ class ChatPanel(QWidget):
         self._stop_send_animation()
         self._worker = None
         self._last_response = response
-        model = str(self.model_combo.currentText() or self.model_combo.currentData() or "")
+        model = str(self.model_combo.currentText() or self.model_combo.currentData() or getattr(self, "_pending_model", "") or "")
         meta = f"🤖 {model} · {elapsed:.2f}s"
+        self._remove_pending_bubble()
         chart_html = self._chart_block_html(response)
         if chart_html:
             inner = self._esc_html(response).replace("\n", "<br>") + "<br>" + chart_html
@@ -1539,7 +1561,10 @@ class ChatPanel(QWidget):
     def _on_error(self, err: str):
         self._stop_send_animation()
         self._worker = None
-        self._append_card("ai", f"Errore: {err}", meta="❌ Errore")
+        model = str(getattr(self, "_pending_model", "") or self.model_combo.currentText() or self.model_combo.currentData() or "")
+        meta = f"❌ {model} · errore" if model else "❌ Errore"
+        self._remove_pending_bubble()
+        self._append_card("ai", f"Errore: {err}", meta=meta)
 
     def _rate_last(self, vote: str):
         """Salva feedback utente (👍/👎) sull'ultima risposta per migliorare memoria."""
@@ -1763,7 +1788,10 @@ class ChatPanel(QWidget):
             pass
         self._worker = None
         self._stop_send_animation()
-        self._append_status("⏹ Generazione fermata.")
+        self._remove_pending_bubble()
+        model = str(getattr(self, "_pending_model", "") or "")
+        meta = f"⏹ {model} · fermato" if model else "⏹ Fermato"
+        self._append_card("ai", "Generazione fermata.", meta=meta)
 
     def _export_history(self):
         from PyQt6.QtWidgets import QMessageBox, QFileDialog
