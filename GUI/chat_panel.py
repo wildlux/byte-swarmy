@@ -899,16 +899,22 @@ class ChatPanel(QWidget):
         safe = self._esc_html(text).replace("\n", "<br>")
         meta_html = self._esc_html(meta)
         if role == "user":
-            bg, border, align = "rgba(100,116,139,0.18)", "rgba(100,116,139,0.35)", "margin-left:18%;"
-            who = "#60a5fa"
+            bg, border, align = "rgba(59,130,246,0.18)", "rgba(59,130,246,0.35)", "margin-left:20%;margin-right:2%;"
+            who = "#93c5fd"
+            radius = "18px 18px 6px 18px"
         else:
-            bg, border, align = "rgba(148,163,184,0.12)", "rgba(148,163,184,0.30)", "margin-right:18%;"
-            who = "#22c55e"
+            bg, border, align = "rgba(148,163,184,0.14)", "rgba(148,163,184,0.28)", "margin-right:20%;margin-left:2%;"
+            who = "#86efac"
+            radius = "18px 18px 18px 6px"
         html = f"""
-<div style="{align}margin-top:10px;margin-bottom:10px;padding:12px 14px;background:{bg};border:1px solid {border};border-radius:18px;">
-  <div style="color:{who};font-size:12px;font-weight:700;margin-bottom:6px;">{meta_html}</div>
-  <div style="font-size:13px;line-height:1.4;white-space:normal;">{safe}</div>
-</div>"""
+<table width="100%" cellspacing="0" cellpadding="0" style="margin-top:8px;margin-bottom:8px;">
+  <tr><td style="{align}">
+    <div style="padding:10px 14px;background:{bg};border:1px solid {border};border-radius:{radius};">
+      <div style="color:{who};font-size:12px;font-weight:700;margin-bottom:6px;">{meta_html}</div>
+      <div style="font-size:13px;line-height:1.45;white-space:normal;">{safe}</div>
+    </div>
+  </td></tr>
+</table>"""
         self.output.append(html)
 
     def _esc_html(self, s: str) -> str:
