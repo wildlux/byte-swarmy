@@ -127,6 +127,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         self._current_project_path = ""
         self._cmd_attachments = []
         self._cmd_recording = False
+        self._cmd_transcribe_worker = None
         self._open_windows = []
         self._rag_filter = ""
         self._rag_doc_name = ""
@@ -2959,11 +2960,47 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         except Exception:
             pass
         self._cmd_recording = False
-        self.record_cmd_btn.setText("🎙️")
+        if hasattr(self, "record_cmd_btn"):
+            self.record_cmd_btn.setText("🎙️")
         path = getattr(self, "_cmd_audio_file", "")
         if path:
-            self._cmd_attachments.append(path)
-            self._status(f"Audio allegato: {Path(path).name}")
+            if path not in self._cmd_attachments:
+                self._cmd_attachments.append(path)
+            self._status(
+                f"🎙️ Audio salvato ({Path(path).name}), trascrizione in corso...")
+            self._start_cmd_transcription(path)
+
+    def _start_cmd_transcription(self, path: str):
+        try:
+            from GUI.stt_worker import TranscribeWorker
+        except Exception as e:
+            self._status(f"Trascrizione non disponibile: {e}")
+            return
+        worker = TranscribeWorker(path)
+        worker.done.connect(self._on_cmd_transcribed)
+        worker.error.connect(self._on_cmd_transcribe_error)
+        worker.finished.connect(worker.deleteLater)
+        if hasattr(self, "record_cmd_btn"):
+            self.record_cmd_btn.setEnabled(False)
+        self._cmd_transcribe_worker = worker
+        worker.start()
+
+    def _on_cmd_transcribed(self, text: str):
+        if hasattr(self, "record_cmd_btn"):
+            self.record_cmd_btn.setEnabled(True)
+        txt = (text or "").strip()
+        if not txt:
+            self._status("⚠️ Trascrizione vuota.")
+            return
+        if hasattr(self, "cmd_input"):
+            self.cmd_input.setText(txt)
+            self.cmd_input.setFocus()
+        self._status("✅ Trascrizione inserita nel comando sciame.")
+
+    def _on_cmd_transcribe_error(self, err: str):
+        if hasattr(self, "record_cmd_btn"):
+            self.record_cmd_btn.setEnabled(True)
+        self._status(f"⚠️ Trascrizione fallita: {err}")
 
 
 

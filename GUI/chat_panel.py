@@ -30,6 +30,7 @@ from CORE import auto_tool
 from CORE import chat_context as chat_ctx
 from CORE import cloud_client as cc
 from GUI.panel_kit import make_button
+from GUI.stt_worker import TranscribeWorker as _TranscribeWorker
 
 SOURCE_OLLAMA = "ollama"
 COPY_FEEDBACK_MS = 5000
@@ -169,52 +170,6 @@ class ChatBubbleBrowser(QTextBrowser):
             painter.drawRoundedRect(rect, 16, 16)
 
         painter.end()
-
-
-class _TranscribeWorker(QThread):
-    done = pyqtSignal(str)
-    error = pyqtSignal(str)
-
-    def __init__(self, path: str):
-        super().__init__()
-        self.path = path
-
-    def run(self):
-        # 1) faster_whisper
-        try:
-            from faster_whisper import WhisperModel
-            model = WhisperModel("tiny", device="cpu", compute_type="int8")
-            segments, _info = model.transcribe(self.path, beam_size=1)
-            text = " ".join((seg.text or "").strip() for seg in segments).strip()
-            if text:
-                self.done.emit(text)
-                return
-        except Exception:
-            pass
-        # 2) vosk (richiede modello locale)
-        try:
-            import json as _json, wave
-            from vosk import Model, KaldiRecognizer
-            model_path = Path.home() / ".cache" / "vosk" / "model"
-            if not model_path.exists():
-                raise RuntimeError("modello Vosk non trovato in ~/.cache/vosk/model")
-            wf = wave.open(self.path, "rb")
-            rec = KaldiRecognizer(Model(str(model_path)), wf.getframerate())
-            parts = []
-            while True:
-                data = wf.readframes(4000)
-                if len(data) == 0:
-                    break
-                if rec.AcceptWaveform(data):
-                    parts.append(_json.loads(rec.Result()).get("text", ""))
-            parts.append(_json.loads(rec.FinalResult()).get("text", ""))
-            text = " ".join(p for p in parts if p).strip()
-            if text:
-                self.done.emit(text)
-                return
-        except Exception:
-            pass
-        self.error.emit("Nessun backend STT disponibile (installa faster_whisper nel venv della GUI o configura Vosk).")
 
 
 class _ChatWorker(QThread):
@@ -842,6 +797,7 @@ class ChatPanel(QWidget):
             return
         if hasattr(self, "input_field"):
             self.input_field.setText(txt)
+            self.input_field.setFocus()
         self._append_status("✅ Trascrizione pronta (inserita nel campo testo).")
 
     def _on_transcribe_error(self, err: str):

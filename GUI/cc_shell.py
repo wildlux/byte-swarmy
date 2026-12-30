@@ -92,6 +92,7 @@ class ShellMixin:
                 self.log_viewer.append(f"⚠️ Errore registrazione: {e}")
 
     def _stop_cmd_record(self):
+        audio = None
         try:
             if getattr(self, "_cmd_recorder", None) is not None:
                 self._cmd_recorder.stop()
@@ -110,7 +111,59 @@ class ShellMixin:
                 self.log_viewer.append(f"⚠️ Stop registrazione: {e}")
         self._cmd_recording = False
         if hasattr(self, "record_cmd_btn"):
-            self.record_cmd_btn.setText("🎙️ Registra")
+            self.record_cmd_btn.setText("🎙️")
+        if audio:
+            self._start_cmd_transcription(audio)
+
+    def _start_cmd_transcription(self, path: str):
+        try:
+            from GUI.stt_worker import TranscribeWorker
+        except Exception as e:
+            if hasattr(self, "log_viewer"):
+                self.log_viewer.append(f"⚠️ Trascrizione non disponibile: {e}")
+            return
+        worker = TranscribeWorker(path)
+        worker.done.connect(self._on_cmd_transcribed)
+        worker.error.connect(self._on_cmd_transcribe_error)
+        worker.finished.connect(worker.deleteLater)
+        if hasattr(self, "record_cmd_btn"):
+            self.record_cmd_btn.setEnabled(False)
+        if hasattr(self, "log_viewer"):
+            self.log_viewer.append("🎙️ Trascrizione in corso...")
+        self._cmd_transcribe_worker = worker
+        worker.start()
+
+    def _on_cmd_transcribed(self, text: str):
+        if hasattr(self, "record_cmd_btn"):
+            self.record_cmd_btn.setEnabled(True)
+        txt = (text or "").strip()
+        if not txt:
+            if hasattr(self, "log_viewer"):
+                self.log_viewer.append("⚠️ Trascrizione vuota.")
+            return
+        if hasattr(self, "cmd_input"):
+            self.cmd_input.setText(txt)
+            self.cmd_input.setFocus()
+        msg = "✅ Trascrizione inserita nel comando sciame."
+        if hasattr(self, "log_viewer"):
+            self.log_viewer.append(msg)
+        if hasattr(self, "statusBar"):
+            try:
+                self.statusBar().showMessage(msg, 5000)
+            except Exception:
+                pass
+
+    def _on_cmd_transcribe_error(self, err: str):
+        if hasattr(self, "record_cmd_btn"):
+            self.record_cmd_btn.setEnabled(True)
+        msg = f"⚠️ Trascrizione fallita: {err}"
+        if hasattr(self, "log_viewer"):
+            self.log_viewer.append(msg)
+        if hasattr(self, "statusBar"):
+            try:
+                self.statusBar().showMessage(msg, 5000)
+            except Exception:
+                pass
 
     def _save_splitter_state(self):
         """Salva le larghezze attuali dello splitter (sidebar <-> centro)
