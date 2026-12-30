@@ -104,8 +104,8 @@ def _known_tool_keys() -> set[str]:
     try:
         from CORE.tools import TOOL_SIGNATURES
         keys.update(TOOL_SIGNATURES)
-    except Exception:
-        pass
+    except Exception as e:
+        LOG.debug("auto_tool: caricamento TOOL_SIGNATURES fallito (fail-open): %s", e)
     return keys
 
 
@@ -124,7 +124,8 @@ def _tool_names() -> list[str]:
     try:
         from CORE.tools import TOOL_SIGNATURES
         return sorted(TOOL_SIGNATURES)
-    except Exception:
+    except Exception as e:
+        LOG.debug("auto_tool: elenco tool fallito (fail-open): %s", e)
         return []
 
 
