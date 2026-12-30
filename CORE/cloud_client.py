@@ -129,7 +129,8 @@ def _request_json(url: str, headers: dict, payload: dict | None = None,
             detail = json.loads(raw).get("error", raw)
             if isinstance(detail, dict):
                 detail = detail.get("message", detail)
-        except Exception:
+        except Exception as parse_err:
+            log.debug("cloud_client: parse errore HTTP fallito (fail-open): %s", parse_err)
             detail = ""
         if isinstance(detail, str) and not detail.strip():
             # Es. Cloudflare 1010 risponde con testo semplice, non JSON.
