@@ -1606,12 +1606,36 @@ class ChatPanel(QWidget):
         if u.startswith("act:copy:"):
             role = u.split(":")[-1]
             txt = (self._last_prompt if role == "user" else self._last_response) or ""
+            txt = txt.strip()
+            if not txt:
+                self._append_status("⚠️ Nessun testo da copiare.")
+                return
+            ok = False
             try:
                 from PyQt6.QtWidgets import QApplication
-                QApplication.clipboard().setText(txt)
-                self._append_status("📋 Testo copiato.")
+                cb = QApplication.clipboard()
+                cb.setText(txt)
+                # prova anche selection (X11)
+                try:
+                    from PyQt6.QtGui import QClipboard
+                    cb.setText(txt, QClipboard.Mode.Selection)
+                except Exception:
+                    pass
+                ok = True
             except Exception:
                 pass
+            if not ok:
+                try:
+                    import subprocess, shutil
+                    if shutil.which("wl-copy"):
+                        subprocess.run(["wl-copy"], input=txt.encode("utf-8"), check=False)
+                        ok = True
+                    elif shutil.which("xclip"):
+                        subprocess.run(["xclip", "-selection", "clipboard"], input=txt.encode("utf-8"), check=False)
+                        ok = True
+                except Exception:
+                    pass
+            self._append_status("📋 Testo copiato." if ok else "⚠️ Copia fallita.")
             return
         if u.startswith("act:up:"):
             self._rate_last("up")
