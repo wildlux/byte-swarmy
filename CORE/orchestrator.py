@@ -748,11 +748,21 @@ class Orchestrator:
             self._backup()
             self.last_backup = time.time()
 
-    def _tick_prechecks(self) -> bool:
-        # Check pause.flag (GUI pausa) - se presente, salta TUTTI i tick
+    def _check_pause_flag() -> bool:
+        """Verifica se l'orchestrator è in pausa tramite file state/pause.flag.
+
+        Returns True se la pausa è attiva (tick da saltare), False altrimenti.
+        Usato da _tick_prechecks per saltare tutti i task in pausa utente.
+        """
         import os
         _pause_file = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'state', 'pause.flag')
         if os.path.exists(_pause_file):
+            return True  # pausa attiva
+        return False
+
+    def _tick_prechecks(self) -> bool:
+        # Check pause.flag (GUI pausa) - se presente, salta TUTTI i tick
+        if _check_pause_flag():
             return False  # Orchestratore in pausa - non processa nessun task
 
         # 0. Gatekeeper termico (T3) PRIMA di avviare qualsiasi LLM
