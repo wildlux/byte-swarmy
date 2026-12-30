@@ -141,21 +141,21 @@ class ChatBubbleBrowser(QTextBrowser):
 
         view_w = float(self.viewport().width())
         for role, rect in groups:
-            # allinea rettangolo come la bolla (utente destra, AI sinistra)
+            # usa il rettangolo reale del contenuto, con piccolo margine
+            left = max(4.0, rect.left() - 4.0)
+            right = min(view_w - 4.0, rect.right() + 4.0)
+            top = rect.top() + 1.0
+            bottom = rect.bottom() - 1.0
+            draw_rect = QRectF(left, top, max(40.0, right - left), max(20.0, bottom - top))
             if role == self.ROLE_USER:
-                left = max(6.0, view_w * 0.22)
-                right = view_w - 6.0
                 bg = QColor(59, 130, 246, 22)
                 border = QColor(59, 130, 246, 80)
             else:
-                left = 6.0
-                right = min(view_w - 6.0, view_w * 0.78)
                 bg = QColor(148, 163, 184, 18)
                 border = QColor(148, 163, 184, 75)
-            rect = QRectF(left, rect.top() + 2.0, max(40.0, right - left), max(20.0, rect.height() - 4.0))
             painter.setPen(border)
             painter.setBrush(bg)
-            painter.drawRoundedRect(rect, 12, 12)
+            painter.drawRoundedRect(draw_rect, 12, 12)
         painter.end()
 
 
@@ -1015,25 +1015,27 @@ class ChatPanel(QWidget):
         )
         if role == "user":
             # bolla utente a destra
-            align = "margin-left:22%;margin-right:2%;"
+            table_align = "right"
             who = "#60a5fa"
             name = "Tu"
             pad = "padding:10px 16px 10px 16px;"
         else:
             # bolla risposta a sinistra
-            align = "margin-right:22%;margin-left:2%;"
+            table_align = "left"
             who = "#22c55e"
             name = meta_html or "Assistente"
             pad = "padding:10px 16px 10px 18px;"
         header = meta_html if meta_html else name
         html = f"""
-<div style="{align}margin-top:10px;margin-bottom:10px;">
-  <div style="{pad}">
-    <div style="color:{who};font-size:12px;font-weight:700;margin-bottom:6px;">{header}</div>
-    <div style="font-size:13px;line-height:1.45;white-space:normal;">{inner_html}</div>
-    <div style="margin-top:8px;font-size:11px;color:#94a3b8;text-align:{ta};">{actions}</div>
-  </div>
-</div>"""
+<table width="78%" align="{table_align}" cellspacing="0" cellpadding="0" style="margin-top:8px;margin-bottom:8px;">
+  <tr><td>
+    <div style="{pad}">
+      <div style="color:{who};font-size:12px;font-weight:700;margin-bottom:6px;">{header}</div>
+      <div style="font-size:13px;line-height:1.45;white-space:normal;">{inner_html}</div>
+      <div style="margin-top:8px;font-size:11px;color:#94a3b8;text-align:{ta};">{actions}</div>
+    </div>
+  </td></tr>
+</table>"""
         start_pos = self.output.document().characterCount()
         self.output.append(html)
         if hasattr(self.output, "mark_blocks_from"):
