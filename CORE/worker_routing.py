@@ -118,9 +118,8 @@ class WorkerRoutingMixin:
                     return ""
             return _cli
 
-        # Test: fail-open (niente polling bloccante).
-        if _os.environ.get("PYTEST_CURRENT_TEST"):
-            return None
+        # Test: polling breve per non bloccare suite (ma compatibile col bridge).
+        _poll_max = 2 if _os.environ.get("PYTEST_CURRENT_TEST") else 30
 
         def _file(text):
             try:
@@ -129,7 +128,7 @@ class WorkerRoutingMixin:
                 (p / "clarification.txt").write_text(
                     text, encoding="utf-8")
                 ans_path = p / "clarification_answer.txt"
-                for _ in range(30):
+                for _ in range(_poll_max):
                     if ans_path.exists():
                         ans = ans_path.read_text(encoding="utf-8").strip()
                         try:
