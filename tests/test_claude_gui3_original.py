@@ -51,6 +51,7 @@ def test_finestra_costruita_con_dati_reali(gui3, win):
     # sidebar collegata: liste reali e adapter per OrchestratorMixin
     assert hasattr(win, "files_list") and hasattr(win, "tasks_list")
     assert hasattr(win, "device_panel") and hasattr(win.play_btn, "setText")
+    assert win.cmd_input.placeholderText() == "Cosa deve fare lo Sciame di Agenti 🐝?"
     # num_ctx reale da CONFIG/config.toml (default più alto: worker_coder 8192)
     monitor = win.findChildren(gui3.Monitor)[0]
     assert monitor.live and monitor.max_tokens >= 2048

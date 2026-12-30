@@ -673,7 +673,7 @@ class ChatPanel(QWidget):
         row = QHBoxLayout()
         row.setSpacing(8)
         self.input_field = QLineEdit()
-        self.input_field.setPlaceholderText("Scrivi un messaggio alla chat...")
+        self.input_field.setPlaceholderText("💬 Scrivi un messaggio alla chat...")
         self.input_field.setToolTip(
             "Scrivi un messaggio per la chat (Enter per inviare). "
             "Comandi rapidi zero-token: 2+2, /ts, /uuid, /hash, /json...")

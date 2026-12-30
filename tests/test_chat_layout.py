@@ -10,9 +10,10 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from PyQt6.QtWidgets import QApplication, QHBoxLayout  # noqa: E402
+from PyQt6.QtWidgets import QApplication, QHBoxLayout, QWidget  # noqa: E402
 
 import GUI.chat_panel as chat_panel_mod  # noqa: E402
+from GUI.cc_shell import ShellMixin  # noqa: E402
 from GUI.chat_panel import ChatPanel  # noqa: E402
 
 
@@ -54,10 +55,32 @@ def test_placeholder_chat_semplificato_e_distinto_dallo_sciame(monkeypatch):
     p = _make_panel(monkeypatch)
     try:
         placeholder = p.input_field.placeholderText()
-        assert placeholder == "Scrivi un messaggio alla chat..."
+        assert placeholder == "💬 Scrivi un messaggio alla chat..."
         assert "Zero-token" not in placeholder
-        assert placeholder != "Cosa deve fare lo sciame?"
+        assert placeholder != "Cosa deve fare lo Sciame di Agenti 🐝?"
         assert "chat" in p.input_field.toolTip().lower()
     finally:
         p.deleteLater()
+        QApplication.instance().processEvents()
+
+
+class _DummyCommandBar(ShellMixin, QWidget):
+    def _setup_command_completers(self):
+        pass
+
+    def _add_command_bar_buttons(self, _lay):
+        pass
+
+
+def test_placeholder_sciame_con_emoji_ape_in_cc_shell(qapp):
+    bar = _DummyCommandBar()
+    frame = None
+    try:
+        frame = bar._build_command_bar()
+        assert bar.cmd_input.placeholderText() == (
+            "Cosa deve fare lo Sciame di Agenti 🐝?")
+    finally:
+        if frame is not None:
+            frame.deleteLater()
+        bar.deleteLater()
         QApplication.instance().processEvents()

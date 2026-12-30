@@ -482,7 +482,7 @@ class ShellMixin:
         lay.setSpacing(8)
 
         self.cmd_input = QLineEdit()
-        self.cmd_input.setPlaceholderText("Cosa deve fare lo sciame?")
+        self.cmd_input.setPlaceholderText("Cosa deve fare lo Sciame di Agenti 🐝?")
         lay.addWidget(self.cmd_input)
 
         self._setup_command_completers()

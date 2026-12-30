@@ -176,7 +176,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         right.addWidget(self.stack, 1)
         command = QHBoxLayout()
         self.cmd_input = QLineEdit()
-        self.cmd_input.setPlaceholderText("Cosa deve fare lo sciame?")
+        self.cmd_input.setPlaceholderText("Cosa deve fare lo Sciame di Agenti 🐝?")
         self.cmd_input.returnPressed.connect(self._send_command)
         command.addWidget(self.cmd_input, 1)
         command.addWidget(button("💬", "Chat (test modello)", on_click=self._open_chat_panel))
