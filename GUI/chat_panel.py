@@ -1424,11 +1424,82 @@ class ChatPanel(QWidget):
                 "/uuid | /now | /ts 1710000000\n"
                 "/hash testo | /hashfile /path/file\n"
                 "/b64e testo | /b64d base64\n"
-                "/json {\"a\":1} | /len testo\n"
+                '/json {"a":1} | /len testo\n'
                 "/upper testo | /lower testo | /slug testo\n"
                 "/lorem 30 | /regex pattern ::: testo\n"
-                "/unit 10 km to mi"
+                "/unit 10 km to mi\n"
+                "Conversioni: 100 km/h in m/s, 25 C in F, 1 atm in pa\n"
+                "Formule: ph 0.001, bmi 70 1.75, forza 10 2"
             )
+
+        # Conversioni/formule semplici (0 token) - ispirate a Prismalux guardiaMath
+        def _num(s):
+            try: return float(str(s).replace(",", ".").strip())
+            except Exception: return None
+        def _fmt(n):
+            if n is None: return "?"
+            if abs(n - round(n)) < 1e-9 and abs(n) < 1e12: return str(int(round(n)))
+            return f"{n:.6g}"
+
+        m = re.search(r"([+-]?\d+(?:[\.,]\d+)?)\s*(?:°\s*)?(km/h|m/s|mph|kmh|kph)\s+(?:in|to|a)\s+(km/h|m/s|mph|kmh|kph)\b", low)
+        if m:
+            v = _num(m.group(1)); a,b = m.group(2), m.group(3)
+            a = "km/h" if a in {"kmh","kph"} else ("mph" if a=="mph" else ("m/s" if a=="m/s" else "km/h"))
+            b = "km/h" if b in {"kmh","kph"} else ("mph" if b=="mph" else ("m/s" if b=="m/s" else "km/h"))
+            ms = v/3.6 if a=="km/h" else (v*0.44704 if a=="mph" else v)
+            out = ms*3.6 if b=="km/h" else (ms/0.44704 if b=="mph" else ms)
+            return f"{_fmt(v)} {a} = {_fmt(out)} {b}"
+
+        m = re.search(r"([+-]?\d+(?:[\.,]\d+)?)\s*(?:°\s*)?(c|celsius|f|fahrenheit|k|kelvin)\s+(?:in|to|a)\s+(?:°\s*)?(c|celsius|f|fahrenheit|k|kelvin)\b", low)
+        if m:
+            v = _num(m.group(1)); a=m.group(2)[0]; b=m.group(3)[0]
+            c = v if a=="c" else (v-273.15 if a=="k" else (v-32)*5/9)
+            out = c if b=="c" else (c+273.15 if b=="k" else c*9/5+32)
+            unit = {"c":"°C","f":"°F","k":"K"}
+            return f"{_fmt(v)} {unit[a]} = {_fmt(out)} {unit[b]}"
+
+        m = re.search(r"([+-]?\d+(?:[\.,]\d+)?)\s*(kw|hp|cv|watt|w)\s+(?:in|to|a)\s+(kw|hp|cv|watt|w)\b", low)
+        if m:
+            v=_num(m.group(1)); a,b=m.group(2),m.group(3)
+            kw = v if a=="kw" else (v/1000 if a in {"w","watt"} else v*0.73549875 if a=="cv" else v*0.745699872)
+            out = kw if b=="kw" else (kw*1000 if b in {"w","watt"} else kw/0.73549875 if b=="cv" else kw/0.745699872)
+            return f"{_fmt(v)} {a} = {_fmt(out)} {b}"
+
+        m = re.search(r"([+-]?\d+(?:[\.,]\d+)?)\s*(bar|pa|psi|atm|kpa|mpa)\s+(?:in|to|a)\s+(bar|pa|psi|atm|kpa|mpa)\b", low)
+        if m:
+            v=_num(m.group(1)); a,b=m.group(2),m.group(3)
+            pa = v*100000 if a=="bar" else v*6894.757293168 if a=="psi" else v*101325 if a=="atm" else v*1000 if a=="kpa" else v*1000000 if a=="mpa" else v
+            out = pa/100000 if b=="bar" else pa/6894.757293168 if b=="psi" else pa/101325 if b=="atm" else pa/1000 if b=="kpa" else pa/1000000 if b=="mpa" else pa
+            return f"{_fmt(v)} {a} = {_fmt(out)} {b}"
+
+        m = re.search(r"\bph\s+(?:di\s+)?([+-]?\d+(?:[\.,]\d+)?(?:e[+-]?\d+)?)\b", low)
+        if m and ("ph" in low):
+            import math
+            c=_num(m.group(1))
+            if c and c>0:
+                ph=-math.log10(c)
+                return f"pH = -log10([H+]) = {_fmt(ph)}  (per [H+]={_fmt(c)} mol/L)"
+
+        m = re.search(r"\bbmi\s+([+-]?\d+(?:[\.,]\d+)?)\s+([+-]?\d+(?:[\.,]\d+)?)\b", low)
+        if m:
+            peso=_num(m.group(1)); h=_num(m.group(2))
+            if peso and h:
+                if h>3: h=h/100.0
+                bmi=peso/(h*h)
+                cat = "sottopeso" if bmi<18.5 else "normopeso" if bmi<25 else "sovrappeso" if bmi<30 else "obesità"
+                return f"BMI = peso/altezza² = {_fmt(bmi)} ({cat})"
+
+        m = re.search(r"\b(?:forza|f=ma)\s+([+-]?\d+(?:[\.,]\d+)?)\s+([+-]?\d+(?:[\.,]\d+)?)\b", low)
+        if m and ("forza" in low or "f=ma" in low):
+            mass=_num(m.group(1)); acc=_num(m.group(2))
+            if mass is not None and acc is not None:
+                return f"F = m·a = {_fmt(mass*acc)} N (m={_fmt(mass)} kg, a={_fmt(acc)} m/s²)"
+
+        m = re.search(r"\b(?:ohm|legge di ohm)\s+([+-]?\d+(?:[\.,]\d+)?)\s*v\s+([+-]?\d+(?:[\.,]\d+)?)\s*(?:ohm|Ω)\b", low)
+        if m:
+            v=_num(m.group(1)); r=_num(m.group(2))
+            if v is not None and r:
+                return f"I = V/R = {_fmt(v/r)} A (V={_fmt(v)} V, R={_fmt(r)} Ω)"
 
         expr = t
         if low.startswith("calc "):
