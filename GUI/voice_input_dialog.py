@@ -42,7 +42,7 @@ class VoiceInputDialog(QDialog):
         actions = QHBoxLayout()
         self.btn_copy = QPushButton("Copia")
         self.btn_copy.clicked.connect(self._copy)
-        self.btn_use = QPushButton("Usa come task")
+        self.btn_use = QPushButton("Invia al prompt")
         self.btn_use.clicked.connect(self._use_as_task)
         close = QPushButton("Chiudi")
         close.clicked.connect(self.close)

@@ -1860,15 +1860,28 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             return
 
         def _create_task_from_voice(text: str):
+            txt = (text or "").strip()
+            if not txt:
+                return
+            # Preferisci inserire nel prompt chat (richiesta utente: "come return")
+            chat = getattr(self, "_chat_page_panel", None)
+            if chat is not None and hasattr(chat, "input_field"):
+                try:
+                    chat.input_field.setText(txt)
+                    self._open_chat_panel()
+                    if hasattr(chat, "_send"):
+                        chat._send()
+                    self._status("Trascrizione inviata al prompt chat")
+                    return
+                except Exception as e:
+                    self._status(f"Voice->chat fallito, fallback task: {e}")
+            # Fallback: crea task
             if not HAVE_SWARM:
                 self._status("Funzione disponibile solo nel progetto completo")
                 return
-            title = (text or "").strip().splitlines()[0][:120].strip()
-            desc = (text or "").strip()
-            if not title:
-                return
+            title = txt.splitlines()[0][:120].strip()
             try:
-                add_task(title, desc, "", "code", self._current_project_path or None)
+                add_task(title, txt, "", "code", self._current_project_path or None)
             except Exception as e:
                 self._status(f"Errore creazione task da voce: {e}")
                 return
