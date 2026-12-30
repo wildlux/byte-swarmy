@@ -417,6 +417,10 @@ class ChatPanel(QWidget):
         self.rag_test_btn.setToolTip("Testa ricerca RAG (query/score/chunk)")
         self.rag_test_btn.clicked.connect(self._rag_test)
         row.addWidget(self.rag_test_btn)
+        self.stop_tts_btn = QPushButton("🔇 Stop voce")
+        self.stop_tts_btn.setToolTip("Ferma lettura vocale")
+        self.stop_tts_btn.clicked.connect(self._stop_tts)
+        row.addWidget(self.stop_tts_btn)
         row.addStretch()
         outer.addLayout(row)
 
@@ -1604,16 +1608,14 @@ class ChatPanel(QWidget):
             if not txt:
                 self._append_status("⚠️ Nessun testo da leggere.")
                 return
-            # prova TTS locale (Linux), poi Qt, poi fallback
+            self._append_status("🔊 Lettura in corso... (puoi premere 🔇 Stop voce)")
             try:
                 import shutil, subprocess
                 if shutil.which("spd-say"):
-                    subprocess.Popen(["spd-say", txt[:4000]])
-                    self._append_status("🔊 Lettura...")
+                    self._tts_proc = subprocess.Popen(["spd-say", txt[:4000]])
                     return
                 if shutil.which("espeak-ng"):
-                    subprocess.Popen(["espeak-ng", txt[:4000]])
-                    self._append_status("🔊 Lettura...")
+                    self._tts_proc = subprocess.Popen(["espeak-ng", txt[:4000]])
                     return
             except Exception:
                 pass
@@ -1622,13 +1624,8 @@ class ChatPanel(QWidget):
                 if not hasattr(self, "_tts") or self._tts is None:
                     self._tts = QTextToSpeech(self)
                 self._tts.say(txt[:4000])
-                self._append_status("🔊 Lettura...")
             except Exception:
-                try:
-                    from PyQt6.QtWidgets import QMessageBox
-                    QMessageBox.information(self, "Contenuto", txt[:4000])
-                except Exception:
-                    pass
+                self._append_status("⚠️ Sintesi vocale non disponibile.")
             return
         if u.startswith("act:copy:"):
             role = u.split(":")[-1]
@@ -1637,12 +1634,12 @@ class ChatPanel(QWidget):
             if not txt:
                 self._append_status("⚠️ Nessun testo da copiare.")
                 return
+            self._append_status("📋 Copia in corso...")
             ok = False
             try:
                 from PyQt6.QtWidgets import QApplication
                 cb = QApplication.clipboard()
                 cb.setText(txt)
-                # prova anche selection (X11)
                 try:
                     from PyQt6.QtGui import QClipboard
                     cb.setText(txt, QClipboard.Mode.Selection)
@@ -1662,7 +1659,7 @@ class ChatPanel(QWidget):
                         ok = True
                 except Exception:
                     pass
-            self._append_status("📋 Testo copiato." if ok else "⚠️ Copia fallita.")
+            self._append_status("📋 Testo copiato negli appunti." if ok else "⚠️ Copia fallita.")
             return
         if u.startswith("act:up:"):
             self._rate_last("up")
@@ -1676,6 +1673,28 @@ class ChatPanel(QWidget):
             QDesktopServices.openUrl(url)
         except Exception:
             pass
+
+    def _stop_tts(self):
+        try:
+            p = getattr(self, "_tts_proc", None)
+            if p is not None:
+                p.terminate()
+                self._tts_proc = None
+        except Exception:
+            pass
+        try:
+            tts = getattr(self, "_tts", None)
+            if tts is not None:
+                tts.stop()
+        except Exception:
+            pass
+        try:
+            import subprocess, shutil
+            if shutil.which("spd-say"):
+                subprocess.run(["spd-say", "-S"], check=False)
+        except Exception:
+            pass
+        self._append_status("🔇 Lettura vocale fermata.")
 
     def _clear(self):
         self.output.clear()
