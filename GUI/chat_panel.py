@@ -1011,6 +1011,23 @@ class ChatPanel(QWidget):
 
     def _append_status(self, text: str):
         safe = self._esc_html(text)
+        # prova a inserirlo dentro l'ultima bolla
+        try:
+            doc = self.output.document()
+            block = doc.lastBlock()
+            target = None
+            while block.isValid():
+                if block.userState() in (1, 2):
+                    target = block
+                    break
+                block = block.previous()
+            if target is not None:
+                cursor = QTextCursor(target)
+                cursor.movePosition(QTextCursor.MoveOperation.EndOfBlock)
+                cursor.insertHtml(f"<br><span style='color:#64748b;font-size:11px;'>{safe}</span>")
+                return
+        except Exception:
+            pass
         self.output.append(f'<div style="color:#64748b;margin:6px 0;">{safe}</div>')
 
     def _append_card(self, role: str, text: str, meta: str = ""):
