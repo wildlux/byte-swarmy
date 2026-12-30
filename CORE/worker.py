@@ -1077,8 +1077,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                             reason=reason,
                             ts=time.time(),
                         ), state_dir=self.tools.cfg["paths"].get("state_dir"))
-                except Exception:
-                    pass
+                except Exception as e:
+                    self.log.debug("worker: memory append_case fallito (fail-open): %s", e)
                 self.memory.add_event({"type": "task_done", "content": result[:200]})
                 self._cleanup_error_context_file()
                 # 🆕 Registra task completato nella memoria persistente
@@ -1091,8 +1091,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                     )
                     # Aggiorna lista file esistenti
                     update_project_context()
-                except Exception:
-                    pass
+                except Exception as e:
+                    self.log.debug("worker: record_task_completed/update_project_context fallito (fail-open): %s", e)
                 return result
 
             # Esegui il tool
