@@ -1283,6 +1283,7 @@ class ChatPanel(QWidget):
                 elapsed = m.get("elapsed_s")
                 meta = f"🤖 {model}" + (f" · {elapsed:.2f}s" if isinstance(elapsed, (int,float)) and elapsed else "")
                 self._append_card("ai", text, meta=meta)
+                self._render_chart_blocks(text)
         self._refresh_history_list()
 
     def _delete_selected_history(self):
