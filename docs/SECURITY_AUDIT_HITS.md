@@ -19,3 +19,11 @@ Generato con: `python scripts/security_audit_report.py`
 - Scan read-only (pattern grep/regex), **non** è prova di vulnerabilità.
 - Serve triage hit-per-hit: distinguere uso consentito (tool sandboxati/allowlist) da rischio reale.
 - Prossimi step: allowlist centrale, revisione `shell=True`/`eval/exec`, secret scanning CI.
+
+## Triage rapido shell=True (6 hit)
+| File | Classificazione | Nota |
+|---|---|---|
+| `tools/sysadmin_verify.py` | accettato (controllato) | esegue `verify_command` da casi eval interni; serve shell per pipe/&& |
+| `tools/ollama_low_vram_check.py` | basso rischio (locale) | comandi diagnostici fissi; migliorabile a argv ma non critico |
+| `tools/security_scan.py` | falso positivo (scanner) | pattern/testi dello scanner stesso |
+| `tools/internal_security_audit.py` | falso positivo (scanner) | pattern regex di audit |
