@@ -23,17 +23,17 @@
 - [~] **Voice input (ASR locale, TinyASR WASM)**: menu GUI apre demo locale `PATCH_chiedere/tinyasr/web/index.html` se presente, fallback demo online/HF (`https://huggingface.co/TelegramMessenger/TinyASR`). Integrazione completa in GUI (dettatura task/chat) da fare.
 Ordine facilità (consigliato):
 1. [~] 🟢 **Skip-LLM procedure note** (incrementale, basso rischio) — base fatta (router+registry+wiring worker/orchestrator), ampliare a piccoli passi.
-2. [~] 🟡 **Osservabilità strutturata** (facile ma “larga”: tanti punti) — trace JSONL router (`state/route_trace.jsonl`) + slice logging fail-open.
-3. [ ] 🟡 **Recovery/resume** (medio: stato/casi bordo).
+2. [x] 🟡 **Osservabilità strutturata (base operativa)** — trace JSONL router (`state/route_trace.jsonl`) con `kind/route/reason/evidence/task_id/source/ts` + slice logging fail-open nei punti critici.
+3. [x] 🟡 **Recovery/resume (base manuale)** — aggiunto `scripts/reset_stale_tasks.py` (dry-run default, `--apply` per reset stale running). Auto-resume avanzato resta futuro.
 4. [ ] 🟠 **Security audit** (medio/grande: serve copertura completa).
 5. [ ] 🔴 **Eval reale 3+ run** (semplice da lanciare, ma costa tempo/termico/modelli e serve ambiente pronto).
 
 - [~] **1) Affidabilità base**: crash/hang triage, marker GUI, crasher refactoring_live isolato, ci_quick.sh, routing tests 39 passed (fail-open stub fix). Manca CI verde completa e fix fail non-GUI residui + flake Qt.
-- [~] **2) Verifica oggettiva**: gate py_compile/pyflakes/pytest/smoke usati a fette; manca loop unico task->test->fix->report automatico.
-- [~] **3) Procedure-first deterministico**: `CORE/escalation_router.py` + wiring orchestrator/worker (direct_command esplicito). Manca registry procedure note e skip LLM più ampio.
+- [x] **2) Verifica oggettiva**: gate usati a fette + `scripts/task_gate.sh` (loop unico task->test->fix->report: py_compile/pyflakes/pytest/diff-check).
+- [x] **3) Procedure-first deterministico**: `CORE/escalation_router.py` + registry procedure note + wiring orchestrator/worker (direct_command + match registry, no-LLM su task puri noti).
 - [ ] **4) Memoria che cambia comportamento**: failure/success reuse verificato, non solo eventi.
 - [ ] **5) Recupero autonomo**: resume crash, retry strategy, timeout/stallo, rollback sicuro.
-- [~] **6) Osservabilità**: slice logging multiple fatte; manca logging strutturato/trace task-id/error taxonomy completo.
+- [x] **6) Osservabilità (base)**: slice logging multiple + trace router strutturato con task_id/source/kind/evidence (JSONL). Tassonomia completa estesa resta migliorabile.
 - [ ] **7) Sicurezza/governance**: audit subprocess/file/network completo, allowlist centrale, secret scanning CI.
 - [ ] **8) Autonomia progetto**: multi-file planning+patch+test+commit affidabile con evidence.
 - [ ] **9) Valutazione reale**: D4/benchmark 3+ run a freddo, evidence pack, no synthetic pass.
