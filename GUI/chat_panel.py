@@ -1501,6 +1501,150 @@ class ChatPanel(QWidget):
             if v is not None and r:
                 return f"I = V/R = {_fmt(v/r)} A (V={_fmt(v)} V, R={_fmt(r)} Ω)"
 
+        # --- extra 0-token: romano/base/data/phys/chem/finanza/cucina ---
+        import math
+        # Romano <-> arabo
+        def _roman_to_int(rs):
+            vals={'I':1,'V':5,'X':10,'L':50,'C':100,'D':500,'M':1000}
+            rs=rs.upper().strip()
+            if not rs or any(c not in vals for c in rs): return None
+            total=0
+            for i,c in enumerate(rs):
+                v=vals[c]
+                if i+1<len(rs) and v<vals[rs[i+1]]: total-=v
+                else: total+=v
+            return total
+        def _int_to_roman(n):
+            if not (0<n<4000): return None
+            nums=[(1000,'M'),(900,'CM'),(500,'D'),(400,'CD'),(100,'C'),(90,'XC'),(50,'L'),(40,'XL'),(10,'X'),(9,'IX'),(5,'V'),(4,'IV'),(1,'I')]
+            out=[]
+            for v,s in nums:
+                while n>=v: out.append(s); n-=v
+            return ''.join(out)
+        m = re.search(r"\b(?:romano|roman[oa]?|converti)\s+([ivxlcdm]+)\b", low)
+        if m:
+            n=_roman_to_int(m.group(1))
+            if n is not None: return f"{m.group(1).upper()} = {n}"
+        m = re.search(r"\b([ivxlcdm]+)\s+(?:in\s+)?(?:numero|arabo|decimale)\b", low)
+        if m:
+            n=_roman_to_int(m.group(1))
+            if n is not None: return f"{m.group(1).upper()} = {n}"
+        m = re.search(r"\b(?:converti\s+)?(\d{1,4})\s+(?:in\s+)?(?:romano|roman)\b", low)
+        if m:
+            n=int(m.group(1)); r=_int_to_roman(n)
+            if r: return f"{n} = {r}"
+
+        # Basi numeriche
+        m = re.search(r"\b(?:converti\s+)?([0-9a-fA-F]+)\s+(?:da\s+base\s+(\d{1,2})\s+)?(?:in|to|a)\s+base\s+(\d{1,2})\b", t)
+        if m:
+            src=m.group(1); b1=int(m.group(2) or "10"); b2=int(m.group(3))
+            try:
+                n=int(src, b1)
+                if b2 == 10: out=str(n)
+                elif b2 == 2: out=bin(n)[2:]
+                elif b2 == 16: out=hex(n)[2:].upper()
+                elif b2 == 8: out=oct(n)[2:]
+                else:
+                    digits="0123456789abcdefghijklmnopqrstuvwxyz"
+                    if not (2<=b2<=36): raise ValueError("base 2-36")
+                    x=abs(n); out=""
+                    while x: out=digits[x%b2]+out; x//=b2
+                    out=out or "0"
+                    if n<0: out="-"+out
+                return f"{src} (base {b1}) = {out} (base {b2})"
+            except Exception as e:
+                return f"Conversione base non valida: {e}"
+
+        # Data/ora naturale semplice
+        import datetime as _dt
+        now = _dt.datetime.now().astimezone()
+        lowq = re.sub(r"[\s?!.,;:]+$", "", low).strip()
+        if lowq in {"che ore sono", "che ora è", "che ora e", "ora attuale", "ora"}:
+            return f"Ora attuale: {now.strftime('%H:%M:%S %Z')}\nData: {now.strftime('%Y-%m-%d')}"
+        if lowq in {"che giorno è", "che giorno e", "che data è", "che data e", "data di oggi", "oggi"}:
+            return f"Oggi: {now.strftime('%Y-%m-%d')} ({now.strftime('%A')})"
+        if lowq in {"ieri"}:
+            d=now-_dt.timedelta(days=1); return f"Ieri: {d.strftime('%Y-%m-%d')} ({d.strftime('%A')})"
+        if lowq in {"domani"}:
+            d=now+_dt.timedelta(days=1); return f"Domani: {d.strftime('%Y-%m-%d')} ({d.strftime('%A')})"
+        m = re.search(r"\btra\s+(\d+)\s+(giorni|ore|minuti|settimane)\b", low)
+        if m:
+            n=int(m.group(1)); u=m.group(2)
+            delta = _dt.timedelta(days=n) if u=="giorni" else (_dt.timedelta(hours=n) if u=="ore" else (_dt.timedelta(minutes=n) if u=="minuti" else _dt.timedelta(weeks=n)))
+            d=now+delta; return f"Tra {n} {u}: {d.strftime('%Y-%m-%d %H:%M:%S %Z')}"
+        m = re.search(r"\b(\d+)\s+(giorni|ore|minuti|settimane)\s+fa\b", low)
+        if m:
+            n=int(m.group(1)); u=m.group(2)
+            delta = _dt.timedelta(days=n) if u=="giorni" else (_dt.timedelta(hours=n) if u=="ore" else (_dt.timedelta(minutes=n) if u=="minuti" else _dt.timedelta(weeks=n)))
+            d=now-delta; return f"{n} {u} fa: {d.strftime('%Y-%m-%d %H:%M:%S %Z')}"
+
+        # Fisica
+        m = re.search(r"\b(?:energia cinetica|ec)\s+([+-]?\d+(?:[\.,]\d+)?)\s*(?:kg)?\s+([+-]?\d+(?:[\.,]\d+)?)\s*(?:m/s)?\b", low)
+        if m and ("cinetica" in low or low.startswith("ec ")):
+            mass=_num(m.group(1)); v=_num(m.group(2))
+            if mass is not None and v is not None: return f"Ec = 1/2·m·v² = {_fmt(0.5*mass*v*v)} J"
+        m = re.search(r"\b(?:energia potenziale|ep)\s+([+-]?\d+(?:[\.,]\d+)?)\s*(?:kg)?\s+([+-]?\d+(?:[\.,]\d+)?)\s*(?:m)?\b", low)
+        if m and ("potenziale" in low or low.startswith("ep ")):
+            mass=_num(m.group(1)); h=_num(m.group(2))
+            if mass is not None and h is not None: return f"Ep = m·g·h = {_fmt(mass*9.80665*h)} J (g=9.80665)"
+        m = re.search(r"\bpressione\s+([+-]?\d+(?:[\.,]\d+)?)\s*n\s+([+-]?\d+(?:[\.,]\d+)?)\s*(?:m2|m\^2)\b", low)
+        if m:
+            f=_num(m.group(1)); a=_num(m.group(2))
+            if f is not None and a: return f"P = F/S = {_fmt(f/a)} Pa"
+        m = re.search(r"\b(?:area cerchio|cerchio area)\s+([+-]?\d+(?:[\.,]\d+)?)\b", low)
+        if m:
+            r=_num(m.group(1)); 
+            if r is not None and r>=0: return f"A = π·r² = {_fmt(math.pi*r*r)}"
+        m = re.search(r"\b(?:volume sfera|sfera volume)\s+([+-]?\d+(?:[\.,]\d+)?)\b", low)
+        if m:
+            r=_num(m.group(1)); 
+            if r is not None and r>=0: return f"V = 4/3·π·r³ = {_fmt((4/3)*math.pi*r*r*r)}"
+
+        # Elettronica / chimica
+        m = re.search(r"([+-]?\d+(?:[\.,]\d+)?)\s*dbm\s+(?:in|to|a)\s*mw\b", low)
+        if m:
+            dbm=_num(m.group(1)); 
+            if dbm is not None: return f"{_fmt(dbm)} dBm = {_fmt(10**(dbm/10))} mW"
+        m = re.search(r"([+-]?\d+(?:[\.,]\d+)?)\s*mw\s+(?:in|to|a)\s*dbm\b", low)
+        if m:
+            mw=_num(m.group(1)); 
+            if mw is not None and mw>0: return f"{_fmt(mw)} mW = {_fmt(10*math.log10(mw))} dBm"
+        m = re.search(r"\b(?:moli|mol)\s+([+-]?\d+(?:[\.,]\d+)?)\s+([+-]?\d+(?:[\.,]\d+)?)\s*g/?mol\b", low)
+        if m:
+            n=_num(m.group(1)); mm=_num(m.group(2))
+            if n is not None and mm is not None: return f"m = n·M = {_fmt(n*mm)} g"
+        m = re.search(r"\b(?:pv=nrt|gas ideale)\s+([+-]?\d+(?:[\.,]\d+)?)\s*mol\s+([+-]?\d+(?:[\.,]\d+)?)\s*k\s+([+-]?\d+(?:[\.,]\d+)?)\s*atm\b", low)
+        if m:
+            n=_num(m.group(1)); T=_num(m.group(2)); P=_num(m.group(3))
+            if n is not None and T is not None and P: return f"V = nRT/P = {_fmt(n*0.082057*T/P)} L"
+        m = re.search(r"\bavogadro\s+([+-]?\d+(?:[\.,]\d+)?)\s*mol\b", low)
+        if m:
+            n=_num(m.group(1))
+            if n is not None: return f"N = n·Na = {_fmt(n*6.02214076e23)} particelle"
+
+        # Finanza
+        m = re.search(r"\b(?:interesse semplice)\s+([+-]?\d+(?:[\.,]\d+)?)\s+([+-]?\d+(?:[\.,]\d+)?)%?\s+([+-]?\d+(?:[\.,]\d+)?)\b", low)
+        if m:
+            cap=_num(m.group(1)); rate=_num(m.group(2)); years=_num(m.group(3))
+            if cap is not None and rate is not None and years is not None:
+                i=cap*(rate/100.0)*years; return f"Interesse semplice = {_fmt(i)} | Totale = {_fmt(cap+i)}"
+        m = re.search(r"\b(?:interesse composto)\s+([+-]?\d+(?:[\.,]\d+)?)\s+([+-]?\d+(?:[\.,]\d+)?)%?\s+([+-]?\d+(?:[\.,]\d+)?)\b", low)
+        if m:
+            cap=_num(m.group(1)); rate=_num(m.group(2)); years=_num(m.group(3))
+            if cap is not None and rate is not None and years is not None:
+                tot=cap*((1+rate/100.0)**years); return f"Montante composto = {_fmt(tot)} | Interesse = {_fmt(tot-cap)}"
+
+        # Cucina
+        m = re.search(r"\bforno\s+([+-]?\d+(?:[\.,]\d+)?)\s*(?:c|°c)?\s+(?:in\s+)?gas\s*mark\b", low)
+        if m:
+            c=_num(m.group(1))
+            if c is not None:
+                marks=[(135,"1"),(149,"2"),(163,"3"),(177,"4"),(190,"5"),(204,"6"),(218,"7"),(232,"8"),(246,"9")]
+                gm="1/2"
+                for tmark,lab in marks:
+                    if c >= tmark: gm=lab
+                return f"{_fmt(c)} °C ≈ Gas Mark {gm}"
+
         expr = t
         if low.startswith("calc "):
             expr = t[5:].strip()
