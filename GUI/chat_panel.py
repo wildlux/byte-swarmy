@@ -844,8 +844,9 @@ class ChatPanel(QWidget):
         chart = self._try_direct_chart(prompt)
         if chart is not None:
             self._last_response = chart["text"]
-            self._append_card("ai", chart["text"], meta="📈 Grafico diretto · 0 token · 0.00s")
-            self._render_chart_blocks(chart["block"])
+            img_html = self._chart_block_html(chart["block"])
+            content = self._esc_html(chart["text"]) + ("<br><br>" + img_html if img_html else "")
+            self._append_card_html("ai", content, meta="📈 Grafico diretto · 0 token · 0.00s")
             self._history.append({"role":"assistant","text":chart["text"] + "\n" + chart["block"],"ts":time.time(),"model":"direct-chart","elapsed_s":0})
             self._save_current_session()
             return
@@ -895,8 +896,12 @@ class ChatPanel(QWidget):
         self._last_response = response
         model = str(self.model_combo.currentText() or self.model_combo.currentData() or "")
         meta = f"🤖 {model} · {elapsed:.2f}s"
-        self._append_card("ai", response, meta=meta)
-        self._render_chart_blocks(response)
+        chart_html = self._chart_block_html(response)
+        if chart_html:
+            inner = self._esc_html(response).replace("\n", "<br>") + "<br>" + chart_html
+            self._append_card_html("ai", inner, meta=meta)
+        else:
+            self._append_card("ai", response, meta=meta)
         self._history.append({"role":"assistant","text":response,"ts":time.time(),"model":model,"elapsed_s":round(elapsed,3)})
         self._save_current_session()
 
@@ -906,6 +911,9 @@ class ChatPanel(QWidget):
 
     def _append_card(self, role: str, text: str, meta: str = ""):
         safe = self._esc_html(text).replace("\n", "<br>")
+        self._append_card_html(role, safe, meta=meta)
+
+    def _append_card_html(self, role: str, inner_html: str, meta: str = ""):
         meta_html = self._esc_html(meta)
         if role == "user":
             bg, border, align = "rgba(59,130,246,0.18)", "rgba(59,130,246,0.35)", "margin-left:20%;margin-right:2%;"
@@ -920,7 +928,7 @@ class ChatPanel(QWidget):
   <tr><td style="{align}">
     <div style="padding:10px 14px;background:{bg};border:1px solid {border};border-radius:{radius};">
       <div style="color:{who};font-size:12px;font-weight:700;margin-bottom:6px;">{meta_html}</div>
-      <div style="font-size:13px;line-height:1.45;white-space:normal;">{safe}</div>
+      <div style="font-size:13px;line-height:1.45;white-space:normal;">{inner_html}</div>
     </div>
   </td></tr>
 </table>"""
@@ -1141,22 +1149,20 @@ class ChatPanel(QWidget):
         except Exception:
             return None
 
-    def _render_chart_blocks(self, text: str):
-        """MVP Prismalux-like: renderizza blocchi chart (JSON / CSV punti)."""
+    def _chart_block_html(self, text: str) -> str:
+        """Genera HTML (inline) per blocchi chart trovati nel testo."""
         import re, json, time, math, ast
         try:
             from tools.svg_chart import render_chart_svg
         except Exception:
-            return
+            return ""
         src = text or ""
         specs = []
-        # JSON chart blocks
         for raw in re.findall(r"```chart\s*(\{.*?\})\s*```", src, flags=re.DOTALL):
             try:
                 specs.append(json.loads(raw))
             except Exception:
                 pass
-        # CSV/points blocks: ```chart\n1,2\n2,4\n```
         for raw in re.findall(r"```chart\s*([\s\S]*?)```", src, flags=re.DOTALL):
             raw = raw.strip()
             if raw.startswith("{"):
@@ -1175,7 +1181,6 @@ class ChatPanel(QWidget):
                         continue
             if values:
                 specs.append({"type":"line","title":"Chart","labels":labels,"values":values})
-        # simple formula y=...
         m = re.search(r"```chart\s*y\s*=\s*([^\n`]+)```", src, flags=re.IGNORECASE)
         if m:
             expr = m.group(1).strip()
@@ -1199,24 +1204,31 @@ class ChatPanel(QWidget):
             except Exception:
                 pass
         if not specs:
-            return
+            return ""
         out_dir = Path(__file__).resolve().parent.parent / "state" / "charts"
         out_dir.mkdir(parents=True, exist_ok=True)
+        parts = []
         for i, spec in enumerate(specs, 1):
             try:
                 svg = render_chart_svg(spec)
                 out = out_dir / f"chat_chart_{int(time.time())}_{i}.svg"
                 out.write_text(svg, encoding="utf-8")
                 uri = out.as_uri()
-                self.output.append(
-                    f'<div style="margin:8px 0;">'
-                    f'<div style="color:#60a5fa;font-weight:700;margin-bottom:4px;">📈 Grafico</div>'
-                    f'<img src="{uri}" width="640" />'
-                    f'<div><a href="{uri}">Apri SVG</a></div>'
+                parts.append(
+                    f'<div style="margin-top:8px;">'
+                    f'<img src="{uri}" width="560" style="max-width:100%;border-radius:8px;"/>'
+                    f'<div style="font-size:11px;"><a href="{uri}">Apri SVG</a></div>'
                     f'</div>'
                 )
             except Exception as e:
-                self.output.append(f"⚠️ Errore grafico: {e}")
+                parts.append(f"<div>⚠️ Errore grafico: {self._esc_html(str(e))}</div>")
+        return "".join(parts)
+
+    def _render_chart_blocks(self, text: str):
+        """Compat: renderizza chart fuori card (fallback)."""
+        html = self._chart_block_html(text)
+        if html:
+            self.output.append(html)
 
     def _on_error(self, err: str):
         self.send_btn.setEnabled(True)
@@ -1329,8 +1341,12 @@ class ChatPanel(QWidget):
                 model = str(m.get("model") or "assistant")
                 elapsed = m.get("elapsed_s")
                 meta = f"🤖 {model}" + (f" · {elapsed:.2f}s" if isinstance(elapsed, (int,float)) and elapsed else "")
-                self._append_card("ai", text, meta=meta)
-                self._render_chart_blocks(text)
+                chart_html = self._chart_block_html(text)
+                if chart_html:
+                    inner = self._esc_html(text).replace("\n", "<br>") + "<br>" + chart_html
+                    self._append_card_html("ai", inner, meta=meta)
+                else:
+                    self._append_card("ai", text, meta=meta)
         self._refresh_history_list()
 
     def _delete_selected_history(self):
