@@ -416,6 +416,7 @@ class CreditsOverlay(QFrame):
         footer.addLayout(links_row)
 
         close_btn = QPushButton("✕ Chiudi")
+        close_btn.setVisible(False)
         close_btn.setObjectName("credits_close_btn")
         close_btn.setStyleSheet(
             "QPushButton#credits_close_btn { "

@@ -568,7 +568,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         self.stack.addWidget(w)
 
     def _build_page_miglioramenti(self):
-        w, box = page("Miglioramenti")
+        w, box = page("Miglioramenti", "Cerca nei miglioramenti…")
         row = QHBoxLayout()
         row.addWidget(Spider(), 1)
         real_improvements = None
@@ -3073,9 +3073,17 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         w = QWidget()
         self._tool_page_box = QVBoxLayout(w)
         self._tool_page_box.setContentsMargins(0, 0, 0, 0)
+        head = QHBoxLayout()
+        head.setContentsMargins(8, 8, 8, 0)
         self._tool_page_title = QLabel("")
-        self._tool_page_title.setStyleSheet("font-size:18px;font-weight:700;padding:8px;")
-        self._tool_page_box.addWidget(self._tool_page_title)
+        self._tool_page_title.setStyleSheet("font-size:18px;font-weight:700;")
+        head.addWidget(self._tool_page_title)
+        head.addStretch()
+        self._tool_page_search = QLineEdit()
+        self._tool_page_search.setPlaceholderText("🔍 Cerca...")
+        self._tool_page_search.setMaximumWidth(260)
+        head.addWidget(self._tool_page_search)
+        self._tool_page_box.addLayout(head)
         self._tool_page_holder = QWidget()
         self._tool_page_holder_layout = QVBoxLayout(self._tool_page_holder)
         self._tool_page_holder_layout.setContentsMargins(0,0,0,0)
