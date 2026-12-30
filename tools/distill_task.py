@@ -31,7 +31,6 @@ import ast
 import io
 import json
 import sys
-from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -78,23 +77,21 @@ def _pyflakes_messages(source: str, name: str) -> list[str]:
 
 
 def _security_findings(source: str, name: str) -> list[dict]:
-    """Scansiona il solo file in una copia temporanea sotto data/state/tmp.
+    """Scansiona il solo file (no repo hygiene) in copia temporanea.
 
-    security_scan richiede path sotto la radice del repo; la copia è
-    gitignored (`state/`) e viene rimossa in `finally`, anche in caso di errore.
+    Usa _check_file direttamente: evita scan git/repo-wide di main() che
+    può bloccarsi o essere lento in test/unit.
     """
     tmpdir = ROOT / "data" / "state" / "tmp"
     tmpdir.mkdir(parents=True, exist_ok=True)
     probe = tmpdir / f"distill_{name}"
     probe.write_text(source, encoding="utf-8")
     try:
-        buffer = io.StringIO()
-        with redirect_stdout(buffer):
-            security_scan.main([str(probe), "--json"])
-        findings = json.loads(buffer.getvalue())
+        findings = []
+        security_scan._check_file(probe, findings)
         rel = str(probe.relative_to(ROOT))
-        return [f for f in findings if f.get("path") == rel
-                and f.get("level") == "error"]
+        return [{"path": f.path, "line": f.line, "level": f.level, "code": f.code, "msg": f.msg}
+                for f in findings if f.path == rel and f.level == "error"]
     finally:
         probe.unlink(missing_ok=True)
 
