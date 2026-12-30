@@ -107,7 +107,7 @@ def decide_route(task: str, *, known_procedure: bool = False, has_tool_hint: boo
             reason = "nessuna procedura nota: serve interpretazione"
             evidence.append("no_known_procedure")
 
-    result = {"route": route, "reason": reason, "evidence": evidence, "task_id": task_id}
-    log.info("escalation_router: route=%s reason=%s evidence=%s task_id=%s", route, reason, evidence, task_id)
+    result = {"kind": "route_decision", "route": route, "reason": reason, "evidence": evidence, "task_id": task_id}
+    log.info("escalation_router: route=%s reason=%s evidence=%s task_id=%s source=%s", route, reason, evidence, task_id, source)
     record_route_trace(result, task=task, source=source)
     return result
