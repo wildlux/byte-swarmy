@@ -1160,8 +1160,14 @@ class ChatPanel(QWidget):
                 svg = render_chart_svg(spec)
                 out = out_dir / f"chat_chart_{int(time.time())}_{i}.svg"
                 out.write_text(svg, encoding="utf-8")
-                self.output.append(f"📈 Grafico salvato: {out}")
-                self.output.append(f'<a href="{out.as_uri()}">Apri grafico SVG</a>')
+                uri = out.as_uri()
+                self.output.append(
+                    f'<div style="margin:8px 0;">'
+                    f'<div style="color:#60a5fa;font-weight:700;margin-bottom:4px;">📈 Grafico</div>'
+                    f'<img src="{uri}" width="640" />'
+                    f'<div><a href="{uri}">Apri SVG</a></div>'
+                    f'</div>'
+                )
             except Exception as e:
                 self.output.append(f"⚠️ Errore grafico: {e}")
 
