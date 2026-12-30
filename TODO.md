@@ -15,8 +15,8 @@
 ### 1) Stabilità test (priorità alta) — Nemotron + OpenCode
 - [ ] N1 (Nemotron): riprodurre e isolare 7 hang (timeout 45s): `tests/test_crud_file_manager.py`, `tests/test_distill_task.py`, `tests/test_keys.py`, `tests/test_plancia_tabs.py`, `tests/test_security_hardcore.py`, `tests/test_user_workflow.py`, `tests/test_worker_breaker_fallback.py` (comando, stack/ultimo test, causa probabile).
 - [ ] O1 (OpenCode): fix hang uno per volta (solo con riproduzione), aggiungere timeout/skip mirato solo se giustificato.
-- [x] O2 parziale (OpenCode): fixati `test_diagnosis.py`, `test_oracle_gate.py` (bug tuple verify_runtime), `test_gen_grafici_data.py`+`test_gen_grafici_charts.py` (docstring modulo mancante).
-- [ ] N2/O2 residuo: `test_labels_delete_sort.py` (1 fail, header sort toggle) + 7 hang da riprodurre.
+- [x] O2 (OpenCode): fixati `test_diagnosis.py`, `test_oracle_gate.py` (bug tuple verify_runtime), `test_gen_grafici_data.py`+`test_gen_grafici_charts.py` (docstring modulo mancante), `test_labels_delete_sort.py` (header click non collegato).
+- [ ] N1/O1 residuo: 7 hang da riprodurre/fixare.
 - [ ] O2 (OpenCode): fix fail reali uno per volta, test prima/dopo.
 
 ### 2) Osservabilità/affidabilità runtime — OpenCode
