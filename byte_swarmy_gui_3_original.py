@@ -3075,8 +3075,16 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         self._tool_page_box.setContentsMargins(0, 0, 0, 0)
         head = QHBoxLayout()
         head.setContentsMargins(8, 8, 8, 0)
-        self._tool_page_title = QLabel("")
-        self._tool_page_title.setStyleSheet("font-size:18px;font-weight:700;")
+        self._tool_page_title = QToolButton()
+        self._tool_page_title.setObjectName("title")
+        self._tool_page_title.setText("Strumenti  ▾")
+        self._tool_page_title.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._tool_page_title.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        # riusa menu nav se già costruito
+        for t in self.stack.findChildren(QToolButton, "title"):
+            if t.menu() is not None:
+                self._tool_page_title.setMenu(t.menu())
+                break
         head.addWidget(self._tool_page_title)
         head.addStretch()
         self._tool_page_search = QLineEdit()
@@ -3094,7 +3102,7 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
 
     def _show_tool_widget(self, title: str, widget):
         idx = self._ensure_tool_page()
-        self._tool_page_title.setText(title)
+        self._tool_page_title.setText(f"{title}  ▾")
         lay = self._tool_page_holder_layout
         while lay.count():
             item = lay.takeAt(0)
