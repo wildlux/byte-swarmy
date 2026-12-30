@@ -1859,37 +1859,33 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             self._status(f"Voice input non disponibile: {e}")
             return
 
-        def _create_task_from_voice(text: str):
+        def _send_voice_to_chat(text: str):
             txt = (text or "").strip()
             if not txt:
                 return
-            # Preferisci inserire nel prompt chat (richiesta utente: "come return")
             chat = getattr(self, "_chat_page_panel", None)
-            if chat is not None and hasattr(chat, "input_field"):
-                try:
-                    chat.input_field.setText(txt)
-                    self._open_chat_panel()
-                    if hasattr(chat, "_send"):
-                        chat._send()
-                    self._status("Trascrizione inviata al prompt chat")
-                    return
-                except Exception as e:
-                    self._status(f"Voice->chat fallito, fallback task: {e}")
-            # Fallback: crea task
-            if not HAVE_SWARM:
-                self._status("Funzione disponibile solo nel progetto completo")
+            if chat is None or not hasattr(chat, "input_field"):
+                self._status("Chat non disponibile")
                 return
-            title = txt.splitlines()[0][:120].strip()
-            try:
-                add_task(title, txt, "", "code", self._current_project_path or None)
-            except Exception as e:
-                self._status(f"Errore creazione task da voce: {e}")
-                return
-            self._status("Task creato da trascrizione vocale")
-            self._refresh_tasks()
-            self._refresh_work_page()
+            chat.input_field.setText(txt)
+            self._open_chat_panel()
+            if hasattr(chat, "_send"):
+                chat._send()
+            self._status("Trascrizione inviata alla chat")
 
-        dlg = VoiceInputDialog(self, on_create_task=_create_task_from_voice)
+        def _send_voice_to_orchestrator(text: str):
+            txt = (text or "").strip()
+            if not txt:
+                return
+            if hasattr(self, "cmd_input"):
+                self.cmd_input.setText(txt)
+                if hasattr(self, "_send_command"):
+                    self._send_command()
+                self._status("Trascrizione inviata all'orchestratore")
+                return
+            self._status("Campo orchestratore non disponibile")
+
+        dlg = VoiceInputDialog(self, on_send_chat=_send_voice_to_chat, on_send_orchestrator=_send_voice_to_orchestrator)
         dlg.exec()
 
     def _open_project_folder(self):
