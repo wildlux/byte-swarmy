@@ -20,6 +20,7 @@ KNOWN_PROCEDURES = {
     "whoami": {"route": "direct", "tool": "run_bash"},
     "date": {"route": "direct", "tool": "run_bash"},
     "uname -a": {"route": "direct", "tool": "run_bash"},
+    "hostname": {"route": "direct", "tool": "run_bash"},
 }
 _HARD_HINTS = (
     "refactor", "migrazione", "migration", "architettura", "race condition",

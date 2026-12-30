@@ -41,3 +41,8 @@ def test_known_procedure_registry_date():
     r = decide_route("date")
     assert r["route"] == "direct"
     assert any("known_procedure:date" in e for e in r["evidence"])
+
+def test_known_procedure_registry_hostname():
+    r = decide_route("hostname")
+    assert r["route"] == "direct"
+    assert any("known_procedure:hostname" in e for e in r["evidence"])

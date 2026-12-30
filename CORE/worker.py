@@ -419,6 +419,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                         return task, str(self.tools.run_bash("date"))
                     if title == "uname -a" and hasattr(self.tools, "run_bash"):
                         return task, str(self.tools.run_bash("uname -a"))
+                    if title == "hostname" and hasattr(self.tools, "run_bash"):
+                        return task, str(self.tools.run_bash("hostname"))
         except Exception as e:
             self.log.debug("escalation_router(worker): fail-open: %s", e)
         if fl_target:
