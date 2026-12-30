@@ -409,7 +409,10 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         self._build_page_chat()
 
     def _build_page_lavoro(self):
-        w, box = page("Lavoro")
+        w, box = page("Lavoro", "Cerca nel lavoro/task…")
+        self.lavoro_search = w.search_edit
+        if self.lavoro_search:
+            self.lavoro_search.textChanged.connect(self._filter_lavoro)
         self.work_title = label("…" if HAVE_SWARM else "Esempio: aggiungi la ricerca in rubrica", 16, True)
         box.addWidget(self.work_title)
         self.work_desc = QPlainTextEdit('  def cerca(rubrica, testo):\n-     return rubrica\n+     t = testo.lower()\n'
@@ -430,6 +433,23 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
             row.addWidget(b)
         box.addLayout(row)
         self.stack.addWidget(w)
+
+    def _filter_lavoro(self, text: str):
+        t = (text or "").strip().lower()
+        # filtro semplice: evidenzia/nasconde stato se non match
+        hay = ((self.work_title.text() if hasattr(self, "work_title") else "") + "\n" +
+               (self.work_desc.toPlainText() if hasattr(self, "work_desc") else ""))
+        if not t:
+            if hasattr(self, "work_desc"):
+                self.work_desc.show()
+            return
+        if t in hay.lower():
+            if hasattr(self, "work_desc"):
+                self.work_desc.show()
+        else:
+            # non nascondo contenuto; aggiorno stato
+            if hasattr(self, "work_status"):
+                self.work_status.setText(f"Nessun match per: {text}")
 
     def _build_page_plancia(self):
         w, box = page("Plancia", "Cosa vuoi fare?")
@@ -942,24 +962,14 @@ class Main(QMainWindow, _DebugBarMixin, _EditorOverlayMixin, *_ORCH_BASE):
         except Exception as e:
             self._status(f"Crediti non disponibili: {e}")
             return
-        if self._credits_overlay:
+        w = CreditsOverlay(self)
+        # integrato dentro l'app (no overlay)
+        if hasattr(w, "closed"):
             try:
-                self._credits_overlay.deleteLater()
+                w.closed.connect(lambda: self.stack.setCurrentIndex(0))
             except Exception:
                 pass
-        self._credits_overlay = CreditsOverlay(self.centralWidget())
-        self._credits_overlay.closed.connect(self._close_credits)
-        cw = self.centralWidget().size()
-        try:
-            self._credits_overlay.scale_to(cw.width() - 24, cw.height() - 24)
-        except Exception:
-            pass
-        self._credits_overlay.move(
-            max(12, (cw.width() - self._credits_overlay.width()) // 2),
-            max(12, (cw.height() - self._credits_overlay.height()) // 2),
-        )
-        self._credits_overlay.show()
-        self._credits_overlay.raise_()
+        self._show_tool_widget("Ringraziamenti", w)
 
     def _close_credits(self):
         if self._credits_overlay:
