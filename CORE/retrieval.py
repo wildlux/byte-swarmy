@@ -9,7 +9,10 @@ Stdlib only, zero LLM, zero rete.
 
 from __future__ import annotations
 
+import logging
 import math
+
+log = logging.getLogger("byte-swarmy")
 import sqlite3
 import re
 from collections import Counter
@@ -241,7 +244,8 @@ def retrieve_code_symbols(project_root, query: str, k: int = 5) -> list[dict]:
     """
     try:
         from CORE import code_map as _cm
-    except Exception:
+    except Exception as e:
+        log.debug("retrieval: import code_map fallito (fail-open): %s", e)
         return []
     try:
         db = _cm.db_path(project_root)
@@ -250,7 +254,8 @@ def retrieve_code_symbols(project_root, query: str, k: int = 5) -> list[dict]:
             db = _cm.db_path(project_root)
         if not db.exists():
             return []
-    except Exception:
+    except Exception as e:
+        log.debug("retrieval: rebuild/lookup code_map fallito (fail-open): %s", e)
         return []
 
     import sqlite3
@@ -261,7 +266,8 @@ def retrieve_code_symbols(project_root, query: str, k: int = 5) -> list[dict]:
             "SELECT file, kind, name, qualname, signature, doc, line FROM symbols"
         ).fetchall()
         conn.close()
-    except Exception:
+    except Exception as e:
+        log.debug("retrieval: query code_map fallita (fail-open): %s", e)
         return []
 
     if not rows:
