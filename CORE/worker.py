@@ -1253,8 +1253,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                         attempts=repeated_actions[action_key],
                         context={"tool": canonical_tool, "args": args, "read_only": read_only},
                     )
-                except Exception:
-                    pass
+                except Exception as e:
+                    self.log.debug("worker: record_failure repeated_action fallito (fail-open): %s", e)
                 if not read_only:
                     blocked_actions.add(canonical_tool)
                 forced_pivots += 1
@@ -1272,8 +1272,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                                        agent_id=getattr(self, "agent_id", None),
                                        attempts=forced_pivots,
                                        context={"tool": canonical_tool})
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        self.log.debug("worker: record_failure circuit_breaker_stop fallito (fail-open): %s", e)
                     return _breaker_outcome(reason)
                 # Adattivo: dopo 3 errori ripetuti, replan + più budget (fino a 2 volte)
                 if adaptive_boosts < 2:
@@ -1285,8 +1285,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                             self.task_plan.replan(
                                 f"3 azioni ripetute (boost {adaptive_boosts}/2): "
                                 "split into smaller sub-steps and change approach")
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        self.log.debug("worker: task_plan.replan adaptive boost fallito (fail-open): %s", e)
                     self.log.info(
                         f"[{self.agent_id}] ADAPTIVE BOOST {adaptive_boosts}/2: replan + step budget "
                         f"{old_steps}->{_max_steps}")
