@@ -417,7 +417,7 @@ class ChatPanel(QWidget):
         self.output = QTextBrowser()
         self.output.setOpenExternalLinks(True)
         self.output.setPlaceholderText("La conversazione apparirà qui...")
-        self.output.setStyleSheet("QTextBrowser{background:#0b1220;color:#e5e7eb;border:1px solid #1f2937;border-radius:10px;padding:6px;}")
+        self.output.setStyleSheet("QTextBrowser{background:#1a2233;color:#e5e7eb;border:1px solid #334155;border-radius:10px;padding:8px;}")
         outer.addWidget(self.output, stretch=1)
         self._attachments = []
         self._last_prompt = ""
