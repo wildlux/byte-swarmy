@@ -21,7 +21,7 @@ from PyQt6.QtCore import Qt, QThread, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QPushButton, QTextBrowser, QVBoxLayout,
-    QWidget,
+    QWidget, QSplitter, QFrame,
 )
 
 from CORE import auto_skill
@@ -188,8 +188,34 @@ class ChatPanel(QWidget):
         self._build_ui()
 
     def _build_ui(self):
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(8, 8, 8, 8)
+        root = QHBoxLayout(self)
+        root.setContentsMargins(6, 6, 6, 6)
+        root.setSpacing(6)
+        split = QSplitter()
+        split.setChildrenCollapsible(False)
+
+        left = QFrame()
+        left_layout = QVBoxLayout(left)
+        left_layout.setContentsMargins(4, 4, 4, 4)
+        left_layout.setSpacing(6)
+        title = QLabel("Cronologia chat")
+        title.setStyleSheet("font-weight:700;")
+        left_layout.addWidget(title)
+        self.history_list = QListWidget()
+        self.history_list.itemClicked.connect(self._load_selected_history)
+        left_layout.addWidget(self.history_list, 1)
+        hrow = QHBoxLayout()
+        self.new_chat_btn = QPushButton("Nuova")
+        self.new_chat_btn.clicked.connect(self._new_chat)
+        hrow.addWidget(self.new_chat_btn)
+        self.del_chat_btn = QPushButton("Elimina")
+        self.del_chat_btn.clicked.connect(self._delete_selected_history)
+        hrow.addWidget(self.del_chat_btn)
+        left_layout.addLayout(hrow)
+
+        right = QFrame()
+        outer = QVBoxLayout(right)
+        outer.setContentsMargins(4, 4, 4, 4)
         outer.setSpacing(8)
         self._build_source_row(outer)
         self._build_model_row(outer)
@@ -199,7 +225,15 @@ class ChatPanel(QWidget):
         outer.addWidget(self.model_info)
         self._build_context_section(outer)
         self._build_chat_area(outer)
+
+        split.addWidget(left)
+        split.addWidget(right)
+        split.setSizes([220, 900])
+        root.addWidget(split)
+
+        self._chat_session_id = ""
         self._reload_models()
+        self._refresh_history_list()
 
     def _build_source_row(self, outer):
         row = QHBoxLayout()
@@ -734,6 +768,7 @@ class ChatPanel(QWidget):
             self._append_card("ai", direct, meta="🧮 Calcolo diretto · 0 token")
             self._history.append({"role":"assistant","text":direct,"ts":time.time(),"model":"direct","elapsed_s":0})
             self.output.append("─" * 40)
+            self._save_current_session()
             return
 
         self.send_btn.setEnabled(False)
@@ -784,6 +819,7 @@ class ChatPanel(QWidget):
         self._append_card("ai", response, meta=meta)
         self._render_chart_blocks(response)
         self._history.append({"role":"assistant","text":response,"ts":time.time(),"model":model,"elapsed_s":round(elapsed,3)})
+        self._save_current_session()
 
     def _append_status(self, text: str):
         safe = self._esc_html(text)
@@ -1098,6 +1134,94 @@ class ChatPanel(QWidget):
             pass
         icon = "👍" if vote == "up" else "👎"
         self.output.append(f"{icon} Feedback salvato.")
+
+    def _history_dir(self) -> Path:
+        d = Path(__file__).resolve().parent.parent / "state" / "chat_history"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    def _new_chat(self):
+        self._save_current_session()
+        self._chat_session_id = ""
+        self._history = []
+        self._last_prompt = ""
+        self._last_response = ""
+        self.output.clear()
+        self._refresh_history_list()
+
+    def _refresh_history_list(self):
+        if not hasattr(self, "history_list"):
+            return
+        self.history_list.clear()
+        files = sorted(self._history_dir().glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+        for p in files:
+            try:
+                data = json.loads(p.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            title = str(data.get("title") or p.stem)
+            ts = time.strftime("%m-%d %H:%M", time.localtime(data.get("updated_at", p.stat().st_mtime)))
+            item = QListWidgetItem(f"{ts}  {title[:28]}")
+            item.setData(Qt.ItemDataRole.UserRole, str(p))
+            self.history_list.addItem(item)
+
+    def _save_current_session(self):
+        hist = getattr(self, "_history", None) or []
+        if not hist:
+            return
+        if not getattr(self, "_chat_session_id", ""):
+            self._chat_session_id = time.strftime("%Y%m%d_%H%M%S")
+        title = ""
+        for m in hist:
+            if m.get("role") == "user":
+                title = str(m.get("text", "")).strip().splitlines()[0][:40]
+                break
+        data = {"id": self._chat_session_id, "title": title or "Chat", "updated_at": time.time(), "messages": hist}
+        p = self._history_dir() / f"{self._chat_session_id}.json"
+        try:
+            p.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+        self._refresh_history_list()
+
+    def _load_selected_history(self, item):
+        p = Path(str(item.data(Qt.ItemDataRole.UserRole) or ""))
+        if not p.exists():
+            return
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            return
+        self._save_current_session()
+        self._chat_session_id = str(data.get("id") or p.stem)
+        self._history = list(data.get("messages") or [])
+        self.output.clear()
+        for m in self._history:
+            role = m.get("role")
+            text = str(m.get("text", ""))
+            if role == "user":
+                self._append_card("user", text, meta="Tu")
+            else:
+                model = str(m.get("model") or "assistant")
+                elapsed = m.get("elapsed_s")
+                meta = f"🤖 {model}" + (f" · {elapsed:.2f}s" if isinstance(elapsed, (int,float)) and elapsed else "")
+                self._append_card("ai", text, meta=meta)
+        self._refresh_history_list()
+
+    def _delete_selected_history(self):
+        item = self.history_list.currentItem() if hasattr(self, "history_list") else None
+        if not item:
+            return
+        p = Path(str(item.data(Qt.ItemDataRole.UserRole) or ""))
+        try:
+            if p.exists():
+                p.unlink()
+        except Exception:
+            return
+        if p.stem == getattr(self, "_chat_session_id", ""):
+            self._new_chat()
+        else:
+            self._refresh_history_list()
 
     def _rag_test(self):
         from PyQt6.QtWidgets import QInputDialog, QMessageBox
