@@ -30,6 +30,9 @@ def main() -> int:
     if not cmd:
         print(f"NO_VERIFY_COMMAND {args.case}")
         return 2
+    if len(cmd) > 500 or any(x in cmd for x in ("\n", "\r", "`")):
+        print(f"UNSAFE_VERIFY_COMMAND {args.case}")
+        return 2
     workdir = Path(args.workdir) if args.workdir else (WS / args.case)
     if not workdir.exists():
         print(f"MISSING_WORKDIR {workdir}")
