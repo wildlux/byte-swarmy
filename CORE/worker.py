@@ -728,6 +728,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         wrote_file = False
         written_paths = set()    # file scritti in questo task (gate marker)
         readonly_steps = 0       # letture consecutive senza alcuna scrittura
+        consecutive_tool_errors = 0
         write_first_blocks = 0   # letture negate dal gate write-first
         patch_task = self._task_write_action(task) in {"patch_code", "edit_file"}
         relevant_file_read = False
@@ -1371,7 +1372,14 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
             tool_result = self._call_tool(tool_name, args)
             try:
                 _tr = str(tool_result)
-                self.log.debug("[%s] tool=%s result_len=%s err=%s", self.agent_id, tool_name, len(_tr), _tr.startswith("ERROR"))
+                _is_err = _tr.startswith("ERROR")
+                self.log.debug("[%s] tool=%s result_len=%s err=%s", self.agent_id, tool_name, len(_tr), _is_err)
+                if _is_err:
+                    consecutive_tool_errors += 1
+                    if consecutive_tool_errors in (1, 3, 5):
+                        self.log.warning("[%s] tool_error #%s tool=%s msg=%s", self.agent_id, consecutive_tool_errors, tool_name, _tr[:160])
+                else:
+                    consecutive_tool_errors = 0
             except Exception:
                 pass
             # T19: cache the result for deduplication
