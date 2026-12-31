@@ -813,9 +813,18 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
 
             action = self._parse_action(raw)
             if not action:
-                self.memory.add_event({"type": "parse_error", "content": raw[:300]})
-                prompt = self._invalid_json_prompt()
-                continue
+                # O4: 1 retry rapido su output vuoto/non-JSON (stesso step)
+                if not getattr(self, "_parse_retry_step", None) == step:
+                    self._parse_retry_step = step
+                    self.log.warning("[%s] parse_error step=%s retry once", self.agent_id, step + 1)
+                    raw2, model_err2 = self._call_model_step(task, step, routed_key, prompt, step_max_tokens)
+                    if not model_err2:
+                        raw = raw2
+                        action = self._parse_action(raw)
+                if not action:
+                    self.memory.add_event({"type": "parse_error", "content": raw[:300]})
+                    prompt = self._invalid_json_prompt()
+                    continue
 
             _valid, _why = tool_contract_module.validate_action(action)
             if not _valid:
