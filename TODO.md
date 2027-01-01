@@ -142,7 +142,7 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 - [ ] Verificare che codice Python generato non possa aggirare le restrizioni AST.
 - [ ] Verificare import dinamici e alias degli import.
 - [ ] Controllare plugin e codice esterno.
-- [~] Applicare timeout e limiti di output a ogni comando. (timeout aggiunti in git-config bootstrap, perf_baseline, security_checks bwrap; molti subprocess residui da inventario)
+- [~] Applicare timeout e limiti di output a ogni comando. (timeout aggiunti in git-config bootstrap, perf_baseline, security_checks bwrap, chat_panel wl-copy/xclip/spd-say; molti subprocess residui da inventario)
 - [~] Impedire che i comandi in background rimangano attivi dopo la conclusione del task. (`cleanup_background_processes()` in tool_bash + chiamata in worker end; serve prova end-to-end)
 - [ ] Richiedere approvazione umana per operazioni irreversibili.
 - [ ] Registrare ogni operazione bloccata.

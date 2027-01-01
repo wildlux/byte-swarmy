@@ -2249,10 +2249,10 @@ class ChatPanel(QWidget):
             try:
                 import subprocess, shutil
                 if shutil.which("wl-copy"):
-                    subprocess.run(["wl-copy"], input=txt.encode("utf-8"), check=False)
+                    subprocess.run(["wl-copy"], input=txt.encode("utf-8"), check=False, timeout=5)
                     ok = True
                 elif shutil.which("xclip"):
-                    subprocess.run(["xclip", "-selection", "clipboard"], input=txt.encode("utf-8"), check=False)
+                    subprocess.run(["xclip", "-selection", "clipboard"], input=txt.encode("utf-8"), check=False, timeout=5)
                     ok = True
             except Exception:
                 pass
@@ -2575,7 +2575,7 @@ class ChatPanel(QWidget):
         try:
             import shutil, subprocess
             if shutil.which("spd-say"):
-                subprocess.run(["spd-say", "-S"], check=False)
+                subprocess.run(["spd-say", "-S"], check=False, timeout=3)
         except Exception:
             pass
 
@@ -2636,7 +2636,7 @@ class ChatPanel(QWidget):
         try:
             import shutil, subprocess
             if shutil.which("spd-say"):
-                subprocess.run(["spd-say", "-S"], check=False)
+                subprocess.run(["spd-say", "-S"], check=False, timeout=3)
         except Exception:
             pass
         if active_card:
