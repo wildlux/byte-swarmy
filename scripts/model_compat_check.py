@@ -20,8 +20,10 @@ from CORE.model_compat import probe_model, save_compat_profile, load_compat_prof
 def _make_call_fn(args):
     if args.provider == "openai-compatible":
         from CORE.provider_adapter import call_openai_compatible  # noqa: E402
+        import os
+        api_key = os.environ.get(args.api_key_env, "") if args.api_key_env else ""
         return lambda prompt, model: call_openai_compatible(
-            args.base_url, model, prompt, timeout=args.timeout, max_tokens=128)
+            args.base_url, model, prompt, timeout=args.timeout, max_tokens=128, api_key=api_key)
     from CORE.orchestrator import load_config  # noqa: E402
     from CORE.ollama_client import ModelClient  # noqa: E402
     import logging
@@ -53,6 +55,7 @@ def main() -> int:
     ap.add_argument("--provider", default="ollama", choices=["ollama", "openai-compatible"])
     ap.add_argument("--base-url", default="http://localhost:1234")
     ap.add_argument("--timeout", type=int, default=60)
+    ap.add_argument("--api-key-env", default="", help="Nome env var con API key (no secret in CLI)")
     ap.add_argument("--deep", action="store_true", help="Probe più profondo (più lento)")
     ap.add_argument("--native-tools", action="store_true", help="Probe tool calling nativo Ollama (on-demand)")
     args = ap.parse_args()
