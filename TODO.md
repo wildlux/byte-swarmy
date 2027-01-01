@@ -12,8 +12,8 @@ Obiettivo: rilevare/provare capacità reali dei modelli (non fidarsi del nome/ca
 - [x] **MCE-1** Probe capacità via `/api/show` + fallback `/api/tags`; normalizza capabilities con source (`api/show|api/tags|fallback`), report JSON `state/model_compat_report.json`. Test: `tests/test_model_selector_show.py`.
 - [x] **MCE-2** Probe compatibilità on-demand (`CORE/model_compat.py`): chat/JSON/tool-schema → profilo `supported/partial/unsupported`, salva `state/model_compat_profiles.json`. Test mock: `tests/test_model_compat_probe.py`.
 - [x] **MCE-3** `worker_routing._direct_mode_enabled()` usa profilo MCE: se `tool_schema` fallito => auto no_tools/direct (priorità: actors/config > MCE > default). Test: `tests/test_mce_auto_no_tools.py`.
-- [ ] **MCE-4** Adapter provider per runtime OpenAI-compatible/llama.cpp (dopo MCE-1..3).
-- [~] **MCE-5** Gate sicurezza invariati + benchmark per modello nuovo. Aggiunta matrice profili (`render_compat_matrix`); benchmark/probe reale resta on-demand (`scripts/model_compat_probe.py --run`).
+- [x] **MCE-4 (minimo)** Adapter OpenAI-compatible (`CORE/provider_adapter.py`, `/v1/chat/completions`) + wiring in `scripts/model_compat_probe.py --provider openai-compatible --base-url ...`. Test mock: `tests/test_provider_adapter.py`.
+- [~] **MCE-5** Gate sicurezza invariati + benchmark per modello nuovo. Matrice profili (`render_compat_matrix`); probe reale on-demand (`scripts/model_compat_probe.py --run`). Manca benchmark automatico per-modello su task reali.
 
 ## Audit sicurezza/affidabilità (ChatGPT review, verificato su codice 2027-01-01)
 Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+pytest mirato+`ci_quick.sh`+`git diff --check`), commit atomico+push. No touch: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.

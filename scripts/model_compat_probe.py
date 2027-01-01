@@ -21,6 +21,8 @@ def main() -> int:
     ap.add_argument("--model", default=None, help="Nome modello specifico")
     ap.add_argument("--limit", type=int, default=5)
     ap.add_argument("--config", default="CONFIG/config.toml")
+    ap.add_argument("--provider", default="ollama", choices=["ollama", "openai-compatible"])
+    ap.add_argument("--base-url", default="http://localhost:1234")
     args = ap.parse_args()
 
     models = get_ollama_models()
@@ -34,29 +36,35 @@ def main() -> int:
         print("DRY-RUN: aggiungi --run per eseguire probe reali.")
         return 0
 
-    from CORE.config_validator import load_config  # noqa: E402
-    from CORE.ollama_client import ModelClient  # noqa: E402
-    import logging
+    if args.provider == "openai-compatible":
+        from CORE.provider_adapter import call_openai_compatible  # noqa: E402
 
-    cfg = load_config(args.config)
-    mc = ModelClient(cfg, logging.getLogger("mce-probe"))
+        def call_fn(prompt, model):
+            return call_openai_compatible(args.base_url, model, prompt, timeout=60, max_tokens=128)
+    else:
+        from CORE.config_validator import load_config  # noqa: E402
+        from CORE.ollama_client import ModelClient  # noqa: E402
+        import logging
 
-    # usa un nome modello diretto come key temporanea
-    def call_fn(prompt, model):
-        # call() vuole model_key; per probe diretto usiamo generate-like via /api/chat
-        # fallback: prova call con key fittizia se presente, altrimenti usa http diretto.
-        try:
-            return mc.call(model, prompt, system="", max_tokens=128)
-        except Exception:
-            import urllib.request
-            host = cfg.get("ollama", {}).get("host", "http://localhost:11434")
-            req = urllib.request.Request(
-                host.rstrip('/') + '/api/chat',
-                data=json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False, "options": {"num_predict": 128}}).encode('utf-8'),
-                headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=60) as r:
-                data = json.loads(r.read())
-            return ((data.get('message') or {}).get('content') or '')
+        cfg = load_config(args.config)
+        mc = ModelClient(cfg, logging.getLogger("mce-probe"))
+
+        # usa un nome modello diretto come key temporanea
+        def call_fn(prompt, model):
+            # call() vuole model_key; per probe diretto usiamo generate-like via /api/chat
+            # fallback: prova call con key fittizia se presente, altrimenti usa http diretto.
+            try:
+                return mc.call(model, prompt, system="", max_tokens=128)
+            except Exception:
+                import urllib.request
+                host = cfg.get("ollama", {}).get("host", "http://localhost:11434")
+                req = urllib.request.Request(
+                    host.rstrip('/') + '/api/chat',
+                    data=json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False, "options": {"num_predict": 128}}).encode('utf-8'),
+                    headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    data = json.loads(r.read())
+                return ((data.get('message') or {}).get('content') or '')
 
     for name in names:
         print(f"probing {name}...")
