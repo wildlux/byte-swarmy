@@ -185,6 +185,46 @@ def sandbox_env(extra: Optional[Mapping[str, str]] = None) -> dict:
     return env
 
 
+def _sensitive_overlays(project_root: Path) -> list[str]:
+    """Nasconde file/dir sensibili nel progetto montato (Fase 1 canary)."""
+    try:
+        from SAFETY.security import SENSITIVE_NAMES, SENSITIVE_PARTS
+    except Exception:
+        SENSITIVE_NAMES = {".env", ".env.local", ".env.production", ".git-credentials", ".netrc",
+                           "id_rsa", "id_ed25519", "id_ecdsa", "authorized_keys",
+                           "credentials", "credentials.json", "secrets.json", "secrets.yaml", "secrets.yml"}
+        SENSITIVE_PARTS = {".ssh", ".gnupg", ".aws"}
+    args: list[str] = []
+    root = Path(project_root).resolve()
+    try:
+        candidates = list(root.rglob("*"))
+    except Exception:
+        return args
+    for p in candidates:
+        try:
+            rel = p.relative_to(root)
+        except Exception:
+            continue
+        if len(rel.parts) > 6:
+            continue
+        name = p.name
+        # .git nascosto da safe_project_path; non mascherarlo qui per non rompere git in sandbox.
+        parts_set = {part for part in rel.parts if part != ".git"}
+        if not (name in SENSITIVE_NAMES or any(part in (SENSITIVE_PARTS - {".git"}) for part in parts_set) or name.startswith(".env")):
+            continue
+        try:
+            rp = p.resolve()
+            rp.relative_to(root)
+        except Exception:
+            continue
+        target = str(Path(WORKSPACE) / rel)
+        if p.is_dir() and not p.is_symlink():
+            args += ["--tmpfs", target]
+        elif p.exists() or p.is_symlink():
+            args += ["--ro-bind", "/dev/null", target]
+    return args
+
+
 def _mount_args(project_root: Path,
                 extra_ro_binds: Iterable[tuple[str, str]] = (),
                 allow_network: bool = False) -> list[str]:
@@ -275,6 +315,8 @@ def _mount_args(project_root: Path,
 
         "--bind", str(project_root), WORKSPACE,
     ]
+    # Fase 1 P0: maschera file sensibili dentro project (canary/secrets).
+    cmd += _sensitive_overlays(project_root)
     return cmd
 
 

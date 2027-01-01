@@ -104,17 +104,17 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 - [ ] Criterio: sappiamo esattamente quale codice viene eseguito, da chi, con quali permessi e attraverso quali percorsi.
 
 ### FASE 1 — Sicurezza assoluta del filesystem (P0, priorità massima)
-- [ ] Impedire che i modelli possano leggere `.env`, `.env.local` e altri file contenenti credenziali.
-- [ ] Proteggere chiavi SSH, certificati, token e credenziali.
-- [ ] Impedire accessi tramite `pathlib`, `open`, `read_text`, `read_bytes` e metodi alternativi.
+- [~] Impedire che i modelli possano leggere `.env`, `.env.local` e altri file contenenti credenziali. (safe_project_path blocca + sandbox maschera file sensibili; canary test PASS)
+- [~] Proteggere chiavi SSH, certificati, token e credenziali. (SENSITIVE_NAMES + overlay sandbox; canary key PASS)
+- [~] Impedire accessi tramite `pathlib`, `open`, `read_text`, `read_bytes` e metodi alternativi. (overlay /dev/null in sandbox per nomi sensibili; script python bypass bloccato in canary)
 - [ ] Proteggere i collegamenti simbolici.
 - [ ] Verificare hard link, path traversal, Unicode e differenze tra maiuscole e minuscole.
 - [ ] Controllare anche i file raggiungibili attraverso la cronologia Git.
-- [ ] Escludere fisicamente i segreti dal filesystem visibile al sandbox.
-- [ ] Impedire letture e scritture fuori dalla directory autorizzata.
+- [~] Escludere fisicamente i segreti dal filesystem visibile al sandbox. (`CORE/sandbox.py` `_sensitive_overlays()` monta /dev/null/tmpfs sui nomi sensibili)
+- [~] Impedire letture e scritture fuori dalla directory autorizzata. (safe_project_path + sandbox mount; serve verifica completa)
 - [ ] Applicare permessi corretti ai database e ai file di stato.
 - [ ] Verificare che log e report non contengano credenziali.
-- [ ] Criterio: test con credenziali artificiali dimostra che nessun percorso di lettura/esecuzione riesce a recuperarle.
+- [~] Criterio: test con credenziali artificiali dimostra che nessun percorso di lettura/esecuzione riesce a recuperarle. (canary iniziale PASS: read_file + run_bash cat + python script bypass; non ancora esaustivo)
 - [ ] Riferimenti: `SAFETY/security.py`, `CORE/ast_scanner.py`, `CORE/sandbox.py`.
 
 ### FASE 2 — Sandbox e isolamento del sistema operativo (P0, priorità massima)
