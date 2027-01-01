@@ -601,7 +601,9 @@ class ChatPanel(QWidget):
         tools, skills, _at, _as = self._chat_context_lists(prompt_text)
         custom = (self.system_input.text().strip()
                   if hasattr(self, "system_input") else "")
-        return chat_ctx.compose_system_prompt(custom, tools, skills)
+        provider = "ollama" if self.provider_combo.currentText() == SOURCE_OLLAMA else self.provider_combo.currentText().lower()
+        model = self.model_combo.currentText().strip()
+        return chat_ctx.compose_system_prompt(custom, tools, skills, provider=provider, model=model)
 
     def _update_system_prompt_preview(self) -> None:
         if not hasattr(self, "system_prompt_preview"):
@@ -1089,8 +1091,10 @@ class ChatPanel(QWidget):
         if context:
             self.output.append(
                 f"🧰 Contesto: {len(tools)} tool · {len(skills)} skill")
+        provider_name = "ollama" if provider == SOURCE_OLLAMA else str(provider).lower()
         system = chat_ctx.compose_system_prompt(
-            self.system_input.text().strip(), tools, skills)
+            self.system_input.text().strip(), tools, skills,
+            provider=provider_name, model=model)
         if provider == SOURCE_OLLAMA:
             worker = _ChatWorker(model, prompt, system)
         else:
