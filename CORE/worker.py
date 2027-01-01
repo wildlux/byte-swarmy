@@ -14,6 +14,7 @@ from pathlib import Path
 
 from CORE import feedback_corpus as feedback_corpus_module
 from CORE import tool_contract as tool_contract_module
+from CORE.attempt_ledger import AttemptLedger, MAX_TASK_RETRIES
 from CORE import worker_guards as worker_guards_module
 from CORE import worker_workspace as worker_workspace_module
 from CORE.worker_prompt import WorkerPromptMixin, _PLUGIN_REGISTRY_UNSET
@@ -92,6 +93,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
 
     # Prompt Governance: versioned prompts
     PROMPT_VERSION = "2.1-enterprise"
+    # P1-3: budget globale di retry per task (oltre ai limiti per-gate).
+    MAX_TASK_RETRIES = MAX_TASK_RETRIES
 
     SYSTEM = (
         "You are a coding agent working inside a sandboxed project directory.\n"
@@ -323,6 +326,14 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         # task precedente se un percorso esce senza aggiornarlo.
         self.last_attempts = 1
         self._parse_retry_step = None
+        try:
+            _retry_limit = int(getattr(self, "MAX_TASK_RETRIES",
+                                       MAX_TASK_RETRIES))
+        except (TypeError, ValueError):
+            _retry_limit = MAX_TASK_RETRIES
+        self.attempt_ledger = AttemptLedger(max_retries=_retry_limit)
+        self.last_attempt_ledger = self.attempt_ledger.summary()
+        self._retry_budget_warned = False
         self.last_verification_status = VERIFICATION_NOT_TESTED
         self.last_verification_override = False
         # C1: anche la checklist è per-task. I percorsi direct/fast-lane
@@ -713,6 +724,32 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         self.memory.heartbeat()
         return None
 
+    def _try_task_retry(self, gate: str, step: int, current: int,
+                        limit: int, detail: str = "") -> bool:
+        """Consuma un retry dal ledger globale del task (fail-closed)."""
+        if current >= limit:
+            return False
+        ledger = getattr(self, "attempt_ledger", None)
+        if ledger is None:
+            return True
+        if ledger.allow(gate, step, limit=limit, reason=gate,
+                        detail=detail):
+            self.last_attempt_ledger = ledger.summary()
+            return True
+        self.log.warning(
+            f"[{self.agent_id}] retry budget globale esaurito: "
+            f"gate={gate} step={step + 1} "
+            f"usati={ledger.used}/{ledger.max_retries}")
+        if not getattr(self, "_retry_budget_warned", False):
+            self._retry_budget_warned = True
+            self.memory.add_event({
+                "type": "retry_budget_exhausted",
+                "content": (f"gate={gate} step={step + 1} "
+                            f"{ledger.summary_line()}"),
+            })
+        self.last_attempt_ledger = ledger.summary()
+        return False
+
     def execute(self, task: dict, _allow_think_retry: bool = True) -> str:
         """Esegue un task. Ritorna il risultato testuale."""
         task = self._prepare_task_runtime(task)
@@ -827,7 +864,12 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
             action = self._parse_action(raw)
             if not action:
                 # O4: 1 retry rapido su output vuoto/non-JSON (stesso step)
-                if not getattr(self, "_parse_retry_step", None) == step:
+                if (not getattr(self, "_parse_retry_step", None) == step
+                        and self._try_task_retry(
+                            "parse", step, 0,
+                            int(getattr(self, "MAX_TASK_RETRIES",
+                                        MAX_TASK_RETRIES)),
+                            detail="invalid_json")):
                     self._parse_retry_step = step
                     self.log.warning("[%s] parse_error step=%s retry once", self.agent_id, step + 1)
                     retry_prompt = self._invalid_json_prompt()
@@ -859,7 +901,9 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 _missing_marker = (self._missing_required_marker(
                     task, written_paths) if wrote_file else "")
                 if _missing_marker:
-                    if marker_retries < 2:
+                    if self._try_task_retry(
+                            "marker", step, marker_retries, 2,
+                            detail=_missing_marker):
                         marker_retries += 1
                         _wrote = ", ".join(sorted(written_paths)[-3:]) or "(none)"
                         _last = str(last_tool_result or "")[:300].replace("\n", " ")
@@ -898,7 +942,9 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 # --- CONTRACT GATE: nome funzione/return richiesti dal task ---
                 _contract_issue = (self._task_contract_feedback(task) if wrote_file else "")
                 if _contract_issue:
-                    if contract_retries < 2:
+                    if self._try_task_retry(
+                            "contract", step, contract_retries, 2,
+                            detail=_contract_issue[:200]):
                         contract_retries += 1
                         _wrote = ", ".join(sorted(written_paths)[-3:]) or "(none)"
                         _last = str(last_tool_result or "")[:300].replace("\n", " ")
@@ -939,7 +985,9 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                     if hasattr(self.tools, "pending_import_issues") else {}
                 )
                 if pending:
-                    if import_fail_retries < 2:
+                    if self._try_task_retry(
+                            "import", step, import_fail_retries, 2,
+                            detail=f"{len(pending)} pending"):
                         import_fail_retries += 1
                         report = format_report(pending, limit=4)
                         _wrote = ", ".join(sorted(written_paths)[-3:]) or "(none)"
@@ -992,7 +1040,9 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                     # Se la suite è stata eseguita e fallisce, non dichiarare
                     # done: inietta i fallimenti come prompt di correzione e
                     # continua il loop (max 2 retry, poi allow done con warning).
-                    if test_fail_retries < 2:
+                    if self._try_task_retry(
+                            "test", step, test_fail_retries, 2,
+                            detail="tests_failed"):
                         test_fail_retries += 1
                         # Estrai i fallimenti dal report in history
                         fail_lines = []
@@ -1044,6 +1094,13 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 stop, mode = verification_gate(vstatus, override,
                                                verification_retries,
                                                tests_possible=tests_possible)
+                if not stop and not self._try_task_retry(
+                        "verification", step, verification_retries, 2,
+                        detail=f"status={vstatus}"):
+                    stop, mode = True, "unverified"
+                    self.log.warning(
+                        f"[{self.agent_id}] done accettato senza verifica: "
+                        "budget retry globale esaurito")
                 if not stop:
                     verification_retries += 1
                     _wrote = ", ".join(sorted(written_paths)[-3:]) or "(none)"
@@ -1074,7 +1131,9 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                             else [])
                 if _missing:
                     _labels = "; ".join(i.text for i in _missing[:4])
-                    if plan_retries < 2:
+                    if self._try_task_retry(
+                            "plan", step, plan_retries, 2,
+                            detail=_labels):
                         plan_retries += 1
                         self.task_plan.replan(
                             f"done rifiutato ({plan_retries}/2)")
@@ -1120,11 +1179,21 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                     "content": vline or f"[verification_status={vstatus}]",
                     "status": vstatus, "override": override, "mode": mode,
                 })
-                # P1-1: i retry per test/import/verifica contano come correction.
-                self.last_attempts = (1 + test_fail_retries
-                                      + import_fail_retries
-                                      + verification_retries
-                                      + plan_retries)
+                # P1-1/P1-3: il ledger globale conta tutti i retry del task.
+                ledger = getattr(self, "attempt_ledger", None)
+                if ledger is not None:
+                    self.last_attempts = 1 + ledger.used
+                    self.last_attempt_ledger = ledger.summary()
+                    if ledger.used:
+                        self.memory.add_event({
+                            "type": "attempt_ledger",
+                            "content": ledger.summary_line(),
+                        })
+                else:
+                    self.last_attempts = (1 + test_fail_retries
+                                          + import_fail_retries
+                                          + verification_retries
+                                          + plan_retries)
                 # Fase B + A2: tripla con reason popolato e verdetto esplicito.
                 reason_parts = list(correction_reasons)
                 if vline:
