@@ -1007,8 +1007,17 @@ class Orchestrator:
                 )
                 return False
         except Exception as e:
-            # Fail-open: se il classificatore non riesce, non bloccare.
-            self.log.warning(f"risk gate check fallito (fail-open): {e}")
+            # Fail-closed: classificatore non affidabile => blocca.
+            reason = f"RISK_BLOCK: classifier_error={e}"
+            try:
+                self.queue.mark_awaiting_human(task["id"], reason)
+            except Exception:
+                pass
+            log_security_event("risk_gate_error",
+                               f"task={task.get('id')} error={e}",
+                               "HIGH", worker="orchestrator")
+            self.log.warning(f"risk gate check fallito (fail-closed): {e}")
+            return False
 
         # 2) Boot smoke per task che toccano orchestrator/GUI/worker/sandbox:
         #    avvio headless controllato + timeout, verifica che non crashi.
