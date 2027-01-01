@@ -166,3 +166,59 @@ def test_cento_iterazioni_queue_nessun_loop_incontrollato():
 
     assert iterations <= 4
     assert queue.next_pending() is None
+
+
+def test_compattazione_llm_fallita_non_perde_eventi():
+    import sqlite3
+
+    class _BoomModel:
+        def call(self, **kwargs):
+            raise RuntimeError("modello non disponibile")
+
+    state = Path(tempfile.mkdtemp(prefix="bsw-compact-fail-"))
+    log = logging.getLogger("test-compact-fail")
+    mem = AgentMemory("compact-fail", state, _BoomModel(), log)
+    for i in range(3):
+        mem.add_event({"type": "tool", "content": f"decisione-{i}"})
+
+    assert mem.compact() is True
+    assert len(mem.long_term) == 1
+    summary = mem.long_term[0]["summary"]
+    assert "deterministic fallback summary" in summary
+    for i in range(3):
+        assert f"decisione-{i}" in summary
+
+    with sqlite3.connect(mem.provider.db_path) as conn:
+        archived = conn.execute(
+            "SELECT content FROM events WHERE agent_id = ? "
+            "AND is_summary = 0 AND archived = 1 ORDER BY id",
+            ("compact-fail",),
+        ).fetchall()
+    assert [r[0] for r in archived] == [
+        "decisione-0", "decisione-1", "decisione-2"]
+
+    riavvio = AgentMemory("compact-fail", state, _BoomModel(), log)
+    assert len(riavvio.long_term) == 1
+    assert "decisione-2" in riavvio.long_term[0]["summary"]
+    assert riavvio.working == []
+
+
+def test_compattazione_provider_fallita_non_scarta_eventi(monkeypatch):
+    state = Path(tempfile.mkdtemp(prefix="bsw-compact-db-"))
+    log = logging.getLogger("test-compact-db")
+    mem = AgentMemory("compact-db", state, _SummaryModel(), log)
+    mem.add_event({"type": "tool", "content": "evento-attivo"})
+
+    real_compact = mem.provider.compact_memory
+    monkeypatch.setattr(
+        mem.provider, "compact_memory",
+        lambda *a, **k: (_ for _ in ()).throw(RuntimeError("db locked")))
+    assert mem.compact() is False
+    assert len(mem.working) == 1
+    assert not mem.working[0].get("_compacted")
+    assert len(mem.provider.get_events("compact-db")) == 1
+
+    monkeypatch.setattr(mem.provider, "compact_memory", real_compact)
+    assert mem.compact() is True
+    assert len(mem.long_term) == 1
+    assert mem.provider.get_events("compact-db") == []

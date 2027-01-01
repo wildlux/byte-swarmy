@@ -165,20 +165,39 @@ class AgentMemory:
                 for e in self.short_term
             ))
 
-    def compact(self) -> None:
+    @staticmethod
+    def _deterministic_compaction_summary(events: list) -> str:
+        """Fallback deterministico se la compattazione LLM fallisce.
+
+        Preserva tipo e contenuto essenziale degli eventi: nessuna perdita
+        del contesto operativo e nessun placeholder vuoto.
+        """
+        lines = ["[deterministic fallback summary — LLM compaction failed]"]
+        for event in events:
+            if not isinstance(event, dict):
+                continue
+            etype = str(event.get("type", "?") or "?")
+            content = " ".join(str(event.get("content", "") or "").split())
+            if content:
+                lines.append(f"- {etype}: {content[:180]}")
+        return "\n".join(lines)[:2000]
+
+    def compact(self) -> bool:
         """Compatta la memoria working in un riassunto che va in long_term.
         Usa l'LLM orchestratore (modello piccolo, economico).
 
         Gli eventi già compattati vengono marcati e non rientrano in un
         nuovo riassunto: compattazioni ripetute senza nuovi eventi sono
-        idempotenti (nessuna duplicazione).
+        idempotenti (nessuna duplicazione). Se l'LLM fallisce usa un
+        riassunto deterministico; se la persistenza fallisce non marca
+        né scarta gli eventi (ritorno False per consentire un retry).
         """
         events_to_summarize = [
             e for e in self.working
             if isinstance(e, dict) and not e.get("_compacted")
         ]
         if not events_to_summarize:
-            return
+            return False
 
         self.log.info(f"[{self.agent_id}] compacting memory ({len(events_to_summarize)} events)")
         events_text = "\n".join(
@@ -194,17 +213,27 @@ class AgentMemory:
         )
 
         try:
-            summary = self.models.call(
+            summary = (self.models.call(
                 model_key="orchestrator",
                 prompt=prompt,
                 max_tokens=300,
-            ).strip()
+            ) or "").strip()
+            if not summary:
+                raise ValueError("riassunto LLM vuoto")
         except Exception as e:
-            self.log.error(f"compaction failed: {e}")
-            summary = f"(compaction failed at {time.time()})"
+            self.log.warning(
+                f"[{self.agent_id}] compattazione LLM fallita ({e}); "
+                "uso riassunto deterministico")
+            summary = self._deterministic_compaction_summary(events_to_summarize)
 
-        # Persistenza tramite provider
-        self.provider.compact_memory(self.agent_id, summary)
+        # Persistenza atomica tramite provider: se fallisce, nessuno stato
+        # locale viene alterato e gli eventi restano attivi per il retry.
+        try:
+            self.provider.compact_memory(self.agent_id, summary)
+        except Exception as e:
+            self.log.error(
+                f"[{self.agent_id}] persistenza compattazione fallita: {e}")
+            return False
 
         # Segna gli eventi come compattati (idempotenza locale).
         for event in events_to_summarize:
@@ -222,6 +251,7 @@ class AgentMemory:
         self.working = self.working[-10:]
 
         self.log.info(f"[{self.agent_id}] memory compacted, summary saved")
+        return True
 
     def reset_short_term(self) -> None:
         """Pulisce short_term (all'inizio di un nuovo task)."""
