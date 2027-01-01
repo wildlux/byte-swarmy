@@ -26,6 +26,8 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+from CORE import sandbox
+
 _FUN_DEF = re.compile(r"^\s*def\s+([A-Za-z_]\w*)\s*\(", re.MULTILINE)
 
 
@@ -210,6 +212,31 @@ class TestGenerator:
         return re.findall(r"^\s*def\s+(test_\w*)\s*\(", code, re.MULTILINE)
 
     # ------------------------------------------------------------------
+    def _sandbox_pytest(self, test_path: Path, extra_args: list[str], timeout: int):
+        """Costruisce ed esegue pytest in sandbox (fail-closed)."""
+        root = self.project_root.resolve()
+        argv = [sys.executable, "-m", "pytest", str(test_path), "-q",
+                *extra_args, "--no-header", "-p", "no:cacheprovider"]
+        mapped = []
+        for a in argv:
+            if a == sys.executable:
+                mapped.append(sandbox.python_executable())
+                continue
+            ap = Path(a)
+            if ap.is_absolute():
+                try:
+                    rel = ap.resolve().relative_to(root)
+                    mapped.append(f"{sandbox.WORKSPACE}/{rel.as_posix()}")
+                    continue
+                except Exception:
+                    pass
+            mapped.append(a)
+        cmd, env = sandbox.build_command(mapped, root, workdir=sandbox.WORKSPACE)
+        return subprocess.run(
+            cmd, cwd=str(root), capture_output=True, text=True,
+            timeout=timeout, env=env,
+        )
+
     def _collect_check(self, test_path: Path) -> Optional[str]:
         """Verifica host-side dello scheletro con pytest --collect-only.
 
@@ -219,17 +246,14 @@ class TestGenerator:
         zero LLM (la regola termica: la verifica tra gli stadi è gratis).
         """
         try:
-            proc = subprocess.run(
-                [sys.executable, "-m", "pytest", str(test_path), "-q",
-                 "--collect-only", "--no-header", "-p", "no:cacheprovider"],
-                cwd=str(self.project_root),
-                capture_output=True, text=True, timeout=60,
-            )
+            proc = self._sandbox_pytest(test_path, ["--collect-only"], 60)
             if proc.returncode != 0:
                 out = (proc.stdout or "")[-400:]
                 err = (proc.stderr or "")[-400:]
                 return out or err or f"exit={proc.returncode}"
             return None
+        except sandbox.SandboxError as e:
+            return f"sandbox unavailable (fail closed): {e}"
         except Exception as e:
             return str(e)
 
@@ -251,12 +275,7 @@ class TestGenerator:
     def _run_pytest(self, test_path: Path) -> str:
         """Esegue pytest sul singolo file di test."""
         try:
-            proc = subprocess.run(
-                [sys.executable, "-m", "pytest", str(test_path), "-q", "--no-header",
-                 "-p", "no:cacheprovider"],
-                cwd=str(self.project_root),
-                capture_output=True, text=True, timeout=180,
-            )
+            proc = self._sandbox_pytest(test_path, [], 180)
             if proc.returncode != 0:
                 out = (proc.stdout or "")[-600:]
                 err = (proc.stderr or "")[-600:]
@@ -264,5 +283,7 @@ class TestGenerator:
                     f"ERROR: regression test failed for {test_path.name}:\n{out}\n{err}"
                 )
             return f"OK: regression test {test_path.name} passed"
+        except sandbox.SandboxError as e:
+            return f"ERROR: sandbox unavailable (fail closed): {e}"
         except Exception as e:
             return f"ERROR: regression test run failed for {test_path.name}: {e}"
