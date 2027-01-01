@@ -93,3 +93,16 @@ def test_probe_deep_adds_context_check():
     names = [c['name'] for c in p['checks']]
     assert 'context_follow' in names
     assert p['passed'] == 4
+
+
+def test_probe_native_tool_calling_ollama(monkeypatch):
+    from CORE import model_compat as mc
+    class R:
+        def read(self):
+            return b'{"message":{"tool_calls":[{"function":{"name":"get_time","arguments":{"timezone":"UTC"}}}]}}'
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    monkeypatch.setattr(mc.urllib.request, "urlopen", lambda req, timeout=60: R())
+    out = mc.probe_native_tool_calling_ollama("m1", host="http://x")
+    assert out["ok"] is True
+    assert out["mode"] == "native_ollama_tools"

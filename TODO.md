@@ -25,6 +25,7 @@ Obiettivo: rilevare/provare capacità reali dei modelli (non fidarsi del nome/ca
 - [x] **MCE-14** Bench preserva metadata profilo esistente (merge) + etichetta probe come prompt-based (`probe_mode`, `tool_calling_native=unknown`). Test.
 - [x] **MCE-15** Check/bench: niente fallback silenzioso key/model mismatch; se non è key config usa chiamata diretta per nome modello.
 - [x] **MCE-16** Discovery OpenAI-compatible via `/v1/models` (`provider_adapter.list_openai_compatible_models`), usata da `model_compat_check.py --provider openai-compatible`.
+- [x] **MCE-17** Probe nativo Ollama tool-calling separato (`probe_native_tool_calling_ollama`, flag `--native-tools` on-demand) distinto da prompt-schema.
 
 ## Audit sicurezza/affidabilità (ChatGPT review, verificato su codice 2027-01-01)
 Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+pytest mirato+`ci_quick.sh`+`git diff --check`), commit atomico+push. No touch: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.

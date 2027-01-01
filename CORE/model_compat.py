@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
@@ -153,6 +154,43 @@ def prune_compat_profiles(state_dir: str | Path, available_models: list[str]) ->
         (root / "model_compat_profiles.json").write_text(
             json.dumps(profiles, ensure_ascii=False, indent=2), encoding="utf-8")
     return changed
+
+
+def probe_native_tool_calling_ollama(model: str, host: str = "http://localhost:11434", timeout: int = 60) -> dict[str, Any]:
+    """Probe on-demand: verifica tool calling nativo Ollama (/api/chat + tools)."""
+    payload = {
+        "model": model,
+        "messages": [{"role": "user", "content": "Call the tool get_time with timezone=UTC."}],
+        "stream": False,
+        "tools": [{
+            "type": "function",
+            "function": {
+                "name": "get_time",
+                "description": "Get time",
+                "parameters": {"type": "object", "properties": {"timezone": {"type": "string"}}, "required": ["timezone"]},
+            },
+        }],
+    }
+    req = urllib.request.Request(
+        host.rstrip("/") + "/api/chat",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    t0 = time.time()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read())
+        ms = int((time.time() - t0) * 1000)
+        msg = data.get("message") or {}
+        tool_calls = msg.get("tool_calls")
+        ok = isinstance(tool_calls, list) and len(tool_calls) > 0
+        return {"name": "native_tool_calling", "ok": ok, "ms": ms, "latency_ms": ms,
+                "sample": str(tool_calls or msg.get("content", ""))[:120], "mode": "native_ollama_tools"}
+    except Exception as e:
+        ms = int((time.time() - t0) * 1000)
+        err = str(e)[:200]
+        return {"name": "native_tool_calling", "ok": False, "ms": ms, "latency_ms": ms,
+                "error": err[:120], "error_kind": _classify_error(err), "mode": "native_ollama_tools"}
 
 
 def render_compat_matrix(profiles: dict[str, Any]) -> str:

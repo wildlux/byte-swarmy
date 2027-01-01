@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from CORE.model_compat import probe_model, save_compat_profile, load_compat_profiles  # noqa: E402
+from CORE.model_compat import probe_model, save_compat_profile, load_compat_profiles, probe_native_tool_calling_ollama  # noqa: E402
 
 
 def coding_smoke(call_fn, model: str) -> dict:
@@ -35,6 +35,7 @@ def main() -> int:
     ap.add_argument("--config", default="CONFIG/config.toml")
     ap.add_argument("--timeout", type=int, default=60)
     ap.add_argument("--deep", action="store_true", help="Probe più profondo (più lento)")
+    ap.add_argument("--native-tools", action="store_true", help="Prova tool calling nativo Ollama (on-demand)")
     args = ap.parse_args()
     if not args.model:
         print("Serve --model <nome> (dry-run disponibile con --model ... senza --run)")
@@ -76,6 +77,16 @@ def main() -> int:
     profile = probe_model(args.model, call_fn, metadata=metadata, deep=args.deep)
     smoke = coding_smoke(call_fn, args.model)
     profile.setdefault("checks", []).append(smoke)
+    if args.native_tools and args.provider == "ollama":
+        host = "http://localhost:11434"
+        try:
+            from CORE.config_validator import load_config  # noqa: E402
+            cfg = load_config(args.config)
+            host = cfg.get("ollama", {}).get("host", host)
+        except Exception:
+            pass
+        profile["checks"].append(probe_native_tool_calling_ollama(args.model, host=host, timeout=args.timeout))
+        profile["tool_calling_native"] = "supported" if profile["checks"][-1].get("ok") else "unsupported"
     checks = profile["checks"]
     profile["passed"] = sum(1 for c in checks if c.get("ok"))
     profile["total"] = len(checks)
