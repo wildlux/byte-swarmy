@@ -167,6 +167,14 @@ def setup_logger(config) -> logging.Logger:
                 os.chmod(pp, 0o600)
         except Exception:
             pass
+    try:
+        from CORE.path_utils import harden_state_dir
+        harden_state_dir(Path(log_file).parent)
+        state_dir = (config.get("paths", {}) or {}).get("state_dir")
+        if state_dir:
+            harden_state_dir(Path(state_dir))
+    except Exception:
+        pass
 
     return logger
 

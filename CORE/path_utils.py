@@ -151,9 +151,31 @@ __all__ = [
     "is_relative_safe",
     "has_traversal",
     "sanitize_filename",
+    "harden_state_dir",
     "join_safe",
     "normalize_separators",
     "path_depth",
     "is_within_project",
     "split_safe",
 ]
+
+
+def harden_state_dir(root: Path) -> None:
+    """Best-effort: restringe permessi state dir (0700 dir, 0600 file)."""
+    import os
+    try:
+        root = Path(root)
+        if not root.exists():
+            return
+        for p in [root, *root.rglob('*')]:
+            try:
+                if p.is_symlink():
+                    continue
+                if p.is_dir():
+                    os.chmod(p, 0o700)
+                elif p.is_file():
+                    os.chmod(p, 0o600)
+            except Exception:
+                continue
+    except Exception:
+        return
