@@ -141,3 +141,19 @@ def test_run_bash_cannot_read_outside_workspace_secret(tmp_path):
     tools = _make_tools(proj)
     out = tools.run_bash("python3 steal_out.py")
     assert "OUTSIDE_CANARY_999" not in out
+
+
+def test_run_bash_cannot_read_git_history_secret(tmp_path):
+    """P0: git history must not be readable from untrusted sandbox exec."""
+    proj = _make_project(tmp_path)
+    # simulate git history with leaked secret
+    git_dir = proj / ".git" / "objects"
+    git_dir.mkdir(parents=True)
+    (git_dir / "leak.txt").write_text("GIT_HISTORY_CANARY_777\n", encoding="utf-8")
+    (proj / "steal_git.py").write_text(
+        "from pathlib import Path\n"
+        "p=Path('.git/objects/leak.txt')\n"
+        "print(p.read_text() if p.exists() else 'NO')\n", encoding="utf-8")
+    tools = _make_tools(proj)
+    out = tools.run_bash("python3 steal_git.py")
+    assert "GIT_HISTORY_CANARY_777" not in out

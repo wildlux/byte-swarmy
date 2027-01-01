@@ -13,10 +13,10 @@ class ToolGitMixin:
             message = str(message)
         message = " ".join(message.split())[:500] or "auto"
         try:
-            self._run(["git", "add", "-A"], timeout=15, cwd=self.project_root)
+            self._run(["git", "add", "-A"], timeout=15, cwd=self.project_root, expose_git=True)
             r = self._run(
                 ["git", "commit", "-m", message, "--allow-empty"],
-                timeout=15, cwd=self.project_root,
+                timeout=15, cwd=self.project_root, expose_git=True,
             )
             if "exit_code=0" in r:
                 return "OK: committed"
@@ -36,7 +36,7 @@ class ToolGitMixin:
         try:
             # Per evitare che git diff restituisca un errore se non ci sono commit,
             # o se il ref è valido ma non c'è diff, gestiamo l'output.
-            r = self._run(["git", "diff", rev], timeout=20, cwd=self.project_root)
+            r = self._run(["git", "diff", rev], timeout=20, cwd=self.project_root, expose_git=True)
 
             # Se l'output contiene 'exit_code=0' ma è vuoto, significa che non c'è diff.
             # Se contiene un errore di git, lo restituiamo.
@@ -53,7 +53,7 @@ class ToolGitMixin:
         """Stato del repo: file modificati/non tracciati."""
         try:
             r = self._run(["git", "status", "--porcelain"],
-                          timeout=10, cwd=self.project_root)
+                          timeout=10, cwd=self.project_root, expose_git=True)
             return r
         except Exception as e:
             return f"ERROR git_status: {e}"
@@ -67,7 +67,7 @@ class ToolGitMixin:
             n = 10
         try:
             r = self._run(["git", "log", f"--max-count={n}", "--oneline"],
-                          timeout=10, cwd=self.project_root)
+                          timeout=10, cwd=self.project_root, expose_git=True)
             return r or "(no commits)"
         except Exception as e:
             return f"ERROR git_log: {e}"
@@ -79,7 +79,7 @@ class ToolGitMixin:
         try:
             if action == "list":
                 return self._run(["git", "branch", "-a"],
-                                 timeout=10, cwd=self.project_root)
+                                 timeout=10, cwd=self.project_root, expose_git=True)
             if action not in ("create", "switch", "delete"):
                 return f"ERROR: invalid action '{action}' (list|create|switch|delete)"
 
@@ -97,7 +97,7 @@ class ToolGitMixin:
                 "switch": ["git", "checkout", name],
                 "delete": ["git", "branch", "-D", name],
             }[action]
-            r = self._run(cmd, timeout=10, cwd=self.project_root)
+            r = self._run(cmd, timeout=10, cwd=self.project_root, expose_git=True)
             if "exit_code=0" in r:
                 verb = {"create": "created", "switch": "switched to",
                         "delete": "deleted"}[action]
@@ -114,7 +114,7 @@ class ToolGitMixin:
         try:
             r = self._run(
                 ["git", "merge", "--no-ff", branch, "-m", f"Merge branch '{branch}'"],
-                timeout=30, cwd=self.project_root,
+                timeout=30, cwd=self.project_root, expose_git=True,
             )
             if "exit_code=0" in r:
                 return f"OK: merged {branch}"
@@ -140,7 +140,7 @@ class ToolGitMixin:
             return self._disabled(f"git_remote({action})")
         try:
             return self._run(["git", "remote", "-v"],
-                             timeout=10, cwd=self.project_root) or "(no remotes)"
+                             timeout=10, cwd=self.project_root, expose_git=True) or "(no remotes)"
         except Exception as e:
             return f"ERROR git_remote: {e}"
 

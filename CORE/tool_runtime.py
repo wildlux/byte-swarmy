@@ -75,7 +75,7 @@ class ToolRuntimeMixin:
         return out
 
     def _run(self, argv: Sequence[str], timeout: int,
-             cwd: Optional[Path] = None) -> str:
+             cwd: Optional[Path] = None, expose_git: bool = False) -> str:
         """Esegue argv dentro il sandbox bubblewrap, senza shell.
 
         Fail closed: se bubblewrap non è disponibile il comando non viene
@@ -100,6 +100,7 @@ class ToolRuntimeMixin:
             workdir = sandbox.sandbox_workdir(cwd, self.project_root)
             cmd, env = sandbox.build_command(
                 self._sandbox_argv(argv), self.project_root, workdir=workdir,
+                expose_git=expose_git,
             )
         except sandbox.SandboxError as exc:
             self._audit(

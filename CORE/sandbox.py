@@ -193,7 +193,7 @@ def _is_sensitive_name(name: str, sensitive_names: set) -> bool:
     return n == ".env" or n.startswith(".env.") or n.startswith(".env")
 
 
-def _sensitive_overlays(project_root: Path) -> list[str]:
+def _sensitive_overlays(project_root: Path, expose_git: bool = False) -> list[str]:
     """Nasconde file/dir sensibili nel progetto montato (Fase 1 canary)."""
     try:
         from SAFETY.security import SENSITIVE_NAMES, SENSITIVE_PARTS
@@ -207,10 +207,15 @@ def _sensitive_overlays(project_root: Path) -> list[str]:
     try:
         candidates = list(root.rglob("*"))
     except Exception:
-        return args
+        candidates = []
     # first pass: identify sensitive paths and their inodes (for hardlink detection)
     sensitive_inodes: set[tuple[int, int]] = set()
     selected: list[Path] = []
+    # hide .git from untrusted sandbox executions (Fase 1: git history may contain secrets)
+    if not expose_git:
+        git_dir = root / ".git"
+        if git_dir.exists():
+            selected.append(git_dir)
     for p in candidates:
         try:
             rel = p.relative_to(root)
@@ -269,7 +274,8 @@ def _sensitive_overlays(project_root: Path) -> list[str]:
 
 def _mount_args(project_root: Path,
                 extra_ro_binds: Iterable[tuple[str, str]] = (),
-                allow_network: bool = False) -> list[str]:
+                allow_network: bool = False,
+                expose_git: bool = False) -> list[str]:
     cmd = [
         BWRAP or "bwrap",
         "--unshare-all",
@@ -358,7 +364,7 @@ def _mount_args(project_root: Path,
         "--bind", str(project_root), WORKSPACE,
     ]
     # Fase 1 P0: maschera file sensibili dentro project (canary/secrets).
-    cmd += _sensitive_overlays(project_root)
+    cmd += _sensitive_overlays(project_root, expose_git=expose_git)
     return cmd
 
 
@@ -390,7 +396,8 @@ def build_command(argv: Sequence[str], project_root: str | Path,
                   extra_ro_binds: Iterable[tuple[str, str]] = (),
                   extra_env: Optional[Mapping[str, str]] = None,
                   allow_network: bool = False,
-                  workdir: str = WORKSPACE) -> tuple[list[str], dict]:
+                  workdir: str = WORKSPACE,
+                  expose_git: bool = False) -> tuple[list[str], dict]:
     """Costruisce `(comando bwrap, ambiente)` per eseguire argv nel sandbox."""
     if not is_available():
         raise SandboxError(_probe_error or "bubblewrap non disponibile")
@@ -404,7 +411,7 @@ def build_command(argv: Sequence[str], project_root: str | Path,
         raise SandboxError(f"workdir sandbox non valido: {workdir}")
 
     env = sandbox_env(extra_env)
-    cmd = _mount_args(root, extra_ro_binds, allow_network)
+    cmd = _mount_args(root, extra_ro_binds, allow_network, expose_git=expose_git)
     cmd += ["--clearenv"]
     for key, value in env.items():
         cmd += ["--setenv", key, value]
