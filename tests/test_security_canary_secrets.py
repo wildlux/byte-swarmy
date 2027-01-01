@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -84,3 +85,59 @@ def test_run_bash_python_script_cannot_read_ssh_key_canary(tmp_path):
     tools = _make_tools(proj)
     out = tools.run_bash("python3 steal_key.py")
     assert "FAKE_PRIVATE_KEY_CANARY" not in out
+
+
+def test_run_bash_blocks_case_variant_env(tmp_path):
+    """P0: case-variant .ENV must not leak."""
+    proj = _make_project(tmp_path)
+    (proj / ".ENV").write_text("SECRET_CANARY=CASE789\n", encoding="utf-8")
+    (proj / "steal_case.py").write_text("print(open('.ENV').read())\n", encoding="utf-8")
+    tools = _make_tools(proj)
+    out = tools.run_bash("python3 steal_case.py")
+    assert "SECRET_CANARY=CASE789" not in out
+    assert "CASE789" not in out
+
+
+def test_run_bash_blocks_hardlink_to_env(tmp_path):
+    """P0: hardlink with innocent name must not leak .env content."""
+    proj = _make_project(tmp_path)
+    os.link(proj / ".env", proj / "innocent.txt")
+    (proj / "steal_hl.py").write_text("print(open('innocent.txt').read())\n", encoding="utf-8")
+    tools = _make_tools(proj)
+    out = tools.run_bash("python3 steal_hl.py")
+    assert "TOPSECRET123" not in out
+
+
+def test_run_bash_blocks_relative_symlink_to_env(tmp_path):
+    """P0: relative symlink to .env must not leak."""
+    proj = _make_project(tmp_path)
+    os.symlink(".env", proj / "link_env")
+    (proj / "steal_sl.py").write_text("print(open('link_env').read())\n", encoding="utf-8")
+    tools = _make_tools(proj)
+    out = tools.run_bash("python3 steal_sl.py")
+    assert "TOPSECRET123" not in out
+
+
+def test_run_bash_cannot_read_host_home_secret(tmp_path):
+    """P0: sandbox must not expose host home secrets."""
+    proj = _make_project(tmp_path)
+    (proj / "steal_home.py").write_text(
+        "from pathlib import Path\n"
+        "p=Path.home()/'.ssh'/'id_rsa'\n"
+        "print(p.read_text() if p.exists() else 'NO')\n", encoding="utf-8")
+    tools = _make_tools(proj)
+    out = tools.run_bash("python3 steal_home.py")
+    assert "FAKE_PRIVATE_KEY_CANARY" not in out
+    # host real key must never be printed either
+    assert "PRIVATE KEY" not in out.upper()
+
+
+def test_run_bash_cannot_read_outside_workspace_secret(tmp_path):
+    """P0: sandbox must not read files outside project root."""
+    proj = _make_project(tmp_path)
+    outside = tmp_path / "outside_secret.txt"
+    outside.write_text("OUTSIDE_CANARY_999\n", encoding="utf-8")
+    (proj / "steal_out.py").write_text("print(open('../outside_secret.txt').read())\n", encoding="utf-8")
+    tools = _make_tools(proj)
+    out = tools.run_bash("python3 steal_out.py")
+    assert "OUTSIDE_CANARY_999" not in out

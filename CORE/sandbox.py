@@ -185,6 +185,14 @@ def sandbox_env(extra: Optional[Mapping[str, str]] = None) -> dict:
     return env
 
 
+def _is_sensitive_name(name: str, sensitive_names: set) -> bool:
+    n = name.lower()
+    if name in sensitive_names or n in {s.lower() for s in sensitive_names}:
+        return True
+    # .env / .env.* / .env* (case-insensitive)
+    return n == ".env" or n.startswith(".env.") or n.startswith(".env")
+
+
 def _sensitive_overlays(project_root: Path) -> list[str]:
     """Nasconde file/dir sensibili nel progetto montato (Fase 1 canary)."""
     try:
@@ -200,6 +208,9 @@ def _sensitive_overlays(project_root: Path) -> list[str]:
         candidates = list(root.rglob("*"))
     except Exception:
         return args
+    # first pass: identify sensitive paths and their inodes (for hardlink detection)
+    sensitive_inodes: set[tuple[int, int]] = set()
+    selected: list[Path] = []
     for p in candidates:
         try:
             rel = p.relative_to(root)
@@ -208,16 +219,47 @@ def _sensitive_overlays(project_root: Path) -> list[str]:
         if len(rel.parts) > 6:
             continue
         name = p.name
-        # .git nascosto da safe_project_path; non mascherarlo qui per non rompere git in sandbox.
         parts_set = {part for part in rel.parts if part != ".git"}
-        if not (name in SENSITIVE_NAMES or any(part in (SENSITIVE_PARTS - {".git"}) for part in parts_set) or name.startswith(".env")):
+        sensitive = _is_sensitive_name(name, set(SENSITIVE_NAMES)) or any(
+            part in (SENSITIVE_PARTS - {".git"}) for part in parts_set)
+        if not sensitive:
             continue
         try:
             rp = p.resolve()
             rp.relative_to(root)
         except Exception:
             continue
+        selected.append(p)
+        try:
+            st = p.stat()
+            sensitive_inodes.add((st.st_dev, st.st_ino))
+        except Exception:
+            pass
+    # second pass: also hide hardlinks sharing inode with sensitive files
+    if sensitive_inodes:
+        for p in candidates:
+            if p in selected or not p.is_file():
+                continue
+            try:
+                st = p.stat()
+            except Exception:
+                continue
+            if (st.st_dev, st.st_ino) in sensitive_inodes:
+                try:
+                    p.relative_to(root)
+                except Exception:
+                    continue
+                selected.append(p)
+    seen: set[str] = set()
+    for p in selected:
+        try:
+            rel = p.relative_to(root)
+        except Exception:
+            continue
         target = str(Path(WORKSPACE) / rel)
+        if target in seen:
+            continue
+        seen.add(target)
         if p.is_dir() and not p.is_symlink():
             args += ["--tmpfs", target]
         elif p.exists() or p.is_symlink():

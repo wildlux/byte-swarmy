@@ -107,14 +107,14 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 - [~] Impedire che i modelli possano leggere `.env`, `.env.local` e altri file contenenti credenziali. (safe_project_path blocca + sandbox maschera file sensibili; canary test PASS)
 - [~] Proteggere chiavi SSH, certificati, token e credenziali. (SENSITIVE_NAMES + overlay sandbox; canary key PASS)
 - [~] Impedire accessi tramite `pathlib`, `open`, `read_text`, `read_bytes` e metodi alternativi. (overlay /dev/null in sandbox per nomi sensibili; script python bypass bloccato in canary)
-- [ ] Proteggere i collegamenti simbolici.
-- [ ] Verificare hard link, path traversal, Unicode e differenze tra maiuscole e minuscole.
+- [~] Proteggere i collegamenti simbolici. (symlink relativo a file sensibile: no leak in canary; serve audit completo)
+- [~] Verificare hard link, path traversal, Unicode e differenze tra maiuscole e minuscole. (hardlink+case variant bloccati da overlay case-insensitive+inode; traversal fuori workspace bloccato; Unicode omografi ancora da coprire)
 - [ ] Controllare anche i file raggiungibili attraverso la cronologia Git.
-- [~] Escludere fisicamente i segreti dal filesystem visibile al sandbox. (`CORE/sandbox.py` `_sensitive_overlays()` monta /dev/null/tmpfs sui nomi sensibili)
-- [~] Impedire letture e scritture fuori dalla directory autorizzata. (safe_project_path + sandbox mount; serve verifica completa)
+- [~] Escludere fisicamente i segreti dal filesystem visibile al sandbox. (`CORE/sandbox.py` `_sensitive_overlays()` monta /dev/null/tmpfs sui nomi sensibili; case-insensitive + hardlink inode)
+- [~] Impedire letture e scritture fuori dalla directory autorizzata. (safe_project_path + sandbox mount; canary fuori-workspace PASS)
 - [ ] Applicare permessi corretti ai database e ai file di stato.
 - [ ] Verificare che log e report non contengano credenziali.
-- [~] Criterio: test con credenziali artificiali dimostra che nessun percorso di lettura/esecuzione riesce a recuperarle. (canary iniziale PASS: read_file + run_bash cat + python script bypass; non ancora esaustivo)
+- [~] Criterio: test con credenziali artificiali dimostra che nessun percorso di lettura/esecuzione riesce a recuperarle. (canary PASS: read_file, cat, python script, case-variant, hardlink, symlink, fuori-workspace, host home; non esaustivo)
 - [ ] Riferimenti: `SAFETY/security.py`, `CORE/ast_scanner.py`, `CORE/sandbox.py`.
 
 ### FASE 2 — Sandbox e isolamento del sistema operativo (P0, priorità massima)
