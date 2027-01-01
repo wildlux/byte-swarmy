@@ -92,10 +92,10 @@ Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+py
 Agente locale capace di usare modelli differenti, lavorare autonomamente su progetti, creare/modificare codice, verificare risultati e recuperare errori, senza compromettere OS/dati utente.
 
 ### FASE 0 — Congelamento e preparazione (P0, obbligatoria)
-- [ ] Creare un branch `security-hardening`.
-- [ ] Conservare una copia integrale del repository originale.
-- [ ] Verificare che non esistano modifiche locali non salvate.
-- [ ] Registrare il commit di partenza.
+- [x] Creare un branch `security-hardening`. (locale, 2027-01-01)
+- [x] Conservare una copia integrale del repository originale. (ref locale `backup/pre-security-hardening-3eed621` + remote `origin/main`)
+- [x] Verificare che non esistano modifiche locali non salvate. (dirty preesistenti: `pytest.ini`, `tests/conftest.py` — non miei; TODO committato)
+- [x] Registrare il commit di partenza. (`3eed621`, main/origin/main)
 - [ ] Generare l'inventario completo dei 1164 elementi individuati nell'audit.
 - [ ] Identificare i file attivi, quelli legacy, quelli archiviati e quelli inutilizzati.
 - [ ] Mappare tutte le dipendenze tra GUI, CORE, SAFETY, RAG, MCP e plugin.
