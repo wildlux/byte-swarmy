@@ -105,7 +105,6 @@ def check_etc_minimized() -> str:
 
 
 def check_host_pid_hidden() -> str:
-    return "/etc minimale (no shadow, no ssh)"
     host_pid = os.environ.get("SANDBOX_HOST_PID", "")
     expect(host_pid.isdigit(), "SANDBOX_HOST_PID non valido")
     expect(not Path(f"/proc/{host_pid}").exists(),
