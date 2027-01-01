@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 import urllib.request
 from pathlib import Path
@@ -136,6 +137,10 @@ def save_compat_profile(state_dir: str | Path, profile: dict[str, Any]) -> Path:
     # compat: mantieni anche chiave legacy per lookup vecchio
     data[name] = profile
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except Exception:
+        pass
     return path
 
 
@@ -172,8 +177,12 @@ def prune_compat_profiles(state_dir: str | Path, available_models: list[str], pr
     if changed:
         root = Path(state_dir)
         root.mkdir(parents=True, exist_ok=True)
-        (root / "model_compat_profiles.json").write_text(
-            json.dumps(profiles, ensure_ascii=False, indent=2), encoding="utf-8")
+        _p = root / "model_compat_profiles.json"
+        _p.write_text(json.dumps(profiles, ensure_ascii=False, indent=2), encoding="utf-8")
+        try:
+            os.chmod(_p, 0o600)
+        except Exception:
+            pass
     return changed
 
 

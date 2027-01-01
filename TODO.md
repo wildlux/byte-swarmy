@@ -112,7 +112,7 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 - [~] Controllare anche i file raggiungibili attraverso la cronologia Git. (`.git` mascherato in sandbox untrusted; `tool_git` usa `expose_git=True` trusted; canary PASS)
 - [~] Escludere fisicamente i segreti dal filesystem visibile al sandbox. (`CORE/sandbox.py` `_sensitive_overlays()` monta /dev/null/tmpfs su nomi sensibili + `.git` hidden; case-insensitive + hardlink inode)
 - [~] Impedire letture e scritture fuori dalla directory autorizzata. (safe_project_path + sandbox mount; canary fuori-workspace PASS)
-- [~] Applicare permessi corretti ai database e ai file di stato. (log files chmod 0600 in `setup_logger`; `TaskQueue` chmod 0700 dir / 0600 DB best-effort; altri state file da coprire)
+- [~] Applicare permessi corretti ai database e ai file di stato. (log 0600, TaskQueue DB 0600/dir 0700, behavior/model_compat/report JSON 0600 best-effort; copertura state completa da verificare)
 - [~] Verificare che log e report non contengano credenziali. (`CORE/log_redaction.py` + filtro logger; test PASS; copertura pattern comuni, non esaustiva)
 - [~] Criterio: test con credenziali artificiali dimostra che nessun percorso di lettura/esecuzione riesce a recuperarle. (canary PASS: read_file, cat, python script, case-variant, hardlink, symlink, fuori-workspace, host home; non esaustivo)
 - [ ] Riferimenti: `SAFETY/security.py`, `CORE/ast_scanner.py`, `CORE/sandbox.py`.

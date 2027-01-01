@@ -27,6 +27,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import os
 import urllib.request
 from pathlib import Path
 from typing import Optional
@@ -161,8 +162,12 @@ def _save_model_compat_report(models: list[dict], host: str) -> None:
                 "family": m.get("family", ""),
             } for m in models],
         }
-        (state / "model_compat_report.json").write_text(
-            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        _rp = state / "model_compat_report.json"
+        _rp.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        try:
+            os.chmod(_rp, 0o600)
+        except Exception:
+            pass
     except Exception as e:
         log.debug("model_selector: compat report save failed: %s", e)
 

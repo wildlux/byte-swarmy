@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,10 @@ def save_behavior_profile(state_dir: str | Path, profile: dict[str, Any]) -> Pat
         prof.pop(k, None)
     data[key] = prof
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except Exception:
+        pass
     return path
 
 
