@@ -57,15 +57,30 @@ def main() -> int:
     ap.add_argument("--deep", action="store_true", help="Probe più profondo (più lento)")
     args = ap.parse_args()
 
-    models = get_ollama_models()
-    by_name = {m.get("name"): m for m in models if m.get("name")}
-    discovered = list(by_name.keys())
-    changed = prune_compat_profiles(ROOT / "state", discovered)
+    by_name = {}
+    discovered = []
+    if args.provider == "openai-compatible":
+        try:
+            from CORE.provider_adapter import list_openai_compatible_models  # noqa: E402
+            models = list_openai_compatible_models(args.base_url)
+            by_name = {m.get("name"): m for m in models if m.get("name")}
+            discovered = list(by_name.keys())
+        except Exception as e:
+            print(json.dumps({"provider": "openai-compatible", "discovery_error": str(e)[:120]}))
+            models = []
+    else:
+        models = get_ollama_models()
+        by_name = {m.get("name"): m for m in models if m.get("name")}
+        discovered = list(by_name.keys())
+    changed = prune_compat_profiles(ROOT / "state", discovered) if discovered else []
     names = list(discovered)
     if args.model:
         names = [n for n in names if n == args.model or args.model in n]
-    names = names[:max(1, args.limit)]
-    print(json.dumps({"discovered": names, "count": len(names), "stale_marked": changed}, ensure_ascii=False))
+        if not names and args.provider == "openai-compatible":
+            names = [args.model]  # allow explicit model name
+            by_name.setdefault(args.model, {"name": args.model, "provider": "openai-compatible"})
+    names = names[:max(1, args.limit)] if names else ([] if not args.model else [args.model])
+    print(json.dumps({"provider": args.provider, "discovered": names, "count": len(names), "stale_marked": changed}, ensure_ascii=False))
 
     if not args.run:
         print("DRY-RUN: aggiungi --run per eseguire probe reali.")

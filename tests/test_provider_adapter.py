@@ -38,3 +38,12 @@ def test_call_openai_compatible(monkeypatch):
     assert captured["body"]["messages"][0]["role"] == "system"
     assert captured["body"]["messages"][1]["content"] == "hi"
     assert captured["body"]["max_tokens"] == 99
+
+
+def test_list_openai_compatible_models(monkeypatch):
+    def fake_urlopen(req, timeout=10):
+        assert req.full_url == "http://localhost:1234/v1/models"
+        return _Resp({"data": [{"id": "m1"}, {"id": "m2"}]})
+    monkeypatch.setattr(pa.urllib.request, "urlopen", fake_urlopen)
+    out = pa.list_openai_compatible_models("http://localhost:1234")
+    assert out == [{"name": "m1", "provider": "openai-compatible"}, {"name": "m2", "provider": "openai-compatible"}]
