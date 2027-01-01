@@ -1529,9 +1529,9 @@ class Orchestrator:
                               capture_output=True, timeout=10)
                 # Config minima
                 subprocess.run(["git", "config", "user.email", "ai@civ.local"],
-                              cwd=str(project), capture_output=True)
+                              cwd=str(project), capture_output=True, timeout=10)
                 subprocess.run(["git", "config", "user.name", "BYTE-SWARMY"],
-                              cwd=str(project), capture_output=True)
+                              cwd=str(project), capture_output=True, timeout=10)
                 self.log.info("git initialized in project_root")
             except Exception as e:
                 self.log.warning(f"git init failed: {e}")

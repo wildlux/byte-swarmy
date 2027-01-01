@@ -36,7 +36,7 @@ def check_isolation() -> Tuple[bool, str]:
     # 3. Verifica Bubblewrap installato (già fatto in tools.py, ma qui lo rendiamo sistemico)
     import subprocess
     try:
-        subprocess.run(["bwrap", "--version"], capture_output=True, check=True)
+        subprocess.run(["bwrap", "--version"], capture_output=True, check=True, timeout=5)
     except Exception:
         return False, "Bubblewrap non installato. L'isolamento dei processi è disabilitato."
 

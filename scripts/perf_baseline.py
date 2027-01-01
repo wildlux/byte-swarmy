@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Baseline perf/risorse (no LLM). Misura prima di ottimizzare."""
 from __future__ import annotations
-import json, os, subprocess, sys, time
+import json, subprocess, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 def _measure_import(mod):
     t0=time.perf_counter()
-    r=subprocess.run([sys.executable,'-c',f'import {mod}'],cwd=ROOT,capture_output=True,text=True)
+    r=subprocess.run([sys.executable,'-c',f'import {mod}'],cwd=ROOT,capture_output=True,text=True,timeout=15)
     dt=round((time.perf_counter()-t0)*1000)
     return {"module":mod,"ms":dt,"ok":r.returncode==0,"err":(r.stderr.strip()[:120] if r.returncode else "")}
 
