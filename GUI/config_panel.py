@@ -5,9 +5,7 @@ Estratto da GUI/control_center.py per ridurre il monolite.
 
 from __future__ import annotations
 
-import json
 import os
-import urllib.request
 
 from PyQt6.QtWidgets import (
     QFrame, QVBoxLayout, QHBoxLayout, QLabel, QScrollArea, QWidget,
@@ -15,7 +13,7 @@ from PyQt6.QtWidgets import (
     QFormLayout, QCheckBox, QMessageBox,
 )
 
-from CORE.constants import DEFAULT_NUM_CTX, OLLAMA_HOST
+from CORE.constants import DEFAULT_NUM_CTX
 from GUI.collapsible_section import CollapsibleSection
 from GUI.gui_backend import load_config
 
@@ -135,11 +133,12 @@ class ConfigPanel(QFrame):
             ]),
         ]
 
-        # Lista modelli Ollama disponibili
+        # Lista modelli disponibili (Ollama default; fallback statico)
         try:
-            with urllib.request.urlopen(f"{OLLAMA_HOST}/api/tags", timeout=2) as r:
-                data = json.loads(r.read())
-                self._available_models = [m['name'] for m in data.get('models', [])]
+            from CORE.model_selector import get_models
+            self._available_models = [m['name'] for m in get_models("ollama") if m.get('name')]
+            if not self._available_models:
+                raise RuntimeError("empty")
         except Exception:
             self._available_models = ["qwen2.5:1.5b", "qwen2.5-coder:1.5b",
                                       "tev1:4b", "nomic-embed-text"]
