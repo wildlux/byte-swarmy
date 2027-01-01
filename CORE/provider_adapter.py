@@ -17,7 +17,7 @@ class ProviderAdapter(Protocol):
 
 def call_openai_compatible(base_url: str, model: str, prompt: str,
                            system: str = "", timeout: int = 60,
-                           max_tokens: int = 256) -> str:
+                           max_tokens: int = 256, api_key: str = "") -> str:
     """Chiamata semplice a /v1/chat/completions (LM Studio/vLLM/llama.cpp)."""
     url = base_url.rstrip("/") + "/v1/chat/completions"
     messages = []
@@ -30,10 +30,13 @@ def call_openai_compatible(base_url: str, model: str, prompt: str,
         "stream": False,
         "max_tokens": max_tokens,
     }
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers=headers,
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read())
@@ -44,10 +47,13 @@ def call_openai_compatible(base_url: str, model: str, prompt: str,
     return str(msg.get("content") or "")
 
 
-def list_openai_compatible_models(base_url: str, timeout: int = 10) -> list[dict[str, Any]]:
+def list_openai_compatible_models(base_url: str, timeout: int = 10, api_key: str = "") -> list[dict[str, Any]]:
     """Elenca modelli da endpoint OpenAI-compatible (/v1/models)."""
     url = base_url.rstrip("/") + "/v1/models"
-    req = urllib.request.Request(url, headers={"Accept": "application/json"})
+    headers = {"Accept": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read())
     items = data.get("data") or data.get("models") or []
@@ -64,13 +70,14 @@ def list_openai_compatible_models(base_url: str, timeout: int = 10) -> list[dict
 class OpenAICompatibleAdapter:
     """Adapter minimo OpenAI-compatible."""
 
-    def __init__(self, base_url: str, timeout: int = 60):
+    def __init__(self, base_url: str, timeout: int = 60, api_key: str = ""):
         self.base_url = base_url
         self.timeout = timeout
+        self.api_key = api_key  # non serializzare nei profili
 
     def discover_models(self) -> list[dict[str, Any]]:
-        return list_openai_compatible_models(self.base_url, timeout=min(self.timeout, 30))
+        return list_openai_compatible_models(self.base_url, timeout=min(self.timeout, 30), api_key=self.api_key)
 
     def generate(self, model: str, prompt: str, system: str = "", timeout: int = 60, max_tokens: int = 256) -> str:
         return call_openai_compatible(self.base_url, model, prompt, system=system,
-                                      timeout=timeout or self.timeout, max_tokens=max_tokens)
+                                      timeout=timeout or self.timeout, max_tokens=max_tokens, api_key=self.api_key)

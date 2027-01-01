@@ -58,3 +58,13 @@ def test_openai_compatible_adapter(monkeypatch):
     ad = pa.OpenAICompatibleAdapter("http://localhost:1234")
     assert ad.discover_models()[0]["name"] == "m1"
     assert ad.generate("m1", "hi") == "ok"
+
+
+def test_openai_auth_header(monkeypatch):
+    captured = {}
+    def fake_urlopen(req, timeout=60):
+        captured['auth'] = req.headers.get('Authorization')
+        return _Resp({"choices": [{"message": {"content": "ok"}}]})
+    monkeypatch.setattr(pa.urllib.request, "urlopen", fake_urlopen)
+    pa.call_openai_compatible("http://x", "m1", "hi", api_key="secret")
+    assert captured['auth'] == "Bearer secret"
