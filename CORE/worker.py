@@ -499,8 +499,18 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
             raw_parts = []
             token_count = 0
             system = self._system_for_step(task, step)
-            prompt = self._fit_step_prompt(
+            governed = self._govern_model_prompt(
                 prompt, system, routed_key, output_tokens=step_max_tokens)
+            if not governed.ok:
+                self.log.warning(
+                    f"[{self.agent_id}] context budget exceeded at step "
+                    f"{step + 1}: {governed.reason}")
+                return "", f"ERROR: context budget exceeded: {governed.reason}"
+            prompt = governed.prompt
+            if governed.truncated:
+                self.log.warning(
+                    f"[{self.agent_id}] prompt step {step + 1} troncato "
+                    f"dal Context Governor (budget={governed.budget.max_chars if governed.budget else '?'} chars)")
             for token in self.models.call_streaming(
                 model_key=routed_key,
                 prompt=prompt,

@@ -224,13 +224,29 @@ class WorkerFastLaneMixin:
                 prompt += (f"\nPrevious attempt rejected:\nERROR:\n"
                            f"{last_error[:400]}\n")
             prompt += "\nNEW CONTENT:"
+            system = ("You are a coding assistant. Output only the "
+                      "new file content.")
+            max_tokens = int(getattr(cfg, "max_tokens", 1500))
+            governed = self._govern_model_prompt(
+                prompt, system, self.model_key, output_tokens=max_tokens)
+            if not governed.ok:
+                self.log.warning(
+                    f"[{self.agent_id}] skill single-shot bloccato dal "
+                    f"Context Governor: {governed.reason}")
+                self.memory.add_event({
+                    "type": "task_failed",
+                    "content": (f"skill single-shot budget superato: "
+                                f"{rel_path} errore={governed.reason[:200]}"),
+                })
+                return (f"ERROR: context budget exceeded su {rel_path}: "
+                        f"{governed.reason}")
+            prompt = governed.prompt
             try:
                 raw = self.models.call(
                     model_key=self.model_key,
                     prompt=prompt,
-                    system=("You are a coding assistant. Output only the "
-                            "new file content."),
-                    max_tokens=int(getattr(cfg, "max_tokens", 1500)),
+                    system=system,
+                    max_tokens=max_tokens,
                 )
             except Exception as e:
                 last_error = f"chiamata LLM fallita: {e}"
@@ -302,12 +318,30 @@ class WorkerFastLaneMixin:
                     rel_path, task, content_before,
                     error=last_error if (attempt > 0 or cand_idx > 0) else "",
                 )
+                system = ("You are a coding assistant. Output only the "
+                          "new file content.")
+                max_tokens = int(cfg.max_tokens)
+                governed = self._govern_model_prompt(
+                    prompt, system, self.model_key,
+                    output_tokens=max_tokens)
+                if not governed.ok:
+                    self.log.warning(
+                        f"[{self.agent_id}] fast lane bloccata dal Context "
+                        f"Governor: {governed.reason}")
+                    self.memory.add_event({
+                        "type": "task_failed",
+                        "content": (f"fast lane budget superato: {rel_path} "
+                                    f"errore={governed.reason[:200]}"),
+                    })
+                    return (f"ERROR: context budget exceeded su {rel_path}: "
+                            f"{governed.reason}")
+                prompt = governed.prompt
                 try:
                     raw = self.models.call(
                         model_key=self.model_key,
                         prompt=prompt,
-                        system="You are a coding assistant. Output only the new file content.",
-                        max_tokens=int(cfg.max_tokens),
+                        system=system,
+                        max_tokens=max_tokens,
                     )
                 except Exception as e:
                     last_error = f"chiamata LLM fallita: {e}"

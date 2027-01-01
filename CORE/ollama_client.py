@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Optional
 
 from CORE.constants import DEFAULT_NUM_CTX
+from CORE.context_governor import fit_prompt
 
 
 class FirstTokenTimeout(RuntimeError):
@@ -71,6 +72,16 @@ class ModelClient:
         """
         if model_key not in self.models_cfg:
             raise KeyError(f"unknown model key: {model_key}")
+
+        governed = fit_prompt(
+            prompt, system or "", models=self, model_key=model_key,
+            output_tokens=max_tokens or 0)
+        if not governed.ok:
+            raise RuntimeError(
+                f"context budget exceeded: {governed.reason}")
+        if governed.truncated:
+            log.warning("prompt troncato dal Context Governor per %s", model_key)
+        prompt, system = governed.prompt, governed.system
 
         model_cfg = self.models_cfg[model_key]
         model_name = model_cfg["name"]
@@ -214,6 +225,17 @@ class ModelClient:
         """
         if model_key not in self.models_cfg:
             raise KeyError(f"unknown model key: {model_key}")
+
+        governed = fit_prompt(
+            prompt, system or "", models=self, model_key=model_key,
+            output_tokens=max_tokens or 0)
+        if not governed.ok:
+            raise RuntimeError(
+                f"context budget exceeded: {governed.reason}")
+        if governed.truncated:
+            log.warning("prompt streaming troncato dal Context Governor per %s",
+                        model_key)
+        prompt, system = governed.prompt, governed.system
 
         model_cfg = self.models_cfg[model_key]
         model_name = model_cfg["name"]

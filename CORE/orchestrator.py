@@ -1134,10 +1134,21 @@ class Orchestrator:
         Returns:
             nuovo status ('pending' | 'failed_definitively').
         """
+        max_correction_chars = 4000
+        try:
+            from CORE.context_governor import budget_for
+            models_obj = getattr(worker, "models", None)
+            if models_obj is not None:
+                budget = budget_for(
+                    models_obj, getattr(worker, "model_key", ""))
+                max_correction_chars = min(4000, budget.max_chars)
+        except Exception:
+            pass
         correction = build_correction_prompt(
             original_task=f"{task.get('title', '')}\n{task.get('description', '')}",
             previous_code=previous_code,
             stderr=reason,
+            max_chars=max_correction_chars,
         )
         status = self.queue.fail_with_correction(
             task["id"], reason, correction,

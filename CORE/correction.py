@@ -16,6 +16,8 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from CORE.context_governor import fit_text
+
 # Constraint globale: nessuna stringa iniettata nel prompt > 500 caratteri
 MAX_PROMPT_CHARS = 500
 MAX_ERROR_FRAMES = 5
@@ -83,7 +85,8 @@ def build_correction_prompt(original_task: str,
                             previous_code: str,
                             stderr: str,
                             previous_prompt: Optional[str] = None,
-                            direct: bool = False) -> str:
+                            direct: bool = False,
+                            max_chars: Optional[int] = None) -> str:
     """Prompt direttivo di correzione (ogni sezione <= 500 caratteri).
 
     Args:
@@ -130,4 +133,7 @@ def build_correction_prompt(original_task: str,
         prompt = prompt[:cap]
 
     tail = _DIRECTIVE_TAIL_DIRECT if direct else _DIRECTIVE_TAIL
-    return f"{prompt}\n\n{tail}"
+    full = f"{prompt}\n\n{tail}"
+    if max_chars is not None:
+        full = fit_text(full, max_chars)
+    return full

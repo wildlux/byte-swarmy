@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from typing import Optional
 
+from CORE.context_governor import budget_for, fit_prompt
 from CORE.planner import Planner
 from CORE.worker_support import _CORE_TOOL_CODES
 
@@ -147,16 +148,13 @@ class WorkerPromptMixin:
         )
     def _prompt_total_chars(self, model_key: Optional[str] = None,
                             output_tokens: int = 0) -> Optional[int]:
-        """Char budget input del modello (None se num_ctx non configurato)."""
+        """Char budget input del modello (Context Governor centralizzato)."""
         try:
-            mcfg_map = getattr(self.models, "models_cfg", {}) or {}
-            mcfg = mcfg_map.get(model_key or getattr(self, "model_key", ""), {})
-            if not isinstance(mcfg, dict) or not mcfg.get("num_ctx"):
-                return None
-            nctx = int(mcfg.get("num_ctx") or 3072)
-            npred = int(mcfg.get("num_predict") or 1024)
-            reserve = max(npred, int(output_tokens or 0))
-            return max(1000, (nctx - reserve) * 3)
+            return budget_for(
+                self.models,
+                model_key or getattr(self, "model_key", ""),
+                output_tokens,
+            ).max_chars
         except Exception:
             return None
 
@@ -171,25 +169,25 @@ class WorkerPromptMixin:
             return text
         return text[:limit] + "...[args trimmed]"
 
+    def _govern_model_prompt(self, prompt: str, system: str = "",
+                             model_key: Optional[str] = None,
+                             output_tokens: int = 0):
+        """Passa system+prompt al Context Governor centralizzato."""
+        return fit_prompt(
+            prompt, system,
+            models=getattr(self, "models", None),
+            model_key=model_key or getattr(self, "model_key", ""),
+            output_tokens=output_tokens,
+        )
+
     def _fit_step_prompt(self, prompt: str, system: str,
                          model_key: Optional[str] = None,
                          output_tokens: int = 0) -> str:
         """Garantisce che prompt+system (ogni step) stiano nel budget modello."""
         try:
-            total = self._prompt_total_chars(model_key, output_tokens)
-            if total is None:
-                return prompt
-            avail = total - len(system or "") - 200
-            if avail <= 100 or len(prompt) <= avail:
-                return prompt
-            marker = "\n...[prompt trimmed]...\n"
-            keep = max(0, avail - len(marker))
-            if not keep:
-                return ""
-            head_keep = min(len(prompt), max(80, int(keep * 0.3)))
-            tail_keep = max(0, keep - head_keep)
-            tail = prompt[-tail_keep:] if tail_keep else ""
-            return prompt[:head_keep] + marker + tail
+            governed = self._govern_model_prompt(
+                prompt, system, model_key, output_tokens)
+            return governed.prompt if governed.ok else ""
         except Exception:
             return prompt
 
@@ -216,14 +214,15 @@ class WorkerPromptMixin:
 
         code_symbols_block = self._build_code_symbols_block(task)
 
-        system_len = 1200
+        system_text = "S" * 1200
         try:
-            system_len = len(self._system_for_step(task, 0))
+            system_text = self._system_for_step(task, 0)
         except Exception:
             pass
+        system_len = len(system_text)
         total_chars = self._prompt_total_chars(
             model_key or getattr(self, "model_key", ""), 0)
-        prompt_budget = (max(0, total_chars - system_len - 200)
+        prompt_budget = (max(0, total_chars - system_len)
                          if total_chars is not None else None)
 
         def _head(text: str, cap: int) -> str:
@@ -245,6 +244,25 @@ class WorkerPromptMixin:
             return (marker + text[-keep:]) if keep else ""
 
         if prompt_budget is not None:
+            # Anche TASK/DESC sono dinamici: se la descrizione da sola
+            # satura il budget, taglia DESC prima delle sezioni accessorie
+            # (TASK/RULES/PLAN restano struttura minima preservata).
+            task_no_desc = dict(task)
+            task_no_desc["description"] = ""
+            base_empty = len(self._assemble_initial_prompt(
+                task_no_desc, "", "", "", "", "", "", correction_block))
+            desc_budget = max(0, prompt_budget - base_empty)
+            desc_text = str(task.get("description", ""))
+            if len(desc_text) > desc_budget:
+                # Non lasciare che una descrizione enorme saturi anche il
+                # budget destinato a CTX/refs/skill: quota massima ~35%.
+                desc_cap = min(
+                    desc_budget,
+                    max(200, int(prompt_budget * 0.35))
+                    if desc_budget >= 200 else desc_budget,
+                )
+                task = dict(task)
+                task["description"] = _head(desc_text, desc_cap)
             base = len(self._assemble_initial_prompt(
                 task, "", "", "", "", "", "", correction_block))
             varb = max(0, prompt_budget - base)
@@ -269,9 +287,13 @@ class WorkerPromptMixin:
             refs_block = _head(refs_block, refs_cap)
             varb -= len(refs_block)
             code_symbols_block = _head(code_symbols_block, varb)
-        return self._assemble_initial_prompt(
+        assembled = self._assemble_initial_prompt(
             task, ctx, skill_block, oneshot_block, refs_block, marker_block,
             code_symbols_block, correction_block)
+        governed = self._govern_model_prompt(
+            assembled, system_text,
+            model_key or getattr(self, "model_key", ""), 0)
+        return governed.prompt if governed.ok else assembled
 
     # 🆕 Cycle 82: mappa task -> cheat sheet (deterministica, soglia >=2)
     # 🆕 Cycle 83: ref per window manager espliciti. I trigger (nome del

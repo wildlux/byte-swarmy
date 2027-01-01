@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Optional
 
 from CORE.code_map import check_code_names, render_map_section, symbols
+from CORE.context_governor import fit_prompt
 from CORE.correction import build_correction_prompt
 from CORE.skills import find_skill, format_skill_block
 
@@ -605,6 +606,19 @@ def run_direct(task: dict, project_root: str,
         else:
             prompt = _build_direct_prompt(title, description, skill_block,
                                           map_section)
+        governed = fit_prompt(
+            prompt, SYSTEM_DIRECT, models=client, model_key=used_model)
+        if not governed.ok:
+            logging.getLogger("skill_executor").warning(
+                "direct prompt bloccato dal Context Governor: %s",
+                governed.reason)
+            return {"ok": False, "path": str(out_path), "attempts": attempts,
+                    "error": f"context budget exceeded: {governed.reason}",
+                    "model": used_model, "route": route_reason,
+                    "code": code[:MAX_CODE_CHARS],
+                    "stdout": last_stdout[:MAX_STDOUT_CHARS],
+                    "history": history}
+        prompt = governed.prompt
         try:
             text = client.call(used_model, prompt, system=SYSTEM_DIRECT)
         except Exception as e:
