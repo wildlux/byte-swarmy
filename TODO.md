@@ -156,7 +156,7 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 - [x] Impedire ai task MCP di modificare direttamente stato, autorizzazioni e identità dei task. (normalize_task whitelist + status pending forzato)
 - [~] Introdurre allowlist per gli endpoint MCP. (allow_hosts per-server + SSRF block; allow_private esplicito; config globale da rifinire)
 - [~] Bloccare accessi SSRF verso servizi non autorizzati. (IP/literal + DNS resolve fail-closed; TOCTOU residuo)
-- [ ] Verificare autenticazione e TLS.
+- [~] Verificare autenticazione e TLS. (MCP client richiede https per endpoint pubblici; http solo se `allow_private` esplicito; auth token/TLS verify config da completare)
 - [ ] Non esporre server MCP senza autenticazione sulla LAN.
 - [~] Introdurre un sistema di approvazione per le azioni esterne. (task MCP default `awaiting_human_approval`, config `require_approval`; serve flusso approvazione completo GUI/API)
 - [~] Verificare che un prompt injection non possa cambiare le regole del sistema. (banner untrusted in prompt worker; prova completa non ancora fatta)

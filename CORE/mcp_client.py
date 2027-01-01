@@ -392,6 +392,9 @@ class MCPClient:
             if parsed.scheme not in ("http", "https") or not bool(parsed.netloc):
                 return False
             host = (parsed.hostname or "").strip().lower()
+            # Fase 4: TLS per endpoint pubblici (http solo esplicito/private dev)
+            if parsed.scheme == "http" and not allow_private:
+                return False
             if allow_hosts:
                 allowed = {str(h).strip().lower() for h in allow_hosts if str(h).strip()}
                 if host not in allowed:

@@ -6,6 +6,10 @@ def test_valid_public_https():
     assert MCPClient._valid_url("https://example.com/mcp") is True
 
 
+def test_reject_public_http_by_default():
+    assert MCPClient._valid_url("http://example.com/mcp") is False
+
+
 def test_reject_file_scheme():
     assert MCPClient._valid_url("file:///etc/passwd") is False
 
