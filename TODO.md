@@ -15,7 +15,7 @@ Obiettivo: rilevare/provare capacità reali dei modelli (non fidarsi del nome/ca
 - [x] **MCE-4** Adapter OpenAI-compatible (`CORE/provider_adapter.py`) + wiring in `scripts/model_compat_probe.py` + routing in `ModelClient.call/call_streaming` quando `provider=openai-compatible` (config modello). Test mock: `tests/test_provider_adapter.py`, `tests/test_mce_provider_modelclient.py`.
 - [x] **MCE-5** Gate sicurezza invariati + check/benchmark on-demand per modello nuovo: `scripts/model_compat_check.py` (discover→probe→profilo→matrice), `scripts/model_compat_matrix.py`, profili `level/recommended_mode`. Nessun auto-run; sandbox/gate sicurezza non toccati.
 - [ ] **MCE-6** Profilo più ricco: unire metadata discovery (context/capabilities/source) + diagnostica probe (latenza, errori) in scheda unica; script check mostra scheda. Test mock.
-- [ ] **MCE-7** Selector usa profilo MCE (preferisci modelli con level 1/2 per ruolo; evita level 3 / embedding per completion). Test.
+- [x] **MCE-7** `model_selector.score_model_for_role()` usa profilo MCE (level 1 boost, level 2 piccolo boost, level 3 penalità; embedding-only penalizzato). Fail-open se profilo assente. Test: `tests/test_model_selector_mce_profile.py`.
 - [ ] **MCE-8** Refresh/invalida profilo quando modello cambia/non disponibile (on-demand). Test.
 - [ ] **MCE-9** Benchmark per-modello on-demand (mini task coding/json reale, timeout breve, no auto-run). Script + report.
 

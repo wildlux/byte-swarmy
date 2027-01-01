@@ -397,6 +397,19 @@ def _evidence_boost_for_model(
 # Algoritmo di scoring
 # ====================================================================
 
+def _load_mce_profile(model_name: str) -> dict:
+    """Carica profilo MCE per nome modello (fail-open)."""
+    try:
+        path = ROOT / "state" / "model_compat_profiles.json"
+        if not path.exists():
+            return {}
+        data = json.loads(path.read_text(encoding="utf-8")) or {}
+        prof = data.get(model_name)
+        return prof if isinstance(prof, dict) else {}
+    except Exception:
+        return {}
+
+
 def score_model_for_role(model: dict, role: str, hardware: dict,
                          evidence: Optional[dict] = None) -> tuple:
     """Calcola score (0-100) per un modello in un ruolo.
@@ -512,6 +525,24 @@ def score_model_for_role(model: dict, role: str, hardware: dict,
             score += boost
             if ev_reason:
                 reasons.append(ev_reason)
+
+    # 8. MCE — profilo compatibilità reale (on-demand, fail-open)
+    mce = _load_mce_profile(model.get("name", ""))
+    if mce:
+        lvl = mce.get("level")
+        if lvl == 1:
+            score += 10
+            reasons.append("MCE level 1 (supported)")
+        elif lvl == 2:
+            score += 3
+            reasons.append("MCE level 2 (partial)")
+        elif lvl == 3:
+            score -= 25
+            reasons.append("MCE level 3 (unverified/unsupported)")
+        caps = mce.get("capabilities") or []
+        if role != "embedding" and "embedding" in caps and "completion" not in caps:
+            score -= 40
+            reasons.append("MCE: embedding-only model")
 
     # Clamp 0-100
     score = max(0, min(100, score))
