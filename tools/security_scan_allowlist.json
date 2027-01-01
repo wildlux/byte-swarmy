@@ -1,0 +1,34 @@
+{
+  "allow_errors": [
+    {
+      "path": "GUI/chat_panel.py",
+      "code": "S010",
+      "msg": "eval() su input potenzialmente dinamico"
+    },
+    {
+      "path": "GUI/chat_panel.py",
+      "code": "S010",
+      "msg": "compile() su input potenzialmente dinamico"
+    },
+    {
+      "path": "artifacts/session_2026-12-12/test_launcher_verdict_synthetic.py",
+      "code": "S010",
+      "msg": "compile() su input potenzialmente dinamico"
+    },
+    {
+      "path": "tests/test_e2e.py",
+      "code": "S014",
+      "msg": "execute() con f-string (SQL injection)"
+    },
+    {
+      "path": "tools/refactor_map.py",
+      "code": "S014",
+      "msg": "execute() con f-string (SQL injection)"
+    },
+    {
+      "path": "tools/session_lookup.py",
+      "code": "S014",
+      "msg": "execute() con f-string (SQL injection)"
+    }
+  ]
+}

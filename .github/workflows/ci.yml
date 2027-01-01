@@ -61,16 +61,20 @@ jobs:
             tests/test_run_eval_live.py \
             -q -p no:cacheprovider --no-header
 
-      - name: "Security scan (baseline: 10 errori, no regressioni)"
+      - name: "Security scan (allowlist fingerprint, no nuove regressioni)"
         run: |
           python tools/security_scan.py --json > /tmp/scan.json || true
           python - <<'PY'
           import json
           d = json.load(open('/tmp/scan.json'))
+          allow = json.load(open('tools/security_scan_allowlist.json')).get('allow_errors', [])
+          def fp(x):
+              return {'path': x.get('path'), 'code': x.get('code'), 'msg': x.get('msg')}
+          allowed = {json.dumps(a, sort_keys=True) for a in allow}
           errs = [x for x in d if str(x.get('level', '')).lower() in ('error', 'critical')]
-          baseline = 10  # tighten-only; TODO: replace with fingerprint allowlist
-          print(f'security_scan: {len(errs)} errori (baseline {baseline})')
-          for e in errs:
-              print(f"  - {e.get('path')}:{e.get('line')} {e.get('code')}")
-          raise SystemExit(1 if len(errs) > baseline else 0)
+          new = [e for e in errs if json.dumps(fp(e), sort_keys=True) not in allowed]
+          print(f'security_scan: {len(errs)} errori, nuovi={len(new)} (allowlist {len(allowed)})')
+          for e in new:
+              print(f"  - NEW {e.get('path')}:{e.get('line')} {e.get('code')} {e.get('msg')}")
+          raise SystemExit(1 if new else 0)
           PY
