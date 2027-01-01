@@ -35,6 +35,7 @@ Obiettivo: rilevare/provare capacità reali dei modelli (non fidarsi del nome/ca
 - [x] **MCE-24** `model_compat_check.py` usa discovery unificata `get_models()`.
 - [x] **MCE-25** `model_compat_check.py` supporta `--native-tools` (probe nativo Ollama) come bench.
 - [x] **MCE-26** Matrice compat mostra `native_tools`.
+- [x] **MCE-27** Raccomandazioni selector includono `provider`.
 
 ## Audit sicurezza/affidabilità (ChatGPT review, verificato su codice 2027-01-01)
 Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+pytest mirato+`ci_quick.sh`+`git diff --check`), commit atomico+push. No touch: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.
