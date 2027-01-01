@@ -82,7 +82,7 @@ Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+py
 ### Fase 4 — Performance/autonomia (dopo Fase 1-2 verdi)
 - [~] **PERF-01 (P2)** Misurare/cut correction loop (storico: 25% post-loop, 192s vs 14s naked). Smoke TEST-02: harness 415s vs naked 13s (1 task, fail entrambi) — overhead confermato; fix richiede analisi failure mode.
 - [~] **PERF-02 (P2)** Misurare rotazione modelli/load/unload/VRAM. Baseline import/runtime: `scripts/perf_baseline.py` (31-81ms import moduli chiave). Rotazione LLM non misurata qui (serve run strumentato).
-- [ ] **MEM-01 (P2)** Isolamento memoria cross-task + retention/compattazione verificata.
+- [~] **MEM-01 (P2)** Isolamento memoria cross-task + retention/compattazione verificata. Test memoria passano (13 passed: compaction/provider persistence/summaries/recent context); retention cap/isolamento cross-task da hardenizzare ulteriormente.
 
 ## Agente autonomo (piano d'attacco, 1 leva alla volta)
 
