@@ -96,12 +96,18 @@ class ModelClient:
         provider = str(model_cfg.get("provider", "ollama") or "ollama").lower()
         if provider in ("openai-compatible", "openai_compatible", "openai"):
             from CORE.provider_adapter import call_openai_compatible
+            import os
             base_url = str(model_cfg.get("base_url") or model_cfg.get("host") or "http://localhost:1234")
+            api_key = str(model_cfg.get("api_key") or "")
+            api_key_env = str(model_cfg.get("api_key_env") or "")
+            if not api_key and api_key_env:
+                api_key = os.environ.get(api_key_env, "")
             self.current_model = model_name
             self.last_call_ts = time.time()
             self.log.debug(f"calling openai-compatible {model_name} (key={model_key}), prompt_len={len(prompt)}")
             return call_openai_compatible(base_url, model_name, prompt, system=system or "",
-                                          timeout=model_timeout, max_tokens=max_tokens or 256).strip()
+                                          timeout=model_timeout, max_tokens=max_tokens or 256,
+                                          api_key=api_key).strip()
 
         # Rotation: scarica il modello precedente se diverso
         if self.current_model is not None and self.current_model != model_name:
@@ -258,12 +264,18 @@ class ModelClient:
         provider = str(model_cfg.get("provider", "ollama") or "ollama").lower()
         if provider in ("openai-compatible", "openai_compatible", "openai"):
             from CORE.provider_adapter import call_openai_compatible
+            import os
             base_url = str(model_cfg.get("base_url") or model_cfg.get("host") or "http://localhost:1234")
+            api_key = str(model_cfg.get("api_key") or "")
+            api_key_env = str(model_cfg.get("api_key_env") or "")
+            if not api_key and api_key_env:
+                api_key = os.environ.get(api_key_env, "")
             self.current_model = model_name
             self.last_call_ts = time.time()
             self.log.debug(f"calling openai-compatible(stream-fallback) {model_name} (key={model_key})")
             text = call_openai_compatible(base_url, model_name, prompt, system=system or "",
-                                          timeout=model_timeout, max_tokens=max_tokens or 256).strip()
+                                          timeout=model_timeout, max_tokens=max_tokens or 256,
+                                          api_key=api_key).strip()
             if text:
                 yield text
             return
