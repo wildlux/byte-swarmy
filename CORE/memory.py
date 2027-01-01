@@ -26,6 +26,7 @@ class AgentMemory:
     SHORT_TERM_MAX_EVENTS = 20
     SHORT_TERM_MAX_TOKENS = 4096
     WORKING_MAX_EVENTS = 50
+    LONG_TERM_MAX_SUMMARIES = 20
 
     def __init__(self, agent_id: str, state_dir: Path, model_client, logger):
         self.agent_id = agent_id
@@ -46,12 +47,16 @@ class AgentMemory:
         self.long_term: list = self._load_long_term()
 
     def _load_long_term(self) -> list:
-        """Recupera i riassunti storici dal provider (Event Sourcing)."""
+        """Recupera i riassunti storici recenti dal provider (Event Sourcing)."""
         with sqlite3.connect(self.provider.db_path) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
-                "SELECT content FROM events WHERE agent_id = ? AND is_summary = 1 ORDER BY ts ASC",
-                (self.agent_id,)
+                "SELECT content FROM ("
+                "  SELECT id, ts, content FROM events "
+                "  WHERE agent_id = ? AND is_summary = 1 "
+                "  ORDER BY ts DESC, id DESC LIMIT ?"
+                ") ORDER BY ts ASC, id ASC",
+                (self.agent_id, self.LONG_TERM_MAX_SUMMARIES)
             ).fetchall()
             return [{"summary": row["content"]} for row in rows]
 
@@ -200,6 +205,7 @@ class AgentMemory:
             "summary": summary,
             "events_compacted": len(events_to_summarize),
         })
+        self.long_term = self.long_term[-self.LONG_TERM_MAX_SUMMARIES:]
 
         # Tieni solo gli ultimi 10 eventi working
         self.working = self.working[-10:]
