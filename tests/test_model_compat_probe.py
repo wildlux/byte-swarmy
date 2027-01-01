@@ -46,7 +46,7 @@ def test_render_compat_matrix(tmp_path):
         ]}
     }
     m = render_compat_matrix(profiles)
-    assert "| m1 | supported | 1 | react | OK | OK | NO |" in m
+    assert "| m1 | supported | 1 | react | OK | OK | NO | ? |" in m
 
 
 def test_prune_marks_stale(tmp_path):

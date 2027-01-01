@@ -212,9 +212,9 @@ def probe_native_tool_calling_ollama(model: str, host: str = "http://localhost:1
 
 
 def render_compat_matrix(profiles: dict[str, Any]) -> str:
-    """Matrice testuale (chat/json/tool_schema) da profili salvati."""
-    rows = ["| Modello | Stato | Liv | Mode | chat | json | tool_schema |",
-            "|---|---|---:|---|---:|---:|---:|"]
+    """Matrice testuale (chat/json/tool_schema/native) da profili salvati."""
+    rows = ["| Modello | Stato | Liv | Mode | chat | json | tool_schema | native_tools |",
+            "|---|---|---:|---|---:|---:|---:|---:|"]
     for name, prof in sorted((profiles or {}).items()):
         if not isinstance(prof, dict):
             continue
@@ -226,8 +226,13 @@ def render_compat_matrix(profiles: dict[str, Any]) -> str:
                 return "?"
             return "OK" if c.get("ok") else "NO"
 
+        native = prof.get("tool_calling_native", "?")
+        if native == "supported":
+            native = "OK"
+        elif native == "unsupported":
+            native = "NO"
         stale = " stale" if prof.get("stale") else ""
         rows.append(
             f"| {name}{stale} | {prof.get('status', '?')} | {prof.get('level', '?')} | "
-            f"{prof.get('recommended_mode', '?')} | {cell('chat')} | {cell('json')} | {cell('tool_schema')} |")
+            f"{prof.get('recommended_mode', '?')} | {cell('chat')} | {cell('json')} | {cell('tool_schema')} | {native} |")
     return "\n".join(rows) if len(rows) > 2 else "(nessun profilo)"
