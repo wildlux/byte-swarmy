@@ -34,6 +34,8 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from CORE import sandbox
+
 log = logging.getLogger("byte-swarmy")
 
 SNAPSHOTS_DIR = Path("state") / "snapshots"
@@ -49,15 +51,27 @@ def _snapshot_path(target: Path) -> Path:
 def _run_once(target: Path, stdin_input: str, timeout: int,
               python: Optional[str] = None) -> tuple[int, str, str]:
     """Esegue il programma con stdin_input. Ritorna (rc, stdout, stderr)."""
-    env = dict(__import__("os").environ)
-    env.setdefault("QT_QPA_PLATFORM", "offscreen")
-    cmd = [python or sys.executable, str(target.resolve())]
+    target = Path(target).resolve()
+    project_root = target.parent
+    python_cmd = python or sys.executable
+    mapped_python = (sandbox.python_executable()
+                     if python_cmd == sys.executable or str(python_cmd).startswith(sys.prefix)
+                     else str(python_cmd))
+    mapped_target = f"{sandbox.WORKSPACE}/{target.name}"
     try:
+        # SEC-05: sandbox fail-closed.
+        cmd, env = sandbox.build_command(
+            [mapped_python, mapped_target], project_root,
+            extra_env={"QT_QPA_PLATFORM": "offscreen"},
+            workdir=sandbox.WORKSPACE,
+        )
         proc = subprocess.run(
             cmd, input=stdin_input, capture_output=True, text=True,
             errors="replace", timeout=timeout,
-            cwd=str(target.parent), env=env)
+            cwd=str(project_root), env=env)
         return proc.returncode, (proc.stdout or ""), (proc.stderr or "")
+    except sandbox.SandboxError as e:
+        return -1, "", f"sandbox unavailable (fail closed): {e}"
     except subprocess.TimeoutExpired:
         return -1, "", f"timeout dopo {timeout}s"
     except Exception as e:
