@@ -92,6 +92,17 @@ class ModelClient:
         # out" a 300 s esatti.
         model_timeout = model_cfg.get("timeout", self.timeout)
 
+        # MCE-4: provider OpenAI-compatible (LM Studio/vLLM/llama.cpp)
+        provider = str(model_cfg.get("provider", "ollama") or "ollama").lower()
+        if provider in ("openai-compatible", "openai_compatible", "openai"):
+            from CORE.provider_adapter import call_openai_compatible
+            base_url = str(model_cfg.get("base_url") or model_cfg.get("host") or "http://localhost:1234")
+            self.current_model = model_name
+            self.last_call_ts = time.time()
+            self.log.debug(f"calling openai-compatible {model_name} (key={model_key}), prompt_len={len(prompt)}")
+            return call_openai_compatible(base_url, model_name, prompt, system=system or "",
+                                          timeout=model_timeout, max_tokens=max_tokens or 256).strip()
+
         # Rotation: scarica il modello precedente se diverso
         if self.current_model is not None and self.current_model != model_name:
             self._unload(self.current_model)
@@ -242,6 +253,20 @@ class ModelClient:
 
         # 🆕 Timeout per modello (vedi call()): override da [models.*]
         model_timeout = model_cfg.get("timeout", self.timeout)
+
+        # MCE-4: provider OpenAI-compatible (no streaming nativo, risposta unica)
+        provider = str(model_cfg.get("provider", "ollama") or "ollama").lower()
+        if provider in ("openai-compatible", "openai_compatible", "openai"):
+            from CORE.provider_adapter import call_openai_compatible
+            base_url = str(model_cfg.get("base_url") or model_cfg.get("host") or "http://localhost:1234")
+            self.current_model = model_name
+            self.last_call_ts = time.time()
+            self.log.debug(f"calling openai-compatible(stream-fallback) {model_name} (key={model_key})")
+            text = call_openai_compatible(base_url, model_name, prompt, system=system or "",
+                                          timeout=model_timeout, max_tokens=max_tokens or 256).strip()
+            if text:
+                yield text
+            return
 
         # Rotation: scarica modello precedente se diverso
         if self.current_model is not None and self.current_model != model_name:
