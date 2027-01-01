@@ -338,14 +338,37 @@ class MCPClient:
         }
 
     @staticmethod
-    def _valid_url(url: str) -> bool:
-        """Solo http/https con host: niente file://, schemi esotici o URL vuoti."""
+    def _is_ssrf_host(host: str) -> bool:
+        import ipaddress
+        h = (host or "").strip().lower().strip("[]")
+        if not h:
+            return True
+        if h in {"localhost", "localhost.localdomain", "metadata.google.internal"}:
+            return True
+        try:
+            ip = ipaddress.ip_address(h)
+            return (
+                ip.is_private or ip.is_loopback or ip.is_link_local
+                or ip.is_reserved or ip.is_multicast or ip.is_unspecified
+            )
+        except ValueError:
+            # hostname: blocca suffissi locali ovvi
+            return h.endswith(".local") or h.endswith(".internal")
+
+    @staticmethod
+    def _valid_url(url: str, *, allow_private: bool = False) -> bool:
+        """Solo http/https con host; blocca SSRF verso host privati/loopback."""
         if not isinstance(url, str) or not url.strip():
             return False
         try:
             from urllib.parse import urlparse
             parsed = urlparse(url.strip())
-            return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+            if parsed.scheme not in ("http", "https") or not bool(parsed.netloc):
+                return False
+            host = (parsed.hostname or "").strip().lower()
+            if not allow_private and MCPClient._is_ssrf_host(host):
+                return False
+            return True
         except Exception:
             return False
 

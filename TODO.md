@@ -154,8 +154,8 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 - [~] Limitare dimensioni, numero e frequenza dei task. (cap title/desc/context, max 20 task/poll, poll_interval esistente; rate-limit forte da fare)
 - [ ] Trattare prompt, documenti, risultati web e output dei plugin come dati non attendibili.
 - [ ] Impedire ai task MCP di modificare direttamente stato, autorizzazioni e identità dei task.
-- [ ] Introdurre allowlist per gli endpoint MCP.
-- [ ] Bloccare accessi SSRF verso servizi non autorizzati.
+- [~] Introdurre allowlist per gli endpoint MCP. (schema http/https + block privati/localhost/metadata; allowlist esplicita config ancora da aggiungere)
+- [~] Bloccare accessi SSRF verso servizi non autorizzati. (blocco statico loopback/private/link-local/metadata/.local/.internal; DNS rebinding non coperto)
 - [ ] Verificare autenticazione e TLS.
 - [ ] Non esporre server MCP senza autenticazione sulla LAN.
 - [ ] Introdurre un sistema di approvazione per le azioni esterne.
