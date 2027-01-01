@@ -14,7 +14,7 @@ Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+py
 - [x] **SEC-01 (P0)** `run_bash_bg()` bypassa sandbox: Popen diretto, no bwrap/preexec/env/disk guard. Fix: passa da bwrap (`build_command`+env+preexec+workdir), fail-closed su `SandboxError`; mantiene bg/log/stop. Test: `tests/test_tool_bash_bg_security.py` (fail-closed + comando sandboxato).
 - [x] **SEC-02 (P1)** `safety.sandbox_enabled` non può più disabilitare sandbox in `_run()` (fail-closed, log CRITICAL `sandbox_config_ignored`); GUI label esplicita. Test: `tests/test_sandbox_config_fail_closed.py`.
 - [x] **SEC-03 (P1)** `apply_safe_mode(config,logger)` applica restrizioni reali (sandbox ON, no bg, timeout/output/file/mem ridotti, flag `safe_mode`); orchestrator lo applica al config. Test: `tests/test_safe_mode.py`.
-- [ ] **SEC-04 (P1)** Audit gate fail-open su eccezione (`CORE/orchestrator.py:1023-1024`). Fix: security boundary fail-closed; audit qualità distinto/configurato.
+- [x] **SEC-04 (P1)** Audit gate: crash in strict => fail-closed + task bloccato; advisory/off => fail-open esplicito. Test: `tests/test_audit_gate_fail_closed.py`.
 - [ ] **SEC-05 (P1)** Audit subprocess/Popen residui fuori sandbox; chiudere/motivare ogni path.
 
 ### Fase 2 — Affidabilità

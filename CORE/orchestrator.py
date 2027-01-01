@@ -1020,8 +1020,28 @@ class Orchestrator:
                 else:
                     self.log.info(f"task {task['id']} audit gate PASS")
         except Exception as _e:
-            # Se il gate check crasha, non bloccare l'esecuzione (fail-open)
-            self.log.warning(f"audit gate check fallito (fail-open): {_e}")
+            # SEC-04: gate qualità != security boundary. In strict (bloccante)
+            # un crash del gate è fail-closed; in advisory/off resta fail-open.
+            strict = False
+            try:
+                from CORE.audit_gate import load_gate_config as _load_gate_cfg
+                _cfg = _load_gate_cfg() or {}
+                strict = bool(_cfg.get("enabled", False)) and str(
+                    _cfg.get("mode", "advisory")).lower() == "strict"
+            except Exception:
+                strict = False
+            if strict:
+                self.log.error(
+                    f"audit gate check fallito (fail-closed, strict): {_e}")
+                try:
+                    self.queue.mark_failed(
+                        task["id"],
+                        f"blocked:audit_gate_error ({_e})")
+                except Exception:
+                    pass
+                return True
+            self.log.warning(
+                f"audit gate check fallito (fail-open, mode!=strict): {_e}")
         return False
 
     def _execute_with_model_fallback(self, task: dict, worker) -> None:
