@@ -423,6 +423,9 @@ class MCPClient:
             # Fase 4: TLS per endpoint pubblici (http solo esplicito/private dev)
             if parsed.scheme == "http" and not allow_private:
                 return False
+            # Fase 4: endpoint pubblici richiedono allowlist esplicita
+            if not allow_private and not allow_hosts:
+                return False
             if allow_hosts:
                 allowed = {str(h).strip().lower() for h in allow_hosts if str(h).strip()}
                 if host not in allowed:

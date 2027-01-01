@@ -2,8 +2,9 @@
 from CORE.mcp_client import MCPClient
 
 
-def test_valid_public_https():
-    assert MCPClient._valid_url("https://example.com/mcp") is True
+def test_valid_public_https_requires_allowlist():
+    assert MCPClient._valid_url("https://example.com/mcp") is False
+    assert MCPClient._valid_url("https://example.com/mcp", allow_hosts={"example.com"}) is True
 
 
 def test_reject_public_http_by_default():
