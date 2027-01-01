@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""MCE-5: check automatico per modello (discover -> probe -> profilo -> matrice).
+
+On-demand: senza --run non chiama i modelli.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from CORE.model_selector import get_ollama_models  # noqa: E402
+from CORE.model_compat import probe_model, save_compat_profile, load_compat_profiles, render_compat_matrix  # noqa: E402
+
+
+def _make_call_fn(args):
+    if args.provider == "openai-compatible":
+        from CORE.provider_adapter import call_openai_compatible  # noqa: E402
+        return lambda prompt, model: call_openai_compatible(
+            args.base_url, model, prompt, timeout=args.timeout, max_tokens=128)
+    from CORE.config_validator import load_config  # noqa: E402
+    from CORE.ollama_client import ModelClient  # noqa: E402
+    import logging
+    cfg = load_config(args.config)
+    mc = ModelClient(cfg, logging.getLogger("mce-check"))
+
+    def call_fn(prompt, model):
+        try:
+            return mc.call(model, prompt, system="", max_tokens=128)
+        except Exception:
+            import urllib.request
+            host = cfg.get("ollama", {}).get("host", "http://localhost:11434")
+            req = urllib.request.Request(
+                host.rstrip('/') + '/api/chat',
+                data=json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False, "options": {"num_predict": 128}}).encode('utf-8'),
+                headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=args.timeout) as r:
+                data = json.loads(r.read())
+            return ((data.get('message') or {}).get('content') or '')
+    return call_fn
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", action="store_true", help="Esegue probe reali")
+    ap.add_argument("--model", default=None)
+    ap.add_argument("--limit", type=int, default=10)
+    ap.add_argument("--config", default="CONFIG/config.toml")
+    ap.add_argument("--provider", default="ollama", choices=["ollama", "openai-compatible"])
+    ap.add_argument("--base-url", default="http://localhost:1234")
+    ap.add_argument("--timeout", type=int, default=60)
+    args = ap.parse_args()
+
+    models = get_ollama_models()
+    names = [m.get("name") for m in models if m.get("name")]
+    if args.model:
+        names = [n for n in names if n == args.model or args.model in n]
+    names = names[:max(1, args.limit)]
+    print(json.dumps({"discovered": names, "count": len(names)}, ensure_ascii=False))
+
+    if not args.run:
+        print("DRY-RUN: aggiungi --run per eseguire probe reali.")
+        print(render_compat_matrix(load_compat_profiles(ROOT / "state")))
+        return 0
+
+    call_fn = _make_call_fn(args)
+    for name in names:
+        print(f"probing {name}...")
+        profile = probe_model(name, call_fn)
+        save_compat_profile(ROOT / "state", profile)
+        print(json.dumps({"model": name, "status": profile["status"], "level": profile["level"],
+                          "recommended_mode": profile["recommended_mode"]}, ensure_ascii=False))
+
+    print()
+    print(render_compat_matrix(load_compat_profiles(ROOT / "state")))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
