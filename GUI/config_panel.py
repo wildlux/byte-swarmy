@@ -115,7 +115,7 @@ class ConfigPanel(QFrame):
                 ("memory_compaction", "Compaction memory (s)", "spin_int", (60, 86400, 60)),
             ]),
             ("🛡️ Safety", "safety", [
-                ("sandbox_enabled", "Sandbox bubblewrap", "check", None),
+                ("sandbox_enabled", "Sandbox bubblewrap (obbligatoria)", "check", None),
                 ("max_attempts", "Max tentativi task", "spin_int", (1, 50, 1)),
                 ("max_consecutive_failures", "Max fallimenti consecutivi", "spin_int", (1, 20, 1)),
                 ("cooldown_after_failure", "Cooldown dopo fallimento (s)", "spin_int", (10, 3600, 10)),
