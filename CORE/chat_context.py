@@ -183,13 +183,29 @@ def build_context(tools: list[str], skills: list[str]) -> str:
     return text
 
 
+def load_behavior_system_prompt(provider: str = "", model: str = "", role: str = "chat") -> str:
+    """Carica prompt da behavior profile (read-only, fail-open)."""
+    try:
+        from CORE.behavior_profile import get_behavior_profile
+        prof = get_behavior_profile(BASE_DIR / "state", provider or "ollama", model or "", role)
+        prompt = ((prof.get("prompt") or {}).get("system") or "").strip()
+        if not prompt:
+            return ""
+        return "## Behavior profile (guided)\n" + prompt[:4000]
+    except Exception:
+        return ""
+
+
 def compose_system_prompt(custom_prompt: str, tools: list[str],
-                          skills: list[str]) -> str:
+                          skills: list[str], provider: str = "", model: str = "") -> str:
     """System prompt effettivo del caso Chat: base + custom + contesto."""
     parts = [CHAT_SYSTEM_PROMPT]
     custom = (custom_prompt or "").strip()
     if custom:
         parts.append(custom)
+    behavior = load_behavior_system_prompt(provider, model, role="chat")
+    if behavior:
+        parts.append(behavior)
     context = build_context(tools, skills)
     if context:
         parts.append(context)

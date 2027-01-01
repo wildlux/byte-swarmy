@@ -38,3 +38,12 @@ def test_apply_and_rollback_behavior_profile(tmp_path):
     rb = rollback_behavior_profiles(tmp_path)
     assert rb["ok"] is True
     assert get_behavior_profile(tmp_path, "ollama", "m1", "chat")["prompt"]["system"] == "v1"
+
+
+def test_chat_context_loads_behavior_prompt(tmp_path, monkeypatch):
+    from CORE import chat_context as cc
+    from CORE.behavior_profile import save_behavior_profile
+    monkeypatch.setattr(cc, "BASE_DIR", tmp_path)
+    save_behavior_profile(tmp_path / "state", {"provider":"ollama","model":"m1","role":"chat","prompt":{"system":"Sii breve"}})
+    got = cc.load_behavior_system_prompt("ollama","m1","chat")
+    assert "Sii breve" in got
