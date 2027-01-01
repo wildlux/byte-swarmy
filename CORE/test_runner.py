@@ -33,6 +33,8 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from CORE import sandbox
+
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -133,10 +135,26 @@ def run_single_file(file_path: Path, timeout_s: int = DEFAULT_TIMEOUT_S) -> dict
     name = file_path.name
     t0 = time.monotonic()
     try:
+        argv = _pytest_args(file_path, timeout_s)
+        # SEC-05: sandbox fail-closed.
+        mapped = []
+        for a in argv:
+            if a == sys.executable:
+                mapped.append(sandbox.python_executable())
+                continue
+            ap = Path(a)
+            if ap.is_absolute():
+                try:
+                    rel = ap.resolve().relative_to(ROOT)
+                    mapped.append(f"{sandbox.WORKSPACE}/{rel.as_posix()}")
+                    continue
+                except Exception:
+                    pass
+            mapped.append(a)
+        cmd, env = sandbox.build_command(mapped, ROOT, workdir=sandbox.WORKSPACE)
         proc = subprocess.run(
-            _pytest_args(file_path, timeout_s),
-            cwd=str(ROOT),
-            capture_output=True, text=True, timeout=timeout_s,
+            cmd, cwd=str(ROOT), capture_output=True, text=True,
+            timeout=timeout_s, env=env,
         )
         dur = round(time.monotonic() - t0, 1)
         out = proc.stdout + "\n" + proc.stderr
@@ -147,6 +165,15 @@ def run_single_file(file_path: Path, timeout_s: int = DEFAULT_TIMEOUT_S) -> dict
             "counts": parsed["counts"],
             "duration_s": dur,
             "detail": out[-4000:] if out else "(nessun output)",
+        }
+    except sandbox.SandboxError as e:
+        dur = round(time.monotonic() - t0, 1)
+        return {
+            "file": name,
+            "status": "ERROR",
+            "counts": {"passed": 0, "failed": 0, "errors": 0, "skipped": 0},
+            "duration_s": dur,
+            "detail": f"[SANDBOX] unavailable (fail closed): {e}",
         }
     except subprocess.TimeoutExpired:
         dur = round(time.monotonic() - t0, 1)
