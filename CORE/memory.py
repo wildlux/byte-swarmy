@@ -122,7 +122,9 @@ class AgentMemory:
         for label, text in sections:
             share = int(budget * (weights.get(label, 0.1) / total_w))
             if len(text) > share:
-                text = text[:share] + "\n...[truncated]"
+                marker = "...[truncated]\n"
+                keep = max(0, share - len(marker))
+                text = (marker + text[-keep:]) if keep else text[:share]
             result_parts.append(text)
         ctx = "\n\n".join(result_parts)
         return ctx
