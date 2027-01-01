@@ -125,3 +125,58 @@ def test_run_idempotente_su_failed(tmp_path):
     assert first == second == "ERROR: boom simulato"
     assert calls == [aid]
     assert "failed" in reg.list_agents()
+
+
+def test_run_concorrente_non_avvia_un_secondo_thread(tmp_path):
+    started = threading.Event()
+    release = threading.Event()
+    calls = []
+
+    def runner(worker, task):
+        calls.append(worker.agent_id)
+        started.set()
+        release.wait(5)
+        return "OK: unico"
+
+    reg = _registry(tmp_path, runner=runner)
+    aid = _spawn(reg)
+    out_first = {}
+    t = threading.Thread(target=lambda: out_first.setdefault("r", reg.run(aid, timeout=5)))
+    t.start()
+    assert started.wait(3)
+    second = reg.run(aid, timeout=5)
+    assert second.startswith("ERROR"), second
+    assert "esecuzione" in second.lower()
+    release.set()
+    t.join(5)
+    assert out_first["r"].startswith("OK"), out_first
+    assert calls == [aid]
+
+
+def test_timeout_non_rilancia_subagent_ancora_vivo(tmp_path):
+    started = threading.Event()
+    stop = threading.Event()
+    calls = []
+
+    def runner(worker, task):
+        calls.append(worker.agent_id)
+        started.set()
+        stop.wait(5)  # ignora la cancellazione cooperativa
+        return "OK: tardi"
+
+    reg = _registry(tmp_path, runner=runner)
+    aid = _spawn(reg)
+    first = reg.run(aid, timeout=1)
+    assert first.startswith("TIMEOUT"), first
+    assert started.is_set()
+    second = reg.run(aid, timeout=1)
+    assert second == first
+    assert calls == [aid]
+    stop.set()
+    deadline = time.time() + 3
+    alive = [t for t in threading.enumerate() if t.name == f"subagent-{aid}"]
+    while alive and time.time() < deadline:
+        time.sleep(0.01)
+        alive = [t for t in threading.enumerate()
+                 if t.name == f"subagent-{aid}"]
+    assert alive == []

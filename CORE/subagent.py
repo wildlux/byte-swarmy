@@ -58,6 +58,7 @@ class SubagentRegistry:
         self.runner = runner
         self._children: dict[str, list[str]] = {}
         self._records: dict[str, dict] = {}
+        self._lock = threading.RLock()
 
     def model_keys(self) -> set[str]:
         """Ruoli modello utilizzabili come subagent (solo worker esistenti)."""
@@ -94,13 +95,15 @@ class SubagentRegistry:
         except Exception as e:
             return f"ERROR: creazione subagent fallita: {e}"
 
-        self._records[agent_id] = {
-            "agent_id": agent_id, "parent": parent_id, "model_key": model_key,
-            "task": task.strip(), "depth": depth, "worker": worker,
-            "status": "pending", "report": None,
-            "created": time.strftime("%Y%m%d-%H%M%S"),
-        }
-        self._children.setdefault(parent_id, []).append(agent_id)
+        with self._lock:
+            self._records[agent_id] = {
+                "agent_id": agent_id, "parent": parent_id, "model_key": model_key,
+                "task": task.strip(), "depth": depth, "worker": worker,
+                "status": "pending", "report": None,
+                "thread": None,
+                "created": time.strftime("%Y%m%d-%H%M%S"),
+            }
+            self._children.setdefault(parent_id, []).append(agent_id)
         return (f"OK: subagent '{agent_id}' created (model {model_key}, "
                 f"depth {depth}). "
                 f"Use get_subagent_report('{agent_id}') to run it and "
@@ -161,6 +164,8 @@ class SubagentRegistry:
         thread = threading.Thread(
             target=target, daemon=True,
             name=f"subagent-{record['agent_id']}")
+        with self._lock:
+            record["thread"] = thread
         thread.start()
         thread.join(max(1, int(timeout)))
         if thread.is_alive():
@@ -181,30 +186,56 @@ class SubagentRegistry:
         return str(holder["out"] or "")
 
     def run(self, agent_id: str, timeout: int = 60) -> str:
-        """Esegue un figlio creato, rispettando i gate. Idempotente su done/failed."""
-        record = self._records.get(str(agent_id).strip())
-        if record is None:
-            return f"ERROR: subagent '{agent_id}' not found."
-        if record["status"] in ("done", "failed"):
-            return record["report"]
+        """Esegue un figlio creato, rispettando i gate.
+
+        Idempotente su done/failed e non riavvia mai un figlio ancora in
+        esecuzione (un solo thread per record). Dopo un timeout il record
+        resta failed: eventuali thread residui non possono essere rilanciati.
+        """
+        key = str(agent_id).strip()
+        with self._lock:
+            record = self._records.get(key)
+            if record is None:
+                return f"ERROR: subagent '{agent_id}' not found."
+            if record["status"] == "running":
+                return f"ERROR: subagent '{agent_id}' già in esecuzione."
+            if record["status"] in ("done", "failed"):
+                return record["report"]
         blocked = self._gate()
         if blocked:
             return blocked
-        report = self._invoke(record, timeout)
-        record["report"] = report
-        record["status"] = ("done" if report.startswith("OK")
-                            or not report.startswith(("TIMEOUT", "ERROR", "BLOCKED"))
-                            else "failed")
+        with self._lock:
+            # Ricontrollo dopo il gate: un'altra chiamata può aver avviato il figlio.
+            if record["status"] == "running":
+                return f"ERROR: subagent '{agent_id}' già in esecuzione."
+            if record["status"] in ("done", "failed"):
+                return record["report"]
+            record["status"] = "running"
+        try:
+            report = self._invoke(record, timeout)
+        except Exception as e:  # noqa: BLE001 - mai propagare eccezioni
+            report = f"ERROR: subagent fallito: {e}"
+        with self._lock:
+            record["report"] = report
+            record["status"] = ("done" if report.startswith("OK")
+                                or not report.startswith(
+                                    ("TIMEOUT", "ERROR", "BLOCKED"))
+                                else "failed")
         return report
 
     def get_report(self, agent_id: str) -> str:
         """Report del figlio; se pending lo esegue prima di rispondere."""
-        record = self._records.get(str(agent_id).strip())
-        if record is None:
-            return f"ERROR: subagent '{agent_id}' not found."
-        if record["status"] == "pending":
-            return self.run(agent_id)
-        return record["report"]
+        key = str(agent_id).strip()
+        with self._lock:
+            record = self._records.get(key)
+            if record is None:
+                return f"ERROR: subagent '{agent_id}' not found."
+            status = record["status"]
+            if status == "running":
+                return f"ERROR: subagent '{agent_id}' già in esecuzione."
+            if status != "pending":
+                return record["report"]
+        return self.run(agent_id)
 
     def list_agents(self) -> str:
         """Elenco testuale dei figli con stato e modello."""
