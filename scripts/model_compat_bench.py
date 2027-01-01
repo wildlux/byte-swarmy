@@ -48,7 +48,7 @@ def main() -> int:
         from CORE.provider_adapter import call_openai_compatible  # noqa: E402
         call_fn = lambda prompt, model: call_openai_compatible(args.base_url, model, prompt, timeout=args.timeout, max_tokens=128)
     else:
-        from CORE.config_validator import load_config  # noqa: E402
+        from CORE.orchestrator import load_config  # noqa: E402
         from CORE.ollama_client import ModelClient  # noqa: E402
         import logging
         cfg = load_config(args.config)
@@ -80,7 +80,7 @@ def main() -> int:
     if args.native_tools and args.provider == "ollama":
         host = "http://localhost:11434"
         try:
-            from CORE.config_validator import load_config  # noqa: E402
+            from CORE.orchestrator import load_config  # noqa: E402
             cfg = load_config(args.config)
             host = cfg.get("ollama", {}).get("host", host)
         except Exception:

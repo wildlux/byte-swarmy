@@ -23,7 +23,7 @@ def _make_call_fn(args):
         from CORE.provider_adapter import call_openai_compatible  # noqa: E402
         return lambda prompt, model: call_openai_compatible(
             args.base_url, model, prompt, timeout=args.timeout, max_tokens=128)
-    from CORE.config_validator import load_config  # noqa: E402
+    from CORE.orchestrator import load_config  # noqa: E402
     from CORE.ollama_client import ModelClient  # noqa: E402
     import logging
     cfg = load_config(args.config)
