@@ -322,6 +322,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         # P1-1: riparte da 1 a ogni task — nessun valore ereditato dal
         # task precedente se un percorso esce senza aggiornarlo.
         self.last_attempts = 1
+        self._parse_retry_step = None
         self.last_verification_status = VERIFICATION_NOT_TESTED
         self.last_verification_override = False
         # C1: anche la checklist è per-task. I percorsi direct/fast-lane
@@ -829,7 +830,8 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 if not getattr(self, "_parse_retry_step", None) == step:
                     self._parse_retry_step = step
                     self.log.warning("[%s] parse_error step=%s retry once", self.agent_id, step + 1)
-                    raw2, model_err2 = self._call_model_step(task, step, routed_key, prompt, step_max_tokens)
+                    retry_prompt = self._invalid_json_prompt()
+                    raw2, model_err2 = self._call_model_step(task, step, routed_key, retry_prompt, step_max_tokens)
                     if not model_err2:
                         raw = raw2
                         action = self._parse_action(raw)
