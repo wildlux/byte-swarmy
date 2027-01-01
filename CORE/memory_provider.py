@@ -38,6 +38,11 @@ class MemoryProvider(ABC):
         """Archivia la memoria corrente e inserisce un riassunto (compaction)."""
         pass
 
+    @abstractmethod
+    def get_summaries(self, agent_id: str, limit: int = 10) -> List[Dict[str, Any]]:
+        """Ritorna i riassunti compattati (più recenti)."""
+        pass
+
 
 class SQLiteMemoryProvider(MemoryProvider):
     """
@@ -139,6 +144,18 @@ class SQLiteMemoryProvider(MemoryProvider):
             )
             conn.commit()
 
+    def get_summaries(self, agent_id: str, limit: int = 10) -> List[Dict[str, Any]]:
+        """Ritorna i riassunti compattati (più recenti)."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                "SELECT ts, content FROM events "
+                "WHERE agent_id = ? AND is_summary = 1 "
+                "ORDER BY ts DESC, id DESC LIMIT ?",
+                (agent_id, max(0, int(limit)))
+            ).fetchall()
+            return [{"ts": r["ts"], "summary": r["content"]} for r in rows]
+
 
 class JSONMemoryProvider(MemoryProvider):
     """
@@ -203,3 +220,14 @@ class JSONMemoryProvider(MemoryProvider):
         })
         self._write_file(long_term_path, lt_data)
         self._write_file(working_path, [])
+
+    def get_summaries(self, agent_id: str, limit: int = 10) -> List[Dict[str, Any]]:
+        """Ritorna i riassunti compattati (più recenti)."""
+        dir_path = self._get_agent_dir(agent_id)
+        lt = self._read_file(dir_path / "long_term.json")
+        items = list(reversed(lt))[:max(0, int(limit))]
+        out = []
+        for item in items:
+            if isinstance(item, dict):
+                out.append({"ts": item.get("timestamp"), "summary": item.get("summary", "")})
+        return out
