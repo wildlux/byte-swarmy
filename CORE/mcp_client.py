@@ -143,6 +143,10 @@ class MCPClient:
             for k, v in kwargs.items():
                 if hasattr(srv, k):
                     setattr(srv, k, v)
+            if not self._valid_url(srv.url, allow_private=srv.allow_private, allow_hosts=set(srv.allowed_hosts or [])):
+                srv.enabled = False
+                srv.last_error = "invalid url"
+                srv.last_status = "error"
 
     def list_servers(self) -> list[McpServerConfig]:
         with self._lock:
@@ -179,6 +183,10 @@ class MCPClient:
             srv = self.servers.get(server_name)
             if not srv:
                 return []
+        if not self._valid_url(srv.url, allow_private=srv.allow_private, allow_hosts=set(srv.allowed_hosts or [])):
+            srv.last_error = "invalid url"
+            self._set_status(srv, "error")
+            return []
         try:
             tools = self._do_list_tools(srv)
             with self._lock:
