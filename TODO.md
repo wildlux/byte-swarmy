@@ -7,6 +7,14 @@
 - [ ] Click su esempio: sostituisce/inserisce il prompt nel campo input (o invia, da decidere) e il messaggio demo viene rimpiazzato/usato come avvio.
 - [ ] Riferimento UI/behavior: Prismalux (controllare codice Prismalux per dettaglio demo).
 
+## Model Compatibility Engine (MCE) — compatibilità modelli locali
+Obiettivo: rilevare/provare capacità reali dei modelli (non fidarsi del nome/catalogo). 1 leva alla volta, test prima, gate standard.
+- [x] **MCE-1** Probe capacità via `/api/show` + fallback `/api/tags`; normalizza capabilities con source (`api/show|api/tags|fallback`), report JSON `state/model_compat_report.json`. Test: `tests/test_model_selector_show.py`.
+- [ ] **MCE-2** Probe reale: chat, JSON strutturato, tool-call schema, timeout, contesto → profilo supported/partial/unsupported.
+- [ ] **MCE-3** Wiring selector/worker: auto `no_tools`/direct/react da profilo (non solo config manuale).
+- [ ] **MCE-4** Adapter provider per runtime OpenAI-compatible/llama.cpp (dopo MCE-1..3).
+- [ ] **MCE-5** Gate sicurezza invariati + benchmark per modello nuovo.
+
 ## Audit sicurezza/affidabilità (ChatGPT review, verificato su codice 2027-01-01)
 Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+pytest mirato+`ci_quick.sh`+`git diff --check`), commit atomico+push. No touch: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.
 

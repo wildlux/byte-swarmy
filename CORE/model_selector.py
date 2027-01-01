@@ -39,6 +39,8 @@ from CORE.constants import OLLAMA_HOST, DEFAULT_NUM_CTX
 
 log = logging.getLogger("byte-swarmy.model_selector")
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 # Path predefinito dei risultati della suite comparativa (M10).
 SUITE_RESULTS_PATH = Path("state/suite_compare/results.json")
@@ -114,26 +116,92 @@ ROLE_DEFINITIONS = {
 # Lettori hardware
 # ====================================================================
 
-def get_ollama_models(host: str = OLLAMA_HOST) -> list:
-    """Legge la lista dei modelli da Ollama /api/tags."""
+def _fetch_json(url: str, timeout: int = 5, payload: dict | None = None):
+    if payload is None:
+        req = urllib.request.Request(url)
+    else:
+        req = urllib.request.Request(
+            url, data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read())
+
+
+def get_model_show(name: str, host: str = OLLAMA_HOST) -> dict:
+    """Probe /api/show per un modello (capabilities/template/model_info)."""
     try:
-        data = json.loads(
-            urllib.request.urlopen(f"{host}/api/tags", timeout=5).read()
-        )
+        return _fetch_json(f"{host}/api/show", timeout=5, payload={"model": name})
+    except Exception as e:
+        log.debug("model_selector: /api/show failed for %s: %s", name, e)
+        return {}
+
+
+def _normalize_capabilities(*sources) -> tuple[list[str], str]:
+    """Normalizza capabilities da più sorgenti; non inventa completion senza source."""
+    for caps, source in sources:
+        if isinstance(caps, list) and caps:
+            norm = [str(c).strip() for c in caps if str(c).strip()]
+            if norm:
+                return norm, source
+    # fallback conservativo per compatibilità con scoring esistente
+    return ["completion"], "fallback"
+
+
+def _save_model_compat_report(models: list[dict], host: str) -> None:
+    try:
+        state = ROOT / "state"
+        state.mkdir(parents=True, exist_ok=True)
+        report = {
+            "host": host,
+            "models": [{
+                "name": m.get("name"),
+                "capabilities": m.get("capabilities", []),
+                "capabilities_source": m.get("capabilities_source"),
+                "context_length": m.get("context_length", 0),
+                "family": m.get("family", ""),
+            } for m in models],
+        }
+        (state / "model_compat_report.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception as e:
+        log.debug("model_selector: compat report save failed: %s", e)
+
+
+def get_ollama_models(host: str = OLLAMA_HOST) -> list:
+    """Legge modelli da Ollama (/api/tags) e arricchisce con /api/show."""
+    try:
+        data = _fetch_json(f"{host}/api/tags", timeout=5)
         models = []
         for m in data.get("models", []):
-            details = m.get("details", {})
+            details = m.get("details", {}) or {}
+            name = m.get("name", "")
+            show = get_model_show(name, host) if name else {}
+            show_details = (show.get("details") or {}) if isinstance(show, dict) else {}
+            show_caps = show.get("capabilities") if isinstance(show, dict) else None
+            caps, source = _normalize_capabilities(
+                (show_caps, "api/show"),
+                (details.get("capabilities"), "api/tags"),
+            )
+            ctx = (details.get("context_length") or 0)
+            if not ctx and isinstance(show.get("model_info"), dict):
+                # best-effort: alcuni runner espongono *_context_length
+                for k, v in show["model_info"].items():
+                    if k.endswith("context_length") and isinstance(v, (int, float)):
+                        ctx = int(v)
+                        break
             models.append({
-                "name": m.get("name", ""),
+                "name": name,
                 "size_bytes": m.get("size", 0),
                 "size_gb": m.get("size", 0) / 1e9,
-                "family": details.get("family", ""),
-                "families": details.get("families") or [],
-                "capabilities": details.get("capabilities", []) or ["completion"],
-                "parameter_size": details.get("parameter_size", ""),
-                "quantization": details.get("quantization_level", ""),
-                "context_length": details.get("context_length", 0),
+                "family": details.get("family") or show_details.get("family") or "",
+                "families": details.get("families") or show_details.get("families") or [],
+                "capabilities": caps,
+                "capabilities_source": source,
+                "parameter_size": details.get("parameter_size") or show_details.get("parameter_size") or "",
+                "quantization": details.get("quantization_level") or show_details.get("quantization_level") or "",
+                "context_length": ctx,
             })
+        _save_model_compat_report(models, host)
         return models
     except Exception as e:
         log.warning(f"cannot read ollama models: {e}")
