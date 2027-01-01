@@ -39,6 +39,7 @@ Obiettivo: rilevare/provare capacità reali dei modelli (non fidarsi del nome/ca
 - [x] **MCE-28** Auth header opzionale OpenAI-compatible (`api_key`) senza salvarlo nei profili. Test.
 - [x] **MCE-29** `ModelClient` passa `api_key`/`api_key_env` (env) al provider OpenAI-compatible; nessun log secret.
 - [x] **MCE-30** Selector lookup profili MCE include `provider`.
+- [x] **MCE-31** Schema minimo `behavior_profile` (separato da compat, no secrets). Test.
 
 ## Audit sicurezza/affidabilità (ChatGPT review, verificato su codice 2027-01-01)
 Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+pytest mirato+`ci_quick.sh`+`git diff --check`), commit atomico+push. No touch: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.
