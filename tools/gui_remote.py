@@ -32,6 +32,22 @@ from GUI.remote_bridge import SOCKET_PATH  # noqa: E402
 TIMEOUT_MS = 4000
 
 
+def _remote_token() -> str:
+    import os
+    tok = os.environ.get("BYTE_SWARMY_REMOTE_TOKEN", "").strip()
+    if tok:
+        return tok
+    xdg = os.environ.get("XDG_RUNTIME_DIR", "").strip()
+    if xdg:
+        p = __import__("pathlib").Path(xdg) / "byte-swarmy-remote.token"
+        try:
+            if p.exists():
+                return p.read_text(encoding="utf-8").strip()
+        except Exception:
+            return ""
+    return ""
+
+
 def _roundtrip(cmd: Dict[str, Any], raw: bool = False) -> int:
     sock = QLocalSocket()
     # Path assoluto → fullServerName() non viene risolto da Qt, mai "Invalid name".
@@ -43,6 +59,10 @@ def _roundtrip(cmd: Dict[str, Any], raw: bool = False) -> int:
               file=sys.stderr)
         return 2
 
+    cmd = dict(cmd)
+    tok = _remote_token()
+    if tok:
+        cmd.setdefault("token", tok)
     payload = (json.dumps(cmd) + "\n").encode("utf-8")
     sock.write(payload)
     sock.flush()

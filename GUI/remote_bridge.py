@@ -43,6 +43,21 @@ SOCKET_BASENAME = "byte-swarmy-remote"
 _CHUNK_LIMIT = 64 * 1024
 
 
+def _remote_token() -> str:
+    tok = os.environ.get("BYTE_SWARMY_REMOTE_TOKEN", "").strip()
+    if tok:
+        return tok
+    xdg = os.environ.get("XDG_RUNTIME_DIR", "").strip()
+    if xdg:
+        p = Path(xdg) / "byte-swarmy-remote.token"
+        try:
+            if p.exists():
+                return p.read_text(encoding="utf-8").strip()
+        except Exception:
+            return ""
+    return ""
+
+
 def _socket_path(basename: str = SOCKET_BASENAME) -> str:
     """Path assoluto del socket Unix.
 
@@ -322,6 +337,12 @@ class ButtonBridge(QObject):
 
     # ── Dispatch comandi ────────────────────────────────────────────
     def _handle(self, cmd: Dict[str, Any]) -> Dict[str, Any]:
+        expected = _remote_token()
+        if expected:
+            import hmac
+            got = str(cmd.get("token") or "")
+            if not hmac.compare_digest(got, expected):
+                return {"ok": False, "error": "unauthorized"}
         op = str(cmd.get("op", ""))
         if op == "list":
             return {"ok": True, "buttons": self._inventory(),
