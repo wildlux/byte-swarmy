@@ -1335,13 +1335,37 @@ class ChatPanel(QWidget):
                 import ast as _ast
                 allowed = {k:getattr(math,k) for k in dir(math) if not k.startswith('_')}
                 allowed.update({"x":0,"y":0,"abs":abs})
+                def _eval_node(n, names):
+                    if isinstance(n, _ast.Expression): return _eval_node(n.body, names)
+                    if isinstance(n, _ast.Constant) and isinstance(n.value, (int, float)): return n.value
+                    if isinstance(n, _ast.Name) and n.id in names: return names[n.id]
+                    if isinstance(n, _ast.UnaryOp):
+                        v=_eval_node(n.operand,names)
+                        return +v if isinstance(n.op, _ast.UAdd) else -v
+                    if isinstance(n, _ast.BinOp):
+                        a=_eval_node(n.left,names); b=_eval_node(n.right,names)
+                        ops={_ast.Add:lambda x,y:x+y,_ast.Sub:lambda x,y:x-y,_ast.Mult:lambda x,y:x*y,_ast.Div:lambda x,y:x/y,_ast.Mod:lambda x,y:x%y,_ast.Pow:lambda x,y:x**y,_ast.FloorDiv:lambda x,y:x//y}
+                        fn=ops.get(type(n.op));
+                        if fn is None: raise ValueError("expr non sicura")
+                        return fn(a,b)
+                    if isinstance(n, _ast.Compare) and len(n.ops)==1 and len(n.comparators)==1:
+                        a=_eval_node(n.left,names); b=_eval_node(n.comparators[0],names)
+                        op=n.ops[0]
+                        if isinstance(op,_ast.Gt): return a>b
+                        if isinstance(op,_ast.Lt): return a<b
+                        if isinstance(op,_ast.GtE): return a>=b
+                        if isinstance(op,_ast.LtE): return a<=b
+                        if isinstance(op,_ast.Eq): return a==b
+                    if isinstance(n, _ast.Call) and isinstance(n.func, _ast.Name) and n.func.id in names:
+                        return names[n.func.id](*[_eval_node(a,names) for a in n.args])
+                    raise ValueError("expr non sicura")
                 def fxy(xv,yv):
                     local=dict(allowed); local["x"]=xv; local["y"]=yv
                     node=_ast.parse(expr_py, mode='eval')
                     for n in _ast.walk(node):
                         if not isinstance(n, (_ast.Expression,_ast.BinOp,_ast.UnaryOp,_ast.Constant,_ast.Add,_ast.Sub,_ast.Mult,_ast.Div,_ast.Mod,_ast.Pow,_ast.USub,_ast.UAdd,_ast.FloorDiv,_ast.Call,_ast.Name,_ast.Load,_ast.Compare,_ast.Gt,_ast.Lt,_ast.GtE,_ast.LtE,_ast.Eq)):
                             raise ValueError("expr non sicura")
-                    return float(eval(compile(node,'<e>','eval'), {"__builtins__":{}}, local))
+                    return float(_eval_node(node, local))
                 Z=[[fxy(xv,yv) for xv in xs] for yv in ys]
                 fig = go.Figure(data=[go.Surface(x=xs,y=ys,z=Z, colorscale='Viridis')])
             elif kind == "scatter3d":
@@ -1852,6 +1876,24 @@ class ChatPanel(QWidget):
             expr = str(expr)[:200]
             allowed = {k: getattr(math, k) for k in dir(math) if not k.startswith("_")}
             allowed.update({"pi": math.pi, "e": math.e, "abs": abs, "round": round, "min": min, "max": max})
+            def _eval_node(n, names):
+                if isinstance(n, ast.Expression): return _eval_node(n.body, names)
+                if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)): return n.value
+                if isinstance(n, ast.Name) and n.id in names: return names[n.id]
+                if isinstance(n, ast.UnaryOp):
+                    v=_eval_node(n.operand,names)
+                    return +v if isinstance(n.op, ast.UAdd) else -v
+                if isinstance(n, ast.BinOp):
+                    a=_eval_node(n.left,names); b=_eval_node(n.right,names)
+                    ops={ast.Add:lambda x,y:x+y,ast.Sub:lambda x,y:x-y,ast.Mult:lambda x,y:x*y,ast.Div:lambda x,y:x/y,ast.Mod:lambda x,y:x%y,ast.Pow:lambda x,y:x**y,ast.FloorDiv:lambda x,y:x//y}
+                    fn=ops.get(type(n.op));
+                    if fn is None: raise ValueError("bad op")
+                    return fn(a,b)
+                if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in names:
+                    return names[n.func.id](*[_eval_node(a,names) for a in n.args])
+                if isinstance(n, (ast.Tuple, ast.List)):
+                    return tuple(_eval_node(e,names) for e in n.elts) if isinstance(n, ast.Tuple) else [_eval_node(e,names) for e in n.elts]
+                raise ValueError("bad node")
             node = ast.parse(expr.replace("^", "**"), mode="eval")
             allowed_nodes = (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Constant,
                              ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Mod, ast.Pow,
@@ -1865,7 +1907,7 @@ class ChatPanel(QWidget):
                         return None
                 if isinstance(n, ast.Name) and n.id not in allowed:
                     return None
-            val = eval(compile(node, "<chat-calc>", "eval"), {"__builtins__": {}}, allowed)
+            val = _eval_node(node, allowed)
             return f"{expr} = {val}"
         except Exception:
             return None
@@ -1912,6 +1954,22 @@ class ChatPanel(QWidget):
                     allowed = {k:getattr(math,k) for k in dir(math) if not k.startswith("_")}
                     allowed.update({"x":x,"pi":math.pi,"e":math.e})
                     expr2 = str(expr)[:120]
+                    def _eval_node(n, names):
+                        if isinstance(n, ast.Expression): return _eval_node(n.body, names)
+                        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)): return n.value
+                        if isinstance(n, ast.Name) and n.id in names: return names[n.id]
+                        if isinstance(n, ast.UnaryOp):
+                            v=_eval_node(n.operand,names)
+                            return +v if isinstance(n.op, ast.UAdd) else -v
+                        if isinstance(n, ast.BinOp):
+                            a=_eval_node(n.left,names); b=_eval_node(n.right,names)
+                            ops={ast.Add:lambda x,y:x+y,ast.Sub:lambda x,y:x-y,ast.Mult:lambda x,y:x*y,ast.Div:lambda x,y:x/y,ast.Mod:lambda x,y:x%y,ast.Pow:lambda x,y:x**y,ast.FloorDiv:lambda x,y:x//y}
+                            fn=ops.get(type(n.op));
+                            if fn is None: raise ValueError("bad op")
+                            return fn(a,b)
+                        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in names:
+                            return names[n.func.id](*[_eval_node(a,names) for a in n.args])
+                        raise ValueError("bad node")
                     node = ast.parse(expr2.replace("^","**"), mode="eval")
                     ok = True
                     for n in ast.walk(node):
@@ -1920,7 +1978,7 @@ class ChatPanel(QWidget):
                         if isinstance(n, ast.Name) and n.id not in allowed:
                             ok=False; break
                     if not ok: raise ValueError("formula non consentita")
-                    y = eval(compile(node,"<chart>","eval"),{"__builtins__":{}},allowed)
+                    y = _eval_node(node, allowed)
                     labels.append(str(i)); values.append(float(y))
                 specs.append({"type":"line","title":f"y={expr}","labels":labels,"values":values})
             except Exception:
