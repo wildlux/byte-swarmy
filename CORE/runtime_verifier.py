@@ -30,6 +30,18 @@ class RuntimeVerifier:
         self.timeout_test = int(timeout_test)
         self.timeout_boot = int(timeout_boot)
 
+    def _preexec(self, cpu_seconds: int = 30):
+        def _fn():
+            try:
+                import os as _os, resource as _res
+                _os.setsid()
+                _res.setrlimit(_res.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
+                mem = 512 * 1024 * 1024
+                _res.setrlimit(_res.RLIMIT_AS, (mem, mem))
+            except Exception:
+                pass
+        return _fn
+
     # ------------------------------------------------------------------
     def _rel(self, path: Path) -> str:
         try:
@@ -172,6 +184,7 @@ class RuntimeVerifier:
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 text=True, encoding="utf-8", errors="replace", env=env,
                 start_new_session=True,
+                preexec_fn=self._preexec(max(10, int(timeout))),
             )
             try:
                 out, err = proc.communicate(timeout=timeout)
