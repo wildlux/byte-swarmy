@@ -40,7 +40,11 @@ class ModelClient:
     def __init__(self, config, logger):
         self.cfg = config
         self.log = logger
-        self.host = config["ollama"]["host"].rstrip("/")
+        from CORE.provider_adapter import validate_provider_url
+        raw_host = config["ollama"]["host"].rstrip("/")
+        allow_local = bool(config.get("ollama", {}).get("allow_local_http", True))
+        allow_private = bool(config.get("ollama", {}).get("allow_private", False))
+        self.host = validate_provider_url(raw_host, allow_local_http=allow_local, allow_private=allow_private)
         self.timeout = config["ollama"]["request_timeout"]
         # 🆕 F: watchdog del primo token (default 60s — deve essere maggiore
         # del load freddo, 8-15s su questa macchina). Copre i casi in cui
