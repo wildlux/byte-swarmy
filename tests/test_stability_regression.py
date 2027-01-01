@@ -11,6 +11,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from CORE.memory import AgentMemory  # noqa: E402
+from CORE.worker_workspace import reset_task_memory  # noqa: E402
 
 
 class _SummaryModel:
@@ -43,3 +44,82 @@ def test_cento_iterazioni_memoria_resta_limitata_e_sopravvive_al_riavvio():
     assert len(riavvio.long_term) <= mem.LONG_TERM_MAX_SUMMARIES
     assert riavvio.long_term, "i riassunti persistiti devono tornare al riavvio"
     assert riavvio.working[-1]["content"] == "evento-99"
+
+
+def test_reset_dopo_eventi_non_resuscita_working_al_riavvio():
+    """Riproduce l'audit: dopo reset+riavvio gli eventi attivi non tornano."""
+    import sqlite3
+    state = Path(tempfile.mkdtemp(prefix="bsw-reset-"))
+    log = logging.getLogger("test-reset")
+    mem = AgentMemory("reset-audit", state, _SummaryModel(), log)
+    for i in range(3):
+        mem.add_event({"type": "t", "content": f"stale-{i}"})
+
+    reset_task_memory(mem)
+    assert mem.working == []
+    assert not mem.short_term
+
+    riavvio = AgentMemory("reset-audit", state, _SummaryModel(), log)
+    assert riavvio.working == []
+    with sqlite3.connect(riavvio.provider.db_path) as conn:
+        archived = conn.execute(
+            "SELECT COUNT(*) FROM events WHERE agent_id = ? "
+            "AND is_summary = 0 AND archived = 1",
+            ("reset-audit",),
+        ).fetchone()[0]
+    assert archived == 3, "lo storico resta archiviato, non cancellato"
+
+
+def test_cinquanta_eventi_reset_riavvio_preserva_riassunto():
+    state = Path(tempfile.mkdtemp(prefix="bsw-reset50-"))
+    log = logging.getLogger("test-reset50")
+    model = _SummaryModel()
+    mem = AgentMemory("reset-50", state, model, log)
+    for i in range(50):
+        mem.add_event({"type": "t", "content": f"e{i}"})
+    assert len(mem.long_term) == 1
+    reset_task_memory(mem)
+    assert mem.working == []
+    assert len(mem.long_term) == 1
+
+    riavvio = AgentMemory("reset-50", state, _SummaryModel(), log)
+    assert riavvio.working == []
+    assert len(riavvio.long_term) == 1
+    assert "riassunto-1" in (riavvio.long_term[0].get("summary", "")
+                             or riavvio.long_term[0].get("content", ""))
+
+
+def test_cento_compattazioni_ripetute_non_duplicano():
+    import sqlite3
+    state = Path(tempfile.mkdtemp(prefix="bsw-compact-"))
+    log = logging.getLogger("test-compact")
+    model = _SummaryModel()
+    mem = AgentMemory("compact-100", state, model, log)
+
+    for i in range(100):
+        mem.add_event({"type": "t", "content": f"n{i}"})
+        mem.compact()
+    calls = model.calls
+    assert calls == 100
+    assert len(mem.long_term) == mem.LONG_TERM_MAX_SUMMARIES
+
+    # Compattazioni senza nuovi eventi non devono creare riassunti duplicati.
+    for _ in range(10):
+        mem.compact()
+    assert model.calls == calls
+    with sqlite3.connect(mem.provider.db_path) as conn:
+        summaries = conn.execute(
+            "SELECT COUNT(*) FROM events WHERE agent_id = ? AND is_summary = 1",
+            ("compact-100",),
+        ).fetchone()[0]
+        active = conn.execute(
+            "SELECT COUNT(*) FROM events WHERE agent_id = ? "
+            "AND is_summary = 0 AND archived = 0",
+            ("compact-100",),
+        ).fetchone()[0]
+    assert summaries == 100
+    assert active == 0
+
+    riavvio = AgentMemory("compact-100", state, _SummaryModel(), log)
+    assert len(riavvio.long_term) == 20
+    assert riavvio.working == []

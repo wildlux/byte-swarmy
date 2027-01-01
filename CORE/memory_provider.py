@@ -11,6 +11,10 @@ import time
 import sqlite3
 from typing import Any, List, Dict, Optional
 
+# Limite di sicurezza per il recupero eventi attivi (i più recenti).
+DEFAULT_EVENT_LIMIT = 200
+
+
 class MemoryProvider(ABC):
     """Interfaccia astratta per i provider di memoria degli agenti."""
 
@@ -84,22 +88,16 @@ class SQLiteMemoryProvider(MemoryProvider):
     def get_events(self, agent_id: str, limit: Optional[int] = None) -> List[Dict[str, Any]]:
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
-            if limit:
-                # Gli N eventi PIU' RECENTI, restituiti in ordine cronologico.
-                query = (
-                    "SELECT * FROM (SELECT * FROM events "
-                    "WHERE agent_id = ? AND is_summary = 0 AND archived = 0 "
-                    "ORDER BY ts DESC, id DESC LIMIT ?) ORDER BY ts ASC, id ASC"
-                )
-                params = [agent_id, int(limit)]
-            else:
-                query = (
-                    "SELECT * FROM events WHERE agent_id = ? "
-                    "AND is_summary = 0 AND archived = 0 ORDER BY ts ASC, id ASC"
-                )
-                params = [agent_id]
-
-            rows = conn.execute(query, params).fetchall()
+            lim = DEFAULT_EVENT_LIMIT if limit is None else int(limit)
+            if lim <= 0:
+                return []
+            # Gli N eventi PIU' RECENTI, restituiti in ordine cronologico.
+            query = (
+                "SELECT * FROM (SELECT * FROM events "
+                "WHERE agent_id = ? AND is_summary = 0 AND archived = 0 "
+                "ORDER BY ts DESC, id DESC LIMIT ?) ORDER BY ts ASC, id ASC"
+            )
+            rows = conn.execute(query, [agent_id, lim]).fetchall()
 
             events = []
             for row in rows:
@@ -113,9 +111,18 @@ class SQLiteMemoryProvider(MemoryProvider):
             return events
 
     def clear_short_term(self, agent_id: str) -> None:
-        # In Event Sourcing, non cancelliamo i dati, ma potremmo marcare
-        # l'inizio di una nuova sessione. Per ora lasciamo vuoto per compatibilità.
-        pass
+        """Chiude la sessione attiva: archivia gli eventi non compattati.
+
+        Lo storico resta nel DB (archived=1) ma al riavvio non viene
+        ricaricato come memoria working del nuovo task.
+        """
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "UPDATE events SET archived = 1 "
+                "WHERE agent_id = ? AND is_summary = 0 AND archived = 0",
+                (agent_id,),
+            )
+            conn.commit()
 
     def compact_memory(self, agent_id: str, summary: str) -> None:
         # Archivia gli eventi gia' riassunti e salva il riassunto come evento speciale:
@@ -172,7 +179,10 @@ class JSONMemoryProvider(MemoryProvider):
         dir_path = self._get_agent_dir(agent_id)
         file_path = dir_path / "working.json"
         data = self._read_file(file_path)
-        return data[-limit:] if limit else data
+        lim = DEFAULT_EVENT_LIMIT if limit is None else int(limit)
+        if lim <= 0:
+            return []
+        return data[-lim:]
 
     def clear_short_term(self, agent_id: str) -> None:
         dir_path = self._get_agent_dir(agent_id)

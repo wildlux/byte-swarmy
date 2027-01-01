@@ -42,8 +42,9 @@ class AgentMemory:
         self.heartbeat_file = self.dir / "heartbeat.json"
 
         self.short_term: deque = deque(maxlen=self.SHORT_TERM_MAX_EVENTS)
-        # Carichiamo lo stato iniziale dal provider
-        self.working: list = self.provider.get_events(agent_id)
+        # Carichiamo lo stato iniziale dal provider (solo ultimi eventi attivi).
+        self.working: list = self.provider.get_events(
+            agent_id, limit=self.WORKING_MAX_EVENTS)
         self.long_term: list = self._load_long_term()
 
     def _load_long_term(self) -> list:
@@ -166,14 +167,20 @@ class AgentMemory:
 
     def compact(self) -> None:
         """Compatta la memoria working in un riassunto che va in long_term.
-        Usa l'LLM orchestratore (modello piccolo, economico)."""
-        if not self.working:
+        Usa l'LLM orchestratore (modello piccolo, economico).
+
+        Gli eventi già compattati vengono marcati e non rientrano in un
+        nuovo riassunto: compattazioni ripetute senza nuovi eventi sono
+        idempotenti (nessuna duplicazione).
+        """
+        events_to_summarize = [
+            e for e in self.working
+            if isinstance(e, dict) and not e.get("_compacted")
+        ]
+        if not events_to_summarize:
             return
 
-        self.log.info(f"[{self.agent_id}] compacting memory ({len(self.working)} events)")
-
-        # Prendi gli ultimi 50 eventi per il riassunto
-        events_to_summarize = self.working[-self.WORKING_MAX_EVENTS:]
+        self.log.info(f"[{self.agent_id}] compacting memory ({len(events_to_summarize)} events)")
         events_text = "\n".join(
             f"- {e.get('type', '?')}: {e.get('content', '')[:200]}"
             for e in events_to_summarize
@@ -198,6 +205,10 @@ class AgentMemory:
 
         # Persistenza tramite provider
         self.provider.compact_memory(self.agent_id, summary)
+
+        # Segna gli eventi come compattati (idempotenza locale).
+        for event in events_to_summarize:
+            event["_compacted"] = True
 
         # Aggiorna stato locale per riflessione immediata
         self.long_term.append({

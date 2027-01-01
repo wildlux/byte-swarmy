@@ -63,3 +63,48 @@ def test_migrazione_db_senza_colonna_archived():
     prov = SQLiteMemoryProvider(d)
     assert [e["content"] for e in prov.get_events("a3")] == ["legacy"]
 
+
+
+def test_diecimila_eventi_lettura_default_limitata_ai_recenti():
+    d = _tmpdir()
+    prov = SQLiteMemoryProvider(d)
+    with sqlite3.connect(prov.db_path) as conn:
+        conn.executemany(
+            "INSERT INTO events (agent_id, ts, type, content, metadata) "
+            "VALUES ('big', ?, 't', ?, '{}')",
+            [(float(i), f"e{i}") for i in range(10000)],
+        )
+        conn.commit()
+    ev = prov.get_events("big")
+    assert len(ev) == 200
+    assert ev[0]["content"] == "e9800"
+    assert ev[-1]["content"] == "e9999"
+    assert prov.get_events("big", limit=5)[0]["content"] == "e9995"
+    assert prov.get_events("big", limit=0) == []
+
+
+def test_clear_short_term_archivia_attivi_preserva_riassunti():
+    d = _tmpdir()
+    prov = SQLiteMemoryProvider(d)
+    for i in range(3):
+        prov.save_event("a4", {"type": "t", "content": f"vecchio-{i}", "ts": i})
+    prov.compact_memory("a4", "riassunto-1")
+    for i in range(2):
+        prov.save_event("a4", {"type": "t", "content": f"attivo-{i}", "ts": 10 + i})
+
+    prov.clear_short_term("a4")
+    assert prov.get_events("a4") == []
+    prov2 = SQLiteMemoryProvider(d)
+    assert prov2.get_events("a4") == []
+    with sqlite3.connect(prov2.db_path) as conn:
+        rows = conn.execute(
+            "SELECT content, is_summary, archived FROM events WHERE agent_id = ?",
+            ("a4",),
+        ).fetchall()
+    active = [r[0] for r in rows if r[1] == 0 and r[2] == 0]
+    archived = [r[0] for r in rows if r[1] == 0 and r[2] == 1]
+    summaries = [r[0] for r in rows if r[1] == 1]
+    assert active == []
+    assert sorted(archived) == [
+        "attivo-0", "attivo-1", "vecchio-0", "vecchio-1", "vecchio-2"]
+    assert summaries == ["riassunto-1"]
