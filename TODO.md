@@ -96,11 +96,11 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 - [x] Conservare una copia integrale del repository originale. (ref locale `backup/pre-security-hardening-3eed621` + remote `origin/main`)
 - [x] Verificare che non esistano modifiche locali non salvate. (dirty preesistenti: `pytest.ini`, `tests/conftest.py` — non miei; TODO committato)
 - [x] Registrare il commit di partenza. (`3eed621`, main/origin/main)
-- [ ] Generare l'inventario completo dei 1164 elementi individuati nell'audit.
+- [~] Generare l'inventario completo dei 1164 elementi individuati nell'audit. (inventario statico superfici: `scripts/security_surface_inventory.py` -> `docs/SECURITY_SURFACE_INVENTORY.md`, 214 file con hit)
 - [ ] Identificare i file attivi, quelli legacy, quelli archiviati e quelli inutilizzati.
 - [ ] Mappare tutte le dipendenze tra GUI, CORE, SAFETY, RAG, MCP e plugin.
-- [ ] Individuare tutti i punti di ingresso del software.
-- [ ] Documentare tutte le operazioni che possono eseguire codice o modificare file.
+- [~] Individuare tutti i punti di ingresso del software. (parziale: entrypoint principali noti; serve mappa completa)
+- [~] Documentare tutte le operazioni che possono eseguire codice o modificare file. (scan statico: subprocess=201, dynamic_exec=189, file_read=343, file_write=182, network=100)
 - [ ] Criterio: sappiamo esattamente quale codice viene eseguito, da chi, con quali permessi e attraverso quali percorsi.
 
 ### FASE 1 — Sicurezza assoluta del filesystem (P0, priorità massima)
