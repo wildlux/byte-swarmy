@@ -84,7 +84,7 @@ def test_reset_task_memory_and_wrapper_cleanup():
     reset_task_memory(mem)
     assert mem.events == []
     assert mem.working == []
-    assert mem.long_term == []
+    assert mem.long_term == [3]
     assert mem.reset_called is True
 
     class Mem2:

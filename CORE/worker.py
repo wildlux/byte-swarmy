@@ -258,13 +258,12 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         return worker_workspace_module.workspace_snapshot(root, max_files=max_files, max_chars=max_chars)
 
     def _reset_task_memory(self) -> None:
-        """Cycle 147 — azzera TUTTA la memoria di task prima dell'inferenza.
+        """Azzera la memoria temporanea del task prima dell'inferenza.
 
         `build_context()` legge `self.working` e `self.long_term`, non
-        `self.events`. I vecchi reset toccavano solo `events`, `long_term`
-        e `short_term`: `working` restava popolato con gli eventi dei run
-        precedenti dello stesso agent_id (caricati dal provider SQLite) e
-        finiva nel prompt iniziale. Qui puliamo anche `working`.
+        `self.events`. Gli eventi dei run precedenti non devono finire nel
+        prompt iniziale; i riassunti storici in `long_term` restano invece
+        disponibili (memoria persistente).
         """
         worker_workspace_module.reset_task_memory(self.memory)
         self._error_history = []

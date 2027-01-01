@@ -1,8 +1,7 @@
 """Cycle 147 — A/B: il contesto iniziale non eredita i run precedenti.
 
-Nessun LLM, rete o GPU: modello scriptato. Verifica che `working`, letto da
-`AgentMemory.build_context()`, venga azzerato insieme a `long_term` e
-`short_term` prima della prima chiamata al modello.
+Nessun LLM, rete o GPU: modello scriptato. Verifica che `working` e `short_term` vengano azzerati prima della prima
+chiamata al modello, preservando i riassunti storici in `long_term`.
 """
 from __future__ import annotations
 
@@ -61,10 +60,10 @@ class TestContextReset(unittest.TestCase):
         }
         self.tools = ToolSet(cfg, logger)
 
-    def test_reset_azzera_working_e_long_term(self):
+    def test_reset_azzera_working_preserva_long_term(self):
         memory = AgentMemory("ctx-reset", self.tmp / "state", None, logger)
         memory.working.append({"type": "max_steps_reached", "content": "stale"})
-        memory.long_term.append({"summary": "fallback_done di un run vecchio"})
+        memory.long_term.append({"summary": "riassunto storico utile"})
         memory.add_event({"type": "thought", "content": "tool allucinato"})
 
         worker = Worker("ctx-reset", "worker_coder", self.tools, memory,
@@ -72,10 +71,10 @@ class TestContextReset(unittest.TestCase):
         worker._reset_task_memory()
 
         self.assertEqual(memory.working, [])
-        self.assertEqual(memory.long_term, [])
+        self.assertEqual(len(memory.long_term), 1)
         ctx = memory.build_context(max_tokens=800)
         self.assertNotIn("max_steps_reached", ctx)
-        self.assertNotIn("fallback_done", ctx)
+        self.assertIn("riassunto storico utile", ctx)
         self.assertNotIn("allucinato", ctx)
 
     def test_prompt_iniziale_non_contiene_eventi_del_run_precedente(self):
@@ -100,6 +99,30 @@ class TestContextReset(unittest.TestCase):
         for stale in ("parse_error", "max_steps_reached",
                       "circuit_breaker_stop", "JSON non valido precedente"):
             self.assertNotIn(stale, initial)
+
+
+    def test_riassunto_persistito_sopravvive_a_reset_e_riavvio(self):
+        class _SummaryModel:
+            def call(self, **kwargs):
+                return "riassunto persistente: creato hello.py"
+
+        state = self.tmp / "state2"
+        state.mkdir()
+        memory = AgentMemory("ctx-persist", state, _SummaryModel(), logger)
+        memory.add_event({"type": "tool", "content": "write_file hello.py"})
+        memory.compact()
+        worker = Worker("ctx-persist", "worker_coder", self.tools, memory,
+                        _CapturingModel([]), logger)
+        worker._reset_task_memory()
+
+        ctx = memory.build_context(max_tokens=800)
+        self.assertIn("riassunto persistente", ctx)
+
+        riavvio = AgentMemory("ctx-persist", state, None, logger)
+        self.assertTrue(any(
+            "riassunto persistente" in e.get("summary", "")
+            for e in riavvio.long_term
+        ))
 
 
 if __name__ == "__main__":

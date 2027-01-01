@@ -73,15 +73,14 @@ def workspace_snapshot(project_root, max_files: int = 12, max_chars: int = 6000)
 
 
 def reset_task_memory(memory) -> None:
-    """Cycle 147 — azzera TUTTA la memoria di task prima dell'inferenza.
+    """Azzera la memoria temporanea del task preservando i riassunti storici.
 
     `build_context()` legge `self.working` e `self.long_term`, non
-    `self.events`. I vecchi reset toccavano solo `events`, `long_term`
-    e `short_term`: `working` restava popolato con gli eventi dei run
-    precedenti dello stesso agent_id (caricati dal provider SQLite) e
-    finiva nel prompt iniziale. Qui puliamo anche `working`.
+    `self.events`. Gli eventi working/short-term del run precedente non
+    devono finire nel prompt iniziale, ma `long_term` contiene i riassunti
+    persistenti (compaction) utili anche ai task successivi: va conservato.
     """
-    for attr in ("events", "working", "long_term"):
+    for attr in ("events", "working"):
         if hasattr(memory, attr):
             setattr(memory, attr, [])
     if hasattr(memory, "reset_short_term"):
