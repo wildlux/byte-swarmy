@@ -9,6 +9,8 @@
 
 ## Model Compatibility Engine (MCE) — compatibilità modelli locali
 Obiettivo: rilevare/provare capacità reali dei modelli (non fidarsi del nome/catalogo). 1 leva alla volta, test prima, gate standard.
+Uso rapido (on-demand): `scripts/model_compat_check.py --run --model <nome>`; deep `--deep`; native tools `--native-tools`; matrice `scripts/model_compat_matrix.py`; bench `scripts/model_compat_bench.py --run --model <nome>`.
+Behavior profile (guided): `scripts/behavior_profile_cli.py --file profilo.json --preview` poi `--apply`; rollback `--rollback`. Nessun bypass sandbox/safe-mode/audit-gate.
 - [x] **MCE-1** Probe capacità via `/api/show` + fallback `/api/tags`; normalizza capabilities con source (`api/show|api/tags|fallback`), report JSON `state/model_compat_report.json`. Test: `tests/test_model_selector_show.py`.
 - [x] **MCE-2** Probe compatibilità on-demand (`CORE/model_compat.py`): chat/JSON/tool-schema → profilo `supported/partial/unsupported`, salva `state/model_compat_profiles.json`. Test mock: `tests/test_model_compat_probe.py`.
 - [x] **MCE-3** `worker_routing._direct_mode_enabled()` usa profilo MCE: se `tool_schema` fallito => auto no_tools/direct (priorità: actors/config > MCE > default). Test: `tests/test_mce_auto_no_tools.py`.
