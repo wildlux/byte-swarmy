@@ -27,7 +27,6 @@ Usage CLI (test veloce, modello configurato in CONFIG/config.toml):
 from __future__ import annotations
 
 import logging
-import os
 import py_compile
 import re
 import subprocess
@@ -39,6 +38,7 @@ from CORE.code_map import check_code_names, render_map_section, symbols
 from CORE.context_governor import fit_prompt
 from CORE.correction import build_correction_prompt
 from CORE.skills import find_skill, format_skill_block
+from CORE import sandbox
 
 DEFAULT_FILENAME = "main.py"
 MAX_CODE_CHARS = 20_000
@@ -341,17 +341,28 @@ def verify_runtime(code: str, out_path: Path,
     """
     code_src = str(code or "")
     is_gui = any(hint in code_src for hint in _GUI_HINTS)
-    env = dict(os.environ)
-    env.setdefault("QT_QPA_PLATFORM", "offscreen")
     python_cmd = python or sys.executable
     # Percorsi ASSOLUTI: il cwd del processo e' la cartella progetto —
     # con un path relativo il doppio incrocio genera project/../project…
     target = Path(out_path).resolve()
+    project_root = target.parent
+    mapped_python = (sandbox.python_executable()
+                     if python_cmd == sys.executable or str(python_cmd).startswith(sys.prefix)
+                     else str(python_cmd))
+    mapped_target = f"{sandbox.WORKSPACE}/{target.name}"
     try:
+        # SEC-05: esecuzione in sandbox (fail-closed).
+        cmd, senv = sandbox.build_command(
+            [mapped_python, mapped_target],
+            project_root,
+            extra_env={"QT_QPA_PLATFORM": "offscreen"},
+            workdir=sandbox.WORKSPACE,
+        )
         proc = subprocess.run(
-            [python_cmd, str(target)],
-            capture_output=True, text=True, errors="replace",
-            timeout=timeout, cwd=str(target.parent), env=env)
+            cmd, capture_output=True, text=True, errors="replace",
+            timeout=timeout, cwd=str(project_root), env=senv)
+    except sandbox.SandboxError as e:
+        return f"RUNTIME ERROR: sandbox unavailable (fail closed): {e}", ""
     except subprocess.TimeoutExpired:
         if is_gui:
             return None, ""  # entrato nel loop eventi: successo
