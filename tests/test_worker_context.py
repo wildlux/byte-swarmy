@@ -170,3 +170,41 @@ def test_build_ctx_includes_recurring_db_preferences(worker, tmp_path):
     out = worker._build_ctx({"title": "t"})
     assert "USER PREFERENCES (recurring)" in out
     assert "stile (x2): conciso" in out
+
+
+def test_ctx_budget_tiene_conto_di_num_predict():
+    w = Worker.__new__(Worker)
+    w.model_key = "m"
+    w.models = type("M", (), {"models_cfg": {
+        "m": {"num_ctx": 2048, "num_predict": 1500}}})()
+    piccolo = w._ctx_budget_for_model("m")
+    w.models.models_cfg["m"]["num_predict"] = 512
+    grande = w._ctx_budget_for_model("m")
+    assert piccolo < grande
+    assert piccolo >= 128
+    assert grande <= 1200
+
+
+def test_ctx_finale_resta_nel_budget_anche_dopo_aggiunte(tmp_path, monkeypatch):
+    monkeypatch.setattr(pm, "MEMORY_FILE", tmp_path / "persistent_memory.json")
+    w = Worker.__new__(Worker)
+    w.agent_id = "ctx-cap"
+    w.model_key = "m"
+    w.models = type("M", (), {"models_cfg": {
+        "m": {"num_ctx": 2048, "num_predict": 1024}}})()
+    huge = "HEAD " + ("x" * 20000) + " TAIL-MEM"
+    w.memory = _FakeMemory(huge)
+    w.tools = _FakeTools(tmp_path)
+    w._error_history = ["[E] errore recente"]
+    w.tools.plan_read = lambda: "PLAN: " + ("p" * 4000)
+
+    task = {"id": "ctx-cap", "title": "systemctl status nginx",
+            "description": "diagnosi servizio"}
+    ctx = w._build_ctx(task, model_key="m")
+    budget = w._ctx_budget_for_model("m")
+    assert len(ctx) <= max(400, budget * 4)
+    assert "TAIL-MEM" in ctx
+    assert "SYSADMIN" in ctx
+    assert ctx.startswith("...[ctx trimmed]")
+    # La memoria di run ha ricevuto un budget ridotto, non l'intero CTX.
+    assert w.memory.calls[-1] < budget

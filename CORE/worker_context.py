@@ -188,14 +188,32 @@ class WorkerContextMixin:
             pass
         return ""
     def _ctx_budget_for_model(self, model_key: Optional[str] = None) -> int:
+        """Budget token del blocco CTX, calibrato su input disponibile.
+
+        num_ctx è la finestra totale del modello: vanno sottratti i token
+        riservati all'output (num_predict). Il CTX riceve una frazione
+        prudente dello spazio residuo, non l'intera finestra.
+        """
         try:
             _mcfg = (self.models.models_cfg.get(
                 model_key or self.model_key, {})
                 if hasattr(self.models, "models_cfg") else {})
             _nctx = int(_mcfg.get("num_ctx", 3072) or 3072)
+            _npred = int(_mcfg.get("num_predict", 1024) or 1024)
         except Exception:
-            _nctx = 3072
-        return max(400, min(1200, _nctx // 4))
+            _nctx, _npred = 3072, 1024
+        _usable = max(256, _nctx - _npred)
+        return max(128, min(1200, _usable // 3))
+
+    def _clip_ctx_to_budget(self, ctx: str, budget_tokens: int) -> str:
+        """Garantisce che il CTX finale (anche dopo aggiunte) stia nel budget."""
+        limit = max(400, int(budget_tokens) * 4)
+        if len(ctx) <= limit:
+            return ctx
+        marker = "...[ctx trimmed]\n"
+        keep = max(0, limit - len(marker))
+        return (marker + ctx[-keep:]) if keep else ""
+
     def _build_ctx(self, task: dict, model_key: Optional[str] = None) -> str:
         """Unica sorgente del blocco CTX: memoria di run + persistente.
 
@@ -205,10 +223,15 @@ class WorkerContextMixin:
         filtrata per `case_id`, così casi diversi non si contaminano.
         """
         ctx_budget = self._ctx_budget_for_model(model_key)
+        total_chars = max(400, int(ctx_budget) * 4)
+        extra_cap = max(160, int(total_chars * 0.22))
+        # Riserva spazio per persistente/preferenze/piano/errori/sysadmin:
+        # la memoria di run non deve saturare da sola l'intero CTX.
+        run_budget = max(128, int(ctx_budget * 0.6))
 
         parts: list[str] = []
         try:
-            run_ctx = self.memory.build_context(max_tokens=ctx_budget)
+            run_ctx = self.memory.build_context(max_tokens=run_budget)
             if run_ctx and str(run_ctx).strip():
                 parts.append(str(run_ctx).strip())
         except Exception:
@@ -219,19 +242,19 @@ class WorkerContextMixin:
                 task.get("title", ""), task.get("description", ""),
                 case_id=self._case_id(task))
             if persistent_context and persistent_context.strip():
-                parts.append(persistent_context.strip())
+                parts.append(persistent_context.strip()[:extra_cap])
         except Exception:
             pass
 
         pref_ctx = self._persistent_preferences_context()
         if pref_ctx:
-            parts.append(pref_ctx)
+            parts.append(pref_ctx[:extra_cap])
 
         # Piano/todo persistente (se presente) - contesto operativo.
         try:
             plan = self.tools.plan_read()
             if isinstance(plan, str) and plan.strip() and plan.strip() != "PLAN: empty":
-                parts.append(plan.strip()[:800])
+                parts.append(plan.strip()[:min(800, extra_cap)])
         except Exception:
             pass
 
@@ -239,7 +262,9 @@ class WorkerContextMixin:
         try:
             hist = getattr(self, "_error_history", None) or []
             if hist:
-                parts.append("PREVIOUS ERRORS (do not repeat):\n" + "\n".join(f"- {x}" for x in hist[-4:]))
+                err_block = ("PREVIOUS ERRORS (do not repeat):\n"
+                             + "\n".join(f"- {x}" for x in hist[-4:]))
+                parts.append(err_block[:extra_cap])
         except Exception:
             pass
 
@@ -257,8 +282,9 @@ class WorkerContextMixin:
             _sys_ctx = _sysadmin_ctx(
                 str(task.get("title", "")) + " " + str(task.get("description", "")))
             if _sys_ctx:
-                ctx = (ctx + "\n\n" if ctx else "") + _sys_ctx
+                sys_cap = max(320, min(800, total_chars // 2))
+                ctx = (ctx + "\n\n" if ctx else "") + _sys_ctx[:sys_cap]
         except Exception:
             pass
-        return ctx
+        return self._clip_ctx_to_budget(ctx, ctx_budget)
 
