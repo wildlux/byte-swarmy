@@ -566,7 +566,7 @@ def score_model_for_role(model: dict, role: str, hardware: dict,
                 reasons.append(ev_reason)
 
     # 8. MCE — profilo compatibilità reale (on-demand, fail-open)
-    mce = _load_mce_profile(model.get("name", ""))
+    mce = _load_mce_profile(model.get("name", ""), provider=str(model.get("provider") or "ollama"))
     if mce:
         lvl = mce.get("level")
         if lvl == 1:
@@ -606,7 +606,7 @@ def _recommend_for_role(role: str, models: list[dict], hardware: dict,
 
     scored.sort(key=lambda x: x[0], reverse=True)
     best_score, best_model, best_reason = scored[0]
-    prof = _load_mce_profile(best_model["name"])
+    prof = _load_mce_profile(best_model["name"], provider=str(best_model.get("provider") or "ollama"))
     return {
         "model": best_model["name"],
         "provider": best_model.get("provider", "ollama"),
@@ -616,7 +616,7 @@ def _recommend_for_role(role: str, models: list[dict], hardware: dict,
         "mce_level": prof.get("level"),
         "mce_status": prof.get("status"),
         "alternatives": [
-            {"model": s[1]["name"], "provider": s[1].get("provider", "ollama"), "score": s[0], "mce_level": (_load_mce_profile(s[1]["name"]) or {}).get("level")}
+            {"model": s[1]["name"], "provider": s[1].get("provider", "ollama"), "score": s[0], "mce_level": (_load_mce_profile(s[1]["name"], provider=str(s[1].get("provider") or "ollama")) or {}).get("level")}
             for s in scored[1:4]  # top 3 alternative
         ],
     }
