@@ -136,9 +136,11 @@ class WorkerPromptMixin:
             from CORE.behavior_profile import get_behavior_profile
             model_name = str(self.models.models_cfg.get(self.model_key, {}).get("name") or "")
             provider = str(self.models.models_cfg.get(self.model_key, {}).get("provider") or "ollama")
-            prof = get_behavior_profile(Path(self.tools.cfg["paths"].get("state_dir", "state")), provider, model_name, "worker_coder")
+            role = str(getattr(self, "model_key", "worker_coder") or "worker_coder")
+            state_dir = Path(self.tools.cfg["paths"].get("state_dir", "state"))
+            prof = get_behavior_profile(state_dir, provider, model_name, role)
             if not prof:
-                prof = get_behavior_profile(Path(self.tools.cfg["paths"].get("state_dir", "state")), provider, model_name, "default")
+                prof = get_behavior_profile(state_dir, provider, model_name, "default")
             prompt = ((prof.get("prompt") or {}).get("system") or "").strip()
             if not prompt:
                 return ""
