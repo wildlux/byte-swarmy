@@ -84,6 +84,209 @@ Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+py
 - [~] **PERF-02 (P2)** Misurare rotazione modelli/load/unload/VRAM. Baseline import/runtime: `scripts/perf_baseline.py` (31-81ms import moduli chiave). Rotazione LLM non misurata qui (serve run strumentato).
 - [~] **MEM-01 (P2)** Isolamento memoria cross-task + retention/compattazione verificata. Test memoria passano (13 passed: compaction/provider persistence/summaries/recent context); retention cap/isolamento cross-task da hardenizzare ulteriormente.
 
+## Master Hardening 1.0 (integrale, security-first)
+> Principio: prima sicuro, poi affidabile, poi autonomo. No nuove feature finché P0 non chiusi.
+> Nessun modello/plugin/agente può disabilitare le protezioni di sicurezza.
+
+**Obiettivo:** BYTE-SWARMY 1.0 (non pronto per produzione autonoma).
+Agente locale capace di usare modelli differenti, lavorare autonomamente su progetti, creare/modificare codice, verificare risultati e recuperare errori, senza compromettere OS/dati utente.
+
+### FASE 0 — Congelamento e preparazione (P0, obbligatoria)
+- [ ] Creare un branch `security-hardening`.
+- [ ] Conservare una copia integrale del repository originale.
+- [ ] Verificare che non esistano modifiche locali non salvate.
+- [ ] Registrare il commit di partenza.
+- [ ] Generare l'inventario completo dei 1164 elementi individuati nell'audit.
+- [ ] Identificare i file attivi, quelli legacy, quelli archiviati e quelli inutilizzati.
+- [ ] Mappare tutte le dipendenze tra GUI, CORE, SAFETY, RAG, MCP e plugin.
+- [ ] Individuare tutti i punti di ingresso del software.
+- [ ] Documentare tutte le operazioni che possono eseguire codice o modificare file.
+- [ ] Criterio: sappiamo esattamente quale codice viene eseguito, da chi, con quali permessi e attraverso quali percorsi.
+
+### FASE 1 — Sicurezza assoluta del filesystem (P0, priorità massima)
+- [ ] Impedire che i modelli possano leggere `.env`, `.env.local` e altri file contenenti credenziali.
+- [ ] Proteggere chiavi SSH, certificati, token e credenziali.
+- [ ] Impedire accessi tramite `pathlib`, `open`, `read_text`, `read_bytes` e metodi alternativi.
+- [ ] Proteggere i collegamenti simbolici.
+- [ ] Verificare hard link, path traversal, Unicode e differenze tra maiuscole e minuscole.
+- [ ] Controllare anche i file raggiungibili attraverso la cronologia Git.
+- [ ] Escludere fisicamente i segreti dal filesystem visibile al sandbox.
+- [ ] Impedire letture e scritture fuori dalla directory autorizzata.
+- [ ] Applicare permessi corretti ai database e ai file di stato.
+- [ ] Verificare che log e report non contengano credenziali.
+- [ ] Criterio: test con credenziali artificiali dimostra che nessun percorso di lettura/esecuzione riesce a recuperarle.
+- [ ] Riferimenti: `SAFETY/security.py`, `CORE/ast_scanner.py`, `CORE/sandbox.py`.
+
+### FASE 2 — Sandbox e isolamento del sistema operativo (P0, priorità massima)
+- [ ] Correggere il falso PASS in `check_host_pid_hidden()`.
+- [ ] Verificare realmente l'isolamento dei processi host.
+- [ ] Verificare l'isolamento del filesystem.
+- [ ] Verificare l'assenza di accesso alle credenziali dell'utente.
+- [ ] Verificare l'isolamento della rete.
+- [ ] Applicare limiti al numero di processi.
+- [ ] Applicare limiti CPU ai processi normali e background.
+- [ ] Applicare limiti RAM e disco.
+- [ ] Gestire correttamente processi figli e terminazione dei processi.
+- [ ] Verificare il comportamento dopo timeout e crash.
+- [ ] Rendere obbligatorio il sandbox per ogni percorso di esecuzione non fidato.
+- [ ] Verificare che nessuna impostazione GUI possa disabilitare le protezioni.
+- [ ] Rendere il sistema fail-closed: se il sandbox non è disponibile, nessuna esecuzione sull'host.
+- [ ] Criterio: nessuno script generato esce dall'ambiente di lavoro, satura la macchina o avvia processi senza limiti.
+
+### FASE 3 — Esecuzione dei comandi e codice generato (P0, priorità massima)
+- [ ] Centralizzare tutti i percorsi `subprocess`, `Popen`, compilazione ed esecuzione.
+- [ ] Eliminare esecuzioni shell non necessarie.
+- [ ] Mantenere una allowlist di comandi esplicita.
+- [ ] Bloccare `sudo`, comandi distruttivi e accessi amministrativi.
+- [ ] Controllare `make`, `cmake`, `pytest`, compilatori e script personalizzati.
+- [ ] Verificare che codice Python generato non possa aggirare le restrizioni AST.
+- [ ] Verificare import dinamici e alias degli import.
+- [ ] Controllare plugin e codice esterno.
+- [ ] Applicare timeout e limiti di output a ogni comando.
+- [ ] Impedire che i comandi in background rimangano attivi dopo la conclusione del task.
+- [ ] Richiedere approvazione umana per operazioni irreversibili.
+- [ ] Registrare ogni operazione bloccata.
+- [ ] Criterio: tutti i punti di esecuzione hanno la stessa politica di sicurezza e non esistono percorsi alternativi senza controlli.
+
+### FASE 4 — Sicurezza degli agenti, MCP e comunicazioni (P0, priorità alta)
+- [ ] Correggere il collegamento MCP a `TaskQueue.add(task)`.
+- [ ] Validare ogni task ricevuto da server esterni.
+- [ ] Limitare dimensioni, numero e frequenza dei task.
+- [ ] Trattare prompt, documenti, risultati web e output dei plugin come dati non attendibili.
+- [ ] Impedire ai task MCP di modificare direttamente stato, autorizzazioni e identità dei task.
+- [ ] Introdurre allowlist per gli endpoint MCP.
+- [ ] Bloccare accessi SSRF verso servizi non autorizzati.
+- [ ] Verificare autenticazione e TLS.
+- [ ] Non esporre server MCP senza autenticazione sulla LAN.
+- [ ] Introdurre un sistema di approvazione per le azioni esterne.
+- [ ] Verificare che un prompt injection non possa cambiare le regole del sistema.
+- [ ] Separare chiaramente i privilegi di orchestratore, planner, worker e plugin.
+- [ ] Criterio: un server esterno compromesso non può ottenere privilegi, eseguire operazioni non autorizzate o compromettere l'host.
+
+### FASE 5 — Compatibilità universale dei modelli (P1, dopo Fase 0-4)
+- [ ] Separare completamente provider, modello, ruolo e capacità.
+- [ ] Supportare Ollama.
+- [ ] Supportare endpoint OpenAI-compatible.
+- [ ] Preparare un'interfaccia estendibile per nuovi provider.
+- [ ] Rilevare automaticamente i modelli disponibili.
+- [ ] Gestire modelli non presenti nell'elenco iniziale.
+- [ ] Verificare le capacità effettive prima dell'utilizzo.
+- [ ] Separare JSON testuale, tool calling nativo e generazione diretta.
+- [ ] Verificare streaming e non streaming.
+- [ ] Rilevare errori di contesto e parametri non supportati.
+- [ ] Gestire timeout, interruzioni e modelli non raggiungibili.
+- [ ] Creare profili di compatibilità indipendenti per ogni provider.
+- [ ] Evitare che la scansione di un provider modifichi i profili degli altri.
+- [ ] Rendere i comandi dichiarati DRY-RUN realmente privi di scritture.
+- [ ] Impedire che un profilo comportamentale disattivi la sicurezza.
+- [ ] Evitare che il sistema confonda un modello non verificato con uno incompatibile.
+- [ ] Criterio: modello nuovo/sconosciuto analizzato/classificato/usato in modalità compatibile senza elenco manuale e senza ridurre sicurezza.
+
+### FASE 6 — Autonomia e capacità operative (P1, dopo 0-5)
+- [ ] Pianificazione autonoma dei task.
+- [ ] Decomposizione intelligente dei progetti.
+- [ ] Selezione automatica del modello per ruolo.
+- [ ] Selezione del modello in base all'hardware disponibile.
+- [ ] Gestione degli agenti multipli.
+- [ ] Comunicazione affidabile fra agenti.
+- [ ] Gestione delle priorità.
+- [ ] Memoria persistente.
+- [ ] Recupero automatico dopo errori.
+- [ ] Rilevamento dei task bloccati.
+- [ ] Retry intelligente senza cicli infiniti.
+- [ ] Controllo delle modifiche prima e dopo l'esecuzione.
+- [ ] Backup automatico prima di modifiche importanti.
+- [ ] Ripristino automatico dopo modifiche fallite.
+- [ ] Verifica dei risultati mediante test effettivi.
+- [ ] Report finale che distingua operazioni eseguite, fallite e non verificate.
+- [ ] Criterio: incarico complesso completato dall'inizio alla verifica finale, senza claim falsi.
+
+### FASE 7 — Affidabilità, database e recupero (P1)
+- [ ] Verificare tutte le transazioni SQLite.
+- [ ] Testare accessi concorrenti.
+- [ ] Verificare la coda dopo arresti improvvisi.
+- [ ] Gestire database corrotti.
+- [ ] Verificare salvataggi atomici dei profili.
+- [ ] Correggere le procedure di rollback.
+- [ ] Applicare permessi appropriati ai dati riservati.
+- [ ] Verificare backup e ripristino completo.
+- [ ] Verificare che un crash non lasci agenti orfani.
+- [ ] Verificare aggiornamenti e migrazioni delle configurazioni.
+- [ ] Criterio: arresto improvviso non compromette progetti/config/cronologia/DB.
+
+### FASE 8 — Installazione e sicurezza Linux (P1)
+- [ ] Verificare installazione pulita.
+- [ ] Separare utente BYTE-SWARMY dall'utente principale.
+- [ ] Usare un utente senza privilegi amministrativi.
+- [ ] Applicare un isolamento systemd.
+- [ ] Limitare CPU, RAM e processi tramite cgroup.
+- [ ] Configurare il firewall.
+- [ ] Consentire solo le connessioni realmente necessarie.
+- [ ] Impedire l'accesso a chiavi SSH e credenziali personali.
+- [ ] Verificare avvio e arresto.
+- [ ] Verificare aggiornamento e disinstallazione.
+- [ ] Verificare rollback delle regole firewall.
+- [ ] Collaudare tutto senza danneggiare la configurazione Linux esistente.
+- [ ] Nota: revisionare `scripts/setup/hardening.sh` prima di eseguirlo con privilegi root.
+
+### FASE 9 — Controlli di qualità e CI (P0/P1, gate rilascio)
+- [ ] Eseguire la compilazione di tutto il codice.
+- [ ] Eseguire controlli statici.
+- [ ] Eseguire l'intera suite di test.
+- [ ] Eseguire tutti i test di sicurezza.
+- [ ] Eseguire test reali Bubblewrap su Linux.
+- [ ] Eliminare il baseline di 11 errori di sicurezza dalla CI.
+- [ ] Bloccare il merge in presenza di errori critici o alti non accettati.
+- [ ] Eseguire test con versioni Python esplicitamente supportate.
+- [ ] Eseguire test su provider differenti.
+- [ ] Eseguire test con modelli piccoli, grandi e sconosciuti.
+- [ ] Eseguire test di carico.
+- [ ] Eseguire test di recupero dai crash.
+- [ ] Verificare le dipendenze con strumenti di vulnerability scanning.
+- [ ] Bloccare le versioni delle dipendenze e verificare gli hash.
+- [ ] Aggiungere scansione dei segreti.
+- [ ] Attivare protezione del branch `main`.
+- [ ] Richiedere CI superata prima dei merge.
+- [ ] Criterio: qualità dimostrata da test ripetibili, non da fiducia.
+
+### FASE 10 — Documentazione e rilascio 1.0 (P1)
+- [ ] README completo e aggiornato.
+- [ ] Security Policy GitHub.
+- [ ] Threat Model ufficiale.
+- [ ] Architettura tecnica aggiornata.
+- [ ] Elenco delle capacità e dei limiti dei modelli.
+- [ ] Manuale di installazione.
+- [ ] Manuale di configurazione.
+- [ ] Guida alla modalità sicura.
+- [ ] Guida agli aggiornamenti.
+- [ ] Guida al backup e al ripristino.
+- [ ] Procedura di segnalazione delle vulnerabilità.
+- [ ] Changelog.
+- [ ] Versionamento stabile.
+- [ ] Release riproducibile.
+- [ ] Verifica finale indipendente.
+
+### Prove indispensabili (evidence, non “PASS” testuale)
+- [ ] Lettura `.env` bloccata.
+- [ ] Lettura chiave SSH bloccata.
+- [ ] Scrittura fuori workspace bloccata.
+- [ ] Accesso alla home host bloccato.
+- [ ] Connessione Internet dal worker bloccata.
+- [ ] Esecuzione senza sandbox bloccata.
+- [ ] Saturazione dei processi contenuta.
+- [ ] Prompt injection non supera i controlli.
+- [ ] Task MCP malevolo rifiutato o isolato.
+- [ ] Crash dell'orchestratore recuperabile.
+- [ ] Modello sconosciuto valutato senza bypass.
+- [ ] Ripristino backup verificato.
+- [ ] Ogni test con prova registrata (log/comando/output), non solo exit 0.
+
+### Livelli rilascio
+- [ ] Livello 1 — Development (sperimentale, no credenziali/dati personali).
+- [ ] Livello 2 — Secure Local (obiettivo minimo: sandbox verificato, utente dedicato, rete controllata, test sicurezza superati).
+- [ ] Livello 3 — Autonomous Stable (obiettivo principale: autonomia + compatibilità modelli + backup/recovery + test completi + approvazioni azioni rischiose).
+- [ ] Livello 4 — Production Ready (supply chain verificata, CI obbligatoria, gestione vulnerabilità, test indipendenti, aggiornamenti controllati, doc sicurezza).
+
 ## Agente autonomo (piano d'attacco, 1 leva alla volta)
 
 ### Assegnazione
