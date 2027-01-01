@@ -145,6 +145,27 @@ class WorkerPromptMixin:
             f"{correction_block}"
             "First step (JSON only):"
         )
+    def _fit_ctx_to_prompt_budget(self, ctx: str, other_len: int,
+                                  model_key: Optional[str] = None) -> str:
+        """Limita il CTX al budget residuo del modello (fail-open)."""
+        try:
+            mcfg = {}
+            if hasattr(self.models, "models_cfg"):
+                mcfg = self.models.models_cfg.get(
+                    model_key or getattr(self, "model_key", ""), {}) or {}
+            nctx = int(mcfg.get("num_ctx", 3072) or 3072)
+            npred = int(mcfg.get("num_predict", 1024) or 1024)
+            # Stima prudente (~3 char/token) meno spazio per system prompt.
+            total_chars = max(1000, (nctx - npred) * 3)
+            avail = total_chars - other_len - 1200
+            if avail <= 200 or len(ctx) <= avail:
+                return ctx
+            marker = "...[context trimmed]\n"
+            keep = max(0, avail - len(marker))
+            return (marker + ctx[-keep:]) if keep else ""
+        except Exception:
+            return ctx
+
     def _build_initial_prompt(self, task: dict,
                               correction: str = "",
                               model_key: Optional[str] = None) -> str:
@@ -168,6 +189,10 @@ class WorkerPromptMixin:
 
         code_symbols_block = self._build_code_symbols_block(task)
 
+        empty_len = len(self._assemble_initial_prompt(
+            task, "", skill_block, oneshot_block, refs_block, marker_block,
+            code_symbols_block, correction_block))
+        ctx = self._fit_ctx_to_prompt_budget(ctx, empty_len, model_key)
         return self._assemble_initial_prompt(task, ctx, skill_block, oneshot_block, refs_block, marker_block, code_symbols_block, correction_block)
 
     # 🆕 Cycle 82: mappa task -> cheat sheet (deterministica, soglia >=2)
