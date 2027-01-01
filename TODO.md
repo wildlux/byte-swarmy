@@ -45,6 +45,7 @@ Obiettivo: rilevare/provare capacità reali dei modelli (non fidarsi del nome/ca
 - [x] **MCE-34** `apply_behavior_profile()` atomico con backup + `rollback_behavior_profiles()`; validazione blocca bypass sicurezza. Test.
 - [x] **MCE-35** Chat context può caricare behavior prompt (read-only, fail-open, opzionale). Test.
 - [x] **MCE-36** GUI chat passa provider/model al compose_system_prompt (wiring minimo).
+- [x] **MCE-37** CLI guided behavior profile (list/get/preview/apply/rollback).
 
 ## Audit sicurezza/affidabilità (ChatGPT review, verificato su codice 2027-01-01)
 Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+pytest mirato+`ci_quick.sh`+`git diff --check`), commit atomico+push. No touch: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.
