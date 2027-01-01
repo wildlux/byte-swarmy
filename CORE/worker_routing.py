@@ -44,7 +44,8 @@ class WorkerRoutingMixin:
                     model_name = str(self.models.models_cfg.get(self.model_key, {}).get("name") or "")
                 except Exception:
                     model_name = ""
-                profile = data.get(model_name) or data.get(self.model_key)
+                provider = str(self.models.models_cfg.get(self.model_key, {}).get("provider") or "ollama").lower()
+                profile = (data.get(f"{provider}:{model_name}") or data.get(model_name) or data.get(self.model_key))
                 if isinstance(profile, dict) and not profile.get("stale"):
                     checks = {c.get("name"): c for c in (profile.get("checks") or []) if isinstance(c, dict)}
                     tool = checks.get("tool_schema")

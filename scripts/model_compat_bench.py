@@ -74,7 +74,9 @@ def main() -> int:
         "context_length": existing.get("context_length", 0),
         "family": existing.get("family", ""),
     }
+    metadata['provider'] = args.provider
     profile = probe_model(args.model, call_fn, metadata=metadata, deep=args.deep)
+    profile['provider'] = args.provider
     smoke = coding_smoke(call_fn, args.model)
     profile.setdefault("checks", []).append(smoke)
     if args.native_tools and args.provider == "ollama":

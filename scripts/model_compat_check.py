@@ -90,7 +90,10 @@ def main() -> int:
     call_fn = _make_call_fn(args)
     for name in names:
         print(f"probing {name}...")
-        profile = probe_model(name, call_fn, metadata=by_name.get(name), deep=args.deep)
+        meta = dict(by_name.get(name) or {})
+        meta.setdefault('provider', args.provider)
+        profile = probe_model(name, call_fn, metadata=meta, deep=args.deep)
+        profile['provider'] = args.provider
         save_compat_profile(ROOT / "state", profile)
         print(json.dumps({"model": name, "status": profile["status"], "level": profile["level"],
                           "recommended_mode": profile["recommended_mode"],

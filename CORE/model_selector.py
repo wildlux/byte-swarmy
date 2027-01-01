@@ -397,14 +397,14 @@ def _evidence_boost_for_model(
 # Algoritmo di scoring
 # ====================================================================
 
-def _load_mce_profile(model_name: str) -> dict:
+def _load_mce_profile(model_name: str, provider: str = "ollama") -> dict:
     """Carica profilo MCE per nome modello (fail-open)."""
     try:
         path = ROOT / "state" / "model_compat_profiles.json"
         if not path.exists():
             return {}
         data = json.loads(path.read_text(encoding="utf-8")) or {}
-        prof = data.get(model_name)
+        prof = data.get(f"{provider}:{model_name}") or data.get(model_name)
         if not isinstance(prof, dict):
             return {}
         if prof.get("stale"):

@@ -107,6 +107,11 @@ def probe_model(model_name: str, call_fn: CallFn, metadata: dict[str, Any] | Non
     }
 
 
+def _profile_key(model: str, provider: str = "") -> str:
+    p = (provider or "").strip().lower() or "ollama"
+    return f"{p}:{model}"
+
+
 def save_compat_profile(state_dir: str | Path, profile: dict[str, Any]) -> Path:
     root = Path(state_dir)
     root.mkdir(parents=True, exist_ok=True)
@@ -120,6 +125,12 @@ def save_compat_profile(state_dir: str | Path, profile: dict[str, Any]) -> Path:
     if not isinstance(data, dict):
         data = {}
     name = str(profile.get("model") or "unknown")
+    provider = str(profile.get("provider") or "ollama")
+    profile = dict(profile)
+    profile.setdefault("provider", provider)
+    key = _profile_key(name, provider)
+    data[key] = profile
+    # compat: mantieni anche chiave legacy per lookup vecchio
     data[name] = profile
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     return path
@@ -136,15 +147,22 @@ def load_compat_profiles(state_dir: str | Path) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def prune_compat_profiles(state_dir: str | Path, available_models: list[str]) -> list[str]:
+def prune_compat_profiles(state_dir: str | Path, available_models: list[str], provider: str = "") -> list[str]:
     """Marca stale i profili di modelli non più presenti (non li cancella)."""
     profiles = load_compat_profiles(state_dir)
     avail = set(available_models)
+    provider = (provider or "").strip().lower()
     changed = []
     for name, prof in profiles.items():
         if not isinstance(prof, dict):
             continue
-        stale = name not in avail
+        # supporta chiavi legacy (nome) e namespaced (provider:nome)
+        model_name = str(prof.get("model") or name)
+        if ":" in name and not prof.get("model"):
+            model_name = name.split(":", 1)[1]
+        stale = model_name not in avail
+        if provider and str(prof.get("provider") or "").lower() not in ("", provider):
+            continue
         if bool(prof.get("stale")) != stale or ("stale" not in prof):
             prof["stale"] = stale
             changed.append(name)
