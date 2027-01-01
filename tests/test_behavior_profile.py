@@ -17,3 +17,12 @@ def test_preview_behavior_diff():
     assert d["changed"] is True
     fields = {c["field"] for c in d["changes"]}
     assert fields == {"b","c"}
+
+
+def test_validate_behavior_profile():
+    from CORE.behavior_profile import validate_behavior_profile
+    assert validate_behavior_profile({"model":"m","role":"chat"}) == []
+    errs = validate_behavior_profile({"role":"bad","disable_sandbox":True})
+    assert "model required" in errs
+    assert "role invalid" in errs
+    assert "disable_sandbox not allowed" in errs

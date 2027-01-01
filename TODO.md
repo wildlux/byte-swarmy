@@ -41,6 +41,7 @@ Obiettivo: rilevare/provare capacità reali dei modelli (non fidarsi del nome/ca
 - [x] **MCE-30** Selector lookup profili MCE include `provider`.
 - [x] **MCE-31** Schema minimo `behavior_profile` (separato da compat, no secrets). Test.
 - [x] **MCE-32** `preview_behavior_diff()` read-only (no apply). Test.
+- [x] **MCE-33** `list/validate_behavior_profile()` con guardrail sicurezza. Test.
 
 ## Audit sicurezza/affidabilità (ChatGPT review, verificato su codice 2027-01-01)
 Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+pytest mirato+`ci_quick.sh`+`git diff --check`), commit atomico+push. No touch: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.

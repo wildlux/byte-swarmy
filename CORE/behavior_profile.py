@@ -52,6 +52,27 @@ def get_behavior_profile(state_dir: str | Path, provider: str, model: str, role:
     return prof if isinstance(prof, dict) else {}
 
 
+def list_behavior_profiles(state_dir: str | Path) -> list[dict[str, Any]]:
+    data = load_behavior_profiles(state_dir)
+    return [v for v in data.values() if isinstance(v, dict)]
+
+
+def validate_behavior_profile(profile: dict[str, Any]) -> list[str]:
+    errs = []
+    if not isinstance(profile, dict):
+        return ["profile must be object"]
+    if not str(profile.get("model") or "").strip():
+        errs.append("model required")
+    role = str(profile.get("role") or "default")
+    if role not in {"default", "chat", "planner", "worker_coder", "worker_general", "orchestrator"}:
+        errs.append("role invalid")
+    # safety guard: non permettere chiavi che sembrano disattivare sicurezza
+    for bad in ("disable_sandbox", "disable_safe_mode", "disable_audit_gate"):
+        if profile.get(bad):
+            errs.append(f"{bad} not allowed")
+    return errs
+
+
 def preview_behavior_diff(current: dict[str, Any], proposed: dict[str, Any]) -> dict[str, Any]:
     """Diff read-only tra profilo corrente e proposto (nessuna apply)."""
     cur = current or {}
