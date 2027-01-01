@@ -80,8 +80,8 @@ Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+py
 - [x] **TEST-03 (P2)** Regressioni mirate aggiunte per SEC-01/REL-01 (`tests/test_tool_bash_bg_security.py`, `tests/test_task_recovery.py`).
 
 ### Fase 4 — Performance/autonomia (dopo Fase 1-2 verdi)
-- [ ] **PERF-01 (P2)** Misurare/cut correction loop (storico: 25% post-loop, 192s vs 14s naked).
-- [ ] **PERF-02 (P2)** Misurare rotazione modelli/load/unload/VRAM.
+- [~] **PERF-01 (P2)** Misurare/cut correction loop (storico: 25% post-loop, 192s vs 14s naked). Smoke TEST-02: harness 415s vs naked 13s (1 task, fail entrambi) — overhead confermato; fix richiede analisi failure mode.
+- [~] **PERF-02 (P2)** Misurare rotazione modelli/load/unload/VRAM. Baseline import/runtime: `scripts/perf_baseline.py` (31-81ms import moduli chiave). Rotazione LLM non misurata qui (serve run strumentato).
 - [ ] **MEM-01 (P2)** Isolamento memoria cross-task + retention/compattazione verificata.
 
 ## Agente autonomo (piano d'attacco, 1 leva alla volta)
