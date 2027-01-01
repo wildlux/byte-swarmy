@@ -207,8 +207,37 @@ def _sensitive_overlays(project_root: Path, expose_git: bool = False) -> list[st
         SENSITIVE_PARTS = {".ssh", ".gnupg", ".aws"}
     args: list[str] = []
     root = Path(project_root).resolve()
+    def _safe_candidates(base: Path, max_items: int = 50000) -> list[Path]:
+        out: list[Path] = []
+        stack = [base]
+        seen_dirs: set[tuple[int, int]] = set()
+        while stack:
+            cur = stack.pop()
+            try:
+                st = cur.stat()
+                key = (st.st_dev, st.st_ino)
+                if key in seen_dirs:
+                    continue
+                seen_dirs.add(key)
+            except Exception:
+                continue
+            try:
+                with os.scandir(cur) as it:
+                    for entry in it:
+                        try:
+                            p = Path(entry.path)
+                            out.append(p)
+                            if len(out) >= max_items:
+                                return out
+                            if entry.is_dir(follow_symlinks=False):
+                                stack.append(p)
+                        except Exception:
+                            continue
+            except Exception:
+                continue
+        return out
     try:
-        candidates = list(root.rglob("*"))
+        candidates = _safe_candidates(root)
     except Exception:
         candidates = []
     # first pass: identify sensitive paths and their inodes (for hardlink detection)
@@ -219,12 +248,19 @@ def _sensitive_overlays(project_root: Path, expose_git: bool = False) -> list[st
         git_dir = root / ".git"
         if git_dir.exists():
             selected.append(git_dir)
+    seen_real: set[str] = set()
     for p in candidates:
         try:
             rel = p.relative_to(root)
         except Exception:
             continue
-        if len(rel.parts) > 6:
+        # SEC/P0: no arbitrary depth limit (scan completa); guard symlink loops
+        try:
+            rp_key = str(p.resolve())
+            if rp_key in seen_real and p.is_symlink():
+                continue
+            seen_real.add(rp_key)
+        except Exception:
             continue
         name = p.name
         parts_set = {part for part in rel.parts if part != ".git"}
