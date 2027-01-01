@@ -381,20 +381,13 @@ class OrchestratorMixin:
                 return
             conn = sqlite3.connect(db_path, timeout=3.0)
             project_path = self.get_current_project_path() if hasattr(self, "get_current_project_path") else None
-            # Filtro per progetto attivo (se disponibile)
-            if project_path:
-                proj_filter = " AND project_path = ?"
-                proj_params = (project_path,)
-            else:
-                proj_filter = " AND project_path IS NULL"
-                proj_params = ()
 
             running_any = conn.execute(
                 "SELECT id, title FROM tasks WHERE status='running' ORDER BY started_at DESC LIMIT 1"
             ).fetchone()
-            target_id, target_title = self._select_completion_target(conn, proj_filter, proj_params, running_any)
+            target_id, target_title = self._select_completion_target(conn, project_path, running_any)
 
-            total, done, tot_all, done_all, sub_total, sub_done = self._collect_completion_counts(conn, proj_filter, proj_params, target_id)
+            total, done, tot_all, done_all, sub_total, sub_done = self._collect_completion_counts(conn, project_path, target_id)
 
             conn.close()
 
@@ -414,13 +407,21 @@ class OrchestratorMixin:
 
 
 
-    def _collect_completion_counts(self, conn, proj_filter, proj_params, target_id):
-        total = conn.execute(
-            "SELECT COUNT(*) FROM tasks WHERE 1=1" + proj_filter, proj_params
-        ).fetchone()[0]
-        done = conn.execute(
-            "SELECT COUNT(*) FROM tasks WHERE status='done'" + proj_filter, proj_params
-        ).fetchone()[0]
+    def _collect_completion_counts(self, conn, project_path, target_id):
+        if project_path:
+            total = conn.execute(
+                "SELECT COUNT(*) FROM tasks WHERE 1=1 AND project_path = ?", (project_path,)
+            ).fetchone()[0]
+            done = conn.execute(
+                "SELECT COUNT(*) FROM tasks WHERE status='done' AND project_path = ?", (project_path,)
+            ).fetchone()[0]
+        else:
+            total = conn.execute(
+                "SELECT COUNT(*) FROM tasks WHERE 1=1 AND project_path IS NULL"
+            ).fetchone()[0]
+            done = conn.execute(
+                "SELECT COUNT(*) FROM tasks WHERE status='done' AND project_path IS NULL"
+            ).fetchone()[0]
         tot_all = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
         done_all = conn.execute("SELECT COUNT(*) FROM tasks WHERE status='done'").fetchone()[0]
 
@@ -440,31 +441,48 @@ class OrchestratorMixin:
                 sub_total = 1
                 sub_done = 1 if (st and st[0] == "done") else 0
         return total, done, tot_all, done_all, sub_total, sub_done
-    def _select_completion_target(self, conn, proj_filter, proj_params, running_any):
+    def _select_completion_target(self, conn, project_path, running_any):
         # 1) Task attualmente in esecuzione (in assoluto, per l'animazione) già noto
-        running = conn.execute(
-            "SELECT id, title FROM tasks WHERE status='running'" + proj_filter + " ORDER BY started_at DESC LIMIT 1",
-            proj_params,
-        ).fetchone()
+        if project_path:
+            running = conn.execute(
+                "SELECT id, title FROM tasks WHERE status='running' AND project_path = ? ORDER BY started_at DESC LIMIT 1",
+                (project_path,),
+            ).fetchone()
+        else:
+            running = conn.execute(
+                "SELECT id, title FROM tasks WHERE status='running' AND project_path IS NULL ORDER BY started_at DESC LIMIT 1"
+            ).fetchone()
         if running:
             return running[0], running[1]
         if running_any:
             # C'è un task running ma non del progetto attivo: usa quello per il titolo
             return running_any[0], running_any[1]
         # 2) Ultimo task top-level con sotto-task
-        parents = conn.execute(
-            "SELECT t.id, t.title FROM tasks t "
-            "WHERE t.parent IS NULL AND EXISTS (SELECT 1 FROM tasks c WHERE c.parent=t.id) "
-            + proj_filter.replace(" AND ", " AND t.") + " ORDER BY t.created_at DESC LIMIT 1",
-            proj_params,
-        ).fetchone()
+        if project_path:
+            parents = conn.execute(
+                "SELECT t.id, t.title FROM tasks t "
+                "WHERE t.parent IS NULL AND EXISTS (SELECT 1 FROM tasks c WHERE c.parent=t.id) "
+                "AND t.project_path = ? ORDER BY t.created_at DESC LIMIT 1",
+                (project_path,),
+            ).fetchone()
+        else:
+            parents = conn.execute(
+                "SELECT t.id, t.title FROM tasks t "
+                "WHERE t.parent IS NULL AND EXISTS (SELECT 1 FROM tasks c WHERE c.parent=t.id) "
+                "AND t.project_path IS NULL ORDER BY t.created_at DESC LIMIT 1"
+            ).fetchone()
         if parents:
             return parents[0], parents[1]
         # 3) Ultimo task top-level (anche senza sotto-task)
-        last = conn.execute(
-            "SELECT id, title FROM tasks WHERE parent IS NULL" + proj_filter + " ORDER BY created_at DESC LIMIT 1",
-            proj_params,
-        ).fetchone()
+        if project_path:
+            last = conn.execute(
+                "SELECT id, title FROM tasks WHERE parent IS NULL AND project_path = ? ORDER BY created_at DESC LIMIT 1",
+                (project_path,),
+            ).fetchone()
+        else:
+            last = conn.execute(
+                "SELECT id, title FROM tasks WHERE parent IS NULL AND project_path IS NULL ORDER BY created_at DESC LIMIT 1"
+            ).fetchone()
         if last:
             return last[0], last[1]
         return None, None
