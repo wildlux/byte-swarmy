@@ -615,6 +615,7 @@ def _recommend_for_role(role: str, models: list[dict], hardware: dict,
         "size_gb": best_model["size_gb"],
         "mce_level": prof.get("level"),
         "mce_status": prof.get("status"),
+        "mce_needs_probe": not bool(prof),
         "alternatives": [
             {"model": s[1]["name"], "provider": s[1].get("provider", "ollama"), "score": s[0], "mce_level": (_load_mce_profile(s[1]["name"], provider=str(s[1].get("provider") or "ollama")) or {}).get("level")}
             for s in scored[1:4]  # top 3 alternative

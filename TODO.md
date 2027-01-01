@@ -54,6 +54,7 @@ Behavior profile (guided): `scripts/behavior_profile_cli.py --file profilo.json 
 - [x] **MCE-42** check/bench supportano `--api-key-env` (secret da env, no CLI).
 - [x] **MCE-46** Probe fix: `think:false` per modelli thinking; evidence reale qwen3.5:4b 3/3 supported.
 - [x] **MCE-47** `model_compat_check.py --missing-only` prova solo modelli senza profilo/stale (auto on-demand).
+- [x] **MCE-48** Selector segnala `mce_needs_probe` quando manca profilo.
 - [x] **MCE-43** Config panel usa discovery unificata `get_models()` (fallback statico).
 - [x] **MCE-44** Worker prompt include behavior profile (read-only, fail-open, no security override) se presente.
 - [x] **MCE-45** Worker prompt usa role=model_key per behavior profile (fallback default).
