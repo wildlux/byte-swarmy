@@ -6,7 +6,6 @@ Estratto da CORE/orchestrator.py per ridurre il monolite.
 
 from __future__ import annotations
 
-import json
 import logging
 import threading
 import time
@@ -15,6 +14,7 @@ from pathlib import Path
 from CORE import feedback_corpus as feedback_corpus_module
 from CORE import tool_contract as tool_contract_module
 from CORE.attempt_ledger import AttemptLedger, MAX_TASK_RETRIES
+from CORE.loop_guard import action_fingerprint, detect_alternating_cycle
 from CORE import worker_guards as worker_guards_module
 from CORE import worker_workspace as worker_workspace_module
 from CORE.worker_prompt import WorkerPromptMixin, _PLUGIN_REGISTRY_UNSET
@@ -789,6 +789,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         self.last_code = ""      # ultimo codice scritto (feedback loop T2)
         # --- CIRCUIT BREAKER STATE ---
         repeated_actions = {}
+        action_history: list[str] = []  # ordine azioni per rilevare cicli A-B-A-B
         # Dopo un pivot forzato lo strumento resta BLOCCATO per questo task:
         # se il modello lo richiama (anche con alias o argomenti diversi),
         # si chiude subito con un errore esplicito invece di consumare tutti
@@ -1384,21 +1385,36 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                         + "\n\nNext step (JSON only):")
                     continue
 
-            action_key = f"{canonical_tool}:{json.dumps(args)}"
+            action_key = action_fingerprint(canonical_tool, args)
             repeated_actions[action_key] = repeated_actions.get(action_key, 0) + 1
-            if repeated_actions[action_key] >= 3:
+            action_history.append(action_key)
+            cycle = detect_alternating_cycle(action_history, cycles=2)
+            cycle_hit = cycle is not None and repeated_actions[action_key] < 3
+            if repeated_actions[action_key] >= 3 or cycle_hit:
                 read_only = canonical_tool in self.READ_ONLY_TOOLS
-                # log fallimento ripetuto (3 volte) per analisi futura
+                repeat_count = repeated_actions[action_key]
+                if cycle_hit:
+                    loop_reason = (
+                        f"alternating cycle {canonical_tool}/{(cycle[1].split(':', 1)[0] if cycle else '?')}")
+                    record_reason = loop_reason
+                    record_attempts = len(action_history)
+                else:
+                    loop_reason = f"{canonical_tool} repeated {repeat_count}x"
+                    record_reason = loop_reason
+                    record_attempts = repeat_count
+                # log fallimento ripetuto/ciclo per analisi futura
                 try:
                     from CORE.failure_log import record_failure
                     record_failure(
                         kind="repeated_action",
-                        reason=f"{canonical_tool} repeated {repeated_actions[action_key]}x",
+                        reason=record_reason,
                         task_id=getattr(self, "task_id", None),
                         task_title=(self.task or {}).get("title"),
                         agent_id=getattr(self, "agent_id", None),
-                        attempts=repeated_actions[action_key],
-                        context={"tool": canonical_tool, "args": args, "read_only": read_only},
+                        attempts=record_attempts,
+                        context={"tool": canonical_tool, "args": args,
+                                 "read_only": read_only,
+                                 "cycle": list(cycle) if cycle else None},
                     )
                 except Exception as e:
                     self.log.debug("worker: record_failure repeated_action fallito (fail-open): %s", e)
@@ -1418,11 +1434,12 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                                        task_title=(self.task or {}).get("title"),
                                        agent_id=getattr(self, "agent_id", None),
                                        attempts=forced_pivots,
-                                       context={"tool": canonical_tool})
+                                       context={"tool": canonical_tool,
+                                                "cycle": list(cycle) if cycle else None})
                     except Exception as e:
                         self.log.debug("worker: record_failure circuit_breaker_stop fallito (fail-open): %s", e)
                     return _breaker_outcome(reason)
-                # Adattivo: dopo 3 errori ripetuti, replan + più budget (fino a 2 volte)
+                # Adattivo: dopo ripetizione/ciclo, replan + più budget (fino a 2 volte)
                 if adaptive_boosts < 2:
                     adaptive_boosts += 1
                     old_steps = _max_steps
@@ -1430,7 +1447,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                     try:
                         if getattr(self, "task_plan", None) is not None:
                             self.task_plan.replan(
-                                f"3 azioni ripetute (boost {adaptive_boosts}/2): "
+                                f"loop ripetuto (boost {adaptive_boosts}/2): "
                                 "split into smaller sub-steps and change approach")
                     except Exception as e:
                         self.log.debug("worker: task_plan.replan adaptive boost fallito (fail-open): %s", e)
@@ -1439,9 +1456,14 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                         f"{old_steps}->{_max_steps}")
                     self.memory.add_event({
                         "type": "adaptive_replan",
-                        "content": f"boost={adaptive_boosts} pivot={forced_pivots} steps={old_steps}->{_max_steps}",
+                        "content": f"boost={adaptive_boosts} pivot={forced_pivots} steps={old_steps}->{_max_steps} cycle={bool(cycle_hit)}",
                     })
-                self.log.warning(f"[{self.agent_id}] CIRCUIT BREAKER: Action {tool_name} repeated 3x with same args. Forcing pivot.")
+                if cycle_hit:
+                    self.log.warning(
+                        f"[{self.agent_id}] CIRCUIT BREAKER: alternating action cycle "
+                        f"detected ({loop_reason}). Forcing pivot.")
+                else:
+                    self.log.warning(f"[{self.agent_id}] CIRCUIT BREAKER: Action {tool_name} repeated 3x with same args. Forcing pivot.")
                 if read_only:
                     # Nessun blocco permanente: il tool resta disponibile,
                     # ma il contatore riparte per costringere a un approccio
@@ -1449,16 +1471,28 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                     for key in [k for k in repeated_actions
                                 if k.split(":", 1)[0] == canonical_tool]:
                         repeated_actions.pop(key, None)
+                    if cycle_hit and cycle:
+                        for fp in set(cycle):
+                            repeated_actions.pop(fp, None)
+                    action_history.clear()
                     hint = ("The tool is read-only and stays available, but "
                             "repeating it is not helping. Change approach.")
                 else:
+                    action_history.clear()
                     hint = ("The system blocked this action. ANALYZE why it "
                             "fails and change approach completely.")
-                prompt = (
-                    f"ERROR: you tried {tool_name}({args}) 3 times with the same result. "
-                    f"{hint} Do not repeat the action.\n\n"
-                    "Next step (JSON only):"
-                )
+                if cycle_hit:
+                    prompt = (
+                        f"ERROR: alternating loop detected ({loop_reason}). "
+                        f"{hint} Do not repeat the same two actions.\n\n"
+                        "Next step (JSON only):"
+                    )
+                else:
+                    prompt = (
+                        f"ERROR: you tried {tool_name}({args}) 3 times with the same result. "
+                        f"{hint} Do not repeat the action.\n\n"
+                        "Next step (JSON only):"
+                    )
                 continue
 
             tool_result = self._call_tool(tool_name, args)
