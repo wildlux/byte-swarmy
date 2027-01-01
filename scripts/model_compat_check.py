@@ -54,6 +54,7 @@ def main() -> int:
     ap.add_argument("--base-url", default="http://localhost:1234")
     ap.add_argument("--timeout", type=int, default=60)
     ap.add_argument("--deep", action="store_true", help="Probe più profondo (più lento)")
+    ap.add_argument("--native-tools", action="store_true", help="Probe tool calling nativo Ollama (on-demand)")
     args = ap.parse_args()
 
     by_name = {}
@@ -88,6 +89,19 @@ def main() -> int:
         meta.setdefault('provider', args.provider)
         profile = probe_model(name, call_fn, metadata=meta, deep=args.deep)
         profile['provider'] = args.provider
+        if args.native_tools and args.provider == "ollama":
+            from CORE.model_compat import probe_native_tool_calling_ollama  # noqa: E402
+            from CORE.orchestrator import load_config  # noqa: E402
+            host = "http://localhost:11434"
+            try:
+                host = (load_config(args.config).get("ollama", {}) or {}).get("host", host)
+            except Exception:
+                pass
+            native = probe_native_tool_calling_ollama(name, host=host, timeout=args.timeout)
+            profile.setdefault("checks", []).append(native)
+            profile["tool_calling_native"] = "supported" if native.get("ok") else "unsupported"
+            profile["passed"] = sum(1 for c in profile.get("checks", []) if c.get("ok"))
+            profile["total"] = len(profile.get("checks", []))
         save_compat_profile(ROOT / "state", profile)
         print(json.dumps({"model": name, "status": profile["status"], "level": profile["level"],
                           "recommended_mode": profile["recommended_mode"],
