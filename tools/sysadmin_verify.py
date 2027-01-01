@@ -39,7 +39,7 @@ def main() -> int:
         return 2
 
     r = subprocess.run(
-        cmd, shell=True, cwd=str(workdir), text=True,
+        ["bash", "-lc", cmd], cwd=str(workdir), text=True,
         capture_output=True, timeout=args.timeout,
     )
     out = (r.stdout or "") + (("\n" + r.stderr) if r.stderr else "")

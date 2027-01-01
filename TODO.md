@@ -135,7 +135,7 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 
 ### FASE 3 — Esecuzione dei comandi e codice generato (P0, priorità massima)
 - [ ] Centralizzare tutti i percorsi `subprocess`, `Popen`, compilazione ed esecuzione.
-- [ ] Eliminare esecuzioni shell non necessarie.
+- [~] Eliminare esecuzioni shell non necessarie. (sysadmin_verify usa `bash -lc` via argv, no `shell=True`; residui da inventario)
 - [ ] Mantenere una allowlist di comandi esplicita.
 - [ ] Bloccare `sudo`, comandi distruttivi e accessi amministrativi.
 - [ ] Controllare `make`, `cmake`, `pytest`, compilatori e script personalizzati.
