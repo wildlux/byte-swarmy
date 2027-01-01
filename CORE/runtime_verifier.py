@@ -16,6 +16,8 @@ import sys
 from pathlib import Path
 from typing import Optional, Sequence
 
+from CORE import sandbox
+
 
 class RuntimeVerifier:
     def __init__(self, project_root, logger,
@@ -58,18 +60,38 @@ class RuntimeVerifier:
                    or "_test." in name)
         if not is_test:
             return f"SKIP: {self._rel(p)} not a test file"
-        cmd = [sys.executable, "-m", "pytest", str(p), "-q", "--no-header",
-               "-p", "no:cacheprovider"]
+        argv = [sys.executable, "-m", "pytest", str(p), "-q", "--no-header",
+                "-p", "no:cacheprovider"]
         try:
+            # SEC-05: esegui test in sandbox (fail-closed se non disponibile).
+            root = self.project_root.resolve()
+            mapped = []
+            for a in argv:
+                if a == sys.executable:
+                    mapped.append(sandbox.python_executable())
+                    continue
+                ap = Path(a)
+                if ap.is_absolute():
+                    try:
+                        rel = ap.resolve().relative_to(root)
+                        mapped.append(f"{sandbox.WORKSPACE}/{rel.as_posix()}")
+                        continue
+                    except Exception:
+                        pass
+                mapped.append(a)
+            cmd, env = sandbox.build_command(mapped, root, workdir=sandbox.WORKSPACE)
             proc = subprocess.run(
-                cmd, cwd=self.project_root, capture_output=True,
-                text=True, timeout=self.timeout_test,
+                cmd, cwd=str(root), capture_output=True,
+                text=True, timeout=self.timeout_test, env=env,
             )
             if proc.returncode != 0:
                 err = (proc.stderr or proc.stdout or "")[-800:]
                 return (f"ERROR: runtime verify failed for {self._rel(p)}: "
                         f"TEST FAILED rc={proc.returncode}: {err}")
             return f"OK: runtime verify {self._rel(p)}: tests passed"
+        except sandbox.SandboxError as e:
+            return (f"ERROR: runtime verify failed for {self._rel(p)}: "
+                    f"sandbox not available (fail closed): {e}")
         except Exception as e:
             return (f"ERROR: runtime verify failed for {self._rel(p)}: "
                     f"TEST RUN ERROR: {e}")
