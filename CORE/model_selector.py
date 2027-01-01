@@ -571,13 +571,16 @@ def _recommend_for_role(role: str, models: list[dict], hardware: dict,
 
     scored.sort(key=lambda x: x[0], reverse=True)
     best_score, best_model, best_reason = scored[0]
+    prof = _load_mce_profile(best_model["name"])
     return {
         "model": best_model["name"],
         "score": best_score,
         "reason": best_reason,
         "size_gb": best_model["size_gb"],
+        "mce_level": prof.get("level"),
+        "mce_status": prof.get("status"),
         "alternatives": [
-            {"model": s[1]["name"], "score": s[0]}
+            {"model": s[1]["name"], "score": s[0], "mce_level": (_load_mce_profile(s[1]["name"]) or {}).get("level")}
             for s in scored[1:4]  # top 3 alternative
         ],
     }
