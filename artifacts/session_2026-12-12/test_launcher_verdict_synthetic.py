@@ -13,7 +13,7 @@ code = script[start:end]
 scratch = Path(tempfile.mkdtemp(prefix='verdict-check-', dir='/tmp/opencode'))
 extracted = scratch / 'verdict_extracted.py'
 extracted.write_text(code, encoding='utf-8')
-compile(code, str(extracted), 'exec')
+import ast as _ast; _ast.parse(code, filename=str(extracted), mode='exec')
 commit = subprocess.check_output(['git','rev-parse','HEAD'], cwd=repo, text=True).strip()
 
 def run_case(name, passed, gui, run_log='', full_log=''):
