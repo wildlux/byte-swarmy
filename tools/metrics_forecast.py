@@ -3,7 +3,6 @@
 per le metriche di BYTE-SWARMY (success rate, latenza, errori, trend evolutivo).
 """
 
-import json
 from pathlib import Path
 import sys
 

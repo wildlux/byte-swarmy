@@ -1,7 +1,6 @@
 """tests/test_math_vertical.py — Test per il verticale di Matematica (Math Engine)."""
 
 import math
-import pytest
 
 
 def derivative(f, x, h=1e-5):

@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 
 from CORE.tools import ToolSet
@@ -48,24 +47,6 @@ def test_edit_file_replaces_once(tmp_path: Path):
     out = ts.edit_file("a.py", "x = 1", "x = 2")
     assert "OK" in out
     assert ts.read_file("a.py") == "x = 2\n"
-from pathlib import Path
-from CORE.tools import ToolSet
-
-class _Log:
-    def info(self, *a, **k): pass
-    def warning(self, *a, **k): pass
-    def error(self, *a, **k): pass
-    def debug(self, *a, **k): pass
-
-def _mk(tmp_path: Path) -> ToolSet:
-    project = tmp_path / "project"
-    project.mkdir()
-    cfg = {
-        "paths": {"project_root": str(project)},
-        "routing": {"max_file_size_readable": 50000},
-        "security": {},
-    }
-    return ToolSet(cfg, _Log())
 
 
 def test_patch_code(tmp_path: Path):

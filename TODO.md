@@ -23,7 +23,7 @@ Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+py
 - [ ] **REL-03 (P2)** Coerenza stato SQLite/GUI/eventi (transizioni testate).
 
 ### Fase 3 — CI / prove
-- [ ] **TEST-01 (P1)** CI incoerente: baseline security scan nome 7 ma gate `errs>1`; `|| true`; pyflakes solo undefined; suite subset. Allineare soglia/nome/gate.
+- [x] **TEST-01 (P1)** CI allineata: pyflakes gate su tutti gli issue (fixati blocker esistenti), security scan baseline nome/gate coerenti (11, no-regressioni), JSON parsing reale. Suite resta subset per tempo (noto).
 - [ ] **TEST-02 (P1)** Benchmark autonomia reale: >=3 run/scenario, metriche separate (completamento/correttezza/efficienza), confronto naked vs swarmy.
 - [ ] **TEST-03 (P2)** Regressioni mirate per SEC-01/REL-01.
 

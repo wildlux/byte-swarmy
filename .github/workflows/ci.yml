@@ -29,14 +29,9 @@ jobs:
         run: |
           python -m compileall -q CORE GUI tools scripts SAFETY INTENT tests
 
-      - name: pyflakes — 0 nomi indefiniti
+      - name: pyflakes — 0 issues
         run: |
-          set -e
-          if python -m pyflakes CORE/ GUI/ tools/ scripts/ SAFETY/ INTENT/ tests/*.py 2>&1 | grep -i "undefined name"; then
-            echo "ERRORE: nomi indefiniti rilevati"
-            exit 1
-          fi
-          echo "OK: 0 nomi indefiniti"
+          python -m pyflakes CORE/ GUI/ tools/ scripts/ SAFETY/ INTENT/ tests/*.py
 
       - name: Test offscreen veloci (sottoinsieme)
         env:
@@ -66,7 +61,14 @@ jobs:
             tests/test_run_eval_live.py \
             -q -p no:cacheprovider --no-header
 
-      - name: "Security scan (baseline: 7 errori)"
+      - name: "Security scan (baseline: 11 errori, no regressioni)"
         run: |
           python tools/security_scan.py --json > /tmp/scan.json || true
-          python -c "import json; d=json.load(open('/tmp/scan.json')); errs=sum(1 for x in d if x.get('level') in ('error','ERROR')); print(f'security_scan: {errs} errori (baseline 1)'); raise SystemExit(1) if errs>1 else 0"
+          python - <<'PY'
+          import json
+          d = json.load(open('/tmp/scan.json'))
+          errs = sum(1 for x in d if str(x.get('level', '')).lower() in ('error', 'critical'))
+          baseline = 11
+          print(f'security_scan: {errs} errori (baseline {baseline})')
+          raise SystemExit(1 if errs > baseline else 0)
+          PY

@@ -1,8 +1,5 @@
 """tests/test_multidomain_verticals.py — Test per i verticali estesi (Django/CMS, Web/JS, Mobile)."""
 
-import pytest
-
-
 def test_django_structure_stub():
     """Verifica lo stub di un modello e una view Django."""
     django_code = """

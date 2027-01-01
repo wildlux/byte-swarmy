@@ -75,7 +75,7 @@ def main(argv: list[str]) -> int:
     for sev, path, i, label, line in findings[:200]:
         rel = path.relative_to(ROOT) if str(path).startswith(str(ROOT)) else path
         print(f"[{sev}] {rel}:{i} {label} :: {line}")
-    print(f"---")
+    print("---")
     print(f"findings={len(findings)} high={len(high)} med={len(med)} low={len(low)}")
     return 1 if high else 0
 
