@@ -58,6 +58,7 @@ def main() -> int:
     ap.add_argument("--api-key-env", default="", help="Nome env var con API key (no secret in CLI)")
     ap.add_argument("--deep", action="store_true", help="Probe più profondo (più lento)")
     ap.add_argument("--native-tools", action="store_true", help="Probe tool calling nativo Ollama (on-demand)")
+    ap.add_argument("--missing-only", action="store_true", help="Prova solo modelli senza profilo o stale")
     args = ap.parse_args()
 
     by_name = {}
@@ -77,8 +78,16 @@ def main() -> int:
         if not names and args.provider == "openai-compatible":
             names = [args.model]  # allow explicit model name
             by_name.setdefault(args.model, {"name": args.model, "provider": "openai-compatible"})
+    if args.missing_only:
+        existing = load_compat_profiles(ROOT / "state")
+        filtered = []
+        for n in names:
+            p = existing.get(f"{args.provider}:{n}") or existing.get(n)
+            if not isinstance(p, dict) or p.get("stale"):
+                filtered.append(n)
+        names = filtered
     names = names[:max(1, args.limit)] if names else ([] if not args.model else [args.model])
-    print(json.dumps({"provider": args.provider, "discovered": names, "count": len(names), "stale_marked": changed}, ensure_ascii=False))
+    print(json.dumps({"provider": args.provider, "discovered": names, "count": len(names), "stale_marked": changed, "missing_only": args.missing_only}, ensure_ascii=False))
 
     if not args.run:
         print("DRY-RUN: aggiungi --run per eseguire probe reali.")
