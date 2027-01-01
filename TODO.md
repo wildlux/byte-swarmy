@@ -18,7 +18,7 @@ Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+py
 - [~] **SEC-05 (P1)** Audit subprocess/Popen residui: chiuso `skill_executor.verify_runtime()` (ora sandbox bwrap+fail-closed). Restano da classificare/fixare: `runtime_verifier.verify_tests`, `test_generator`, `test_runner`, `behavioral_diff`, `re_tools`, `external_benchmark` (esecuzione test/codice) vs tool host diagnostici (ollama ps/hw detect/git init) da motivare.
 
 ### Fase 2 — Affidabilità
-- [ ] **REL-01 (P1)** Recovery automatico task `running` orfani (crash) con idempotenza; no reset cieco.
+- [x] **REL-01 (P1)** Recovery automatico task `running` orfani allo startup (`TaskQueue.recover_stale_running`, soglia `stale_running_minutes`, idempotente, incrementa attempts, no reset cieco). Test: `tests/test_task_recovery.py`.
 - [ ] **REL-02 (P2)** `CORE/task_dispatcher.py` placeholder `DELEGATE_TO_ORCHESTRATOR` non usato: rimuovere o completare.
 - [ ] **REL-03 (P2)** Coerenza stato SQLite/GUI/eventi (transizioni testate).
 

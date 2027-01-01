@@ -318,6 +318,15 @@ class Orchestrator:
         self.tools = ToolSet(self.config, self.log)
         self.queue = TaskQueue(Path(self.config["paths"]["tasks_dir"]), self.log)
         self._configure_queue_runtime()
+        # REL-01: recovery automatico task running orfani (crash/kill).
+        try:
+            stale_min = int(self.config.get("orchestrator", {}).get("stale_running_minutes", 30))
+        except Exception:
+            stale_min = 30
+        try:
+            self.queue.recover_stale_running(stale_minutes=stale_min)
+        except Exception as e:
+            self.log.warning("queue: stale running recovery failed (fail-open): %s", e)
         self.planner = Planner(self.models, self.log)
         self.generic_planner = GenericTaskPlanner(self.config, self.models, self.log)
         self.auditor = AuditWorker(self.models, self.log,

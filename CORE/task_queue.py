@@ -314,6 +314,51 @@ class TaskQueue:
 
         # non ripesca piu' nulla di definitivo: loop terminato
 
+    def recover_stale_running(self, stale_minutes: int = 30) -> int:
+        """REL-01: recupera task 'running' orfani dopo crash (startup).
+
+        Conservativo: solo task running con started_at più vecchio della soglia.
+        Idempotente. Incrementa attempts per evitare loop infiniti su task velenosi.
+        """
+        try:
+            stale_minutes = max(1, int(stale_minutes))
+        except Exception:
+            stale_minutes = 30
+        cutoff = time.time() - (stale_minutes * 60)
+        recovered = 0
+        with self._get_conn() as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                "SELECT id, attempts FROM tasks "
+                "WHERE status = 'running' AND started_at IS NOT NULL AND started_at < ?",
+                (cutoff,),
+            ).fetchall()
+            for row in rows:
+                task_id = row["id"]
+                attempts = int(row["attempts"] or 0) + 1
+                reason = f"recovered_stale_running: orphan after {stale_minutes}m"
+                if attempts > self.RETRY_LIMIT:
+                    conn.execute(
+                        "UPDATE tasks SET status = ?, attempts = ?, started_at = NULL, "
+                        "failure_reason = ?, first_try = 0 "
+                        "WHERE id = ? AND status = 'running'",
+                        (self.STATUS_FINAL, attempts, reason, task_id),
+                    )
+                else:
+                    conn.execute(
+                        "UPDATE tasks SET status = 'pending', attempts = ?, started_at = NULL, "
+                        "last_error = ?, retry_after = NULL, first_try = 0 "
+                        "WHERE id = ? AND status = 'running'",
+                        (attempts, reason, task_id),
+                    )
+                recovered += 1
+            if recovered:
+                conn.commit()
+        if recovered:
+            self.log.warning("queue: recovered %s stale running task(s) (>%sm)",
+                             recovered, stale_minutes)
+        return recovered
+
     def pause_thermal(self) -> int:
         """Mette in 'thermal_paused' i task ancora in attesa (T3). Idempotente."""
         with self._get_conn() as conn:
