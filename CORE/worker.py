@@ -1495,6 +1495,10 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                     )
                 continue
 
+            if self.cancel_event.is_set():
+                self.log.info("[%s] cancelled before tool %s", self.agent_id, canonical_tool)
+                return f"CANCELLED: task interrotto prima di {canonical_tool}"
+
             tool_result = self._call_tool(tool_name, args)
             try:
                 _tr = str(tool_result)
