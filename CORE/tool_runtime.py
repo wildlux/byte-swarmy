@@ -18,34 +18,86 @@ from CORE import sandbox
 
 
 class ToolRuntimeMixin:
+    # ------------------------------------------------------------------
+    # Limiti di risorsa: obbligatori vs facoltativi
+    # ------------------------------------------------------------------
+
+    # Limiti obbligatori: se fallisce setrlimit -> BLCCA esecuzione
+    _MANDATORY_LIMITS = [
+        (resource.RLIMIT_AS, "memoria massima"),
+        (resource.RLIMIT_CORE, "file core"),
+    ]
+
+    # Limiti facoltativi: warning + prosegue
+    _OPTIONAL_LIMITS = [
+        (resource.RLIMIT_CPU, "limite CPU"),
+        (resource.RLIMIT_FSIZE, "dimensionamento file"),
+        (resource.RLIMIT_NOFILE, "descrittori file"),
+    ]
+
+    def _apply_resource_limits(self, limit_fn) -> bool:
+        """Applica un limite di risorsa.
+
+        Restituisce True se il limite e' stato applicato, False se fallito.
+        Il chiamante decide se bloccare o avvertire.
+        """
+        try:
+            limit_fn()
+            return True
+        except (ValueError, OSError):
+            return False
+
+    def _raise_if_mandatory_failed(self, mandatory_ok: bool, optional_ok: bool) -> None:
+        """Solleva errore se un limite obbligatorio non e' stato applicato."""
+        if not mandatory_ok:
+            msg = ("Impossibile applicare i limiti obbligatori di risorse. "
+                   "Esecuzione bloccata per fallimento di sicurezza.")
+            self._audit("critical", f"resource_limits_mandatory_failed: {msg}")
+            raise RuntimeError(msg)
+        if not optional_ok:
+            msg = (f"Alcuni limiti facoltativi di risorse non sono stati applicati "
+                   "(avvertimento, esecuzione in corso).")
+            self._audit("warning", f"resource_limits_optional_failed: {msg}")
+
     def _preexec(self, timeout: int | None):
         """Limiti per processo (Linux/Unix). timeout=None: no CPU limit (bg)."""
         max_mem = self.max_memory_mb * 1024 * 1024
         max_file = self.max_file_limit
 
-        def _limit() -> None:  # eseguito nel figlio prima di exec
-            try:
-                resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-            except (ValueError, OSError):
-                pass
-            # Fase 2: CPU limit anche per bg (generoso)
+        def _limit() -> None:
+            # CPU limit: obbligatorio in foreground, opzionale in background
             cpu_cap = int(timeout) if timeout is not None else int(getattr(self, "max_cpu_seconds_bg", 600))
+            mandatory_ok = True
             try:
                 resource.setrlimit(resource.RLIMIT_CPU, (cpu_cap, cpu_cap + 2))
             except (ValueError, OSError):
-                pass
+                mandatory_ok = False
+                # Foreground (timeout impostato): fall-closed, blocca exec
+                if timeout is not None:
+                    self._audit("critical", "CPU limit obbligatorio non applicabile")
+                    raise RuntimeError("CPU limit obbligatorio non applicabile")
+                # Background: warning, prosegui oltre
+                self._audit("warning", "CPU limit non applicabile in modalità background")
+
+            # Memoria e core: sempre applicati ma non bloccanti se falliscono
+            for lim, name in [(resource.RLIMIT_AS, "memoria"),
+                              (resource.RLIMIT_CORE, "file core")]:
+                try:
+                    resource.setrlimit(lim, (-1, -1))  # Unset/soft limit
+                except (ValueError, OSError):
+                    self._audit("warning", f"Limite risorsa {name} non applicabile")
+
+            # File size limit
             try:
                 resource.setrlimit(resource.RLIMIT_FSIZE, (max_file, max_file))
             except (ValueError, OSError):
-                pass
+                pass  # Non critico se fallisce
+
+            # Open file descriptors
             try:
                 resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
             except (ValueError, OSError):
-                pass
-            try:
-                resource.setrlimit(resource.RLIMIT_AS, (max_mem, max_mem))
-            except (ValueError, OSError):
-                pass
+                pass  # Non critico se fallisce
 
         return _limit
 

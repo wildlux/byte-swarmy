@@ -66,7 +66,7 @@ class ToolApprovalMixin:
     def list_action_approvals(self, pending_only: bool = True) -> str:
         """Elenca richieste di approvazione tool (per umano/orchestratore)."""
         try:
-            path = Path(self.project_root) / "state" / "tool_approvals.json"
+            path = approvals_policy._store_path(self.project_root)
             if not path.exists():
                 return "No action approval requests."
             data = json.loads(path.read_text(encoding="utf-8"))

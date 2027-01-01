@@ -503,12 +503,16 @@ print(json.dumps({"module": module, "symbol": symbol, "line": line, "doc": doc, 
     def _atomic_write_verified(self, path: str, full, content: str) -> str:
         # Robustezza #2: snapshot pre-write (solo se il file esiste).
         self.snapshot_before_write(path)
+        original_content = None
         tmp = None
         try:
             full.parent.mkdir(parents=True, exist_ok=True)
             # SEC-005: no follow symlink on target
             if full.exists() and full.is_symlink():
                 return f"ERROR: refusing to write symlink target: {path}"
+            # Conserva il contenuto originale SE il file esiste gia'.
+            if full.exists():
+                original_content = full.read_text(encoding="utf-8")
             tmp = full.parent / _tmp_name(full.name)
             flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
             nofollow = getattr(os, "O_NOFOLLOW", 0)
@@ -524,15 +528,21 @@ print(json.dumps({"module": module, "symbol": symbol, "line": line, "doc": doc, 
                 raise
             os.replace(tmp, full)
             # 🆕 Cycle 56: runtime verification smoke test sul file scritto.
-            # Su fallimento: rollback (rimozione) + feedback specifico al worker
-            # (che entra nel correction loop con questo errore, non un generico
-            # "syntax error").
+            # Su fallimento: rollback (ripristino contenuto originale) + feedback.
             verify_msg = self.runtime.verify_task_files([str(full)])
             if verify_msg.startswith("ERROR"):
                 try:
                     full.unlink(missing_ok=True)
                 except Exception:
                     pass
+                # Rollback: ripristina il contenuto originale
+                if original_content is not None:
+                    try:
+                        full.parent.mkdir(parents=True, exist_ok=True)
+                        with open(str(full), "w", encoding="utf-8") as fh:
+                            fh.write(original_content)
+                    except Exception:
+                        pass
                 self._audit("runtime_verify_failed",
                             f'path="{self._q(path)}" err="{self._q(verify_msg)}"',
                             "HIGH")
@@ -542,6 +552,10 @@ print(json.dumps({"module": module, "symbol": symbol, "line": line, "doc": doc, 
                     "HIGH", worker=self.worker,
                 )
                 self.log.warning(f"write_file runtime verify FAILED: {verify_msg}")
+                # Ripristina l'errore originale (se rollback riuscito, restituisci OK con
+                # messaggio di rollback; se rollback fallito, restituisci ERROR)
+                if original_content is not None:
+                    return f"ERROR: runtime verify failed, rollback executed for {path}"
                 return verify_msg
             self.log.debug(f"wrote {len(content)} bytes -> {path}")
             extra = self._track_python(path)
@@ -553,6 +567,8 @@ print(json.dumps({"module": module, "symbol": symbol, "line": line, "doc": doc, 
                     tmp.unlink(missing_ok=True)
             except Exception:
                 pass
+            # In caso di errore prima di os.replace(), il file originale non e'
+            # stato toccato (atomicita' di os.replace). Restituisci errore.
             return f"ERROR writing {path}: {e}"
 
     def _prepare_edit_replacement(self, path: str, old_string: str, new_string: str,

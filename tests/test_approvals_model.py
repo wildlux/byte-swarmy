@@ -92,7 +92,8 @@ def test_delete_critical_path_requires_approval_and_can_be_approved(tmp_path):
     assert "id=" in res
     assert target.exists()
 
-    store = json.loads((project / "state" / "tool_approvals.json").read_text(encoding="utf-8"))
+    store_path = approvals._store_path(project)
+    store = json.loads(store_path.read_text(encoding="utf-8"))
     pending = [r for r in store["pending"].values() if r.get("status") == "pending"]
     assert len(pending) == 1
     req = pending[0]

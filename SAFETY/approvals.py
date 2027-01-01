@@ -224,7 +224,9 @@ def action_fingerprint(name: str, args: list | tuple = ()) -> str:
 # ---- approval store (file JSON, best-effort/atomico) -----------------------
 
 def _store_path(project_root: str | Path) -> Path:
-    return Path(project_root) / "state" / "tool_approvals.json"
+    # Registry approvals spostato fuori project/ per isolamento sicuro.
+    # Nuova posizione privata nella home dell'utente, con permessi restrittivi.
+    return Path.home() / ".local" / "share" / "byte-swarmy" / "approvals" / "tool_approvals.json"
 
 
 def _load_store(path: Path) -> dict:
