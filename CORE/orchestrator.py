@@ -83,19 +83,50 @@ __all__ = [
 # LOGGER
 # ====================================================================
 
+class SecretRedactionFilter(logging.Filter):
+    """Redige segreti comuni dai log (best-effort)."""
+
+    def filter(self, record):
+        try:
+            from CORE.log_redaction import redact_secrets
+            if isinstance(record.msg, str):
+                record.msg = redact_secrets(record.msg)
+            if record.args:
+                if isinstance(record.args, tuple):
+                    record.args = tuple(redact_secrets(a) if isinstance(a, str) else a for a in record.args)
+                elif isinstance(record.args, dict):
+                    record.args = {k: redact_secrets(v) if isinstance(v, str) else v for k, v in record.args.items()}
+        except Exception:
+            pass
+        return True
+
+
 class JSONLFormatter(logging.Formatter):
     """Formatter strutturato per log JSONL: output dict JSON per riga."""
 
     def format(self, record):
+        try:
+            from CORE.log_redaction import redact_secrets
+        except Exception:
+            redact_secrets = lambda s: s
+        msg = record.getMessage()
+        try:
+            msg = redact_secrets(msg)
+        except Exception:
+            pass
         log_record = {
             "timestamp": datetime.datetime.now(
                 datetime.timezone.utc).isoformat(),
             "level": record.levelname,
             "name": record.name,
-            "message": record.getMessage(),
+            "message": msg,
         }
         if hasattr(record, "extra_data"):
-            log_record.update(record.extra_data)
+            try:
+                log_record.update({k: redact_secrets(v) if isinstance(v, str) else v
+                                   for k, v in record.extra_data.items()})
+            except Exception:
+                log_record.update(record.extra_data)
         return json.dumps(log_record)
 
 
@@ -111,6 +142,7 @@ def setup_logger(config) -> logging.Logger:
     logger.setLevel(level)
     logger.propagate = False
     logger.handlers.clear()
+    logger.addFilter(SecretRedactionFilter())
 
     fh = logging.handlers.RotatingFileHandler(
         log_file, maxBytes=10 * 1024 * 1024, backupCount=5)
@@ -126,6 +158,15 @@ def setup_logger(config) -> logging.Logger:
         log_jsonl_file, maxBytes=10 * 1024 * 1024, backupCount=5)
     jsonl_handler.setFormatter(JSONLFormatter())
     logger.addHandler(jsonl_handler)
+
+    # Fase 1: permessi restrittivi su log (best-effort)
+    for _p in (log_file, log_jsonl_file):
+        try:
+            pp = Path(_p)
+            if pp.exists():
+                os.chmod(pp, 0o600)
+        except Exception:
+            pass
 
     return logger
 
