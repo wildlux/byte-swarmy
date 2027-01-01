@@ -49,6 +49,8 @@ class McpServerConfig:
     enabled: bool = True
     poll_interval: int = 30        # secondi tra un poll e l'altro
     tool_name: str = "get_pending_tasks"   # convenzione: il server espone questo tool
+    allow_private: bool = False    # default sicuro: blocca SSRF/localhost
+    allowed_hosts: list[str] | None = None
     last_poll: float = 0.0
     last_status: str = "disconnected"      # disconnected | connecting | connected | error
     last_error: str = ""
@@ -58,6 +60,7 @@ class McpServerConfig:
         return {
             "name": self.name, "url": self.url, "enabled": self.enabled,
             "poll_interval": self.poll_interval, "tool_name": self.tool_name,
+            "allow_private": self.allow_private, "allowed_hosts": self.allowed_hosts or [],
         }
 
     @classmethod
@@ -68,6 +71,8 @@ class McpServerConfig:
             enabled=d.get("enabled", True),
             poll_interval=d.get("poll_interval", 30),
             tool_name=d.get("tool_name", "get_pending_tasks"),
+            allow_private=bool(d.get("allow_private", False)),
+            allowed_hosts=d.get("allowed_hosts") or None,
         )
 
 
@@ -110,7 +115,7 @@ class MCPClient:
     # ------------------------------------------------------------------
 
     def add_server(self, config: McpServerConfig) -> None:
-        if not self._valid_url(config.url):
+        if not self._valid_url(config.url, allow_private=config.allow_private, allow_hosts=set(config.allowed_hosts or [])):
             self._log("error", f"invalid MCP url for {config.name}: {config.url!r}")
             return
         with self._lock:
@@ -201,7 +206,7 @@ class MCPClient:
 
     def _poll_one(self, srv: McpServerConfig) -> None:
         """Polla un singolo server MCP per nuovi task."""
-        if not self._valid_url(srv.url):
+        if not self._valid_url(srv.url, allow_private=srv.allow_private, allow_hosts=set(srv.allowed_hosts or [])):
             srv.last_error = "invalid url"
             self._set_status(srv, "error")
             return
@@ -353,10 +358,27 @@ class MCPClient:
             )
         except ValueError:
             # hostname: blocca suffissi locali ovvi
-            return h.endswith(".local") or h.endswith(".internal")
+            if h.endswith(".local") or h.endswith(".internal"):
+                return True
+            # DNS rebinding guard: risolvi e blocca se punta a IP non pubblico
+            try:
+                import socket
+                infos = socket.getaddrinfo(h, None)
+            except Exception:
+                return True  # fail-closed: non risolvibile => non fidato
+            for info in infos:
+                addr = info[4][0]
+                try:
+                    ip = ipaddress.ip_address(addr)
+                except Exception:
+                    return True
+                if (ip.is_private or ip.is_loopback or ip.is_link_local or
+                        ip.is_reserved or ip.is_multicast or ip.is_unspecified):
+                    return True
+            return False
 
     @staticmethod
-    def _valid_url(url: str, *, allow_private: bool = False) -> bool:
+    def _valid_url(url: str, *, allow_private: bool = False, allow_hosts: set[str] | None = None) -> bool:
         """Solo http/https con host; blocca SSRF verso host privati/loopback."""
         if not isinstance(url, str) or not url.strip():
             return False
@@ -366,6 +388,10 @@ class MCPClient:
             if parsed.scheme not in ("http", "https") or not bool(parsed.netloc):
                 return False
             host = (parsed.hostname or "").strip().lower()
+            if allow_hosts:
+                allowed = {str(h).strip().lower() for h in allow_hosts if str(h).strip()}
+                if host not in allowed:
+                    return False
             if not allow_private and MCPClient._is_ssrf_host(host):
                 return False
             return True
