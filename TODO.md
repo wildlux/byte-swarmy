@@ -370,3 +370,6 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 - [ ] Modalità team: utenti/permessi, policy, audit centralizzato, deploy server
 - [ ] Monetizzazione: supporto, pacchetti enterprise, feature premium
 - [ ] Moat: benchmark pubblici, casi d’uso verticali, dataset/eval proprietari
+
+## Prodotto / Premium (nota)
+- [ ] Traduzione automatica prompt utente (qualsiasi lingua) -> inglese prima dell'invio al modello (lingua universale, migliori performance LLM). Feature a pagamento. Nota: prompt di sistema/app resta in italiano per ora.
