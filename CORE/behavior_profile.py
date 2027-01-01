@@ -50,3 +50,15 @@ def get_behavior_profile(state_dir: str | Path, provider: str, model: str, role:
     data = load_behavior_profiles(state_dir)
     prof = data.get(_key(provider, model, role))
     return prof if isinstance(prof, dict) else {}
+
+
+def preview_behavior_diff(current: dict[str, Any], proposed: dict[str, Any]) -> dict[str, Any]:
+    """Diff read-only tra profilo corrente e proposto (nessuna apply)."""
+    cur = current or {}
+    prop = proposed or {}
+    keys = sorted(set(cur.keys()) | set(prop.keys()))
+    changes = []
+    for k in keys:
+        if cur.get(k) != prop.get(k):
+            changes.append({"field": k, "from": cur.get(k), "to": prop.get(k)})
+    return {"changed": bool(changes), "changes": changes}

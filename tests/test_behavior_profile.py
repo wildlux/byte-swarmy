@@ -9,3 +9,11 @@ def test_behavior_profile_roundtrip(tmp_path):
     assert got["profile_id"] == "ollama:m1:worker_coder"
     assert got["prompt"]["system"] == "x"
     assert "api_key" not in got
+
+
+def test_preview_behavior_diff():
+    from CORE.behavior_profile import preview_behavior_diff
+    d = preview_behavior_diff({"a":1,"b":2}, {"a":1,"b":3,"c":4})
+    assert d["changed"] is True
+    fields = {c["field"] for c in d["changes"]}
+    assert fields == {"b","c"}
