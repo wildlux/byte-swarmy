@@ -212,7 +212,11 @@ class MCPClient:
             tasks = self._do_get_tasks(srv)
             self._set_status(srv, "connected")
 
-            for task in tasks:
+            for raw in tasks[:20]:
+                task = self.normalize_task(srv.name, raw)
+                if task is None:
+                    self._log("warning", f"mcp task rejected (invalid) from {srv.name}")
+                    continue
                 srv.tasks_received += 1
                 if self.on_task_received:
                     try:
@@ -299,6 +303,39 @@ class MCPClient:
     # ------------------------------------------------------------------
     # Utility
     # ------------------------------------------------------------------
+
+    @staticmethod
+    def normalize_task(server_name: str, task: object) -> dict | None:
+        """Valida task MCP esterno (Fase 4: input non fidato)."""
+        if not isinstance(task, dict):
+            return None
+        title = task.get("title")
+        desc = task.get("description", "")
+        if not isinstance(title, str) or not title.strip():
+            return None
+        if not isinstance(desc, str):
+            desc = str(desc)
+        title = " ".join(title.split())[:200]
+        desc = desc[:4000]
+        context = task.get("context", "")
+        if not isinstance(context, str):
+            try:
+                context = json.dumps(context, ensure_ascii=False)[:2000]
+            except Exception:
+                context = ""
+        context = context[:2000]
+        task_type = task.get("type", "code")
+        if not isinstance(task_type, str) or task_type not in ("code", "doc", "test", "review"):
+            task_type = "code"
+        srv = str(server_name or "unknown")[:80]
+        return {
+            "title": title,
+            "description": desc,
+            "context": context,
+            "status": "pending",
+            "type": task_type,
+            "source": f"mcp:{srv}",
+        }
 
     @staticmethod
     def _valid_url(url: str) -> bool:

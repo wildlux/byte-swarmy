@@ -149,9 +149,9 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 - [ ] Criterio: tutti i punti di esecuzione hanno la stessa politica di sicurezza e non esistono percorsi alternativi senza controlli.
 
 ### FASE 4 — Sicurezza degli agenti, MCP e comunicazioni (P0, priorità alta)
-- [ ] Correggere il collegamento MCP a `TaskQueue.add(task)`.
-- [ ] Validare ogni task ricevuto da server esterni.
-- [ ] Limitare dimensioni, numero e frequenza dei task.
+- [x] Correggere il collegamento MCP a `TaskQueue.add(task)`. (orchestrator callback usa `queue.add()` + payload dict)
+- [~] Validare ogni task ricevuto da server esterni. (`MCPClient.normalize_task()` whitelist campi/status/tipo, rifiuta invalidi; test PASS)
+- [~] Limitare dimensioni, numero e frequenza dei task. (cap title/desc/context, max 20 task/poll, poll_interval esistente; rate-limit forte da fare)
 - [ ] Trattare prompt, documenti, risultati web e output dei plugin come dati non attendibili.
 - [ ] Impedire ai task MCP di modificare direttamente stato, autorizzazioni e identità dei task.
 - [ ] Introdurre allowlist per gli endpoint MCP.

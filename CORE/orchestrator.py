@@ -505,10 +505,16 @@ class Orchestrator:
             mcp_cfg = self.config.get("mcp", {}) or {}
             servers = mcp_cfg.get("servers", []) or []
             if servers:
-                def _on_task(title, payload):
+                def _on_task(server_name, task):
                     try:
-                        self.queue.add_task(title, str(payload), priority=5)
-                        self.log.info("[mcp] task ricevuto: %s", title)
+                        if not isinstance(task, dict):
+                            return
+                        # task già normalizzato dal client; difesa extra
+                        task.setdefault("source", f"mcp:{server_name}")
+                        task.setdefault("status", "pending")
+                        task.setdefault("type", "code")
+                        self.queue.add(task)
+                        self.log.info("[mcp] task ricevuto: %s", task.get("title", ""))
                     except Exception as _e:
                         self.log.debug("[mcp] add_task fallito: %s", _e)
                 self.mcp_client = MCPClient(on_task_received=_on_task, logger=self.log)
