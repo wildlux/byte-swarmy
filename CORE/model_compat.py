@@ -128,6 +128,9 @@ def save_compat_profile(state_dir: str | Path, profile: dict[str, Any]) -> Path:
     provider = str(profile.get("provider") or "ollama")
     profile = dict(profile)
     profile.setdefault("provider", provider)
+    # mai salvare segreti nei profili
+    for k in ("api_key", "secret", "token", "password"):
+        profile.pop(k, None)
     key = _profile_key(name, provider)
     data[key] = profile
     # compat: mantieni anche chiave legacy per lookup vecchio
