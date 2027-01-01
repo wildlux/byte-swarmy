@@ -506,8 +506,22 @@ print(json.dumps({"module": module, "symbol": symbol, "line": line, "doc": doc, 
         tmp = None
         try:
             full.parent.mkdir(parents=True, exist_ok=True)
+            # SEC-005: no follow symlink on target
+            if full.exists() and full.is_symlink():
+                return f"ERROR: refusing to write symlink target: {path}"
             tmp = full.parent / _tmp_name(full.name)
-            tmp.write_text(content, encoding="utf-8")
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+            nofollow = getattr(os, "O_NOFOLLOW", 0)
+            fd = os.open(str(tmp), flags | nofollow, 0o600)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    fh.write(content)
+            except Exception:
+                try:
+                    os.close(fd)
+                except Exception:
+                    pass
+                raise
             os.replace(tmp, full)
             # 🆕 Cycle 56: runtime verification smoke test sul file scritto.
             # Su fallimento: rollback (rimozione) + feedback specifico al worker
