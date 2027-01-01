@@ -498,10 +498,13 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
 
             raw_parts = []
             token_count = 0
+            system = self._system_for_step(task, step)
+            prompt = self._fit_step_prompt(
+                prompt, system, routed_key, output_tokens=step_max_tokens)
             for token in self.models.call_streaming(
                 model_key=routed_key,
                 prompt=prompt,
-                system=self._system_for_step(task, step),
+                system=system,
                 # 1024: con 400 il JSON di write_file veniva TRONCATO
                 # (content lungo → risposta mozzata → parse error → il
                 # modello "non riusciva a salvare"). Meglio uno step
@@ -576,7 +579,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 for token in self.models.call_streaming(
                     model_key=routed_key,
                     prompt=prompt,
-                    system=self._system_for_step(task, step),
+                    system=system,
                     max_tokens=step_max_tokens,
                     options_override=override,
                 ):
@@ -625,7 +628,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                           "without a write") + "\n")
         obs = tool_contract_module.compact_observation(tool_name, tool_result)
         return (
-            f"Last action: {tool_name}({args})\n"
+            f"Last action: {tool_name}({self._args_preview(args)})\n"
             f"Result: ❌ {obs}\n\n"
             "The previous tool call failed. Analyze the error and try a different approach. "
             "Do not repeat the same failing command.\n"
@@ -673,7 +676,7 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         done_hint = self._done_hint_after_write(task, tool_name, tool_result, written_paths)
         write_first_note = self._write_first_note(task, wrote_file, readonly_steps)
         return (
-            f"Last action: {tool_name}({args})\n"
+            f"Last action: {tool_name}({self._args_preview(args)})\n"
             f"Result:\n{obs}\n\n"
             f"{done_hint}"
             f"{write_first_note}"

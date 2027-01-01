@@ -145,6 +145,54 @@ class WorkerPromptMixin:
             f"{correction_block}"
             "First step (JSON only):"
         )
+    def _prompt_total_chars(self, model_key: Optional[str] = None,
+                            output_tokens: int = 0) -> Optional[int]:
+        """Char budget input del modello (None se num_ctx non configurato)."""
+        try:
+            mcfg_map = getattr(self.models, "models_cfg", {}) or {}
+            mcfg = mcfg_map.get(model_key or getattr(self, "model_key", ""), {})
+            if not isinstance(mcfg, dict) or not mcfg.get("num_ctx"):
+                return None
+            nctx = int(mcfg.get("num_ctx") or 3072)
+            npred = int(mcfg.get("num_predict") or 1024)
+            reserve = max(npred, int(output_tokens or 0))
+            return max(1000, (nctx - reserve) * 3)
+        except Exception:
+            return None
+
+    @staticmethod
+    def _args_preview(args, limit: int = 240) -> str:
+        """Rappresentazione compatta degli args: evita contenuti enormi."""
+        try:
+            text = str(args)
+        except Exception:
+            text = "?"
+        if len(text) <= limit:
+            return text
+        return text[:limit] + "...[args trimmed]"
+
+    def _fit_step_prompt(self, prompt: str, system: str,
+                         model_key: Optional[str] = None,
+                         output_tokens: int = 0) -> str:
+        """Garantisce che prompt+system (ogni step) stiano nel budget modello."""
+        try:
+            total = self._prompt_total_chars(model_key, output_tokens)
+            if total is None:
+                return prompt
+            avail = total - len(system or "") - 200
+            if avail <= 100 or len(prompt) <= avail:
+                return prompt
+            marker = "\n...[prompt trimmed]...\n"
+            keep = max(0, avail - len(marker))
+            if not keep:
+                return ""
+            head_keep = min(len(prompt), max(80, int(keep * 0.3)))
+            tail_keep = max(0, keep - head_keep)
+            tail = prompt[-tail_keep:] if tail_keep else ""
+            return prompt[:head_keep] + marker + tail
+        except Exception:
+            return prompt
+
     def _build_initial_prompt(self, task: dict,
                               correction: str = "",
                               model_key: Optional[str] = None) -> str:
@@ -173,17 +221,10 @@ class WorkerPromptMixin:
             system_len = len(self._system_for_step(task, 0))
         except Exception:
             pass
-        prompt_budget = None
-        try:
-            mcfg_map = getattr(self.models, "models_cfg", {}) or {}
-            mcfg = mcfg_map.get(model_key or getattr(self, "model_key", ""), {})
-            if isinstance(mcfg, dict) and mcfg.get("num_ctx"):
-                nctx = int(mcfg.get("num_ctx") or 3072)
-                npred = int(mcfg.get("num_predict") or 1024)
-                total_chars = max(1000, (nctx - npred) * 3)
-                prompt_budget = max(0, total_chars - system_len - 200)
-        except Exception:
-            prompt_budget = None
+        total_chars = self._prompt_total_chars(
+            model_key or getattr(self, "model_key", ""), 0)
+        prompt_budget = (max(0, total_chars - system_len - 200)
+                         if total_chars is not None else None)
 
         def _head(text: str, cap: int) -> str:
             if not text or cap <= 0:
