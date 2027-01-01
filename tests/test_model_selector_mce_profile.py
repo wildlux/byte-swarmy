@@ -43,3 +43,16 @@ def test_mce_level3_penalizes(tmp_path, monkeypatch):
     s_none, _ = ms.score_model_for_role(_model(), "decision", _hw(), evidence=None)
     assert s_bad < s_none
     assert "level 3" in reason
+
+
+def test_mce_stale_profile_ignored(tmp_path, monkeypatch):
+    monkeypatch.setattr(ms, "ROOT", tmp_path)
+    (tmp_path / "state").mkdir()
+    (tmp_path / "state" / "model_compat_profiles.json").write_text(json.dumps({
+        "m1": {"level": 1, "stale": True, "capabilities": ["completion"]}
+    }), encoding="utf-8")
+    s1, reason = ms.score_model_for_role(_model(), "decision", _hw(), evidence=None)
+    (tmp_path / "state" / "model_compat_profiles.json").unlink()
+    s2, _ = ms.score_model_for_role(_model(), "decision", _hw(), evidence=None)
+    assert s1 == s2
+    assert "MCE level 1" not in reason

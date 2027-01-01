@@ -405,7 +405,11 @@ def _load_mce_profile(model_name: str) -> dict:
             return {}
         data = json.loads(path.read_text(encoding="utf-8")) or {}
         prof = data.get(model_name)
-        return prof if isinstance(prof, dict) else {}
+        if not isinstance(prof, dict):
+            return {}
+        if prof.get("stale"):
+            return {}
+        return prof
     except Exception:
         return {}
 
