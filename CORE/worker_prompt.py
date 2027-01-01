@@ -145,27 +145,6 @@ class WorkerPromptMixin:
             f"{correction_block}"
             "First step (JSON only):"
         )
-    def _fit_ctx_to_prompt_budget(self, ctx: str, other_len: int,
-                                  model_key: Optional[str] = None) -> str:
-        """Limita il CTX al budget residuo del modello (fail-open)."""
-        try:
-            mcfg = {}
-            if hasattr(self.models, "models_cfg"):
-                mcfg = self.models.models_cfg.get(
-                    model_key or getattr(self, "model_key", ""), {}) or {}
-            nctx = int(mcfg.get("num_ctx", 3072) or 3072)
-            npred = int(mcfg.get("num_predict", 1024) or 1024)
-            # Stima prudente (~3 char/token) meno spazio per system prompt.
-            total_chars = max(1000, (nctx - npred) * 3)
-            avail = total_chars - other_len - 1200
-            if avail <= 200 or len(ctx) <= avail:
-                return ctx
-            marker = "...[context trimmed]\n"
-            keep = max(0, avail - len(marker))
-            return (marker + ctx[-keep:]) if keep else ""
-        except Exception:
-            return ctx
-
     def _build_initial_prompt(self, task: dict,
                               correction: str = "",
                               model_key: Optional[str] = None) -> str:
@@ -189,11 +168,69 @@ class WorkerPromptMixin:
 
         code_symbols_block = self._build_code_symbols_block(task)
 
-        empty_len = len(self._assemble_initial_prompt(
-            task, "", skill_block, oneshot_block, refs_block, marker_block,
-            code_symbols_block, correction_block))
-        ctx = self._fit_ctx_to_prompt_budget(ctx, empty_len, model_key)
-        return self._assemble_initial_prompt(task, ctx, skill_block, oneshot_block, refs_block, marker_block, code_symbols_block, correction_block)
+        system_len = 1200
+        try:
+            system_len = len(self._system_for_step(task, 0))
+        except Exception:
+            pass
+        prompt_budget = None
+        try:
+            mcfg_map = getattr(self.models, "models_cfg", {}) or {}
+            mcfg = mcfg_map.get(model_key or getattr(self, "model_key", ""), {})
+            if isinstance(mcfg, dict) and mcfg.get("num_ctx"):
+                nctx = int(mcfg.get("num_ctx") or 3072)
+                npred = int(mcfg.get("num_predict") or 1024)
+                total_chars = max(1000, (nctx - npred) * 3)
+                prompt_budget = max(0, total_chars - system_len - 200)
+        except Exception:
+            prompt_budget = None
+
+        def _head(text: str, cap: int) -> str:
+            if not text or cap <= 0:
+                return ""
+            if len(text) <= cap:
+                return text
+            marker = "\n...[truncated]"
+            keep = max(0, cap - len(marker))
+            return (text[:keep] + marker) if keep else ""
+
+        def _tail(text: str, cap: int) -> str:
+            if not text or cap <= 0:
+                return ""
+            if len(text) <= cap:
+                return text
+            marker = "...[context trimmed]\n"
+            keep = max(0, cap - len(marker))
+            return (marker + text[-keep:]) if keep else ""
+
+        if prompt_budget is not None:
+            base = len(self._assemble_initial_prompt(
+                task, "", "", "", "", "", "", correction_block))
+            varb = max(0, prompt_budget - base)
+            # Priorità: formato one-shot, poi contesto recente, skill, refs,
+            # simboli codice. La struttura TASK/DESC/RULES non si tocca.
+            marker_cap = min(len(marker_block), varb)
+            marker_block = _head(marker_block, marker_cap)
+            varb -= len(marker_block)
+            oneshot_cap = min(len(oneshot_block), varb,
+                              max(250, int(varb * 0.25)))
+            oneshot_block = _head(oneshot_block, oneshot_cap)
+            varb -= len(oneshot_block)
+            ctx_cap = min(len(ctx), varb, max(120, int(varb * 0.35)))
+            ctx = _tail(ctx, ctx_cap)
+            varb -= len(ctx)
+            skill_cap = min(len(skill_block), varb,
+                            max(200, int(varb * 0.35)))
+            skill_block = _head(skill_block, skill_cap)
+            varb -= len(skill_block)
+            refs_cap = min(len(refs_block), varb,
+                           max(120, int(varb * 0.40)))
+            refs_block = _head(refs_block, refs_cap)
+            varb -= len(refs_block)
+            code_symbols_block = _head(code_symbols_block, varb)
+        return self._assemble_initial_prompt(
+            task, ctx, skill_block, oneshot_block, refs_block, marker_block,
+            code_symbols_block, correction_block)
 
     # 🆕 Cycle 82: mappa task -> cheat sheet (deterministica, soglia >=2)
     # 🆕 Cycle 83: ref per window manager espliciti. I trigger (nome del

@@ -53,3 +53,28 @@ def test_ctx_troncato_dentro_budget_modello(tmp_path, monkeypatch):
     assert "First step (JSON only):" in prompt
     assert "context trimmed" in prompt
     assert "HEAD-MARK" not in prompt
+
+
+def test_budget_tiene_conto_del_system_prompt(tmp_path, monkeypatch):
+    monkeypatch.setattr(pm, "MEMORY_FILE", tmp_path / "persistent_memory.json")
+    w = Worker.__new__(Worker)
+    w.agent_id = "budget-sys"
+    w.model_key = "worker_coder"
+    w.models = _FakeModels()
+    w.memory = _FakeMemory()
+    w.tools = _FakeTools(tmp_path)
+    w._last_task = None
+    w._task_plan = None
+    Worker._system_prompt_cache = {}
+    w._build_ctx = lambda task, model_key=None: (
+        "HEAD " + "y" * 20000 + " TAIL")
+    w._project_state = lambda: "(empty project)"
+    w._system_for_step = lambda task, step: "S" * 3000
+
+    task = {"id": "t2", "title": "Crea file", "description": "crea main.py"}
+    prompt = w._build_initial_prompt(task, model_key="worker_coder")
+    max_chars = (2048 - 512) * 3
+    assert len(prompt) + 3000 <= max_chars
+    assert "TAIL" in prompt
+    assert "First step (JSON only):" in prompt
+    assert "context trimmed" in prompt
