@@ -152,14 +152,14 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 - [x] Correggere il collegamento MCP a `TaskQueue.add(task)`. (orchestrator callback usa `queue.add()` + payload dict)
 - [~] Validare ogni task ricevuto da server esterni. (`MCPClient.normalize_task()` whitelist campi/status/tipo, rifiuta invalidi; test PASS)
 - [~] Limitare dimensioni, numero e frequenza dei task. (cap title/desc/context, max 20 task/poll, poll_interval esistente; rate-limit forte da fare)
-- [ ] Trattare prompt, documenti, risultati web e output dei plugin come dati non attendibili.
-- [ ] Impedire ai task MCP di modificare direttamente stato, autorizzazioni e identità dei task.
-- [~] Introdurre allowlist per gli endpoint MCP. (schema http/https + block privati/localhost/metadata; allowlist esplicita config ancora da aggiungere)
-- [~] Bloccare accessi SSRF verso servizi non autorizzati. (blocco statico loopback/private/link-local/metadata/.local/.internal; DNS rebinding non coperto)
+- [~] Trattare prompt, documenti, risultati web e output dei plugin come dati non attendibili. (MCP task normalizzati; prompt worker marca source esterna UNTRUSTED_SOURCE; serve copertura planner/web/plugin)
+- [x] Impedire ai task MCP di modificare direttamente stato, autorizzazioni e identità dei task. (normalize_task whitelist + status pending forzato)
+- [~] Introdurre allowlist per gli endpoint MCP. (allow_hosts per-server + SSRF block; allow_private esplicito; config globale da rifinire)
+- [~] Bloccare accessi SSRF verso servizi non autorizzati. (IP/literal + DNS resolve fail-closed; TOCTOU residuo)
 - [ ] Verificare autenticazione e TLS.
 - [ ] Non esporre server MCP senza autenticazione sulla LAN.
 - [ ] Introdurre un sistema di approvazione per le azioni esterne.
-- [ ] Verificare che un prompt injection non possa cambiare le regole del sistema.
+- [~] Verificare che un prompt injection non possa cambiare le regole del sistema. (banner untrusted in prompt worker; prova completa non ancora fatta)
 - [ ] Separare chiaramente i privilegi di orchestratore, planner, worker e plugin.
 - [ ] Criterio: un server esterno compromesso non può ottenere privilegi, eseguire operazioni non autorizzate o compromettere l'host.
 
