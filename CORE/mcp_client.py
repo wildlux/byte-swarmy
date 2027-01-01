@@ -15,6 +15,7 @@ solo con task locali.
 from __future__ import annotations
 
 import json
+import os
 import time
 import threading
 from typing import Optional, Callable
@@ -52,6 +53,8 @@ class McpServerConfig:
     allow_private: bool = False    # default sicuro: blocca SSRF/localhost
     allowed_hosts: list[str] | None = None
     require_approval: bool = True  # Fase 4: azioni esterne richiedono approvazione
+    auth_token_env: str = ""       # nome env var con token (non salvare token in config)
+    auth_header: str = "Authorization"
     last_poll: float = 0.0
     last_status: str = "disconnected"      # disconnected | connecting | connected | error
     last_error: str = ""
@@ -76,6 +79,8 @@ class McpServerConfig:
             allow_private=bool(d.get("allow_private", False)),
             allowed_hosts=d.get("allowed_hosts") or None,
             require_approval=bool(d.get("require_approval", True)),
+            auth_token_env=str(d.get("auth_token_env", "") or ""),
+            auth_header=str(d.get("auth_header", "Authorization") or "Authorization"),
         )
 
 
@@ -246,9 +251,27 @@ class MCPClient:
         import asyncio
         return asyncio.run(self._async_get_tasks(srv))
 
+    def _auth_headers(self, srv: McpServerConfig) -> dict[str, str]:
+        """Header auth da env (token mai loggato)."""
+        env_name = str(getattr(srv, "auth_token_env", "") or "").strip()
+        if not env_name:
+            return {}
+        token = os.environ.get(env_name, "").strip()
+        if not token:
+            return {}
+        header = str(getattr(srv, "auth_header", "Authorization") or "Authorization")
+        value = token if header.lower() != "authorization" or token.lower().startswith("bearer ") else f"Bearer {token}"
+        return {header: value}
+
     async def _async_get_tasks(self, srv: McpServerConfig) -> list[dict]:
         """Versione async della chiamata MCP via SSE."""
-        async with sse_client(url=srv.url) as (read, write):
+        headers = self._auth_headers(srv)
+        try:
+            ctx = sse_client(url=srv.url, headers=headers or None)
+        except TypeError:
+            # compat vecchie versioni mcp senza headers
+            ctx = sse_client(url=srv.url)
+        async with ctx as (read, write):
             async with ClientSession(read, write) as session:
                 await session.initialize()
 
@@ -276,7 +299,12 @@ class MCPClient:
         return asyncio.run(self._async_list_tools(srv))
 
     async def _async_list_tools(self, srv: McpServerConfig) -> list[str]:
-        async with sse_client(url=srv.url) as (read, write):
+        headers = self._auth_headers(srv)
+        try:
+            ctx = sse_client(url=srv.url, headers=headers or None)
+        except TypeError:
+            ctx = sse_client(url=srv.url)
+        async with ctx as (read, write):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 resp = await session.list_tools()
