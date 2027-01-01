@@ -38,7 +38,7 @@ def _make_call_fn(args):
         host = cfg.get("ollama", {}).get("host", "http://localhost:11434")
         req = urllib.request.Request(
             host.rstrip('/') + '/api/chat',
-            data=json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False, "options": {"num_predict": 128}}).encode('utf-8'),
+            data=json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False, "think": False, "options": {"num_predict": 128}}).encode('utf-8'),
             headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=args.timeout) as r:
             data = json.loads(r.read())
