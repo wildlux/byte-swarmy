@@ -58,6 +58,11 @@ class WorkerToolCallMixin:
         return out
 
     def _call_tool_impl(self, name: str, args: list) -> str:
+        # Cancellazione cooperativa (es. timeout subagent): nessun tool
+        # deve poter modificare file dopo che il parent ha annullato il figlio.
+        cancel_event = getattr(self, "cancel_event", None)
+        if cancel_event is not None and cancel_event.is_set():
+            return "ERROR: cancelled by parent"
         # USB tools: disabilitati di default, abilitabili da GUI (settings_store)
         if name in ("inspect_usb_devices", "capture_usb_traffic", "usb", "capture"):
             try:

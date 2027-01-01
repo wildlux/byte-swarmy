@@ -73,6 +73,24 @@ def test_timeout_ferma_il_figlio_e_non_lascia_thread(tmp_path):
     assert alive == []
 
 
+def test_timeout_annulla_scritture_successive_del_figlio(tmp_path):
+    late_started = threading.Event()
+
+    def runner(worker, task):
+        worker.cancel_event.wait(5)
+        late_started.set()
+        out = worker._call_tool("write_file", ["late.txt", "non dovevi scrivere"])
+        assert out.startswith("ERROR"), out
+        return out
+
+    reg = _registry(tmp_path, runner=runner)
+    aid = _spawn(reg)
+    out = reg.run(aid, timeout=1)
+    assert out.startswith("TIMEOUT"), out
+    assert late_started.wait(3)
+    assert not (tmp_path / "project" / "late.txt").exists()
+
+
 def test_depth_ereditato_blocca_il_nipote(tmp_path):
     seen = {}
 
