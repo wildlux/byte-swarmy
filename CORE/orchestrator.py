@@ -1021,8 +1021,7 @@ class Orchestrator:
 
         # 2) Boot smoke per task che toccano orchestrator/GUI/worker/sandbox:
         #    avvio headless controllato + timeout, verifica che non crashi.
-        # NOTA (comportamento storico preservato): dopo BOOT_FAIL il task e'
-        # marcato 'failed' ma il tick prosegue fino all'esecuzione worker.
+        # Fail-closed: boot smoke fallito/errore => blocca esecuzione task.
         task_text = f"{task.get('title') or ''} {task.get('description') or ''}".upper()
         core_keywords = ("GUI", "ORCHESTRATOR", "WORKER", "SANDBOX", "AUDIT",
                          "TOOL", "SAFETY", "CORE")
@@ -1036,8 +1035,14 @@ class Orchestrator:
                 if boot.startswith("ERROR"):
                     self.log.warning(f"task {task['id']} boot smoke FAIL: {boot}")
                     self.queue.mark_failed(task["id"], f"BOOT_FAIL: {boot}")
+                    return False
             except Exception as e:
-                self.log.warning(f"boot smoke check fallito (fail-open): {e}")
+                self.log.warning(f"boot smoke check fallito (fail-closed): {e}")
+                try:
+                    self.queue.mark_failed(task["id"], f"BOOT_FAIL: {e}")
+                except Exception:
+                    pass
+                return False
 
         return True
 

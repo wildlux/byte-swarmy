@@ -123,21 +123,80 @@ class RuntimeVerifier:
                 or "_test." in name)
 
     # ------------------------------------------------------------------
+    _BOOT_ALLOWED_MODULES = {"CORE.orchestrator", "core.orchestrator"}
+
     def verify_boot(self, module: str = "CORE.orchestrator",
                     args: Optional[Sequence[str]] = None,
                     timeout: int = 15) -> str:
         """Boot smoke headless: avvia il modulo con timeout e verifica che
-        non crashi immediatamente."""
-        cmd = [sys.executable, "-m", module] + list(args or [])
+        non crashi immediatamente. Eseguito in sandbox (fail-closed)."""
+        mod = str(module or "")
+        if mod not in self._BOOT_ALLOWED_MODULES:
+            return f"ERROR: runtime verify failed for boot:{mod}: module not allowed"
+        # valida args come path/flag semplici (no shell metachar)
+        safe_args = []
+        for a in (args or []):
+            s = str(a)
+            if not s or any(c in s for c in "\n\r\x00"):
+                return f"ERROR: runtime verify failed for boot:{mod}: invalid arg"
+            safe_args.append(s)
+        argv = [sys.executable, "-m", mod] + safe_args
         try:
-            proc = subprocess.run(
-                cmd, cwd=self.project_root, capture_output=True,
-                text=True, timeout=timeout,
+            root = self.project_root.resolve()
+            mapped = []
+            for a in argv:
+                if a == sys.executable:
+                    mapped.append(sandbox.python_executable())
+                    continue
+                ap = Path(a)
+                if ap.is_absolute():
+                    try:
+                        rel = ap.resolve().relative_to(root)
+                        mapped.append(f"{sandbox.WORKSPACE}/{rel.as_posix()}")
+                        continue
+                    except Exception:
+                        pass
+                # mappa path relativi noti (es. CONFIG/config.toml)
+                relp = (root / a)
+                if not a.startswith("-") and relp.exists():
+                    try:
+                        rel = relp.resolve().relative_to(root)
+                        mapped.append(f"{sandbox.WORKSPACE}/{rel.as_posix()}")
+                        continue
+                    except Exception:
+                        pass
+                mapped.append(a)
+            cmd, env = sandbox.build_command(mapped, root, workdir=sandbox.WORKSPACE)
+            proc = subprocess.Popen(
+                cmd, cwd=str(root),
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, encoding="utf-8", errors="replace", env=env,
+                start_new_session=True,
             )
+            try:
+                out, err = proc.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                # processo ancora vivo dopo timeout = non è crashato subito => OK smoke.
+                try:
+                    import os, signal
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except Exception:
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
+                try:
+                    proc.communicate(timeout=2)
+                except Exception:
+                    pass
+                return f"OK: runtime verify boot:{mod} alive after {timeout}s"
             if proc.returncode != 0:
-                err = (proc.stderr or proc.stdout or "")[-600:]
-                return (f"ERROR: runtime verify failed for boot:{module} "
-                        f"rc={proc.returncode}: {err}")
-            return f"OK: runtime verify boot:{module} clean"
+                msg = ((err or "") + "\n" + (out or ""))[-600:]
+                return (f"ERROR: runtime verify failed for boot:{mod} "
+                        f"rc={proc.returncode}: {msg}")
+            return f"OK: runtime verify boot:{mod} clean"
+        except sandbox.SandboxError as e:
+            return (f"ERROR: runtime verify failed for boot:{mod}: "
+                    f"sandbox not available (fail closed): {e}")
         except Exception as e:
-            return f"ERROR: runtime verify failed for boot:{module}: {e}"
+            return f"ERROR: runtime verify failed for boot:{mod}: {e}"

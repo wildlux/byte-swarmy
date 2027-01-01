@@ -40,3 +40,14 @@ def test_risk_gate_fail_closed_on_classifier_error(monkeypatch):
     assert ok is False
     assert o.queue.awaited and o.queue.awaited[0][0] == 7
     assert "classifier_error" in o.queue.awaited[0][1]
+
+def test_boot_smoke_fail_closed_blocks_task(monkeypatch):
+    o = _make()
+    import CORE.orchestrator as orch
+
+    monkeypatch.setattr(orch, "classify_risk", lambda task: {"level": "L0", "reasons": []})
+    o.tools.runtime.verify_boot = staticmethod(lambda *a, **k: "ERROR: boom")
+    task = {"id": 9, "title": "fix GUI", "description": "touch core"}
+    ok = o._passes_risk_and_boot_gates(task)
+    assert ok is False
+    assert o.queue.failed and o.queue.failed[0][0] == 9
