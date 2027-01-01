@@ -213,13 +213,19 @@ class TaskQueue:
         (task deterministici swarm/execute).
         """
         ft = None if first_try is None else (1 if first_try else 0)
+        protected = (
+            'failed', 'stuck', 'failed_definitively',
+            'needs_human', 'awaiting_human_approval',
+            'thermal_paused', 'cancelled',
+        )
+        placeholders = ",".join("?" for _ in protected)
         with self._get_conn() as conn:
-            # Non sovrascrivere un task fermato dall'utente (status='failed')
-            conn.execute(
+            # Non sovrascrivere task in stato terminale/bloccato.
+            conn.execute(  # nosec: placeholders costanti
                 "UPDATE tasks SET status = 'done', result = ?, "
                 "completed_at = ?, first_try = COALESCE(?, first_try) "
-                "WHERE id = ? AND status NOT IN ('failed', 'stuck')",
-                (result[:500], time.time(), ft, task_id)
+                f"WHERE id = ? AND status NOT IN ({placeholders})",  # nosec
+                (result[:500], time.time(), ft, task_id, *protected)
             )
             conn.commit()
             self._close_parent_if_all_done(conn, task_id)
@@ -237,10 +243,16 @@ class TaskQueue:
             "SELECT status FROM tasks WHERE parent = ?", (parent_id,)
         ).fetchall()
         if subtasks and all(s[0] == "done" for s in subtasks):
-            conn.execute(
+            protected = (
+                'failed', 'stuck', 'failed_definitively',
+                'needs_human', 'awaiting_human_approval',
+                'thermal_paused', 'cancelled',
+            )
+            placeholders = ",".join("?" for _ in protected)
+            conn.execute(  # nosec
                 "UPDATE tasks SET status = 'done', completed_at = ? "
-                "WHERE id = ? AND status NOT IN ('failed', 'stuck')",
-                (time.time(), parent_id),
+                f"WHERE id = ? AND status NOT IN ({placeholders})",  # nosec
+                (time.time(), parent_id, *protected),
             )
             conn.commit()
             self.log.info(f"task {parent_id} DONE (tutti i subtask completati)")

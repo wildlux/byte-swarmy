@@ -20,7 +20,7 @@ Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+py
 ### Fase 2 — Affidabilità
 - [x] **REL-01 (P1)** Recovery automatico task `running` orfani allo startup (`TaskQueue.recover_stale_running`, soglia `stale_running_minutes`, idempotente, incrementa attempts, no reset cieco). Test: `tests/test_task_recovery.py`.
 - [x] **REL-02 (P2)** Rimosso `CORE/task_dispatcher.py` (placeholder morto, mai chiamato); rimosso import/istanziazione da orchestrator.
-- [ ] **REL-03 (P2)** Coerenza stato SQLite/GUI/eventi (transizioni testate).
+- [x] **REL-03 (P2)** `mark_done` non sovrascrive più stati terminali/bloccati (`failed_definitively/needs_human/awaiting_human_approval/thermal_paused/cancelled` oltre a failed/stuck). Test transizioni: `tests/test_task_queue_transitions.py`.
 
 ### Fase 3 — CI / prove
 - [x] **TEST-01 (P1)** CI allineata: pyflakes gate su tutti gli issue (fixati blocker esistenti), security scan baseline nome/gate coerenti (11, no-regressioni), JSON parsing reale. Suite resta subset per tempo (noto).
