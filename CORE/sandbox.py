@@ -327,6 +327,15 @@ def _mount_args(project_root: Path,
     if supports_disable_userns():
         # Impedisce al codice sandboxato di creare nuovi user namespace.
         cmd.append("--disable-userns")
+    else:
+        # Modalità degradata: userns disabilitato non disponibile.
+        # La sandbox resta funzionante ma senza isolation dei user namespace.
+        # Viene registrato un avviso per visibilità operativa.
+        import logging as _logging
+        _logging.warning(
+            "bwrap: --disable-userns non supportato — sandbox in modalità degradata "
+            "(user namespace non isolati). Prestazioni OK, isolamento ridotto."
+        )
     if allow_network:
         # Solo per diagnostica: il default è nessuna rete.
         cmd.append("--share-net")

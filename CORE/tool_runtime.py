@@ -79,13 +79,19 @@ class ToolRuntimeMixin:
                 # Background: warning, prosegui oltre
                 self._audit("warning", "CPU limit non applicabile in modalità background")
 
-            # Memoria e core: sempre applicati ma non bloccanti se falliscono
-            for lim, name in [(resource.RLIMIT_AS, "memoria"),
-                              (resource.RLIMIT_CORE, "file core")]:
-                try:
-                    resource.setrlimit(lim, (-1, -1))  # Unset/soft limit
-                except (ValueError, OSError):
-                    self._audit("warning", f"Limite risorsa {name} non applicabile")
+            # Memoria e core: limiti effettivi (non illimitati).
+            # RLIMIT_AS: memoria massima (max_mem calcolato in _preexec).
+            # Impostare soft/hard limit a max_mem per far rispettare il vincolo di memoria.
+            try:
+                resource.setrlimit(resource.RLIMIT_AS, (max_mem, max_mem))
+            except (ValueError, OSError):
+                self._audit("warning", "Limite memoria RLIMIT_AS non applicabile")
+            # RLIMIT_CORE: soft unset per non generare eccessivi file core dump.
+            # -1 indica che il sistema usa il valore predefinito del kernel.
+            try:
+                resource.setrlimit(resource.RLIMIT_CORE, (-1, -1))
+            except (ValueError, OSError):
+                self._audit("warning", "Limite RLIMIT_CORE non applicabile")
 
             # File size limit
             try:

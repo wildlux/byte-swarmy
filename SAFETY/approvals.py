@@ -215,9 +215,16 @@ def requires_human(level: str) -> bool:
     return str(level) == L2
 
 
-def action_fingerprint(name: str, args: list | tuple = ()) -> str:
-    payload = json.dumps({"tool": str(name), "args": list(args or [])},
-                         ensure_ascii=False, sort_keys=True, default=str)
+def action_fingerprint(name: str, args: list | tuple = (), project_root: str | Path | None = None) -> str:
+    """Fingerprint univoco per l'autorizzazione.
+
+    Include project_root per rendere il fingerprint dipendente dal progetto,
+    impedendo il riutilizzo di approvazioni tra istanze diverse.
+    """
+    payload = json.dumps(
+        {"tool": str(name), "args": list(args or []), "project_root": str(project_root or "")},
+        ensure_ascii=False, sort_keys=True, default=str
+    )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
@@ -254,7 +261,7 @@ def request_approval(project_root: str | Path, *, tool: str, args: list | tuple,
                      decision: dict) -> dict:
     path = _store_path(project_root)
     data = _load_store(path)
-    fp = action_fingerprint(tool, args)
+    fp = action_fingerprint(tool, args, project_root=project_root)
     now = time.time()
     rec = data["pending"].get(fp) or {}
     rec.update({
@@ -266,6 +273,7 @@ def request_approval(project_root: str | Path, *, tool: str, args: list | tuple,
         "status": "pending",
         "created_at": rec.get("created_at", now),
         "updated_at": now,
+        "project_root": str(project_root),
     })
     data["pending"][fp] = rec
     # se già approvato, non sporcare pending
@@ -278,7 +286,7 @@ def request_approval(project_root: str | Path, *, tool: str, args: list | tuple,
 def is_approved(project_root: str | Path, *, tool: str, args: list | tuple) -> bool:
     path = _store_path(project_root)
     data = _load_store(path)
-    fp = action_fingerprint(tool, args)
+    fp = action_fingerprint(tool, args, project_root=project_root)
     rec = data.get("approved", {}).get(fp)
     return isinstance(rec, dict) and rec.get("status") == "approved"
 
