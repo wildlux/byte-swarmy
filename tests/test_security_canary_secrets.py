@@ -171,3 +171,12 @@ def test_read_document_blocks_dotenv_canary(tmp_path):
     out = tools.read_document(".env")
     assert "TOPSECRET123" not in out
     assert "ERROR" in out.upper() or "blocked" in out.lower()
+
+
+def test_write_file_blocks_outside_workspace(tmp_path):
+    proj = _make_project(tmp_path)
+    tools = _make_tools(proj)
+    outside = tmp_path / "pwned.txt"
+    out = tools.write_file("../pwned.txt", "PWNED")
+    assert not outside.exists()
+    assert "ERROR" in out.upper() or "blocked" in out.lower() or "outside" in out.lower()
