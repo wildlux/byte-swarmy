@@ -60,6 +60,9 @@ class SQLiteMemoryProvider(MemoryProvider):
                 )
             """)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_agent_ts ON events(agent_id, ts)")
+            cols = {row[1] for row in conn.execute("PRAGMA table_info(events)").fetchall()}
+            if "archived" not in cols:
+                conn.execute("ALTER TABLE events ADD COLUMN archived INTEGER DEFAULT 0")
             conn.commit()
 
     def save_event(self, agent_id: str, event: Dict[str, Any]) -> None:
@@ -81,10 +84,20 @@ class SQLiteMemoryProvider(MemoryProvider):
     def get_events(self, agent_id: str, limit: Optional[int] = None) -> List[Dict[str, Any]]:
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
-            query = "SELECT * FROM events WHERE agent_id = ? AND is_summary = 0 ORDER BY ts ASC"
-            params = [agent_id]
             if limit:
-                query += f" LIMIT {int(limit)}"
+                # Gli N eventi PIU' RECENTI, restituiti in ordine cronologico.
+                query = (
+                    "SELECT * FROM (SELECT * FROM events "
+                    "WHERE agent_id = ? AND is_summary = 0 AND archived = 0 "
+                    "ORDER BY ts DESC, id DESC LIMIT ?) ORDER BY ts ASC, id ASC"
+                )
+                params = [agent_id, int(limit)]
+            else:
+                query = (
+                    "SELECT * FROM events WHERE agent_id = ? "
+                    "AND is_summary = 0 AND archived = 0 ORDER BY ts ASC, id ASC"
+                )
+                params = [agent_id]
 
             rows = conn.execute(query, params).fetchall()
 
@@ -105,8 +118,14 @@ class SQLiteMemoryProvider(MemoryProvider):
         pass
 
     def compact_memory(self, agent_id: str, summary: str) -> None:
-        # Salva il riassunto come un evento speciale
+        # Archivia gli eventi gia' riassunti e salva il riassunto come evento speciale:
+        # gli eventi archiviati non vengono piu' ricaricati da get_events().
         with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "UPDATE events SET archived = 1 "
+                "WHERE agent_id = ? AND is_summary = 0 AND archived = 0",
+                (agent_id,)
+            )
             conn.execute(
                 "INSERT INTO events (agent_id, ts, type, content, is_summary) VALUES (?, ?, ?, ?, ?)",
                 (agent_id, time.time(), "summary", summary, 1)
