@@ -73,6 +73,32 @@ def validate_behavior_profile(profile: dict[str, Any]) -> list[str]:
     return errs
 
 
+def apply_behavior_profile(state_dir: str | Path, profile: dict[str, Any]) -> dict[str, Any]:
+    """Apply guidata: valida, backup, salva atomico. Nessun bypass sicurezza."""
+    errs = validate_behavior_profile(profile)
+    if errs:
+        return {"ok": False, "errors": errs}
+    root = Path(state_dir)
+    root.mkdir(parents=True, exist_ok=True)
+    path = root / "model_behavior_profiles.json"
+    backup = None
+    if path.exists():
+        backup = root / "model_behavior_profiles.json.bak"
+        backup.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    save_behavior_profile(root, profile)
+    return {"ok": True, "path": str(path), "backup": str(backup) if backup else None}
+
+
+def rollback_behavior_profiles(state_dir: str | Path) -> dict[str, Any]:
+    root = Path(state_dir)
+    path = root / "model_behavior_profiles.json"
+    backup = root / "model_behavior_profiles.json.bak"
+    if not backup.exists():
+        return {"ok": False, "error": "no backup"}
+    path.write_text(backup.read_text(encoding="utf-8"), encoding="utf-8")
+    return {"ok": True, "restored": str(path)}
+
+
 def preview_behavior_diff(current: dict[str, Any], proposed: dict[str, Any]) -> dict[str, Any]:
     """Diff read-only tra profilo corrente e proposto (nessuna apply)."""
     cur = current or {}

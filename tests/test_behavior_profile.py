@@ -26,3 +26,15 @@ def test_validate_behavior_profile():
     assert "model required" in errs
     assert "role invalid" in errs
     assert "disable_sandbox not allowed" in errs
+
+
+def test_apply_and_rollback_behavior_profile(tmp_path):
+    from CORE.behavior_profile import apply_behavior_profile, rollback_behavior_profiles, get_behavior_profile
+    r1 = apply_behavior_profile(tmp_path, {"model":"m1","role":"chat","prompt":{"system":"v1"}})
+    assert r1["ok"] is True
+    r2 = apply_behavior_profile(tmp_path, {"model":"m1","role":"chat","prompt":{"system":"v2"}})
+    assert r2["ok"] is True
+    assert get_behavior_profile(tmp_path, "ollama", "m1", "chat")["prompt"]["system"] == "v2"
+    rb = rollback_behavior_profiles(tmp_path)
+    assert rb["ok"] is True
+    assert get_behavior_profile(tmp_path, "ollama", "m1", "chat")["prompt"]["system"] == "v1"
