@@ -53,6 +53,7 @@ Behavior profile (guided): `scripts/behavior_profile_cli.py --file profilo.json 
 - [x] **MCE-41** Report compat whitelist (no secrets) + test.
 - [x] **MCE-42** check/bench supportano `--api-key-env` (secret da env, no CLI).
 - [x] **MCE-43** Config panel usa discovery unificata `get_models()` (fallback statico).
+- [x] **MCE-44** Worker prompt include behavior profile (read-only, fail-open, no security override) se presente.
 
 ## Audit sicurezza/affidabilità (ChatGPT review, verificato su codice 2027-01-01)
 Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+pytest mirato+`ci_quick.sh`+`git diff --check`), commit atomico+push. No touch: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.

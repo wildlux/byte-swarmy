@@ -130,10 +130,26 @@ class WorkerPromptMixin:
         return code_symbols_block
 
 
+    def _build_behavior_block(self) -> str:
+        """Behavior profile opzionale (read-only, fail-open, no security bypass)."""
+        try:
+            from CORE.behavior_profile import get_behavior_profile
+            model_name = str(self.models.models_cfg.get(self.model_key, {}).get("name") or "")
+            provider = str(self.models.models_cfg.get(self.model_key, {}).get("provider") or "ollama")
+            prof = get_behavior_profile(Path(self.tools.cfg["paths"].get("state_dir", "state")), provider, model_name, "worker_coder")
+            if not prof:
+                prof = get_behavior_profile(Path(self.tools.cfg["paths"].get("state_dir", "state")), provider, model_name, "default")
+            prompt = ((prof.get("prompt") or {}).get("system") or "").strip()
+            if not prompt:
+                return ""
+            return "BEHAVIOR PROFILE (guided, no security override):\n" + prompt[:800] + "\n"
+        except Exception:
+            return ""
+
     def _assemble_initial_prompt(self, task: dict, ctx: str, skill_block: str,
                                  oneshot_block: str, refs_block: str,
                                  marker_block: str, code_symbols_block: str,
-                                 correction_block: str) -> str:
+                                 correction_block: str, behavior_block: str = "") -> str:
         return (
             f"TASK: {task.get('title', '')} | DESC: {task.get('description', '')} | "
             f"STATE: {self._project_state()} | CTX: {ctx} | "
@@ -141,6 +157,7 @@ class WorkerPromptMixin:
             f"{oneshot_block}"
             f"REFS (API reference — use these, do not invent):\n{refs_block}\n"
             f"{marker_block}"
+            f"{behavior_block}"
             f"{code_symbols_block}\n"
             "PLAN: 1.write_file 2.read/lint verify 3.done=true\n"
             f"{correction_block}"
@@ -213,6 +230,7 @@ class WorkerPromptMixin:
         marker_block = self._required_marker_line(task)
 
         code_symbols_block = self._build_code_symbols_block(task)
+        behavior_block = self._build_behavior_block()
 
         system_text = "S" * 1200
         try:
@@ -250,7 +268,7 @@ class WorkerPromptMixin:
             task_no_desc = dict(task)
             task_no_desc["description"] = ""
             base_empty = len(self._assemble_initial_prompt(
-                task_no_desc, "", "", "", "", "", "", correction_block))
+                task_no_desc, "", "", "", "", "", "", correction_block, ""))
             desc_budget = max(0, prompt_budget - base_empty)
             desc_text = str(task.get("description", ""))
             if len(desc_text) > desc_budget:
@@ -264,7 +282,7 @@ class WorkerPromptMixin:
                 task = dict(task)
                 task["description"] = _head(desc_text, desc_cap)
             base = len(self._assemble_initial_prompt(
-                task, "", "", "", "", "", "", correction_block))
+                task, "", "", "", "", "", "", correction_block, ""))
             varb = max(0, prompt_budget - base)
             # Priorità: formato one-shot, poi contesto recente, skill, refs,
             # simboli codice. La struttura TASK/DESC/RULES non si tocca.
@@ -286,10 +304,13 @@ class WorkerPromptMixin:
                            max(120, int(varb * 0.40)))
             refs_block = _head(refs_block, refs_cap)
             varb -= len(refs_block)
+            behavior_cap = min(len(behavior_block), varb, 400)
+            behavior_block = _head(behavior_block, behavior_cap)
+            varb -= len(behavior_block)
             code_symbols_block = _head(code_symbols_block, varb)
         assembled = self._assemble_initial_prompt(
             task, ctx, skill_block, oneshot_block, refs_block, marker_block,
-            code_symbols_block, correction_block)
+            code_symbols_block, correction_block, behavior_block)
         governed = self._govern_model_prompt(
             assembled, system_text,
             model_key or getattr(self, "model_key", ""), 0)
