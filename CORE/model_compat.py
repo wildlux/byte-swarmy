@@ -47,9 +47,23 @@ def probe_model(model_name: str, call_fn: CallFn) -> dict[str, Any]:
 
     passed = sum(1 for c in checks if c.get("ok"))
     status = "supported" if passed == len(checks) else ("partial" if passed > 0 else "unsupported")
+    by_name = {c.get("name"): c for c in checks}
+    tool_ok = bool((by_name.get("tool_schema") or {}).get("ok"))
+    chat_ok = bool((by_name.get("chat") or {}).get("ok"))
+    if status == "supported":
+        level = 1  # automatico
+        recommended_mode = "react"
+    elif chat_ok:
+        level = 2  # parziale
+        recommended_mode = "direct" if not tool_ok else "react"
+    else:
+        level = 3  # non verificato/utilizzabile
+        recommended_mode = "none"
     return {
         "model": model_name,
         "status": status,
+        "level": level,
+        "recommended_mode": recommended_mode,
         "passed": passed,
         "total": len(checks),
         "checks": checks,
@@ -88,14 +102,20 @@ def load_compat_profiles(state_dir: str | Path) -> dict[str, Any]:
 
 def render_compat_matrix(profiles: dict[str, Any]) -> str:
     """Matrice testuale (chat/json/tool_schema) da profili salvati."""
-    rows = ["| Modello | Stato | chat | json | tool_schema |", "|---|---|---:|---:|---:|"]
+    rows = ["| Modello | Stato | Liv | Mode | chat | json | tool_schema |",
+            "|---|---|---:|---|---:|---:|---:|"]
     for name, prof in sorted((profiles or {}).items()):
         if not isinstance(prof, dict):
             continue
         checks = {c.get("name"): c for c in (prof.get("checks") or []) if isinstance(c, dict)}
+
         def cell(k):
             c = checks.get(k)
-            if not c: return "?"
+            if not c:
+                return "?"
             return "OK" if c.get("ok") else "NO"
-        rows.append(f"| {name} | {prof.get('status','?')} | {cell('chat')} | {cell('json')} | {cell('tool_schema')} |")
+
+        rows.append(
+            f"| {name} | {prof.get('status', '?')} | {prof.get('level', '?')} | "
+            f"{prof.get('recommended_mode', '?')} | {cell('chat')} | {cell('json')} | {cell('tool_schema')} |")
     return "\n".join(rows) if len(rows) > 2 else "(nessun profilo)"

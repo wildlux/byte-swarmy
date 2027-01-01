@@ -12,6 +12,8 @@ def test_probe_model_supported(tmp_path):
 
     p = probe_model('m1', call_fn)
     assert p['status'] == 'supported'
+    assert p['level'] == 1
+    assert p['recommended_mode'] == 'react'
     assert p['passed'] == 3
     out = save_compat_profile(tmp_path, p)
     assert out.exists()
@@ -25,17 +27,19 @@ def test_probe_model_partial(tmp_path):
 
     p = probe_model('m2', call_fn)
     assert p['status'] == 'partial'
+    assert p['level'] == 2
+    assert p['recommended_mode'] == 'direct'
     assert p['passed'] == 1
 
 
 def test_render_compat_matrix(tmp_path):
     from CORE.model_compat import render_compat_matrix
     profiles = {
-        "m1": {"status": "supported", "checks": [
+        "m1": {"status": "supported", "level": 1, "recommended_mode": "react", "checks": [
             {"name": "chat", "ok": True},
             {"name": "json", "ok": True},
             {"name": "tool_schema", "ok": False},
         ]}
     }
     m = render_compat_matrix(profiles)
-    assert "| m1 | supported | OK | OK | NO |" in m
+    assert "| m1 | supported | 1 | react | OK | OK | NO |" in m
