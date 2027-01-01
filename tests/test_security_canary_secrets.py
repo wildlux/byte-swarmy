@@ -157,3 +157,17 @@ def test_run_bash_cannot_read_git_history_secret(tmp_path):
     tools = _make_tools(proj)
     out = tools.run_bash("python3 steal_git.py")
     assert "GIT_HISTORY_CANARY_777" not in out
+
+
+def test_read_file_slice_blocks_dotenv_canary(tmp_path):
+    tools = _make_tools(_make_project(tmp_path))
+    out = tools.read_file_slice(".env", 1, 10)
+    assert "TOPSECRET123" not in out
+    assert "ERROR" in out.upper() or "blocked" in out.lower()
+
+
+def test_read_document_blocks_dotenv_canary(tmp_path):
+    tools = _make_tools(_make_project(tmp_path))
+    out = tools.read_document(".env")
+    assert "TOPSECRET123" not in out
+    assert "ERROR" in out.upper() or "blocked" in out.lower()
