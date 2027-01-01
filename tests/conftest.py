@@ -28,10 +28,18 @@ import pytest  # noqa: E402
 
 @pytest.fixture(scope="session", autouse=True)
 def qapp():
-    """QApplication singleton, riutilizzato da tutti i test GUI."""
+    """QApplication singleton, riutilizzato da tutti i test GUI.
+
+    Se PyQt6 non è installato i test non-GUI devono comunque girare:
+    la fixture non deve far fallire l'intera suite in setup.
+    """
     import gc
 
-    from PyQt6.QtWidgets import QApplication
+    try:
+        from PyQt6.QtWidgets import QApplication
+    except Exception:
+        yield None
+        return
 
     app = QApplication.instance() or QApplication([])
     yield app
@@ -90,15 +98,65 @@ _GUI_HINTS = (
 )
 
 def _looks_gui_test(item) -> bool:
-    path = str(getattr(item, "fspath", "") or "").replace("\\", "/").lower()
-    name = Path(path).name
-    if name.startswith("test_gui") or "gui" in name or "control_center" in name or "logviewer" in name or name == "test_zoom.py":
+    path = str(getattr(item, "fspath", "") or "").replace("\\", "/")
+    return _looks_gui_path(Path(path))
+
+
+def _looks_gui_path(path: Path) -> bool:
+    name = Path(path).name.lower()
+    if name == "conftest.py":
+        return False
+    if (name.startswith("test_gui") or "gui" in name
+            or "control_center" in name or "logviewer" in name
+            or name == "test_zoom.py"):
         return True
     try:
         text = Path(path).read_text(encoding="utf-8", errors="ignore").lower()
     except Exception:
         return False
     return any(h in text for h in _GUI_HINTS)
+
+
+def _qt_available() -> bool:
+    try:
+        import importlib
+        importlib.import_module("PyQt6.QtWidgets")
+        return True
+    except Exception:
+        return False
+
+
+class _IgnoredGuiModule(pytest.Module):
+    """Modulo GUI vuoto quando PyQt6 non è disponibile."""
+
+    def collect(self):
+        return []
+
+
+def pytest_ignore_collect(collection_path, config):
+    """Senza PyQt6 ignora i file GUI: il motore non-GUI resta verificabile."""
+    try:
+        path = Path(collection_path)
+    except Exception:
+        return None
+    if path.suffix != ".py":
+        return None
+    if not _qt_available() and _looks_gui_path(path):
+        return True
+    return None
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_pycollect_makemodule(module_path, parent):
+    """Copre anche i file passati esplicitamente a pytest (initpaths)."""
+    try:
+        path = Path(module_path)
+    except Exception:
+        return None
+    if path.suffix == ".py" and not _qt_available() and _looks_gui_path(path):
+        return _IgnoredGuiModule.from_parent(parent, path=path)
+    return None
+
 
 def pytest_collection_modifyitems(config, items):
     for item in items:
