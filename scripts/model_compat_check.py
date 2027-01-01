@@ -14,7 +14,6 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from CORE.model_selector import get_ollama_models  # noqa: E402
 from CORE.model_compat import probe_model, save_compat_profile, load_compat_profiles, render_compat_matrix, prune_compat_profiles  # noqa: E402
 
 
@@ -59,19 +58,14 @@ def main() -> int:
 
     by_name = {}
     discovered = []
-    if args.provider == "openai-compatible":
-        try:
-            from CORE.provider_adapter import list_openai_compatible_models  # noqa: E402
-            models = list_openai_compatible_models(args.base_url)
-            by_name = {m.get("name"): m for m in models if m.get("name")}
-            discovered = list(by_name.keys())
-        except Exception as e:
-            print(json.dumps({"provider": "openai-compatible", "discovery_error": str(e)[:120]}))
-            models = []
-    else:
-        models = get_ollama_models()
-        by_name = {m.get("name"): m for m in models if m.get("name")}
-        discovered = list(by_name.keys())
+    try:
+        from CORE.model_selector import get_models  # noqa: E402
+        models = get_models(provider=args.provider, base_url=args.base_url)
+    except Exception as e:
+        print(json.dumps({"provider": args.provider, "discovery_error": str(e)[:120]}))
+        models = []
+    by_name = {m.get("name"): m for m in models if m.get("name")}
+    discovered = list(by_name.keys())
     changed = prune_compat_profiles(ROOT / "state", discovered) if discovered else []
     names = list(discovered)
     if args.model:
