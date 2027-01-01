@@ -28,14 +28,34 @@ class ToolApprovalMixin:
         """Ritorna messaggio di blocco se l'azione richiede approvazione umana."""
         try:
             decision = approvals_policy.classify_tool_action(tool_name, list(args or []))
-        except Exception:
+        except Exception as e:
+            # Fail-closed: classificazione non affidabile => blocca.
+            self._audit("approval_classify_error",
+                        f'tool={tool_name} error="{self._q(e)}"', "ERROR")
+            return f"ERROR: approval classification failed (fail-closed): {e}"
+        try:
+            needs_human = approvals_policy.requires_human(decision.get("level"))
+        except Exception as e:
+            self._audit("approval_classify_error",
+                        f'tool={tool_name} error="{self._q(e)}"', "ERROR")
+            return f"ERROR: approval level check failed (fail-closed): {e}"
+        if not needs_human:
             return None
-        if not approvals_policy.requires_human(decision.get("level")):
+        try:
+            approved = approvals_policy.is_approved(self.project_root, tool=tool_name, args=list(args or []))
+        except Exception as e:
+            self._audit("approval_check_error",
+                        f'tool={tool_name} error="{self._q(e)}"', "ERROR")
+            return f"ERROR: approval check failed (fail-closed): {e}"
+        if approved:
             return None
-        if approvals_policy.is_approved(self.project_root, tool=tool_name, args=list(args or [])):
-            return None
-        rec = approvals_policy.request_approval(
-            self.project_root, tool=tool_name, args=list(args or []), decision=decision)
+        try:
+            rec = approvals_policy.request_approval(
+                self.project_root, tool=tool_name, args=list(args or []), decision=decision)
+        except Exception as e:
+            self._audit("approval_request_error",
+                        f'tool={tool_name} error="{self._q(e)}"', "ERROR")
+            return f"ERROR: approval request failed (fail-closed): {e}"
         self._audit(
             "approval_required",
             f'tool={tool_name} level={decision.get("level")} '

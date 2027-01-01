@@ -119,6 +119,35 @@ def test_normal_delete_still_works_without_approval(tmp_path):
     assert res.startswith("OK: deleted")
     assert not target.exists()
 
+def test_approval_gate_fail_closed_on_classifier_error(tmp_path, monkeypatch):
+    tools, project, _ = _setup(tmp_path)
+    target = project / "tmp.txt"
+    target.write_text("ciao", encoding="utf-8")
+
+    def boom(*a, **k):
+        raise RuntimeError("classifier broken")
+
+    monkeypatch.setattr(approvals, "classify_tool_action", boom)
+    res = tools.delete_file("tmp.txt")
+    assert "fail-closed" in res.lower()
+    assert res.startswith("ERROR")
+    assert target.exists(), "azione non deve partire se la classificazione fallisce"
+
+
+def test_approval_gate_fail_closed_on_request_error(tmp_path, monkeypatch):
+    tools, project, _ = _setup(tmp_path)
+    target = project / "SAFETY" / "x.py"
+    target.write_text("x = 1\n", encoding="utf-8")
+
+    def boom(*a, **k):
+        raise RuntimeError("store broken")
+
+    monkeypatch.setattr(approvals, "request_approval", boom)
+    res = tools.delete_file("SAFETY/x.py")
+    assert "fail-closed" in res.lower()
+    assert target.exists()
+
+
 
 def test_move_critical_path_requires_approval(tmp_path):
     tools, project, _ = _setup(tmp_path)
