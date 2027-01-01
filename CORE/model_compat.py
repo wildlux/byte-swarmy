@@ -73,3 +73,29 @@ def save_compat_profile(state_dir: str | Path, profile: dict[str, Any]) -> Path:
     data[name] = profile
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     return path
+
+
+def load_compat_profiles(state_dir: str | Path) -> dict[str, Any]:
+    path = Path(state_dir) / "model_compat_profiles.json"
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) or {}
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def render_compat_matrix(profiles: dict[str, Any]) -> str:
+    """Matrice testuale (chat/json/tool_schema) da profili salvati."""
+    rows = ["| Modello | Stato | chat | json | tool_schema |", "|---|---|---:|---:|---:|"]
+    for name, prof in sorted((profiles or {}).items()):
+        if not isinstance(prof, dict):
+            continue
+        checks = {c.get("name"): c for c in (prof.get("checks") or []) if isinstance(c, dict)}
+        def cell(k):
+            c = checks.get(k)
+            if not c: return "?"
+            return "OK" if c.get("ok") else "NO"
+        rows.append(f"| {name} | {prof.get('status','?')} | {cell('chat')} | {cell('json')} | {cell('tool_schema')} |")
+    return "\n".join(rows) if len(rows) > 2 else "(nessun profilo)"
