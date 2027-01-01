@@ -176,11 +176,13 @@ class SoftwareSecurityPanel(QFrame):
         current = self._hash_dir()
         baseline = self._load_baseline()
 
+        # Separazione: atteso (prima esecuzione) vs errore reale
         if not baseline:
-            self.output.appendPlainText("⚠️  Nessuna baseline trovata.")
+            self.output.appendPlainText("ℹ️  Nessuna baseline trovata (prima esecuzione).")
             self.output.appendPlainText("    Clicca '💾 Salva baseline' per creare lo stato fidato.")
             self.output.appendPlainText("    Fino ad allora, tutti gli hash attuali verranno")
             self.output.appendPlainText("    salvati come 'nuovi' (nessun confronto possibile).\n")
+            self.output.appendPlainText("    ⚡ Stato: atteso — nessun file modificato da verificare.\n")
 
         # ── 1. Hash file per file ──────────────────────────────────────
         self.output.appendPlainText("─── Hash SHA256 dei file critici ───")

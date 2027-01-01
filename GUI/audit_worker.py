@@ -54,11 +54,14 @@ class AuditWorker(QThread):
             self.progress.emit("✓ Audit completato")
             self.finished_ok.emit(report)
         except subprocess.TimeoutExpired:
+            self.progress.emit("⚠️ Audit timeout (>120s) — possibile loop infinito o test lenti.")
             self.failed.emit("Audit timeout (>120s). Possibile loop infinito.")
         except FileNotFoundError:
+            self.progress.emit("ℹ️ Python non trovato — funzionalità audit non disponibile.")
             self.failed.emit("Python non trovato. Verifica l'installazione.")
         except Exception as e:
-            self.failed.emit(f"Errore inatteso: {e}")
+            self.progress.emit(f"✗ Errore audit: {e}")
+            self.failed.emit(f"Errore inatteso nell'audit: {e}")
 
     def cancel(self):
         """Cancella l'audit (se in corso)."""
