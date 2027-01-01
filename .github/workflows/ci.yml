@@ -61,14 +61,16 @@ jobs:
             tests/test_run_eval_live.py \
             -q -p no:cacheprovider --no-header
 
-      - name: "Security scan (baseline: 11 errori, no regressioni)"
+      - name: "Security scan (baseline: 10 errori, no regressioni)"
         run: |
           python tools/security_scan.py --json > /tmp/scan.json || true
           python - <<'PY'
           import json
           d = json.load(open('/tmp/scan.json'))
-          errs = sum(1 for x in d if str(x.get('level', '')).lower() in ('error', 'critical'))
-          baseline = 11
-          print(f'security_scan: {errs} errori (baseline {baseline})')
-          raise SystemExit(1 if errs > baseline else 0)
+          errs = [x for x in d if str(x.get('level', '')).lower() in ('error', 'critical')]
+          baseline = 10  # tighten-only; TODO: replace with fingerprint allowlist
+          print(f'security_scan: {len(errs)} errori (baseline {baseline})')
+          for e in errs:
+              print(f"  - {e.get('path')}:{e.get('line')} {e.get('code')}")
+          raise SystemExit(1 if len(errs) > baseline else 0)
           PY

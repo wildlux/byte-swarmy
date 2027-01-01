@@ -16,7 +16,7 @@ Stato: `todo.md` · Storico: `RAG/DOCS/IMPLEMENTED.md` · Benchmark: `RAG/DOCS/B
 5. **Circuit breaker**: dopo 3 chiamate identiche cambia approccio.
 6. **Token budget**: `MAX_STEPS = 10`, `max_tokens = 400`/step, `num_ctx = 3072`, `num_predict = 512`.
 7. **Runtime state**: `state/` è un symlink a `data/state/` (gitignored); mai credenziali in log o `CONFIG/`.
-8. **Security baseline**: `tools/security_scan.py` **7 errori**; un ottavo è regressione.
+8. **Security baseline**: `tools/security_scan.py` **10 errori** (baseline CI 10, tighten-only; TODO allowlist fingerprint).
 9. **Cartelle**: top-level MAIUSCOLI (`CORE/`, `GUI/`, `CONFIG/`, `SAFETY/`, `INTENT/`), una per categoria.
 10. **Prima di agire**: richiesta vaga → chiedi chiarimento; non assumere default.
 11. **Formato**: tabelle Markdown per stato/confronti/opzioni, prosa per narrazione.
