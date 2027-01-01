@@ -167,6 +167,33 @@ def _save_model_compat_report(models: list[dict], host: str) -> None:
         log.debug("model_selector: compat report save failed: %s", e)
 
 
+def get_openai_compatible_models(base_url: str) -> list:
+    """Legge modelli da endpoint OpenAI-compatible (/v1/models)."""
+    try:
+        from CORE.provider_adapter import list_openai_compatible_models
+        models = []
+        for m in list_openai_compatible_models(base_url):
+            name = m.get("name", "")
+            models.append({
+                "name": name,
+                "size_bytes": 0,
+                "size_gb": 0.0,
+                "family": "",
+                "families": [],
+                "capabilities": ["completion"],
+                "capabilities_source": "openai-compatible/models",
+                "parameter_size": "",
+                "quantization": "",
+                "context_length": 0,
+                "provider": "openai-compatible",
+                "base_url": base_url,
+            })
+        return models
+    except Exception as e:
+        log.warning(f"cannot read openai-compatible models: {e}")
+        return []
+
+
 def get_ollama_models(host: str = OLLAMA_HOST) -> list:
     """Legge modelli da Ollama (/api/tags) e arricchisce con /api/show."""
     try:

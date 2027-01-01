@@ -55,3 +55,12 @@ def test_get_ollama_models_unknown_capabilities_fallback(monkeypatch, tmp_path):
 
     assert models[0]["capabilities"] == ["completion"]
     assert models[0]["capabilities_source"] == "fallback"
+
+
+def test_get_openai_compatible_models(monkeypatch):
+    monkeypatch.setattr(ms, "get_ollama_models", ms.get_ollama_models)
+    from CORE import provider_adapter as pa
+    monkeypatch.setattr(pa, "list_openai_compatible_models", lambda base_url: [{"name":"m1","provider":"openai-compatible"}])
+    out = ms.get_openai_compatible_models("http://x")
+    assert out[0]["name"] == "m1"
+    assert out[0]["provider"] == "openai-compatible"
