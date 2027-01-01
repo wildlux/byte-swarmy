@@ -26,8 +26,8 @@ def run_captured(cmd, *, env=None, cwd=None, timeout=None, shell=False,
         kwargs["env"] = env
     if cwd is not None:
         kwargs["cwd"] = cwd
-    if timeout is not None:
-        kwargs["timeout"] = timeout
+    # Fase 3: timeout default fail-safe (evita hang infiniti)
+    kwargs["timeout"] = 120 if timeout is None else timeout
     if shell:
         kwargs["shell"] = True
     if input_text is not None:
