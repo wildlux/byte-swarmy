@@ -68,3 +68,12 @@ def test_coding_smoke_check():
     bad = coding_smoke(lambda prompt, model: "nope", "m")
     assert ok["ok"] is True
     assert bad["ok"] is False
+
+
+def test_probe_diagnostics_classify_timeout(tmp_path):
+    def call_fn(prompt, model):
+        raise TimeoutError("timed out")
+    p = probe_model("m3", call_fn)
+    assert p["status"] == "unsupported"
+    assert p["diagnostics"]
+    assert all(d["kind"] == "timeout" for d in p["diagnostics"])

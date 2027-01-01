@@ -26,6 +26,19 @@ def _ok_tool_schema(text: str) -> bool:
     return isinstance(obj, dict) and isinstance(obj.get("action"), str) and "args" in obj
 
 
+def _classify_error(err: str) -> str:
+    e = (err or "").lower()
+    if "timeout" in e or "timed out" in e:
+        return "timeout"
+    if "connection" in e or "refused" in e or "unreachable" in e:
+        return "connection"
+    if "unsupported" in e or "unknown option" in e or "invalid" in e and "param" in e:
+        return "unsupported_param"
+    if "not found" in e and "model" in e:
+        return "model_not_found"
+    return "other"
+
+
 def probe_model(model_name: str, call_fn: CallFn, metadata: dict[str, Any] | None = None) -> dict[str, Any]:
     """Esegue probe minime (chat/json/tool-schema). call_fn deve essere veloce."""
     checks = []
@@ -34,12 +47,15 @@ def probe_model(model_name: str, call_fn: CallFn, metadata: dict[str, Any] | Non
         t0 = time.time()
         try:
             out = call_fn(prompt=prompt, model=model_name)
+            ms = int((time.time() - t0) * 1000)
             ok = bool(validator(out))
-            checks.append({"name": name, "ok": ok, "ms": int((time.time() - t0) * 1000),
+            checks.append({"name": name, "ok": ok, "ms": ms, "latency_ms": ms,
                            "sample": str(out)[:120]})
         except Exception as e:
-            checks.append({"name": name, "ok": False, "ms": int((time.time() - t0) * 1000),
-                           "error": str(e)[:120]})
+            ms = int((time.time() - t0) * 1000)
+            err = str(e)[:200]
+            checks.append({"name": name, "ok": False, "ms": ms, "latency_ms": ms,
+                           "error": err[:120], "error_kind": _classify_error(err)})
 
     run("chat", "Reply with the single word: PONG", lambda s: "pong" in str(s).lower())
     run("json", 'Reply with JSON only: {"ok":true}', _ok_json)
@@ -60,6 +76,10 @@ def probe_model(model_name: str, call_fn: CallFn, metadata: dict[str, Any] | Non
         level = 3  # non verificato/utilizzabile
         recommended_mode = "none"
     meta = metadata or {}
+    diagnostics = []
+    for c in checks:
+        if not c.get("ok") and c.get("error_kind"):
+            diagnostics.append({"check": c.get("name"), "kind": c.get("error_kind"), "error": c.get("error", "")})
     return {
         "model": model_name,
         "status": status,
@@ -68,6 +88,7 @@ def probe_model(model_name: str, call_fn: CallFn, metadata: dict[str, Any] | Non
         "passed": passed,
         "total": len(checks),
         "checks": checks,
+        "diagnostics": diagnostics,
         "capabilities": meta.get("capabilities") or [],
         "capabilities_source": meta.get("capabilities_source"),
         "context_length": meta.get("context_length", 0),

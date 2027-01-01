@@ -18,6 +18,7 @@ Obiettivo: rilevare/provare capacità reali dei modelli (non fidarsi del nome/ca
 - [x] **MCE-7** `model_selector.score_model_for_role()` usa profilo MCE (level 1 boost, level 2 piccolo boost, level 3 penalità; embedding-only penalizzato). Fail-open se profilo assente. Test: `tests/test_model_selector_mce_profile.py`.
 - [x] **MCE-8** `prune_compat_profiles()` marca `stale` i profili di modelli non più scoperti (on-demand, no delete); `model_compat_check.py` lo applica. Test: `tests/test_model_compat_probe.py`.
 - [x] **MCE-9** `scripts/model_compat_bench.py` (on-demand, `--run`): probe + coding_smoke, salva profilo aggiornato. Dry-run default. Test: `tests/test_model_compat_probe.py`.
+- [x] **MCE-10** Diagnostica probe: `latency_ms` + `error_kind` (timeout/connection/unsupported_param/model_not_found/other) + `diagnostics` nel profilo. Test mock.
 
 ## Audit sicurezza/affidabilità (ChatGPT review, verificato su codice 2027-01-01)
 Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+pytest mirato+`ci_quick.sh`+`git diff --check`), commit atomico+push. No touch: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.
