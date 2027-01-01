@@ -108,7 +108,7 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 - [~] Proteggere chiavi SSH, certificati, token e credenziali. (SENSITIVE_NAMES + overlay sandbox; canary key PASS)
 - [~] Impedire accessi tramite `pathlib`, `open`, `read_text`, `read_bytes` e metodi alternativi. (overlay /dev/null in sandbox per nomi sensibili; script python bypass bloccato in canary)
 - [~] Proteggere i collegamenti simbolici. (symlink relativo a file sensibile: no leak in canary; serve audit completo)
-- [~] Verificare hard link, path traversal, Unicode e differenze tra maiuscole e minuscole. (hardlink+case variant bloccati da overlay case-insensitive+inode; traversal fuori workspace bloccato; Unicode omografi ancora da coprire)
+- [~] Verificare hard link, path traversal, Unicode e differenze tra maiuscole e minuscole. (hardlink+case variant bloccati da overlay case-insensitive+inode; traversal fuori workspace bloccato; NFKC unicode normalization aggiunta; omografi rari ancora da provare)
 - [~] Controllare anche i file raggiungibili attraverso la cronologia Git. (`.git` mascherato in sandbox untrusted; `tool_git` usa `expose_git=True` trusted; canary PASS)
 - [~] Escludere fisicamente i segreti dal filesystem visibile al sandbox. (`CORE/sandbox.py` `_sensitive_overlays()` monta /dev/null/tmpfs su nomi sensibili + `.git` hidden; case-insensitive + hardlink inode)
 - [~] Impedire letture e scritture fuori dalla directory autorizzata. (safe_project_path + sandbox mount; canary fuori-workspace PASS)

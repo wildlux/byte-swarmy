@@ -186,10 +186,13 @@ def sandbox_env(extra: Optional[Mapping[str, str]] = None) -> dict:
 
 
 def _is_sensitive_name(name: str, sensitive_names: set) -> bool:
-    n = name.lower()
-    if name in sensitive_names or n in {s.lower() for s in sensitive_names}:
+    import unicodedata
+    raw = str(name or "")
+    n = unicodedata.normalize("NFKC", raw).lower()
+    names = {unicodedata.normalize("NFKC", str(s)).lower() for s in sensitive_names}
+    if n in names:
         return True
-    # .env / .env.* / .env* (case-insensitive)
+    # .env / .env.* / .env* (case-insensitive, unicode-normalized)
     return n == ".env" or n.startswith(".env.") or n.startswith(".env")
 
 
