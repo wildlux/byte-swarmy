@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sqlite3
 import time
 from pathlib import Path
@@ -26,6 +27,16 @@ class TaskQueue:
         self.db_path = self.dir / "queue.db"
         self.log = logger
         self._init_db()
+        self._harden_permissions()
+
+    def _harden_permissions(self) -> None:
+        """Fase 1: permessi restrittivi su DB/state (best-effort)."""
+        for p in (self.dir, self.db_path):
+            try:
+                if p.exists():
+                    os.chmod(p, 0o700 if p.is_dir() else 0o600)
+            except Exception:
+                pass
 
     def _init_db(self) -> None:
         """Inizializza lo schema del database."""
