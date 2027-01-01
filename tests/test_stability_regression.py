@@ -123,3 +123,46 @@ def test_cento_compattazioni_ripetute_non_duplicano():
     riavvio = AgentMemory("compact-100", state, _SummaryModel(), log)
     assert len(riavvio.long_term) == 20
     assert riavvio.working == []
+
+
+def test_cinquanta_task_consecutivi_memoria_controllata():
+    state = Path(tempfile.mkdtemp(prefix="bsw-50task-"))
+    log = logging.getLogger("test-50task")
+    mem = AgentMemory("worker-50", state, _SummaryModel(), log)
+
+    for task_no in range(50):
+        reset_task_memory(mem)
+        for i in range(3):
+            mem.add_event({"type": "tool",
+                           "content": f"task{task_no}-evento-{i}"})
+        if task_no % 10 == 5:
+            mem.compact()
+        assert len(mem.working) <= mem.WORKING_MAX_EVENTS
+        assert len(mem.short_term) <= mem.SHORT_TERM_MAX_EVENTS
+        assert len(mem.long_term) <= mem.LONG_TERM_MAX_SUMMARIES
+        assert len(mem.provider.get_events("worker-50")) <= 200
+
+    reset_task_memory(mem)
+    riavvio = AgentMemory("worker-50", state, _SummaryModel(), log)
+    assert riavvio.working == []
+    assert len(riavvio.long_term) <= mem.LONG_TERM_MAX_SUMMARIES
+
+
+def test_cento_iterazioni_queue_nessun_loop_incontrollato():
+    from CORE.task_queue import TaskQueue
+    state = Path(tempfile.mkdtemp(prefix="bsw-queue100-"))
+    queue = TaskQueue(state, logging.getLogger("test-queue100"))
+    tid = queue.add({"title": "loop", "description": "x", "type": "execute"})
+
+    iterations = 0
+    while iterations < 100:
+        task = queue.next_pending()
+        if task is None:
+            break
+        iterations += 1
+        status = queue.fail_with_correction(tid, "errore", "correggi")
+        if status == TaskQueue.STATUS_FINAL:
+            break
+
+    assert iterations <= 4
+    assert queue.next_pending() is None
