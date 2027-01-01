@@ -105,12 +105,12 @@ class TestE2ETaskExecution(unittest.TestCase):
         # solo le colonne che esistono DAVVERO nella tabella (tollerante
         # a schemi diversi, come update_task dell'orchestratore)
         cols = [r[1] for r in conn.execute("PRAGMA table_info(tasks)")]
+        safe_cols = [c for c in cols if isinstance(c, str) and c.isidentifier()]
         for r in backup:
-            vals = [r.get(c) for c in cols]
-            ph = ",".join("?" * len(cols))
-            conn.execute(
-                f"INSERT OR REPLACE INTO tasks ({','.join(cols)}) "
-                f"VALUES ({ph})", vals)
+            vals = [r.get(c) for c in safe_cols]
+            ph = ",".join("?" * len(safe_cols))
+            q = "INSERT OR REPLACE INTO tasks (" + ",".join(safe_cols) + ") VALUES (" + ph + ")"
+            conn.execute(q, vals)
         conn.commit()
         conn.close()
 

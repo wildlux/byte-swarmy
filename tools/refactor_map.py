@@ -262,8 +262,15 @@ def cmd_summary(args: argparse.Namespace) -> int:
         return 1
     row = con.execute('SELECT id,created_at,root,notes FROM snapshots WHERE id=?', (sid,)).fetchone()
     print(f"snapshot={row[0]} created_at={row[1]} root={row[2]}")
-    for table in ('files','symbols','imports','refs','qt_connections'):
-        n = con.execute(f'SELECT COUNT(*) FROM {table} WHERE snapshot_id=?', (sid,)).fetchone()[0]
+    count_queries = {
+        'files': 'SELECT COUNT(*) FROM files WHERE snapshot_id=?',
+        'symbols': 'SELECT COUNT(*) FROM symbols WHERE snapshot_id=?',
+        'imports': 'SELECT COUNT(*) FROM imports WHERE snapshot_id=?',
+        'refs': 'SELECT COUNT(*) FROM refs WHERE snapshot_id=?',
+        'qt_connections': 'SELECT COUNT(*) FROM qt_connections WHERE snapshot_id=?',
+    }
+    for table, q in count_queries.items():
+        n = con.execute(q, (sid,)).fetchone()[0]
         print(f"{table}={n}")
     print('\nTop symbols by refs:')
     for name, n in con.execute('''

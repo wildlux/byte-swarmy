@@ -100,10 +100,8 @@ def find_sessions(db_path: str | Path = DEFAULT_DB, query: str = "",
         return []
     con.row_factory = sqlite3.Row
     try:
-        rows = con.execute(
-            f"SELECT {SESSION_COLUMNS} FROM session_v2 "
-            "ORDER BY time_updated DESC LIMIT 300"
-        ).fetchall()
+        query_sql = "SELECT " + SESSION_COLUMNS + " FROM session_v2 ORDER BY time_updated DESC LIMIT 300"
+        rows = con.execute(query_sql).fetchall()
     except sqlite3.Error:
         return []
     finally:
