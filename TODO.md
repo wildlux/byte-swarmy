@@ -22,6 +22,8 @@ Obiettivo: rilevare/provare capacità reali dei modelli (non fidarsi del nome/ca
 - [x] **MCE-11** Profili `stale` ignorati da selector/routing (fail-open). Test.
 - [x] **MCE-12** Probe `--deep` opzionale (check `context_follow`) in `model_compat`/check/bench. On-demand only. Test.
 - [x] **MCE-13** `model_selector` espone `mce_level/mce_status` nelle raccomandazioni (osservabilità, fail-open).
+- [x] **MCE-14** Bench preserva metadata profilo esistente (merge) + etichetta probe come prompt-based (`probe_mode`, `tool_calling_native=unknown`). Test.
+- [x] **MCE-15** Check/bench: niente fallback silenzioso key/model mismatch; se non è key config usa chiamata diretta per nome modello.
 
 ## Audit sicurezza/affidabilità (ChatGPT review, verificato su codice 2027-01-01)
 Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+pytest mirato+`ci_quick.sh`+`git diff --check`), commit atomico+push. No touch: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.

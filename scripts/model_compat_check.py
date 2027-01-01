@@ -30,18 +30,18 @@ def _make_call_fn(args):
     mc = ModelClient(cfg, logging.getLogger("mce-check"))
 
     def call_fn(prompt, model):
-        try:
+        # se esiste una key config con questo nome, usa ModelClient; altrimenti chiama Ollama diretto
+        if model in (cfg.get("models") or {}):
             return mc.call(model, prompt, system="", max_tokens=128)
-        except Exception:
-            import urllib.request
-            host = cfg.get("ollama", {}).get("host", "http://localhost:11434")
-            req = urllib.request.Request(
-                host.rstrip('/') + '/api/chat',
-                data=json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False, "options": {"num_predict": 128}}).encode('utf-8'),
-                headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=args.timeout) as r:
-                data = json.loads(r.read())
-            return ((data.get('message') or {}).get('content') or '')
+        import urllib.request
+        host = cfg.get("ollama", {}).get("host", "http://localhost:11434")
+        req = urllib.request.Request(
+            host.rstrip('/') + '/api/chat',
+            data=json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False, "options": {"num_predict": 128}}).encode('utf-8'),
+            headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=args.timeout) as r:
+            data = json.loads(r.read())
+        return ((data.get('message') or {}).get('content') or '')
     return call_fn
 
 

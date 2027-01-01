@@ -17,6 +17,8 @@ def test_probe_model_supported(tmp_path):
     assert p['passed'] == 3
     assert p['context_length'] == 32768
     assert p['capabilities_source'] == 'api/show'
+    assert p['probe_mode'] == 'prompt-based'
+    assert p['tool_calling_native'] == 'unknown'
     out = save_compat_profile(tmp_path, p)
     assert out.exists()
 

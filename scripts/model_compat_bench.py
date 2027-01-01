@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from CORE.model_compat import probe_model, save_compat_profile  # noqa: E402
+from CORE.model_compat import probe_model, save_compat_profile, load_compat_profiles  # noqa: E402
 
 
 def coding_smoke(call_fn, model: str) -> dict:
@@ -53,20 +53,27 @@ def main() -> int:
         cfg = load_config(args.config)
         mc = ModelClient(cfg, logging.getLogger("mce-bench"))
         def call_fn(prompt, model):
-            try:
+            # se esiste una key config, usa ModelClient; altrimenti chiamata diretta per nome modello
+            if model in (cfg.get("models") or {}):
                 return mc.call(model, prompt, system="", max_tokens=128)
-            except Exception:
-                import urllib.request
-                host = cfg.get("ollama", {}).get("host", "http://localhost:11434")
-                req = urllib.request.Request(
-                    host.rstrip('/') + '/api/chat',
-                    data=json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False, "options": {"num_predict": 128}}).encode('utf-8'),
-                    headers={"Content-Type": "application/json"})
-                with urllib.request.urlopen(req, timeout=args.timeout) as r:
-                    data = json.loads(r.read())
-                return ((data.get('message') or {}).get('content') or '')
+            import urllib.request
+            host = cfg.get("ollama", {}).get("host", "http://localhost:11434")
+            req = urllib.request.Request(
+                host.rstrip('/') + '/api/chat',
+                data=json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False, "options": {"num_predict": 128}}).encode('utf-8'),
+                headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=args.timeout) as r:
+                data = json.loads(r.read())
+            return ((data.get('message') or {}).get('content') or '')
 
-    profile = probe_model(args.model, call_fn, deep=args.deep)
+    existing = (load_compat_profiles(ROOT / "state") or {}).get(args.model) or {}
+    metadata = {
+        "capabilities": existing.get("capabilities") or [],
+        "capabilities_source": existing.get("capabilities_source"),
+        "context_length": existing.get("context_length", 0),
+        "family": existing.get("family", ""),
+    }
+    profile = probe_model(args.model, call_fn, metadata=metadata, deep=args.deep)
     smoke = coding_smoke(call_fn, args.model)
     profile.setdefault("checks", []).append(smoke)
     checks = profile["checks"]
