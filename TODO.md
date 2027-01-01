@@ -158,7 +158,7 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 - [~] Bloccare accessi SSRF verso servizi non autorizzati. (IP/literal + DNS resolve fail-closed; TOCTOU residuo)
 - [ ] Verificare autenticazione e TLS.
 - [ ] Non esporre server MCP senza autenticazione sulla LAN.
-- [ ] Introdurre un sistema di approvazione per le azioni esterne.
+- [~] Introdurre un sistema di approvazione per le azioni esterne. (task MCP default `awaiting_human_approval`, config `require_approval`; serve flusso approvazione completo GUI/API)
 - [~] Verificare che un prompt injection non possa cambiare le regole del sistema. (banner untrusted in prompt worker; prova completa non ancora fatta)
 - [ ] Separare chiaramente i privilegi di orchestratore, planner, worker e plugin.
 - [ ] Criterio: un server esterno compromesso non può ottenere privilegi, eseguire operazioni non autorizzate o compromettere l'host.

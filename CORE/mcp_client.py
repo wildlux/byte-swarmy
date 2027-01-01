@@ -51,6 +51,7 @@ class McpServerConfig:
     tool_name: str = "get_pending_tasks"   # convenzione: il server espone questo tool
     allow_private: bool = False    # default sicuro: blocca SSRF/localhost
     allowed_hosts: list[str] | None = None
+    require_approval: bool = True  # Fase 4: azioni esterne richiedono approvazione
     last_poll: float = 0.0
     last_status: str = "disconnected"      # disconnected | connecting | connected | error
     last_error: str = ""
@@ -61,6 +62,7 @@ class McpServerConfig:
             "name": self.name, "url": self.url, "enabled": self.enabled,
             "poll_interval": self.poll_interval, "tool_name": self.tool_name,
             "allow_private": self.allow_private, "allowed_hosts": self.allowed_hosts or [],
+            "require_approval": self.require_approval,
         }
 
     @classmethod
@@ -73,6 +75,7 @@ class McpServerConfig:
             tool_name=d.get("tool_name", "get_pending_tasks"),
             allow_private=bool(d.get("allow_private", False)),
             allowed_hosts=d.get("allowed_hosts") or None,
+            require_approval=bool(d.get("require_approval", True)),
         )
 
 
@@ -218,7 +221,7 @@ class MCPClient:
             self._set_status(srv, "connected")
 
             for raw in tasks[:20]:
-                task = self.normalize_task(srv.name, raw)
+                task = self.normalize_task(srv.name, raw, require_approval=srv.require_approval)
                 if task is None:
                     self._log("warning", f"mcp task rejected (invalid) from {srv.name}")
                     continue
@@ -310,7 +313,7 @@ class MCPClient:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def normalize_task(server_name: str, task: object) -> dict | None:
+    def normalize_task(server_name: str, task: object, *, require_approval: bool = True) -> dict | None:
         """Valida task MCP esterno (Fase 4: input non fidato)."""
         if not isinstance(task, dict):
             return None
@@ -333,11 +336,12 @@ class MCPClient:
         if not isinstance(task_type, str) or task_type not in ("code", "doc", "test", "review"):
             task_type = "code"
         srv = str(server_name or "unknown")[:80]
+        status = "awaiting_human_approval" if require_approval else "pending"
         return {
             "title": title,
             "description": desc,
             "context": context,
-            "status": "pending",
+            "status": status,
             "type": task_type,
             "source": f"mcp:{srv}",
         }
