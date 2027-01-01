@@ -350,6 +350,10 @@ def test_worker_dispatch_plan_update_forma_naturale(tmp_path):
 # ---------------------------------------------------------------------------
 
 def test_worker_dispatch_bash_bg_lifecycle(tmp_path):
+    from CORE import sandbox as _sandbox
+    if not _sandbox.is_available():
+        import pytest
+        pytest.skip("bubblewrap non disponibile")
     task = {"id": "b-8", "title": "processo lungo",
             "description": "avvia slow.py in background", "allow_unverified_done": True}
     worker, _, project, _ = _worker(tmp_path, [_done()], task)
