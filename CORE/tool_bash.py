@@ -18,6 +18,7 @@ from SAFETY.security import (
     validate_bash_command,
 )
 from CORE.tool_support import GREP_EXCLUDES
+from CORE import sandbox
 
 
 class ToolBashMixin:
@@ -42,7 +43,10 @@ class ToolBashMixin:
                     pass
 
     def run_bash_bg(self, cmd: str, cwd: str = ".") -> str:
-        """Avvia un comando lungo in background (sandbox project/)."""
+        """Avvia un comando lungo in background (sandbox project/).
+
+        SEC-01: passa da bubblewrap come run_bash (fail-closed).
+        """
         if not isinstance(cmd, str) or not cmd.strip():
             return "ERROR: empty command"
         ok, reason = validate_bash_command(cmd, self.project_root)
@@ -67,6 +71,30 @@ class ToolBashMixin:
                 return f"ERROR: cwd not found: {cwd}"
         except SecurityError as exc:
             return f"ERROR: {exc}"
+
+        guard = self._disk_guard()
+        if guard:
+            return guard
+
+        try:
+            workdir = sandbox.sandbox_workdir(run_cwd, self.project_root)
+            sandbox_cmd, env = sandbox.build_command(
+                self._sandbox_argv(argv), self.project_root, workdir=workdir,
+            )
+        except sandbox.SandboxError as exc:
+            self._audit(
+                "sandbox_unavailable",
+                f'cmd="{self._q(" ".join(str(a) for a in argv))}" '
+                f'reason="{self._q(exc)}" action="fail-closed"',
+                "CRITICAL",
+            )
+            return (
+                "ERROR: sandbox not available, command NOT executed "
+                "(fail closed).\n"
+                f"Detail: {exc}\n"
+                "Install bubblewrap with: sudo apt install bubblewrap"
+            )
+
         try:
             self._bg_cleanup()
             procs = self._bg_procs()
@@ -78,13 +106,21 @@ class ToolBashMixin:
             log_path.parent.mkdir(parents=True, exist_ok=True)
             fh = open(log_path, "w+b")
             proc = subprocess.Popen(
-                argv, cwd=str(run_cwd),
-                stdout=fh, stderr=subprocess.STDOUT,
+                sandbox_cmd,
+                cwd=str(self.project_root),
+                stdin=subprocess.DEVNULL,
+                stdout=fh,
+                stderr=subprocess.STDOUT,
+                env=env,
                 start_new_session=True,
+                preexec_fn=self._preexec(None),
             )
             proc_id = f"bg_{proc.pid}"
-            procs[proc_id] = {"proc": proc, "log": str(log_path), "fh": fh, "cmd": cmd, "cwd": str(run_cwd), "started": time.time()}
+            procs[proc_id] = {"proc": proc, "log": str(log_path), "fh": fh,
+                              "cmd": cmd, "cwd": str(run_cwd), "started": time.time()}
             return f"OK: started {proc_id} pid={proc.pid} log={log_path}"
+        except FileNotFoundError:
+            return "ERROR: command not found: bwrap (or sandbox executable missing)"
         except Exception as e:
             return f"ERROR run_bash_bg: {e}"
 

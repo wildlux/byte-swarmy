@@ -18,8 +18,8 @@ from CORE import sandbox
 
 
 class ToolRuntimeMixin:
-    def _preexec(self, timeout: int):
-        """Limiti per processo (Linux/Unix)."""
+    def _preexec(self, timeout: int | None):
+        """Limiti per processo (Linux/Unix). timeout=None: no CPU limit (bg)."""
         max_mem = self.max_memory_mb * 1024 * 1024
         max_file = self.max_file_limit
 
@@ -28,10 +28,11 @@ class ToolRuntimeMixin:
                 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
             except (ValueError, OSError):
                 pass
-            try:
-                resource.setrlimit(resource.RLIMIT_CPU, (timeout, timeout + 2))
-            except (ValueError, OSError):
-                pass
+            if timeout is not None:
+                try:
+                    resource.setrlimit(resource.RLIMIT_CPU, (timeout, timeout + 2))
+                except (ValueError, OSError):
+                    pass
             try:
                 resource.setrlimit(resource.RLIMIT_FSIZE, (max_file, max_file))
             except (ValueError, OSError):

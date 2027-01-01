@@ -7,6 +7,31 @@
 - [ ] Click su esempio: sostituisce/inserisce il prompt nel campo input (o invia, da decidere) e il messaggio demo viene rimpiazzato/usato come avvio.
 - [ ] Riferimento UI/behavior: Prismalux (controllare codice Prismalux per dettaglio demo).
 
+## Audit sicurezza/affidabilità (ChatGPT review, verificato su codice 2027-01-01)
+Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+pytest mirato+`ci_quick.sh`+`git diff --check`), commit atomico+push. No touch: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.
+
+### Fase 1 — Sicurezza (P0/P1)
+- [x] **SEC-01 (P0)** `run_bash_bg()` bypassa sandbox: Popen diretto, no bwrap/preexec/env/disk guard. Fix: passa da bwrap (`build_command`+env+preexec+workdir), fail-closed su `SandboxError`; mantiene bg/log/stop. Test: `tests/test_tool_bash_bg_security.py` (fail-closed + comando sandboxato).
+- [ ] **SEC-02 (P1)** `safety.sandbox_enabled` disabilita sandbox in `_run()` (`CORE/tool_runtime.py`); bg lo ignora. Fix: policy fail-closed / modalità diagnostica esplicita non-worker.
+- [ ] **SEC-03 (P1)** `apply_safe_mode()` logga solo warning (`SAFETY/security_checks.py`). Fix: safe mode reale (restrizioni/blocco), testato.
+- [ ] **SEC-04 (P1)** Audit gate fail-open su eccezione (`CORE/orchestrator.py:1023-1024`). Fix: security boundary fail-closed; audit qualità distinto/configurato.
+- [ ] **SEC-05 (P1)** Audit subprocess/Popen residui fuori sandbox; chiudere/motivare ogni path.
+
+### Fase 2 — Affidabilità
+- [ ] **REL-01 (P1)** Recovery automatico task `running` orfani (crash) con idempotenza; no reset cieco.
+- [ ] **REL-02 (P2)** `CORE/task_dispatcher.py` placeholder `DELEGATE_TO_ORCHESTRATOR` non usato: rimuovere o completare.
+- [ ] **REL-03 (P2)** Coerenza stato SQLite/GUI/eventi (transizioni testate).
+
+### Fase 3 — CI / prove
+- [ ] **TEST-01 (P1)** CI incoerente: baseline security scan nome 7 ma gate `errs>1`; `|| true`; pyflakes solo undefined; suite subset. Allineare soglia/nome/gate.
+- [ ] **TEST-02 (P1)** Benchmark autonomia reale: >=3 run/scenario, metriche separate (completamento/correttezza/efficienza), confronto naked vs swarmy.
+- [ ] **TEST-03 (P2)** Regressioni mirate per SEC-01/REL-01.
+
+### Fase 4 — Performance/autonomia (dopo Fase 1-2 verdi)
+- [ ] **PERF-01 (P2)** Misurare/cut correction loop (storico: 25% post-loop, 192s vs 14s naked).
+- [ ] **PERF-02 (P2)** Misurare rotazione modelli/load/unload/VRAM.
+- [ ] **MEM-01 (P2)** Isolamento memoria cross-task + retention/compattazione verificata.
+
 ## Agente autonomo (piano d'attacco, 1 leva alla volta)
 
 ### Assegnazione
