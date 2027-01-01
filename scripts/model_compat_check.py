@@ -15,7 +15,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from CORE.model_selector import get_ollama_models  # noqa: E402
-from CORE.model_compat import probe_model, save_compat_profile, load_compat_profiles, render_compat_matrix  # noqa: E402
+from CORE.model_compat import probe_model, save_compat_profile, load_compat_profiles, render_compat_matrix, prune_compat_profiles  # noqa: E402
 
 
 def _make_call_fn(args):
@@ -58,11 +58,13 @@ def main() -> int:
 
     models = get_ollama_models()
     by_name = {m.get("name"): m for m in models if m.get("name")}
-    names = list(by_name.keys())
+    discovered = list(by_name.keys())
+    changed = prune_compat_profiles(ROOT / "state", discovered)
+    names = list(discovered)
     if args.model:
         names = [n for n in names if n == args.model or args.model in n]
     names = names[:max(1, args.limit)]
-    print(json.dumps({"discovered": names, "count": len(names)}, ensure_ascii=False))
+    print(json.dumps({"discovered": names, "count": len(names), "stale_marked": changed}, ensure_ascii=False))
 
     if not args.run:
         print("DRY-RUN: aggiungi --run per eseguire probe reali.")

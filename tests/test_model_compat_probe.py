@@ -45,3 +45,14 @@ def test_render_compat_matrix(tmp_path):
     }
     m = render_compat_matrix(profiles)
     assert "| m1 | supported | 1 | react | OK | OK | NO |" in m
+
+
+def test_prune_marks_stale(tmp_path):
+    from CORE.model_compat import save_compat_profile, prune_compat_profiles, load_compat_profiles
+    save_compat_profile(tmp_path, {"model": "old", "status": "supported", "level": 1, "checks": []})
+    save_compat_profile(tmp_path, {"model": "keep", "status": "supported", "level": 1, "checks": []})
+    changed = prune_compat_profiles(tmp_path, ["keep"])
+    profs = load_compat_profiles(tmp_path)
+    assert "old" in changed
+    assert profs["old"]["stale"] is True
+    assert profs["keep"]["stale"] is False

@@ -72,6 +72,7 @@ def probe_model(model_name: str, call_fn: CallFn, metadata: dict[str, Any] | Non
         "capabilities_source": meta.get("capabilities_source"),
         "context_length": meta.get("context_length", 0),
         "family": meta.get("family", ""),
+        "stale": False,
         "ts": time.time(),
     }
 
@@ -105,6 +106,26 @@ def load_compat_profiles(state_dir: str | Path) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
+def prune_compat_profiles(state_dir: str | Path, available_models: list[str]) -> list[str]:
+    """Marca stale i profili di modelli non più presenti (non li cancella)."""
+    profiles = load_compat_profiles(state_dir)
+    avail = set(available_models)
+    changed = []
+    for name, prof in profiles.items():
+        if not isinstance(prof, dict):
+            continue
+        stale = name not in avail
+        if bool(prof.get("stale")) != stale or ("stale" not in prof):
+            prof["stale"] = stale
+            changed.append(name)
+    if changed:
+        root = Path(state_dir)
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "model_compat_profiles.json").write_text(
+            json.dumps(profiles, ensure_ascii=False, indent=2), encoding="utf-8")
+    return changed
+
+
 def render_compat_matrix(profiles: dict[str, Any]) -> str:
     """Matrice testuale (chat/json/tool_schema) da profili salvati."""
     rows = ["| Modello | Stato | Liv | Mode | chat | json | tool_schema |",
@@ -120,7 +141,8 @@ def render_compat_matrix(profiles: dict[str, Any]) -> str:
                 return "?"
             return "OK" if c.get("ok") else "NO"
 
+        stale = " stale" if prof.get("stale") else ""
         rows.append(
-            f"| {name} | {prof.get('status', '?')} | {prof.get('level', '?')} | "
+            f"| {name}{stale} | {prof.get('status', '?')} | {prof.get('level', '?')} | "
             f"{prof.get('recommended_mode', '?')} | {cell('chat')} | {cell('json')} | {cell('tool_schema')} |")
     return "\n".join(rows) if len(rows) > 2 else "(nessun profilo)"
