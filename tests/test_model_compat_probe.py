@@ -77,3 +77,17 @@ def test_probe_diagnostics_classify_timeout(tmp_path):
     assert p["status"] == "unsupported"
     assert p["diagnostics"]
     assert all(d["kind"] == "timeout" for d in p["diagnostics"])
+
+
+def test_probe_deep_adds_context_check():
+    seen = []
+    def call_fn(prompt, model):
+        seen.append(prompt)
+        if 'PONG' in prompt: return 'PONG'
+        if 'ZEBRA42' in prompt: return 'ZEBRA42'
+        if '"ok":true' in prompt: return '{"ok":true}'
+        return '{"action":"none","args":[],"done":true}'
+    p = probe_model('m', call_fn, deep=True)
+    names = [c['name'] for c in p['checks']]
+    assert 'context_follow' in names
+    assert p['passed'] == 4

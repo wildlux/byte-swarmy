@@ -34,6 +34,7 @@ def main() -> int:
     ap.add_argument("--base-url", default="http://localhost:1234")
     ap.add_argument("--config", default="CONFIG/config.toml")
     ap.add_argument("--timeout", type=int, default=60)
+    ap.add_argument("--deep", action="store_true", help="Probe più profondo (più lento)")
     args = ap.parse_args()
     if not args.model:
         print("Serve --model <nome> (dry-run disponibile con --model ... senza --run)")
@@ -65,7 +66,7 @@ def main() -> int:
                     data = json.loads(r.read())
                 return ((data.get('message') or {}).get('content') or '')
 
-    profile = probe_model(args.model, call_fn)
+    profile = probe_model(args.model, call_fn, deep=args.deep)
     smoke = coding_smoke(call_fn, args.model)
     profile.setdefault("checks", []).append(smoke)
     checks = profile["checks"]

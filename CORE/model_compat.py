@@ -39,7 +39,7 @@ def _classify_error(err: str) -> str:
     return "other"
 
 
-def probe_model(model_name: str, call_fn: CallFn, metadata: dict[str, Any] | None = None) -> dict[str, Any]:
+def probe_model(model_name: str, call_fn: CallFn, metadata: dict[str, Any] | None = None, deep: bool = False) -> dict[str, Any]:
     """Esegue probe minime (chat/json/tool-schema). call_fn deve essere veloce."""
     checks = []
 
@@ -60,6 +60,11 @@ def probe_model(model_name: str, call_fn: CallFn, metadata: dict[str, Any] | Non
     run("chat", "Reply with the single word: PONG", lambda s: "pong" in str(s).lower())
     run("json", 'Reply with JSON only: {"ok":true}', _ok_json)
     run("tool_schema", 'Reply with JSON only: {"action":"none","args":[],"done":true}', _ok_tool_schema)
+    if deep:
+        filler = "context " * 300
+        run("context_follow",
+            filler + "\nRemember this marker: ZEBRA42. Reply with only the marker.",
+            lambda s: "ZEBRA42" in str(s))
 
     passed = sum(1 for c in checks if c.get("ok"))
     status = "supported" if passed == len(checks) else ("partial" if passed > 0 else "unsupported")

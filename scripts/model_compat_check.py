@@ -54,6 +54,7 @@ def main() -> int:
     ap.add_argument("--provider", default="ollama", choices=["ollama", "openai-compatible"])
     ap.add_argument("--base-url", default="http://localhost:1234")
     ap.add_argument("--timeout", type=int, default=60)
+    ap.add_argument("--deep", action="store_true", help="Probe più profondo (più lento)")
     args = ap.parse_args()
 
     models = get_ollama_models()
@@ -74,7 +75,7 @@ def main() -> int:
     call_fn = _make_call_fn(args)
     for name in names:
         print(f"probing {name}...")
-        profile = probe_model(name, call_fn, metadata=by_name.get(name))
+        profile = probe_model(name, call_fn, metadata=by_name.get(name), deep=args.deep)
         save_compat_profile(ROOT / "state", profile)
         print(json.dumps({"model": name, "status": profile["status"], "level": profile["level"],
                           "recommended_mode": profile["recommended_mode"],
