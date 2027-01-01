@@ -28,11 +28,12 @@ class ToolRuntimeMixin:
                 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
             except (ValueError, OSError):
                 pass
-            if timeout is not None:
-                try:
-                    resource.setrlimit(resource.RLIMIT_CPU, (timeout, timeout + 2))
-                except (ValueError, OSError):
-                    pass
+            # Fase 2: CPU limit anche per bg (generoso)
+            cpu_cap = int(timeout) if timeout is not None else int(getattr(self, "max_cpu_seconds_bg", 600))
+            try:
+                resource.setrlimit(resource.RLIMIT_CPU, (cpu_cap, cpu_cap + 2))
+            except (ValueError, OSError):
+                pass
             try:
                 resource.setrlimit(resource.RLIMIT_FSIZE, (max_file, max_file))
             except (ValueError, OSError):

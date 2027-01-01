@@ -123,9 +123,9 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 - [~] Verificare l'isolamento del filesystem. (selftest + canary fuori-workspace PASS; serve audit completo)
 - [~] Verificare l'assenza di accesso alle credenziali dell'utente. (canary .env/id_rsa/home PASS; no esaustivo)
 - [~] Verificare l'isolamento della rete. (selftest network_blocked esistente; serve prova aggiornata completa)
-- [ ] Applicare limiti al numero di processi.
-- [ ] Applicare limiti CPU ai processi normali e background.
-- [ ] Applicare limiti RAM e disco.
+- [ ] Applicare limiti al numero di processi. (RLIMIT_NPROC per-uid rischioso senza cgroup; serve approccio cgroup/pidns sicuro)
+- [~] Applicare limiti CPU ai processi normali e background. (preexec RLIMIT_CPU su normali; bg ora con cap CPU generoso 600s; serve verifica)
+- [~] Applicare limiti RAM e disco. (RLIMIT_AS/FSIZE/NOFILE presenti; disk guard in _run; serve prova carico)
 - [ ] Gestire correttamente processi figli e terminazione dei processi.
 - [ ] Verificare il comportamento dopo timeout e crash.
 - [~] Rendere obbligatorio il sandbox per ogni percorso di esecuzione non fidato. (SEC-01/02/05 parziale; residui da inventario)
