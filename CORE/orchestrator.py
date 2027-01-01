@@ -1033,6 +1033,17 @@ class Orchestrator:
             if not self._execute_task_with_worker(task, worker):
                 # Fallback modello: secondo tentativo al tier "middle".
                 if worker.model_key == "worker_coder":
+                    # Loop guard: non resuscitare un task gia' definitivo
+                    # (failed_definitively/blocked) ne' oltre il limite retry.
+                    row = self.queue.get_by_id(task["id"]) or {}
+                    status = row.get("status")
+                    attempts = int(row.get("attempts") or 0)
+                    if (status not in ("pending", "retry")
+                            or attempts > self.queue.RETRY_LIMIT):
+                        self.log.info(
+                            f"task {task['id']} fallback saltato: status={status} attempts={attempts}"
+                        )
+                        return
                     self.log.info(
                         f"task {task['id']} fallback modello: provo con worker_coder_big (middle)"
                     )
