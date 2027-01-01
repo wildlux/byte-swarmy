@@ -99,9 +99,11 @@ class ToolRuntimeMixin:
 
         try:
             workdir = sandbox.sandbox_workdir(cwd, self.project_root)
+            tasks_max = int(getattr(self, "max_nproc", 256) or 256)
             cmd, env = sandbox.build_command(
                 self._sandbox_argv(argv), self.project_root, workdir=workdir,
                 expose_git=expose_git,
+                tasks_max=tasks_max,
             )
         except sandbox.SandboxError as exc:
             self._audit(

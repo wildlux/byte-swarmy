@@ -400,7 +400,8 @@ def build_command(argv: Sequence[str], project_root: str | Path,
                   extra_env: Optional[Mapping[str, str]] = None,
                   allow_network: bool = False,
                   workdir: str = WORKSPACE,
-                  expose_git: bool = False) -> tuple[list[str], dict]:
+                  expose_git: bool = False,
+                  tasks_max: int | None = None) -> tuple[list[str], dict]:
     """Costruisce `(comando bwrap, ambiente)` per eseguire argv nel sandbox."""
     if not is_available():
         raise SandboxError(_probe_error or "bubblewrap non disponibile")
@@ -419,6 +420,11 @@ def build_command(argv: Sequence[str], project_root: str | Path,
     for key, value in env.items():
         cmd += ["--setenv", key, value]
     cmd += ["--chdir", workdir, "--", *[str(a) for a in argv]]
+    # Fase 2: best-effort TasksMax via systemd-run --user (se disponibile)
+    if tasks_max:
+        systemd_run = shutil.which("systemd-run")
+        if systemd_run:
+            cmd = [systemd_run, "--user", "--scope", "-p", f"TasksMax={int(tasks_max)}", "--quiet", "--"] + cmd
     return cmd, env
 
 

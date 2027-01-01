@@ -88,6 +88,7 @@ class ToolBashMixin:
             workdir = sandbox.sandbox_workdir(run_cwd, self.project_root)
             sandbox_cmd, env = sandbox.build_command(
                 self._sandbox_argv(argv), self.project_root, workdir=workdir,
+                tasks_max=int(getattr(self, "max_nproc", 256) or 256),
             )
         except sandbox.SandboxError as exc:
             self._audit(

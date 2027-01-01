@@ -80,6 +80,7 @@ class ToolSet(ToolWebMixin, ToolPlanMixin, ToolBashMixin, ToolGitMixin, ToolFsMi
         self.max_write_bytes = int(sec.get("max_file_size_write", 2_000_000))
         self.max_file_limit = int(sec.get("max_file_size_bytes", 50_000_000))
         self.max_memory_mb = int(sec.get("max_memory_mb", 1536))
+        self.max_nproc = int(sec.get("max_nproc", 256))
         # M7: limita il disco consumato da project/ (saturazione in pochi
         # secondi con dd/yes non e visibile dal check periodico ogni 30s).
         self.max_project_mb = int(sec.get("project_disk_limit_mb", 2048))
