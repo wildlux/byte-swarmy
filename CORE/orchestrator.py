@@ -26,7 +26,6 @@ from typing import Optional
 
 from MONITORING.lifecycle_manager import LifecycleManager
 from MONITORING.system_monitor import SystemMonitor
-from CORE.task_dispatcher import TaskDispatcher
 
 # core/orchestrator.py
 from CORE.tools import ToolSet
@@ -456,7 +455,6 @@ class Orchestrator:
         self.scheduler.start()
 
         self.monitor = SystemMonitor(self.config, self.log, self.timestral)
-        self.dispatcher = TaskDispatcher(self.queue, self.planner, self.generic_planner, self.models, self.tools, self.log)
 
     def _init_mcp_client(self) -> None:
         """MCP client (opzionale): polling task esterni se configurato."""

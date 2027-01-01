@@ -19,7 +19,7 @@ Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+py
 
 ### Fase 2 — Affidabilità
 - [x] **REL-01 (P1)** Recovery automatico task `running` orfani allo startup (`TaskQueue.recover_stale_running`, soglia `stale_running_minutes`, idempotente, incrementa attempts, no reset cieco). Test: `tests/test_task_recovery.py`.
-- [ ] **REL-02 (P2)** `CORE/task_dispatcher.py` placeholder `DELEGATE_TO_ORCHESTRATOR` non usato: rimuovere o completare.
+- [x] **REL-02 (P2)** Rimosso `CORE/task_dispatcher.py` (placeholder morto, mai chiamato); rimosso import/istanziazione da orchestrator.
 - [ ] **REL-03 (P2)** Coerenza stato SQLite/GUI/eventi (transizioni testate).
 
 ### Fase 3 — CI / prove
