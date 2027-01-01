@@ -123,3 +123,10 @@ def test_api_lookup_normale_resta_fail_open():
 def test_api_lookup_strict_registrato_nel_worker():
     assert "strict=True" in TOOL_SIGNATURES["api_lookup"]
     assert Worker.TOOL_CODE_MAP["api"] == "api_lookup"
+
+def test_api_lookup_rejects_invalid_module_name():
+    out = _lookup("os;print(1)", "system", True)
+    assert out.startswith("ERROR")
+    assert "invalid module name" in out.lower()
+    out = _lookup("../evil", "x", True)
+    assert out.startswith("ERROR")

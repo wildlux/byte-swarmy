@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import inspect
 import os
 from pathlib import Path
 
@@ -14,7 +13,6 @@ from CORE.tool_support import (
     PROTECTED_PATH_PREFIXES,
     _PLACEHOLDER_CONTENT,
     _PLACEHOLDER_PHRASES,
-    _api_signature_line,
     _as_bool,
     _looks_like_placeholder_content,
     _tmp_name,
@@ -143,7 +141,6 @@ class ToolReadWriteMixin:
         callabili bloccano la generazione; le costanti reali sono verificate
         come valori via getattr (nessun simbolo inventato passa).
         """
-        import importlib
         strict = _as_bool(strict)
 
         def blocked(msg: str) -> str:
@@ -154,35 +151,99 @@ class ToolReadWriteMixin:
 
         if not isinstance(module, str) or not module.strip():
             return blocked("module required (e.g. 'json', 'pathlib').")
+        mod_name = module.strip()
+        import re as _re
+        if not _re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*", mod_name):
+            return blocked(f"invalid module name: {mod_name!r}")
+        sym = str(symbol or "").strip()
+        if sym and not _re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*", sym):
+            return blocked(f"invalid symbol name: {sym!r}")
+
+        # SEC-004: introspezione in subprocess isolato (no import nel processo orchestratore).
+        import subprocess, sys, json
+        code = r"""
+import importlib, inspect, json, sys
+module, symbol, strict = sys.argv[1], sys.argv[2], sys.argv[3] == '1'
+def sig_line(obj, name, strict):
+    if isinstance(obj, type):
         try:
-            mod = importlib.import_module(module.strip())
-        except Exception as e:
-            return blocked(f"cannot import '{module}': {e}")
-
-        if not symbol or not str(symbol).strip():
-            if strict:
-                return blocked(
-                    "a public listing does not verify a signature: specify a symbol.")
-            names = [n for n in dir(mod) if not n.startswith("_")]
-            return ("PUBLIC SYMBOLS of %s (%d):\n" % (module, len(names)) +
-                    ", ".join(names[:80]) +
-                    ("\n... (truncated)" if len(names) > 80 else ""))
-
-        sym = str(symbol).strip()
-        obj, err = ToolReadWriteMixin._resolve_api_symbol(mod, module, sym, blocked)
-        if err:
-            return err
-
-        lines = [f"{module}.{sym}"]
+            s = str(inspect.signature(obj))
+        except (TypeError, ValueError):
+            return f"  signature: class {name}(...)" if not strict else (_ for _ in ()).throw(ValueError(f"signature not introspectable for class: {name}"))
+        return f"  signature: class {name}{s}"
+    if not callable(obj):
+        t = type(obj).__name__
         try:
-            lines.append(_api_signature_line(obj, sym, strict))
-        except ValueError as e:
-            return blocked(str(e))
-        doc = inspect.getdoc(obj)
-        if doc:
-            lines.append("  doc: " + doc.splitlines()[0][:200])
+            r = repr(obj)
+            if len(r) > 120: r = r[:117] + '...'
+        except Exception:
+            r = '<unrepresentable>'
+        return f"  type: {t} (value: {r})"
+    try:
+        s = str(inspect.signature(obj))
+        return f"  signature: {name}{s}"
+    except (TypeError, ValueError):
         if strict:
-            lines.append(f"  status: VERIFIED via inspect on {module}")
+            raise ValueError(f"signature not introspectable for: {name}")
+        return "  signature: (unavailable)"
+try:
+    mod = importlib.import_module(module)
+except Exception as e:
+    print(json.dumps({"err": f"cannot import '{module}': {e}"})); raise SystemExit(0)
+if not symbol:
+    if strict:
+        print(json.dumps({"err": "a public listing does not verify a signature: specify a symbol."})); raise SystemExit(0)
+    names = [n for n in dir(mod) if not n.startswith('_')]
+    print(json.dumps({"names": names[:120], "total": len(names), "module": module})); raise SystemExit(0)
+obj = mod
+missing = None
+for part in symbol.split('.'):
+    if not hasattr(obj, part):
+        missing = part; obj = None; break
+    obj = getattr(obj, part)
+if obj is None:
+    pub = [n for n in dir(mod) if not n.startswith('_')]
+    sug = [n for n in pub if n.lower() == missing.lower() or missing.lower() in n.lower() or n.lower() in missing.lower()][:5]
+    hint = f" Did you mean: {', '.join(sug)}?" if sug else ''
+    print(json.dumps({"err": f"symbol '{symbol}' not found in '{module}'.{hint}"})); raise SystemExit(0)
+try:
+    line = sig_line(obj, symbol, strict)
+except ValueError as e:
+    print(json.dumps({"err": str(e)})); raise SystemExit(0)
+doc = inspect.getdoc(obj) or ''
+doc = doc.splitlines()[0][:200] if doc else ''
+print(json.dumps({"module": module, "symbol": symbol, "line": line, "doc": doc, "strict": strict}))
+"""
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-I", "-c", code, mod_name, sym, "1" if strict else "0"],
+                capture_output=True, text=True, timeout=10,
+                env={"PATH": os.environ.get("PATH", ""), "PYTHONIOENCODING": "utf-8"},
+            )
+        except Exception as e:
+            return blocked(f"api_lookup failed: {e}")
+        raw = (proc.stdout or "").strip()
+        if not raw:
+            err = (proc.stderr or "").strip()[-200:]
+            return blocked(f"api_lookup failed: {err or 'no output'}")
+        try:
+            data = json.loads(raw.splitlines()[-1])
+        except Exception:
+            return blocked("api_lookup failed: invalid output")
+        if data.get("err"):
+            return blocked(str(data["err"]))
+        if "names" in data:
+            names = data.get("names") or []
+            total = data.get("total") or len(names)
+            return ("PUBLIC SYMBOLS of %s (%d):\n" % (mod_name, total) +
+                    ", ".join(names[:80]) +
+                    ("\n... (truncated)" if total > 80 else ""))
+        lines = [f"{mod_name}.{sym}", str(data.get("line") or "")]
+        doc = str(data.get("doc") or "").strip()
+        if doc:
+            lines.append("  doc: " + doc)
+        if strict:
+            lines.append(f"  status: VERIFIED via inspect on {mod_name}")
         return "\n".join(lines)
 
 
