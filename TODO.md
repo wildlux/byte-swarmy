@@ -76,7 +76,7 @@ Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+py
 
 ### Fase 3 — CI / prove
 - [x] **TEST-01 (P1)** CI allineata: pyflakes gate su tutti gli issue (fixati blocker esistenti), security scan baseline nome/gate coerenti (11, no-regressioni), JSON parsing reale. Suite resta subset per tempo (noto).
-- [~] **TEST-02 (P1)** Benchmark autonomia reale: >=3 run/scenario, metriche separate (completamento/correttezza/efficienza), confronto naked vs swarmy. Preparato `scripts/run_autonomy_benchmark.py` (dry-run default, 3 run, salva JSON in `state/benchmarks/`); run reali da eseguire manualmente con Ollama/termico controllato.
+- [~] **TEST-02 (P1)** Benchmark autonomia reale: >=3 run/scenario, metriche separate (completamento/correttezza/efficienza), confronto naked vs swarmy. Eseguiti 2 run reali ext-01 (harness 0/1, naked 0/1, ~416s vs ~14s; stop termico 84-88°C). 3° tentativo bloccato da limite termico (77°C>75°C). Serve ripetere a freddo/multi-scenario.
 - [x] **TEST-03 (P2)** Regressioni mirate aggiunte per SEC-01/REL-01 (`tests/test_tool_bash_bg_security.py`, `tests/test_task_recovery.py`).
 
 ### Fase 4 — Performance/autonomia (dopo Fase 1-2 verdi)
