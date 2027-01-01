@@ -11,7 +11,7 @@
 Obiettivo: rilevare/provare capacità reali dei modelli (non fidarsi del nome/catalogo). 1 leva alla volta, test prima, gate standard.
 - [x] **MCE-1** Probe capacità via `/api/show` + fallback `/api/tags`; normalizza capabilities con source (`api/show|api/tags|fallback`), report JSON `state/model_compat_report.json`. Test: `tests/test_model_selector_show.py`.
 - [x] **MCE-2** Probe compatibilità on-demand (`CORE/model_compat.py`): chat/JSON/tool-schema → profilo `supported/partial/unsupported`, salva `state/model_compat_profiles.json`. Test mock: `tests/test_model_compat_probe.py`.
-- [ ] **MCE-3** Wiring selector/worker: auto `no_tools`/direct/react da profilo (non solo config manuale).
+- [x] **MCE-3** `worker_routing._direct_mode_enabled()` usa profilo MCE: se `tool_schema` fallito => auto no_tools/direct (priorità: actors/config > MCE > default). Test: `tests/test_mce_auto_no_tools.py`.
 - [ ] **MCE-4** Adapter provider per runtime OpenAI-compatible/llama.cpp (dopo MCE-1..3).
 - [ ] **MCE-5** Gate sicurezza invariati + benchmark per modello nuovo.
 

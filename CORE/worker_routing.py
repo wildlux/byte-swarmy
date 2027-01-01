@@ -11,11 +11,12 @@ class WorkerRoutingMixin:
     def _direct_mode_enabled(self) -> bool:
         """True se questo worker deve girare in modalità DIRETTA (senza tool).
 
-        Due livelli (l'attore vince sul modello):
+        Livelli (l'attore vince sul modello):
           1. master override: CONFIG/actors.json → llm.no_tools
              (pannello Attori → LLM → "Generazione diretta")
           2. per-modello: CONFIG/config.toml → [models.<model_key>] no_tools
              (pannello Configurazione → Modelli LLM → Worker Coder/General)
+          3. auto MCE: profilo compatibilità indica tool_schema non supportato
 
         Fail-open: se qualcosa manca, resta il loop ReAct classico.
         """
@@ -27,9 +28,33 @@ class WorkerRoutingMixin:
             pass
         try:
             cfg = self.models.models_cfg.get(self.model_key, {})
-            return bool(cfg.get("no_tools", False))
+            if bool(cfg.get("no_tools", False)):
+                return True
         except Exception:
-            return False
+            pass
+        # 3. auto: profilo compatibilità (MCE) se presente
+        try:
+            import json
+            state = Path(self.tools.cfg["paths"].get("state_dir", "state"))
+            prof = state / "model_compat_profiles.json"
+            if prof.exists():
+                data = json.loads(prof.read_text(encoding="utf-8")) or {}
+                model_name = ""
+                try:
+                    model_name = str(self.models.models_cfg.get(self.model_key, {}).get("name") or "")
+                except Exception:
+                    model_name = ""
+                profile = data.get(model_name) or data.get(self.model_key)
+                if isinstance(profile, dict):
+                    checks = {c.get("name"): c for c in (profile.get("checks") or []) if isinstance(c, dict)}
+                    tool = checks.get("tool_schema")
+                    if tool and not tool.get("ok"):
+                        self.log.info("[%s] MCE auto no_tools for %s (tool_schema unsupported)",
+                                      self.agent_id, model_name or self.model_key)
+                        return True
+        except Exception:
+            pass
+        return False
 
     def _route_model_key(self, task: dict) -> tuple[str, str, str]:
         """M9 — Decide il model_key per il loop ReAct (come run_direct).
