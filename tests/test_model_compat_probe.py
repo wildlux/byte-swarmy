@@ -56,3 +56,15 @@ def test_prune_marks_stale(tmp_path):
     assert "old" in changed
     assert profs["old"]["stale"] is True
     assert profs["keep"]["stale"] is False
+
+
+def test_coding_smoke_check():
+    import importlib.util, pathlib
+    spec = importlib.util.spec_from_file_location("mcb", pathlib.Path(__file__).resolve().parents[1] / "scripts" / "model_compat_bench.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    coding_smoke = mod.coding_smoke
+    ok = coding_smoke(lambda prompt, model: "def add(a,b):\n    return a+b", "m")
+    bad = coding_smoke(lambda prompt, model: "nope", "m")
+    assert ok["ok"] is True
+    assert bad["ok"] is False

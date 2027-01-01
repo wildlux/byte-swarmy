@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""MCE-9: mini benchmark on-demand per modello (no auto-run)."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from CORE.model_compat import probe_model, save_compat_profile  # noqa: E402
+
+
+def coding_smoke(call_fn, model: str) -> dict:
+    t0 = time.time()
+    try:
+        out = call_fn(prompt="Write only Python code: def add(a,b): return a+b", model=model)
+        s = str(out or "")
+        ok = ("def add" in s and "return" in s)
+        return {"name": "coding_smoke", "ok": ok, "ms": int((time.time() - t0) * 1000), "sample": s[:120]}
+    except Exception as e:
+        return {"name": "coding_smoke", "ok": False, "ms": int((time.time() - t0) * 1000), "error": str(e)[:120]}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", action="store_true")
+    ap.add_argument("--model", required=False)
+    ap.add_argument("--provider", default="ollama", choices=["ollama", "openai-compatible"])
+    ap.add_argument("--base-url", default="http://localhost:1234")
+    ap.add_argument("--config", default="CONFIG/config.toml")
+    ap.add_argument("--timeout", type=int, default=60)
+    args = ap.parse_args()
+    if not args.model:
+        print("Serve --model <nome> (dry-run disponibile con --model ... senza --run)")
+        return 2
+    if not args.run:
+        print(json.dumps({"model": args.model, "dry_run": True, "note": "aggiungi --run per eseguire"}, ensure_ascii=False))
+        return 0
+
+    if args.provider == "openai-compatible":
+        from CORE.provider_adapter import call_openai_compatible  # noqa: E402
+        call_fn = lambda prompt, model: call_openai_compatible(args.base_url, model, prompt, timeout=args.timeout, max_tokens=128)
+    else:
+        from CORE.config_validator import load_config  # noqa: E402
+        from CORE.ollama_client import ModelClient  # noqa: E402
+        import logging
+        cfg = load_config(args.config)
+        mc = ModelClient(cfg, logging.getLogger("mce-bench"))
+        def call_fn(prompt, model):
+            try:
+                return mc.call(model, prompt, system="", max_tokens=128)
+            except Exception:
+                import urllib.request
+                host = cfg.get("ollama", {}).get("host", "http://localhost:11434")
+                req = urllib.request.Request(
+                    host.rstrip('/') + '/api/chat',
+                    data=json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False, "options": {"num_predict": 128}}).encode('utf-8'),
+                    headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=args.timeout) as r:
+                    data = json.loads(r.read())
+                return ((data.get('message') or {}).get('content') or '')
+
+    profile = probe_model(args.model, call_fn)
+    smoke = coding_smoke(call_fn, args.model)
+    profile.setdefault("checks", []).append(smoke)
+    checks = profile["checks"]
+    profile["passed"] = sum(1 for c in checks if c.get("ok"))
+    profile["total"] = len(checks)
+    passed, total = profile["passed"], profile["total"]
+    profile["status"] = "supported" if passed == total else ("partial" if passed > 0 else "unsupported")
+    by_name = {c.get("name"): c for c in checks}
+    tool_ok = bool((by_name.get("tool_schema") or {}).get("ok"))
+    chat_ok = bool((by_name.get("chat") or {}).get("ok"))
+    if profile["status"] == "supported":
+        profile["level"], profile["recommended_mode"] = 1, "react"
+    elif chat_ok:
+        profile["level"], profile["recommended_mode"] = 2, ("direct" if not tool_ok else "react")
+    else:
+        profile["level"], profile["recommended_mode"] = 3, "none"
+    save_compat_profile(ROOT / "state", profile)
+    print(json.dumps({"model": args.model, "status": profile["status"], "level": profile["level"], "passed": passed, "total": total}, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
