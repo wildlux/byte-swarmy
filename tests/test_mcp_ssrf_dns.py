@@ -7,7 +7,8 @@ def test_reject_hostname_resolving_to_private(monkeypatch):
     def fake_getaddrinfo(host, *a, **k):
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('127.0.0.1', 0))]
     monkeypatch.setattr(socket, 'getaddrinfo', fake_getaddrinfo)
-    assert MCPClient._valid_url('https://evil.example.com/sse') is False
+    # allowlist esplicita: deve fallire comunque per DNS->IP privato
+    assert MCPClient._valid_url('https://evil.example.com/sse', allow_hosts={'evil.example.com'}) is False
 
 
 def test_allow_private_when_explicit():
