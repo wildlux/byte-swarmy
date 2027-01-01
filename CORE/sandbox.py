@@ -423,8 +423,13 @@ def build_command(argv: Sequence[str], project_root: str | Path,
     # Fase 2: best-effort TasksMax via systemd-run --user (se disponibile)
     if tasks_max:
         systemd_run = shutil.which("systemd-run")
-        if systemd_run:
+        if systemd_run and (os.environ.get("DBUS_SESSION_BUS_ADDRESS") or os.environ.get("XDG_RUNTIME_DIR")):
             cmd = [systemd_run, "--user", "--scope", "-p", f"TasksMax={int(tasks_max)}", "--quiet", "--"] + cmd
+            # systemd-run needs user bus vars; bwrap still clears env inside sandbox
+            for k in ("DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR", "SYSTEMD_EXEC_PID"):
+                v = os.environ.get(k)
+                if v and k not in env:
+                    env[k] = v
     return cmd, env
 
 
