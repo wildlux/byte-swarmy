@@ -278,7 +278,7 @@ class Orchestrator:
         is_safe, reason = check_isolation()
         if not is_safe:
             self.log.error(f"SECURITY ALERT: {reason}")
-            apply_safe_mode(self.log)
+            self.config = apply_safe_mode(self.config, self.log)
         else:
             self.log.info("✓ System isolation verified. Running in Standard Mode.")
 

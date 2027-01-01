@@ -42,8 +42,40 @@ def check_isolation() -> Tuple[bool, str]:
 
     return True, "Isolamento verificato."
 
-def apply_safe_mode(logger: logging.Logger):
-    """Attiva restrizioni aggiuntive se l'isolamento è insufficiente."""
-    logger.warning("⚠️  MODALITÀ SAFE MODE ATTIVA: L'isolamento di sistema è insufficiente.")
-    logger.warning("Vengono applicati timeout più brevi e restrizioni severe ai tool.")
-    # Qui potremmo modificare dinamicamente la config, ma per ora usiamo il log per avvisare l'utente.
+def apply_safe_mode(config, logger: logging.Logger):
+    """Attiva restrizioni reali se l'isolamento è insufficiente (fail-closed)."""
+    logger.warning("⚠️  MODALITÀ SAFE MODE ATTIVA: isolamento insufficiente.")
+    logger.warning("Applicate restrizioni severe a sandbox/tool/timeout/output.")
+    if not isinstance(config, dict):
+        return config
+    safety = config.setdefault("safety", {})
+    routing = config.setdefault("routing", {})
+    security = config.setdefault("security", {})
+
+    safety["sandbox_enabled"] = True
+    safety["safe_mode"] = True
+    try:
+        routing["timeout_bash"] = min(int(routing.get("timeout_bash", 15) or 15), 15)
+    except Exception:
+        routing["timeout_bash"] = 15
+    routing["max_bg_processes"] = 0
+    try:
+        security["max_output_chars"] = min(
+            int(security.get("max_output_chars", 4000) or 4000), 4000)
+    except Exception:
+        security["max_output_chars"] = 4000
+    try:
+        security["max_file_size_write"] = min(
+            int(security.get("max_file_size_write", 65536) or 65536), 65536)
+    except Exception:
+        security["max_file_size_write"] = 65536
+    try:
+        security["max_memory_mb"] = min(
+            int(security.get("max_memory_mb", 256) or 256), 256)
+    except Exception:
+        security["max_memory_mb"] = 256
+
+    logger.warning(
+        "Safe mode enforced: sandbox=ON bg=0 timeout_bash<=15s "
+        "output<=4000B file_write<=65536B mem<=256MB")
+    return config
