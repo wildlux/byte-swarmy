@@ -4,7 +4,15 @@ from __future__ import annotations
 
 import json
 import urllib.request
-from typing import Any
+from typing import Any, Protocol
+
+
+class ProviderAdapter(Protocol):
+    """Interfaccia minima provider (MCE)."""
+
+    def discover_models(self) -> list[dict[str, Any]]: ...
+    def generate(self, model: str, prompt: str, system: str = "", timeout: int = 60, max_tokens: int = 256) -> str: ...
+
 
 
 def call_openai_compatible(base_url: str, model: str, prompt: str,
@@ -51,3 +59,18 @@ def list_openai_compatible_models(base_url: str, timeout: int = 10) -> list[dict
         if name:
             out.append({"name": name, "provider": "openai-compatible"})
     return out
+
+
+class OpenAICompatibleAdapter:
+    """Adapter minimo OpenAI-compatible."""
+
+    def __init__(self, base_url: str, timeout: int = 60):
+        self.base_url = base_url
+        self.timeout = timeout
+
+    def discover_models(self) -> list[dict[str, Any]]:
+        return list_openai_compatible_models(self.base_url, timeout=min(self.timeout, 30))
+
+    def generate(self, model: str, prompt: str, system: str = "", timeout: int = 60, max_tokens: int = 256) -> str:
+        return call_openai_compatible(self.base_url, model, prompt, system=system,
+                                      timeout=timeout or self.timeout, max_tokens=max_tokens)

@@ -29,6 +29,7 @@ Obiettivo: rilevare/provare capacità reali dei modelli (non fidarsi del nome/ca
 - [x] **MCE-18** Fix import script: `load_config` da `CORE.orchestrator` (non `config_validator` inesistente).
 - [x] **MCE-19** Profili namespaced `provider:model` (compat con chiave legacy), lookup selector/routing aggiornato; prune supporta provider.
 - [x] **MCE-20** `ModelConfig` esteso con `provider/base_url`; parser/extra models preservano campi.
+- [x] **MCE-21** Interfaccia minima `ProviderAdapter` + `OpenAICompatibleAdapter` (discover/generate). Test mock.
 
 ## Audit sicurezza/affidabilità (ChatGPT review, verificato su codice 2027-01-01)
 Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+pytest mirato+`ci_quick.sh`+`git diff --check`), commit atomico+push. No touch: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.

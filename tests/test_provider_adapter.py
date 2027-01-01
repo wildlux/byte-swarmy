@@ -47,3 +47,14 @@ def test_list_openai_compatible_models(monkeypatch):
     monkeypatch.setattr(pa.urllib.request, "urlopen", fake_urlopen)
     out = pa.list_openai_compatible_models("http://localhost:1234")
     assert out == [{"name": "m1", "provider": "openai-compatible"}, {"name": "m2", "provider": "openai-compatible"}]
+
+
+def test_openai_compatible_adapter(monkeypatch):
+    def fake_urlopen(req, timeout=60):
+        if req.full_url.endswith('/v1/models'):
+            return _Resp({"data": [{"id": "m1"}]})
+        return _Resp({"choices": [{"message": {"content": "ok"}}]})
+    monkeypatch.setattr(pa.urllib.request, "urlopen", fake_urlopen)
+    ad = pa.OpenAICompatibleAdapter("http://localhost:1234")
+    assert ad.discover_models()[0]["name"] == "m1"
+    assert ad.generate("m1", "hi") == "ok"
