@@ -31,6 +31,7 @@ Obiettivo: rilevare/provare capacità reali dei modelli (non fidarsi del nome/ca
 - [x] **MCE-20** `ModelConfig` esteso con `provider/base_url`; parser/extra models preservano campi.
 - [x] **MCE-21** Interfaccia minima `ProviderAdapter` + `OpenAICompatibleAdapter` (discover/generate). Test mock.
 - [x] **MCE-22** `model_selector.get_openai_compatible_models()` normalizza discovery `/v1/models`. Test mock.
+- [x] **MCE-23** `model_selector.get_models(provider,...)` dispatch unificato Ollama/OpenAI-compatible. Test mock.
 
 ## Audit sicurezza/affidabilità (ChatGPT review, verificato su codice 2027-01-01)
 Regole: 1 leva alla volta, test prima, poi fix, gate (`py_compile`+`pyflakes`+pytest mirato+`ci_quick.sh`+`git diff --check`), commit atomico+push. No touch: `evals/cases.json`, scoring D2/D4, soglie termiche, `MAX_STEPS`, `WRITE_FIRST_*`, marker, harness.

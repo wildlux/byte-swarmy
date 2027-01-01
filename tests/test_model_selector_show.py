@@ -64,3 +64,10 @@ def test_get_openai_compatible_models(monkeypatch):
     out = ms.get_openai_compatible_models("http://x")
     assert out[0]["name"] == "m1"
     assert out[0]["provider"] == "openai-compatible"
+
+
+def test_get_models_dispatch(monkeypatch):
+    monkeypatch.setattr(ms, "get_ollama_models", lambda host=ms.OLLAMA_HOST: [{"name":"o"}])
+    monkeypatch.setattr(ms, "get_openai_compatible_models", lambda base_url: [{"name":"x"}])
+    assert ms.get_models("ollama")[0]["name"] == "o"
+    assert ms.get_models("openai-compatible", base_url="http://x")[0]["name"] == "x"

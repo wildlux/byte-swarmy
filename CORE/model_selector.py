@@ -194,6 +194,14 @@ def get_openai_compatible_models(base_url: str) -> list:
         return []
 
 
+def get_models(provider: str = "ollama", host: str = OLLAMA_HOST, base_url: str = "") -> list:
+    """Discovery unificata per provider (ollama | openai-compatible)."""
+    p = (provider or "ollama").strip().lower()
+    if p in ("openai-compatible", "openai_compatible", "openai"):
+        return get_openai_compatible_models(base_url or host)
+    return get_ollama_models(host)
+
+
 def get_ollama_models(host: str = OLLAMA_HOST) -> list:
     """Legge modelli da Ollama (/api/tags) e arricchisce con /api/show."""
     try:
