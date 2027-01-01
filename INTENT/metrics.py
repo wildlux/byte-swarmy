@@ -147,40 +147,4 @@ def get_model_arch_info(model_name: str) -> dict:
     }
 
 
-def format_metrics_line() -> str:
-    """Restituisce una stringa formattata per la GUI."""
-    m = get_last_call_metrics()
-    if not m:
-        return "Nessuna metrica disponibile"
 
-    tps = m.get("tokens_per_sec", 0)
-    tok_in = m.get("tokens_in", 0)
-    tok_out = m.get("tokens_out", 0)
-    ttft = m.get("ttft_ms", 0)
-    ctx = m.get("context_used", 0)
-    model = m.get("model", "?")
-
-    kv_mb = estimate_kv_cache_mb(ctx, model)
-
-    return (
-        f"🔢 {tps} tok/s | "
-        f"📥 {tok_in} tok | 📤 {tok_out} tok | "
-        f"⏱ TTFT {ttft:.0f}ms | "
-        f"💾 KV~{kv_mb}MB ({ctx} ctx)"
-    )
-
-
-def format_vram_line(ollama_host: str = OLLAMA_HOST) -> str:
-    """Restituisce info VRAM dai modelli caricati."""
-    models = get_loaded_models(ollama_host)
-    if not models:
-        return "○ Nessun modello caricato"
-    parts = []
-    for m in models:
-        name = m.get("name", "?")
-        size_vram = m.get("size_vram", 0)
-        size_total = m.get("size", 0)
-        vram_gb = size_vram / 1e9
-        total_gb = size_total / 1e9
-        parts.append(f"{name}: {vram_gb:.1f}GB VRAM / {total_gb:.1f}GB total")
-    return " | ".join(parts)

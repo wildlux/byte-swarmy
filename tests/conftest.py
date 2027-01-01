@@ -6,6 +6,7 @@
   (workspace runtime dei worker, non test del repository).
 - Garantisce che la root del repo sia in sys.path anche quando pytest
   viene invocato da fuori (pytest /abs/path/byte-swarmy/tests).
+- Marcatori: unit, integration, live_llm, stress, endurance, gui, slow.
 """
 from __future__ import annotations
 
@@ -24,6 +25,16 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import pytest  # noqa: E402
+
+# ── Markers ──────────────────────────────────────────────────────────
+# Definisci i marker pytest così non appaiono come "unknown"
+pytest.mark.unit = pytest.mark.unit
+pytest.mark.integration = pytest.mark.integration
+pytest.mark.live_llm = pytest.mark.live_llm
+pytest.mark.stress = pytest.mark.stress
+pytest.mark.endurance = pytest.mark.endurance
+pytest.mark.gui = pytest.mark.gui
+pytest.mark.slow = pytest.mark.slow
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -87,34 +98,109 @@ def _isolate_persistent_memory(tmp_path, monkeypatch):
     yield
 
 
-collect_ignore = [
-    str(ROOT / "tests" / "archiviati"),
-    str(ROOT / "project"),
-]
+# ── Helper: check if item has a marker ──────────────────────────────
+def _has_marker(item, marker_name: str) -> bool:
+    """Compatibile con diverse versioni di pytest."""
+    # Metodo 1: item.markers (lista di Markers)
+    try:
+        markers = item.markers
+        if hasattr(markers, '__iter__'):
+            return any(m.name == marker_name for m in markers)
+    except Exception:
+        pass
+    # Metodo 2: item.get_closest_marker (py >= 7.0)
+    try:
+        marker = item.get_closest_marker(marker_name)
+        if marker:
+            return True
+    except Exception:
+        pass
+    # Metodo 3: item.get_marker (py >= 7.2)
+    try:
+        marker = item.get_marker(marker_name)
+        if marker:
+            return True
+    except AttributeError:
+        pass
+    return False
+
+
+# ── Category auto-assignment (selective) ────────────────────────────
+# Questi marker vengono assegnati SOLO se le condizioni sono vere,
+# NON a tutti i test. Usa pytest_collection_modifyitems per applicarli
+# in modo intelligente.
 
 _GUI_HINTS = (
     "pyqt6", "pyside", "qtwidgets", "qtcore", "qtgui",
     "qapplication", "qmainwindow", "qdialog",
+    "control_center", "logviewer",
 )
 
-def _looks_gui_test(item) -> bool:
+_SKIP_GUI_KEYWORDS = [
+    "best_practice", "bp_", "checklist", "threat_model",
+    "react", "electron", "tauri", "php", "wordpress", "cms",
+    "behavioral", "diary", "llm_tuner", "skill", "prompt",
+    "fuzz", "security", "routing", "harness", "workflow",
+    "test_settings", "test_constants", "test_config",
+    "model_selector", "external_bench", "stability",
+]
+
+
+def _is_gui_test_by_name(item) -> bool:
+    """Determina se un test è GUI basandosi sul nome e sul contenuto.
+    Restituisce True solo per test che realmente richiedono Qt."""
     path = str(getattr(item, "fspath", "") or "").replace("\\", "/")
-    return _looks_gui_path(Path(path))
-
-
-def _looks_gui_path(path: Path) -> bool:
     name = Path(path).name.lower()
-    if name == "conftest.py":
-        return False
-    if (name.startswith("test_gui") or "gui" in name
-            or "control_center" in name or "logviewer" in name
-            or name == "test_zoom.py"):
+
+    # File esplicitamente GUI → marker
+    if name.startswith("test_gui"):
         return True
+    if name == "test_zoom.py":
+        return True
+    if "control_center" in name and "gui" in name.lower():
+        return True
+    if "logviewer" in name:
+        return True
+
+    # Contenuto file: cerca hint Qt
     try:
         text = Path(path).read_text(encoding="utf-8", errors="ignore").lower()
     except Exception:
         return False
-    return any(h in text for h in _GUI_HINTS)
+
+    # Se il file ha hint Qt → è GUI (a meno che non sia non-GUI per keyword)
+    if any(h in text for h in _GUI_HINTS):
+        # Escludi se contiene parole chiave non-GUI
+        if any(kw in text for kw in _SKIP_GUI_KEYWORDS):
+            return False
+        return True
+
+    # Altrimenti, cerca marker esplicito
+    markers = []
+    try:
+        markers = [m.name for m in item.markers]
+    except Exception:
+        pass
+    if "gui" in markers:
+        return True
+
+    return False
+
+
+def _looks_gui_path(path: Path) -> bool:
+    """Versione old per i filtri di collection (pytest_ignore_collect)."""
+    n = Path(path).name.lower()
+    if n == "conftest.py":
+        return False
+    if (n.startswith("test_gui") or "gui" in n
+            or "control_center" in n or "logviewer" in n
+            or n == "test_zoom.py"):
+        return True
+    try:
+        t = Path(path).read_text(encoding="utf-8", errors="ignore").lower()
+    except Exception:
+        return False
+    return any(h in t for h in _GUI_HINTS)
 
 
 def _qt_available() -> bool:
@@ -146,7 +232,6 @@ def pytest_ignore_collect(collection_path, config):
     return None
 
 
-@pytest.hookimpl(tryfirst=True)
 def pytest_pycollect_makemodule(module_path, parent):
     """Copre anche i file passati esplicitamente a pytest (initpaths)."""
     try:
@@ -159,6 +244,46 @@ def pytest_pycollect_makemodule(module_path, parent):
 
 
 def pytest_collection_modifyitems(config, items):
+    """Assegna marker GUI selettivo a test che realmente ne hanno bisogno."""
     for item in items:
-        if _looks_gui_test(item):
+        # Assegna marker GUI basato su analisi (NON a tutti i test)
+        if _is_gui_test_by_name(item):
             item.add_marker(pytest.mark.gui)
+
+        # Assegna marker slow SOLO per test intrinsecamente lenti
+        # Basato sul nome del file o marker esistente
+        test_name = item.name.lower()
+        test_path = str(item.fspath).lower()
+
+        # Test che sono conosciuti come lenti
+        slow_patterns = [
+            "hardcore", "usability", "security",
+            "bench", "mcp_e2e", "external_bench",
+            "timestral_full", "cycle",
+        ]
+        is_slow = any(p in test_name or p in test_path for p in slow_patterns)
+
+        if is_slow:
+            item.add_marker(pytest.mark.slow)
+
+        # Assegna marker live_llm per test e2e che richiedono Ollama reale
+        # Ma solo se il test NON è già marcato gui
+        marker_names = _has_marker(item, "gui")
+        if not marker_names:
+            test_path_str = str(item.fspath)
+            if "e2e" in test_path_str and "ollama" not in test_path_str.lower():
+                # Controlla se il test usa ModelClient con host reale
+                try:
+                    src = Path(test_path_str).read_text(encoding="utf-8", errors="ignore").lower()
+                    if "modelclient" in src or "ollama" in src:
+                        item.add_marker(pytest.mark.live_llm)
+                except Exception:
+                    pass
+
+        # Assegna marker integration per test che sono parametrizzati
+        # o usano mock esterni ma non sono unit puri
+        if not _has_marker(item, "gui") and not _has_marker(item, "slow") \
+                and not _has_marker(item, "live_llm"):
+            # Integration se ha parametrize
+            if item.get_closest_marker("parametrize"):
+                item.add_marker(pytest.mark.integration)
