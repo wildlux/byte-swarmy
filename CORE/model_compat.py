@@ -26,7 +26,7 @@ def _ok_tool_schema(text: str) -> bool:
     return isinstance(obj, dict) and isinstance(obj.get("action"), str) and "args" in obj
 
 
-def probe_model(model_name: str, call_fn: CallFn) -> dict[str, Any]:
+def probe_model(model_name: str, call_fn: CallFn, metadata: dict[str, Any] | None = None) -> dict[str, Any]:
     """Esegue probe minime (chat/json/tool-schema). call_fn deve essere veloce."""
     checks = []
 
@@ -59,6 +59,7 @@ def probe_model(model_name: str, call_fn: CallFn) -> dict[str, Any]:
     else:
         level = 3  # non verificato/utilizzabile
         recommended_mode = "none"
+    meta = metadata or {}
     return {
         "model": model_name,
         "status": status,
@@ -67,6 +68,10 @@ def probe_model(model_name: str, call_fn: CallFn) -> dict[str, Any]:
         "passed": passed,
         "total": len(checks),
         "checks": checks,
+        "capabilities": meta.get("capabilities") or [],
+        "capabilities_source": meta.get("capabilities_source"),
+        "context_length": meta.get("context_length", 0),
+        "family": meta.get("family", ""),
         "ts": time.time(),
     }
 

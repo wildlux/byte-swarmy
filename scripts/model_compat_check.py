@@ -57,7 +57,8 @@ def main() -> int:
     args = ap.parse_args()
 
     models = get_ollama_models()
-    names = [m.get("name") for m in models if m.get("name")]
+    by_name = {m.get("name"): m for m in models if m.get("name")}
+    names = list(by_name.keys())
     if args.model:
         names = [n for n in names if n == args.model or args.model in n]
     names = names[:max(1, args.limit)]
@@ -71,10 +72,11 @@ def main() -> int:
     call_fn = _make_call_fn(args)
     for name in names:
         print(f"probing {name}...")
-        profile = probe_model(name, call_fn)
+        profile = probe_model(name, call_fn, metadata=by_name.get(name))
         save_compat_profile(ROOT / "state", profile)
         print(json.dumps({"model": name, "status": profile["status"], "level": profile["level"],
-                          "recommended_mode": profile["recommended_mode"]}, ensure_ascii=False))
+                          "recommended_mode": profile["recommended_mode"],
+                          "ctx": profile.get("context_length", 0)}, ensure_ascii=False))
 
     print()
     print(render_compat_matrix(load_compat_profiles(ROOT / "state")))

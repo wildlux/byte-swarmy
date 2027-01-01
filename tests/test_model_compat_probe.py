@@ -10,11 +10,13 @@ def test_probe_model_supported(tmp_path):
             return '{"ok": true}'
         return '{"action":"none","args":[],"done":true}'
 
-    p = probe_model('m1', call_fn)
+    p = probe_model('m1', call_fn, metadata={"capabilities": ["completion","tools"], "capabilities_source": "api/show", "context_length": 32768, "family": "qwen35"})
     assert p['status'] == 'supported'
     assert p['level'] == 1
     assert p['recommended_mode'] == 'react'
     assert p['passed'] == 3
+    assert p['context_length'] == 32768
+    assert p['capabilities_source'] == 'api/show'
     out = save_compat_profile(tmp_path, p)
     assert out.exists()
 
