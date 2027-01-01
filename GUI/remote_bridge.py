@@ -114,6 +114,10 @@ class ButtonBridge(QObject):
         if srv.listen(path):
             self._server = srv
             self._path = path
+            try:
+                os.chmod(path, 0o600)
+            except Exception:
+                pass
             return True
         srv.deleteLater()
         return False
@@ -357,9 +361,25 @@ class ButtonBridge(QObject):
             path = str(cmd.get("path", ""))
             if not path:
                 return {"ok": False, "error": "path mancante"}
+            # SEC-007: screenshot solo in path sicuri (no arbitrary file write)
+            raw = Path(path)
+            if not raw.is_absolute() or raw.suffix.lower() != ".png":
+                return {"ok": False, "error": "path screenshot non consentito (serve path assoluto .png)"}
+            allowed_roots = [Path("/tmp")]
+            xdg = os.environ.get("XDG_RUNTIME_DIR", "").strip()
+            if xdg:
+                allowed_roots.append(Path(xdg))
+            try:
+                resolved = raw.resolve()
+            except Exception:
+                return {"ok": False, "error": "path screenshot non valido"}
+            if any(part.is_symlink() for part in [raw, *raw.parents]):
+                return {"ok": False, "error": "path screenshot con symlink non consentito"}
+            if not any(str(resolved).startswith(str(r.resolve()) + os.sep) or resolved == r.resolve() for r in allowed_roots):
+                return {"ok": False, "error": "path screenshot fuori da directory sicura"}
             pm = self._window.grab()
-            ok = bool(pm.save(path)) if pm else False
-            return {"ok": ok, "path": path,
+            ok = bool(pm.save(str(resolved))) if pm else False
+            return {"ok": ok, "path": str(resolved),
                     "size": [pm.width(), pm.height()] if pm else None}
         return {"ok": False, "error": f"op sconosciuta: {op!r}"}
 
