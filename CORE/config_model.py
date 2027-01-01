@@ -57,6 +57,8 @@ class OllamaConfig:
 @dataclass
 class ModelConfig:
     name: str = ""
+    provider: str = "ollama"
+    base_url: str = ""
     temperature: float = 0.1
     top_p: float = 0.8
     top_k: int = 40
@@ -301,6 +303,8 @@ class AppConfig:
 def _parse_model_config(sub: dict) -> ModelConfig:
     return ModelConfig(
         name=sub.get("name", ""),
+        provider=str(sub.get("provider", "ollama") or "ollama"),
+        base_url=str(sub.get("base_url", "") or ""),
         temperature=float(sub.get("temperature", 0.1)),
         top_p=float(sub.get("top_p", 0.8)),
         top_k=int(sub.get("top_k", 40)),
@@ -492,10 +496,7 @@ def _parse_models_section(m: dict) -> ModelsConfig:
     for key, sub in m.items():
         if key not in ("orchestrator", "planner", "worker_coder", "worker_general", "embedding"):
             if isinstance(sub, dict):
-                models_cfg.extra[key] = ModelConfig(
-                    name=sub.get("name", ""),
-                    enabled=bool(sub.get("enabled", True)),
-                )
+                models_cfg.extra[key] = _parse_model_config(sub)
     return models_cfg
 
 
