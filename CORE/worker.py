@@ -270,6 +270,11 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
         """
         worker_workspace_module.reset_task_memory(self.memory)
         self._error_history = []
+        try:
+            if hasattr(self.tools, "cleanup_background_processes"):
+                self.tools.cleanup_background_processes()
+        except Exception:
+            pass
         self._cleanup_error_context_file()
     def __init__(self, agent_id: str, model_key: str,
                  tools: ToolSet, memory: AgentMemory,
@@ -1224,6 +1229,11 @@ class Worker(WorkerPromptMixin, WorkerContextMixin, WorkerRoutingMixin, WorkerFa
                 except Exception as e:
                     self.log.debug("worker: memory append_case fallito (fail-open): %s", e)
                 self.memory.add_event({"type": "task_done", "content": result[:200]})
+                try:
+                    if hasattr(self.tools, "cleanup_background_processes"):
+                        self.tools.cleanup_background_processes()
+                except Exception:
+                    pass
                 self._cleanup_error_context_file()
                 # 🆕 Registra task completato nella memoria persistente
                 try:

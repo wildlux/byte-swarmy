@@ -42,6 +42,14 @@ class ToolBashMixin:
                 except Exception:
                     pass
 
+    def cleanup_background_processes(self) -> list[str]:
+        """Ferma tutti i processi background (Fase 3: no processi orfani a fine task)."""
+        stopped = []
+        for pid in list(self._bg_procs().keys()):
+            res = self.bash_stop(pid)
+            stopped.append(f"{pid}:{res[:60]}")
+        return stopped
+
     def run_bash_bg(self, cmd: str, cwd: str = ".") -> str:
         """Avvia un comando lungo in background (sandbox project/).
 

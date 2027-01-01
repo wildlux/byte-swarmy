@@ -143,7 +143,7 @@ Agente locale capace di usare modelli differenti, lavorare autonomamente su prog
 - [ ] Verificare import dinamici e alias degli import.
 - [ ] Controllare plugin e codice esterno.
 - [ ] Applicare timeout e limiti di output a ogni comando.
-- [ ] Impedire che i comandi in background rimangano attivi dopo la conclusione del task.
+- [~] Impedire che i comandi in background rimangano attivi dopo la conclusione del task. (`cleanup_background_processes()` in tool_bash + chiamata in worker end; serve prova end-to-end)
 - [ ] Richiedere approvazione umana per operazioni irreversibili.
 - [ ] Registrare ogni operazione bloccata.
 - [ ] Criterio: tutti i punti di esecuzione hanno la stessa politica di sicurezza e non esistono percorsi alternativi senza controlli.
