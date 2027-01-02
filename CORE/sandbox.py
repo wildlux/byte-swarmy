@@ -329,12 +329,13 @@ def _mount_args(project_root: Path,
         cmd.append("--disable-userns")
     else:
         # Modalità degradata: userns disabilitato non disponibile.
-        # La sandbox resta funzionante ma senza isolation dei user namespace.
-        # Viene registrato un avviso per visibilità operativa.
-        import logging as _logging
-        _logging.warning(
-            "bwrap: --disable-userns non supportato — sandbox in modalità degradata "
-            "(user namespace non isolati). Prestazioni OK, isolamento ridotto."
+        # Sicurezza fail-closed: se non possiamo isolare i user namespace,
+        # blocchiamo l'esecuzione in sandbox per protezione.
+        raise SandboxError(
+            "bwrap: --disable-userns non supportato — sandbox degradata. "
+            "Esecuzione bloccata per mancata isolation user namespace. "
+            "Imposta BYTE_SWARMY_SKIP_USERSNS=1 per forzare esecuzione senza sandbox, "
+            "ma i segreti non sono isolati."
         )
     if allow_network:
         # Solo per diagnostica: il default è nessuna rete.

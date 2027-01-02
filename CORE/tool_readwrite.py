@@ -87,14 +87,34 @@ class ToolReadWriteMixin:
         return text
 
     def _read_pdf_text(self, full: Path) -> tuple[str, str | None]:
+        """Estrae testo PDF con pdftotext DENTRO il sandbox (fail-closed).
+
+        SECURITY: il contenuto del PDF non è fidato (può essere scritto o
+        scaricato da un worker): poppler non deve girare con i privilegi
+        dell'utente sull'host. Se bwrap non è disponibile l'estrazione
+        fallisce, senza fallback sull'host.
+        """
         import shutil, subprocess
         if not shutil.which("pdftotext"):
             return "", ("ERROR: pdftotext not installed. "
                         "Install poppler-utils (apt install poppler-utils).")
-        proc = subprocess.run(
-            ["pdftotext", "-layout", str(full), "-"],
-            capture_output=True, text=True, timeout=60,
-        )
+        try:
+            from CORE import sandbox as _sandbox
+            root = Path(getattr(self, "project_root", ".")).resolve()
+            rel = Path(full).resolve().relative_to(root)
+            cmd, _env = _sandbox.build_command(
+                ["pdftotext", "-layout", rel.as_posix(), "-"], root)
+            proc = subprocess.run(
+                cmd, capture_output=True, text=True, timeout=60)
+        except _sandbox.SandboxError as exc:
+            return "", "ERROR pdftotext sandbox (fail closed): %s" % exc
+        except ValueError as exc:
+            # path fuori project_root: nessuna esecuzione
+            return "", "ERROR pdftotext: path fuori dal progetto: %s" % exc
+        except subprocess.TimeoutExpired:
+            return "", "ERROR pdftotext: timeout (60s)"
+        except Exception as e:
+            return "", "ERROR pdftotext: %s" % e
         if proc.returncode != 0:
             return "", "ERROR pdftotext: %s" % proc.stderr[:300]
         return proc.stdout, None

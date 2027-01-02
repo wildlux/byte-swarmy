@@ -250,11 +250,13 @@ def _load_store(path: Path) -> dict:
     return {"pending": {}, "approved": {}}
 
 
-def _save_store(path: Path, data: dict) -> None:
+def _save_store(path: Path, data: dict, chmod: int | None = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, path)
+    if chmod is not None:
+        os.chmod(str(path), chmod)
 
 
 def request_approval(project_root: str | Path, *, tool: str, args: list | tuple,
@@ -263,6 +265,8 @@ def request_approval(project_root: str | Path, *, tool: str, args: list | tuple,
     data = _load_store(path)
     fp = action_fingerprint(tool, args, project_root=project_root)
     now = time.time()
+    # Scadenza: 24 ore dalla creazione per default
+    expire_at = now + 24 * 3600
     rec = data["pending"].get(fp) or {}
     rec.update({
         "id": fp,
@@ -274,12 +278,14 @@ def request_approval(project_root: str | Path, *, tool: str, args: list | tuple,
         "created_at": rec.get("created_at", now),
         "updated_at": now,
         "project_root": str(project_root),
+        "expire_at": expire_at,
+        "consumed": False,
     })
     data["pending"][fp] = rec
     # se già approvato, non sporcare pending
     if fp in data.get("approved", {}):
         rec["status"] = "approved"
-    _save_store(path, data)
+    _save_store(path, data, chmod=0o600)
     return rec
 
 
@@ -288,7 +294,15 @@ def is_approved(project_root: str | Path, *, tool: str, args: list | tuple) -> b
     data = _load_store(path)
     fp = action_fingerprint(tool, args, project_root=project_root)
     rec = data.get("approved", {}).get(fp)
-    return isinstance(rec, dict) and rec.get("status") == "approved"
+    if not isinstance(rec, dict):
+        return False
+    # Controllo scadenza
+    if rec.get("expire_at") is not None and float(rec.get("expire_at", 0)) < time.time():
+        return False
+    # Controllo consumo monouso
+    if rec.get("consumed", False):
+        return False
+    return rec.get("status") == "approved"
 
 
 def approve(project_root: str | Path, request_id: str, *, actor: str = "human") -> dict:
@@ -302,6 +316,7 @@ def approve(project_root: str | Path, request_id: str, *, actor: str = "human") 
     rec["status"] = "approved"
     rec["approved_at"] = time.time()
     rec["approved_by"] = actor
+    rec["consumed"] = True  # Monouso: contrassegna come usato
     data.setdefault("approved", {})[rid] = rec
     pending = data.get("pending", {})
     if rid in pending:

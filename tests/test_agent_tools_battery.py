@@ -190,12 +190,23 @@ def test_web_fetch_loopback_e_troncamento(tmp_path):
     try:
         tools, _ = _make_tools(tmp_path, web_fetch_enabled=True)
         url = f"http://127.0.0.1:{server.server_port}/"
-        ok = tools.web_fetch(url)
-        assert "URL:" in ok and "hello battery" in ok
-        assert "[...truncated...]" not in ok
-        cut = tools.web_fetch(url, max_bytes=1024)
-        assert "[...truncated...]" in cut
-        assert len(cut) < len(body)
+        # SECURITY: il loopback ora è bloccato (anti-SSRF, fail-closed).
+        blocked = tools.web_fetch(url)
+        assert blocked.startswith("ERROR: web_fetch blocked"), blocked
+        # Il troncamento si verifica isolando il guard host, che ha i
+        # suoi test dedicati (tests/test_web_ssrf_guard.py).
+        from CORE.tool_web import ToolWebMixin
+        _orig = ToolWebMixin._ssrf_host_ok
+        ToolWebMixin._ssrf_host_ok = staticmethod(lambda h: (True, ""))
+        try:
+            ok = tools.web_fetch(url)
+            assert "URL:" in ok and "hello battery" in ok
+            assert "[...truncated...]" not in ok
+            cut = tools.web_fetch(url, max_bytes=1024)
+            assert "[...truncated...]" in cut
+            assert len(cut) < len(body)
+        finally:
+            ToolWebMixin._ssrf_host_ok = staticmethod(_orig)
     finally:
         server.shutdown()
         server.server_close()

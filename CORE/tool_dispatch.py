@@ -41,8 +41,28 @@ class ToolDispatchMixin:
         if not isinstance(steps, list) or not steps:
             return "ERROR: steps must be a non-empty list"
 
-        # tool_caller: chiama i tool di questo ToolSet
+        # tool_caller: chiama SOLO i tool allowlistati di questo ToolSet.
+        # SECURITY: getattr senza allowlist permetteva a un worker (output
+        # LLM non fidato) di invocare qualunque metodo — incluse le funzioni
+        # di approvazione (auto-approvazione L2) e i metodi privati (_run,
+        # bypass dell'allowlist comandi). Fail-closed sul nome.
         def _tool_caller(name, args):
+            if not isinstance(name, str) or name.startswith("_"):
+                return f"ERROR: unknown tool '{name}'"
+            try:
+                allowed = self.allowed_tools()
+            except Exception:
+                allowed = set()
+            if name not in allowed:
+                try:
+                    from SAFETY.security import log_security_event
+                    log_security_event(
+                        "blocked_macro_tool",
+                        f'tool={name} reason="not in allowed_tools"',
+                        "CRITICAL")
+                except Exception:
+                    pass
+                return f"ERROR: unknown tool '{name}'"
             method = getattr(self, name, None)
             if not callable(method):
                 return f"ERROR: unknown tool '{name}'"

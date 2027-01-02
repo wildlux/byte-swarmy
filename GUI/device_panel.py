@@ -432,18 +432,25 @@ class DevicePanel(QFrame):
                 )
                 branch = r_branch.stdout.strip() or "main"
 
-            # 4) Se url + token forniti, inietta il token per il push
-            push_url = None
-            if url and token and url.startswith("https://"):
-                push_url = url.replace("https://", f"https://oauth2:{token}@")
-            elif url and token and url.startswith("http://"):
-                push_url = url.replace("http://", f"http://oauth2:{token}@")
-
-            if push_url:
-                # Push diretto usando URL con token
+            # 4) Se url + token forniti, autentica via header HTTP
+            # SECURITY: il token non va più nell'URL (finiva in argv,
+            # leggibile da /proc/<pid>/cmdline di qualunque utente locale,
+            # e poteva tornare negli errori di git). Si passa come
+            # http.extraheader via env di configurazione git: mai in argv.
+            if url and token:
+                import base64 as _base64
+                _auth = _base64.b64encode(
+                    f"oauth2:{token}".encode("utf-8")).decode("ascii")
+                _push_env = dict(_os.environ)
+                _push_env.update({
+                    "GIT_CONFIG_COUNT": "1",
+                    "GIT_CONFIG_KEY_0": "http.extraheader",
+                    "GIT_CONFIG_VALUE_0": f"Basic {_auth}",
+                })
                 r_push = _subprocess.run(
-                    ["git", "push", push_url, branch],
+                    ["git", "push", url, branch],
                     cwd=base_dir, capture_output=True, text=True, timeout=120,
+                    env=_push_env,
                 )
             else:
                 # Push usando il remote locale già configurato
@@ -457,6 +464,10 @@ class DevicePanel(QFrame):
                 return None  # success
             else:
                 err = r_push.stderr.strip() or r_push.stdout.strip()
+                # SECURITY: difensivo — il token non deve mai comparire
+                # in errori/log/dialog di riepilogo.
+                if token:
+                    err = err.replace(token, "***")
                 print(f"[GIT:{remote_name}] ✗ push fallito: {err}")
                 return err
 

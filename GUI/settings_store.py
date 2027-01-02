@@ -94,12 +94,29 @@ def auto_detect_hardware_strategy() -> str:
     return "gpu+cpu" if _detect_gpu() else "cpu_only"
 
 
+def _ensure_private_settings_file() -> None:
+    """SECURITY: CONFIG/settings.json contiene i token Git in chiaro.
+
+    Mantiene il file 0600 (proprietario): senza chmod il file ereditava
+    i permessi di default umask (spesso leggibile da altri utenti).
+    Best-effort: se il chmod fallisce non blocca la GUI.
+    """
+    try:
+        if os.path.exists(SETTINGS_FILE):
+            mode = os.stat(SETTINGS_FILE).st_mode & 0o777
+            if mode & 0o077:
+                os.chmod(SETTINGS_FILE, 0o600)
+    except OSError:
+        pass
+
+
 def load_settings() -> Dict:
     """Carica le impostazioni da CONFIG/settings.json (con fallback ai default).
 
     Se ``detect_gpu_at_startup=True`` e la strategia salvata non è mai
     stata sovrascritta dall'utente, ricalcola la default strategy.
     """
+    _ensure_private_settings_file()
     data = load_json(SETTINGS_FILE, dict(DEFAULTS))
     if data is None:
         data = dict(DEFAULTS)
@@ -115,8 +132,13 @@ def load_settings() -> Dict:
 
 
 def save_settings(settings: Dict) -> bool:
-    """Salva le impostazioni in CONFIG/settings.json. Ritorna True se ok."""
-    return save_json(SETTINGS_FILE, settings)
+    """Salva le impostazioni in CONFIG/settings.json. Ritorna True se ok.
+
+    Il file viene mantenuto 0600: può contenere token Git in chiaro.
+    """
+    ok = save_json(SETTINGS_FILE, settings)
+    _ensure_private_settings_file()
+    return ok
 
 
 def get_theme() -> str:

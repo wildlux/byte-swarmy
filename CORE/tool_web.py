@@ -4,9 +4,63 @@
 from __future__ import annotations
 
 import time
+import urllib.error
+import urllib.request
+
+
+class _SSRFRedirectValidator(urllib.request.HTTPRedirectHandler):
+    """Blocca redirect verso host privati/loopback (SSRF via redirect).
+
+    urllib segue i redirect di default: senza ri-validazione un URL pubblico
+    può reindirizzare verso 127.0.0.1/169.254.169.254 e la risposta interna
+    torna al worker.
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        try:
+            from urllib.parse import urlparse
+            host = (urlparse(str(newurl)).hostname or "").lower()
+        except Exception:
+            host = ""
+        ok, _why = ToolWebMixin._ssrf_host_ok(host)
+        if not ok:
+            raise urllib.error.URLError(f"redirect blocked (SSRF): {newurl}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 class ToolWebMixin:
+    @staticmethod
+    def _ssrf_host_ok(host: str) -> tuple[bool, str]:
+        """True se l'host non è privato/loopback/link-local (anti-SSRF).
+
+        Riusa la stessa validazione del client MCP (_is_ssrf_host), DNS
+        rebinding check incluso; fallback minimale se mcp_client non è
+        importabile.
+        """
+        h = str(host or "").strip().lower()
+        if not h:
+            return False, "empty host"
+        try:
+            from CORE.mcp_client import MCPClient
+            if MCPClient._is_ssrf_host(h):
+                return False, f"private/loopback host not allowed: {h}"
+            return True, ""
+        except Exception:
+            import ipaddress
+            if (h in {"localhost", "localhost.localdomain",
+                      "metadata.google.internal"}
+                    or h.endswith(".local") or h.endswith(".internal")):
+                return False, f"private/loopback host not allowed: {h}"
+            try:
+                ip = ipaddress.ip_address(h)
+                if (ip.is_private or ip.is_loopback or ip.is_link_local
+                        or ip.is_reserved or ip.is_multicast
+                        or ip.is_unspecified):
+                    return False, f"private/loopback host not allowed: {h}"
+            except ValueError:
+                pass  # hostname: la validazione DNS resta a mcp_client
+            return True, ""
+
     def _web_allowed(self, url: str) -> tuple[bool, str]:
         try:
             from urllib.parse import urlparse
@@ -46,12 +100,18 @@ class ToolWebMixin:
                 return "ERROR: only http/https URLs are allowed"
             if not p.netloc:
                 return "ERROR: invalid URL"
+            # SECURITY (anti-SSRF): niente host privati/loopback/link-local.
+            ok_host, why_host = self._ssrf_host_ok(p.hostname)
+            if not ok_host:
+                return f"ERROR: web_fetch blocked: {why_host}"
             ok_dom, why = self._web_allowed(u)
             if not ok_dom:
                 return f"ERROR: web_fetch blocked: {why}"
             max_bytes = max(1024, min(int(max_bytes or 20000), 200000))
             req = urllib.request.Request(u, headers={"User-Agent": "byte-swarmy/1.0"})
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            # SECURITY: i redirect vengono ri-validati (SSRF via redirect).
+            opener = urllib.request.build_opener(_SSRFRedirectValidator)
+            with opener.open(req, timeout=15) as resp:
                 raw = resp.read(max_bytes + 1)
                 ctype = resp.headers.get("Content-Type", "")
             truncated = len(raw) > max_bytes

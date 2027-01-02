@@ -82,10 +82,15 @@ class ToolRuntimeMixin:
             # Memoria e core: limiti effettivi (non illimitati).
             # RLIMIT_AS: memoria massima (max_mem calcolato in _preexec).
             # Impostare soft/hard limit a max_mem per far rispettare il vincolo di memoria.
+            mem_ok = True
             try:
                 resource.setrlimit(resource.RLIMIT_AS, (max_mem, max_mem))
             except (ValueError, OSError):
+                mem_ok = False
                 self._audit("warning", "Limite memoria RLIMIT_AS non applicabile")
+
+            # Fall-closed: se il limite memoria obbligatorio fallisce, raise RuntimeError
+            self._raise_if_mandatory_failed(mem_ok, True)
             # RLIMIT_CORE: soft unset per non generare eccessivi file core dump.
             # -1 indica che il sistema usa il valore predefinito del kernel.
             try:
